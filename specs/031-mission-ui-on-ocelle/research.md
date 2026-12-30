@@ -56,9 +56,17 @@ wrong reason.
   `--ocelle-*` until #9.
 
 **Decision (D4):** per the operator's answers (Q2, SPEC-1-04): no `--sk-*` is renamed, added or re-defined; the token
-gap record (`data-model.md` § Token gap record) lists every affected `--sk-*` name with its use count and every
+gap record (`specs/031-mission-ui-on-ocelle/token-gaps.md`, schema in `data-model.md` § Token gap record) lists every affected `--sk-*` name with its use count and every
 failing computed-value test with its assertion; each listed test is handed to #9. The screens lose project-CSS
 spacing and colour until #9 lands. **Fork F3** (plan) asks the operator to confirm the sequencing knowing the scale.
+Keyboard and accessibility tests are never listable (plan D4, squad round 1), and a contrast failure is a blocking
+token gap (fork PLAN-A11Y-1-007 a).
+
+Squad round 1 adds: an `outline` shorthand whose width and colour are both undefined custom properties is invalid at
+computed-value time, so its style becomes `none` and the ring disappears
+(`sk-open-project-dialog/folder-list-parts.ts:50-52`); the longhand focus rules elsewhere keep `outline-style: solid`.
+`tokens.css` sets no `color`, `background` or `color-scheme` property, so Studio text whose `--sk-*` colour is invalid
+inherits the UA default black, also on Ocelle's dark surfaces (`ocelle-card.js:72-78`).
 
 ## R4. Test evidence: the flow cannot run mission-ui's tests today
 
@@ -78,6 +86,15 @@ spacing and colour until #9 lands. **Fork F3** (plan) asks the operator to confi
   on base no test file loads (exit 2, a bare package: never counted as red), and no phase can be green while any
   `@spec-kitty` import remains anywhere in `src`.
 
+- Story tooling (squad round 1): `red.sh` records one red per label (`phase` or `fix-N`) and replaces an earlier line
+  with the same label; a red commit may change only `test_pathspec` files, which in mission-ui are `**/*.test.ts`
+  only; `scaffold.sh` records one scaffold per phase. `gates/markdown-lint.selftest.ts` matches `test_pathspec`, but
+  `story-suites.mjs` `runnerOf` maps no suite to it, so changing it makes a run unusable (plan O-1).
+  `scripts/*.test.mjs` are run by the `node` suite.
+- On `main`, 032's suites cannot run green while mission-ui imports `@spec-kitty/*` (gates/dormant.json
+  `unit-tests`), and shared inputs select every suite (`story-suites.mjs:38`). The interface 031 needs is pinned in
+  plan § Phases step 0.
+
 **Decision:** **Fork F1** (evidence runner) and **Fork F2** (phase shape) in the plan. The recommended options are a
 prerequisite story-suite change (F1 a) and the phase shape of plan § Phases (F2 a).
 
@@ -91,7 +108,13 @@ prerequisite story-suite change (F1 a) and the phase shape of plan § Phases (F2
   `RefreshButton.svelte:13` renders `<sk-button slot="top-bar-actions" variant="ghost" size="sm" {label}>`.
 - mission-shell tests mount the full shell (`test/shell/helpers.ts:36`); `banners.test.ts` (~53-60) asserts
   `sk-notice` `tone`/`announce` attributes including `tone:'attention'`; `refresh.test.ts:11` queries
-  `:scope > sk-button`. Both are in the dormant browser `unit` project.
+  `:scope > sk-button`. Both are in the dormant browser `unit` project. `banners.test.ts:202` and `:224` also query
+  mission-ui's chrome Retry `sk-button` (`shell-parts.ts:221-222`, swapped in G2), and `props.test.ts:189` queries the
+  banner's `sk-notice` (phase 3); no other mission-shell test names a library tag.
+- `ConnectionBanner.svelte:9` (`reconnecting: { tone: 'attention', announce: 'polite' },`) is the anchor of visual
+  plant P-6 (`gates/plants/visual/plant.json:11`), checked by the active gate-proof test
+  (`scripts/gate-proof/gate-proof.test.mjs:508-522`), and is fixed by
+  `kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md:8-20`; plan D5 keeps it byte-identical.
 
 ## R6. API differences (summary; full record in `contracts/ocelle-mapping.md`)
 
@@ -105,30 +128,59 @@ prerequisite story-suite change (F1 a) and the phase shape of plan § Phases (F2
   search listens to native `input` (native `input` events are composed, so they cross the shadow boundary; the plan
   pins this with a test); `ocelle-segmented-choice-change` replaces the filter group's own button handling.
 - `ocelle-notice` `announce` is a boolean; politeness follows tone (polite for info, success, neutral; assertive for
-  warning, danger).
+  warning, danger), unless the host has role `status` (polite) or `alert` (assertive), which sets politeness
+  independently of tone (`ocelle-notice.js:250-262`).
+- Further differences found at squad round 1 (all in `contracts/ocelle-mapping.md`): `ocelle-status-indicator` has no
+  slot; `ocelle-action-row` has no static mode, its `icon` slot is aria-hidden and its `trailing-text` renders only for
+  `layout="record"` links; `ocelle-breadcrumbs` has no activatable or inert non-link crumb; `ocelle-context-sidebar` is
+  a navigation landmark; `ocelle-segmented-choice` is a roving `toolbar` with exactly one segment pressed;
+  `ocelle-workflow-lane` is a group with no heading; `ocelle-button`, `ocelle-pill-tag`, `ocelle-segmented-choice` and
+  `ocelle-form-input` dispatch bubbling, composed events.
 
 **Decision (D5):** Studio keeps its own tone vocabulary (`BadgeTone`, the shell's tone list) and maps it at the render
 boundary with one function per package: `attention` → `warning`, `recovery` → `info`, others unchanged. The text label
 carries the review meaning that `recovery`'s colour carried. Recorded as a difference with its visible effect.
+Politeness is carried by the host role (polite → `status`, assertive → `alert`), so it does not change (fork
+PLAN-SVELTE-1-002 a).
 
 ## R7. Exceptions this mission retires (FR-022)
 
-From `eslint.config.mjs` and `stylelint.config.mjs` (the two registers; prose in `packages/mission-ui/README.md:215-228`):
+From `eslint.config.mjs` and `stylelint.config.mjs` (the two registers; prose in `packages/mission-ui/README.md:215-228`),
+completed at squad round 1 (PLAN-FRONTEND-1-002, PLAN-CORRECTNESS-1-005, PLAN-FRONTEND-1-001). Line numbers are those
+at the plan's base; phase 4 re-reads both registers.
 
 | Id | Register | What it allows | After this mission |
 |---|---|---|---|
-| E-01 | eslint 287-304 | raw `button.sk-segmented-choice__item` in `sk-filter-toggle-group.ts` | retired: `ocelle-segmented-choice` |
+| E-01 | eslint 287-304 | raw `button.sk-segmented-choice__item` in `sk-filter-toggle-group.ts` | retired: `ocelle-segmented-choice` (fork PLAN-A11Y-1-001 a) |
+| E-14 | stylelint 528-538 | per-corner radius and shared inner border on the filter group's segmented buttons (sunset: a joined segmented choice) | retired: `ocelle-segmented-choice joined` |
 | E-02 | eslint 307-310 | workflow board, lane, progress classes in the board | retired |
-| E-03 + Ops/pipeline gaps | eslint 312-325 | empty-state, progress classes in missions, ops, pipeline | retired |
-| E-17 | eslint 327-351 | timeline, facts, progress, breadcrumbs, empty-state classes in the WP screen | retired |
+| E-03 + Ops/pipeline gaps | eslint 312-325 | breadcrumbs, empty-state, progress classes in missions, ops, pipeline | empty-state and progress retired; `sk-breadcrumbs` kept for the pipeline trail, re-worded with sunset #201 |
+| E-17 | eslint 327-351 | timeline, facts, progress, breadcrumbs, empty-state classes in the WP screen | retired except `sk-breadcrumbs` in `header-parts.ts`, re-worded with sunset #201 |
+| shell-parts progress | eslint 268-286 | `sk-progress` classes in `sk-mission-shell/shell-parts.ts` (operator ruling) | retired with the last class use (G6) |
+| Projects progress | eslint 348-355 | `sk-progress` classes in projects `row-parts.ts`, `state-parts.ts` (WP06 ruling) | retired with the last class use (G6) |
+| Drift families | eslint 431-445 | `sk-data-table` in `table-parts.ts`, `sk-facts` in `detail-parts.ts`, `sk-empty-state`/`sk-progress` in `state-parts.ts` | retired with the last class use (G6) |
 | E-27 | eslint 376-397 | facts, pill-tag, empty-state, progress classes in the artifact screen | retired |
 | E-29 | eslint 380-386, stylelint 462-473 | raw `button.sk-pill-tag` and its ellipsis | retired: `ocelle-pill-tag interactive` |
+| R4 allowlist | eslint 200-262; `gates/markdown-lint.selftest.ts:386-397` | the artifact screen's reviewed tags, attributes and listeners (`sk-button`, `sk-notice`, E-29 `button`, `tone`, `announce`, `variant`, `class`, `type`) | edited in G2 and G6 green commits: Ocelle names added with reasons, unused names removed, self-test updated; security-lens review (fork PLAN-FRONTEND-1-001 a) |
+| shell-markup message | eslint 524; `eslint-rules/index.mjs:29`, `:33` | messages naming "the sk-* elements" | re-worded to the Ocelle elements, prefixes kept (phase 4) |
 | E-18 | stylelint 278-297 | `sk-card`/`sk-section-header` restyle in WP panel-parts | dropped (SPEC-1-03) |
+| E-18 extension | stylelint 980-998 | the Drift panel's `sk-card` plus `sk-section-header` restyle | dropped (SPEC-1-03) |
+| E-21 shared-parts | stylelint 319-327 | every pill ellipsizes through `sk-pill-tag::part(tag)` | dropped (Ocelle's pill ellipsizes when interactive) |
+| E-21 chain-parts | stylelint 328-335 | `sk-button::part(button)` in WP chain-parts | dropped (SPEC-1-03) |
+| E-22 (comment) | stylelint 336-344 | `sk-button::part(button)`, `sk-card::part(card)`, `sk-action-row::part(...)` paddings | dropped where it names a swapped element |
 | E-31 (a)-(d) | stylelint 545-570, 641 | `sk-action-row::part(row)` hover paint, `sk-pill-tag::part(tag)` nowrap, outline, mono | dropped (SPEC-1-03) |
 | E-34 (a)-(d) | stylelint 670-760 | `sk-page-header` typography, header band, 44px button in projects header-parts | dropped (SPEC-1-03) |
-| E-22 (comment) | stylelint 336-344 | `sk-button::part(button)`, `sk-card::part(card)`, `sk-action-row::part(...)` paddings | dropped where it names a swapped element |
-| eslint 233-235, 252-253 | eslint | `sk-notice` `tone`/`announce`, `sk-button` `variant` allowances in the artifact screen | re-worded to the Ocelle attributes or removed |
+| E-37 detail-parts with G-10 | stylelint 876-890 | paint on the authority pill's part | dropped (SPEC-1-03) |
+| E-37 panel-parts | stylelint 938-955 | the panel label in the `sk-section-header` eyebrow slot | dropped (SPEC-1-03) |
+| E-40 page badge clause | stylelint 1025-1041 | `sk-pill-tag[data-ops-page-badge]::part(tag)` | dropped (SPEC-1-03) |
+| Ops G-7 | stylelint 1059-1069 | `sk-pill-tag[data-ops-badge]` paint | dropped (SPEC-1-03) |
+| Ops G-4 | stylelint 1070-1080 | `[data-ops-state] > .sk-empty-state` dashed card paint | dropped (SPEC-1-03); the #11 inline empty-state role decision is recorded in the mapping record |
+| Ops G-6 | stylelint 1093-1105 | empty-look typography | dropped where it styles the swapped empty state; otherwise kept with a live selector named |
+| E-12 metric clause | stylelint 224-236 (pipeline-parts) | the metric row layout part rules | the metric row becomes `ocelle-metric layout="row"`; the rest of E-12 (the inspector panel) stays |
+| eslint 233-235, 252-253 | eslint | `sk-notice` `tone`/`announce`, `sk-button` `variant` allowances in the artifact screen | part of the R4 row above |
 
-Phase 3 re-reads both registers and records the final list in `contracts/ocelle-mapping.md` § Exceptions; an entry
-still needed states why. E-26, E-32, E-33, E-36 and G-12 stay (SPEC-1-02; #195-#198). E-16 and E-19 (b) stay; they
-are layout and focus rules unrelated to a swapped element, and are checked at narrow width (D9).
+Phase 4 re-reads both registers and records the final list in `contracts/ocelle-mapping.md` § Exceptions; an entry
+still needed states why and names a selector that still exists in its file (stylelint scopes by file, so a stale grant
+fails no lint). Each `scripts/stylelint-exceptions.test.mjs` case that pins a retired entry is flipped to a refusal case
+with that retirement. E-26, E-32, E-33, E-36 and G-12 stay (SPEC-1-02; #195-#198). E-16 and E-19 (b) stay; they are
+layout and focus rules unrelated to a swapped element, and are checked at narrow width (D9).

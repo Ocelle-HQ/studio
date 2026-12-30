@@ -2,7 +2,8 @@
 
 **Branch**: `claude/031-ocelle-base` | **Date**: 2026-12-30 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `specs/031-mission-ui-on-ocelle/spec.md` (approved 2026-12-30, `approvals.md`)
+**Input**: Feature specification from `specs/031-mission-ui-on-ocelle/spec.md` (approved 2026-12-30, `approvals.md`;
+amended at plan squad round 1 for forks PLAN-A11Y-1-001, -004, -005 and PLAN-SVELTE-1-002, see spec § Background)
 
 ## Summary
 
@@ -10,13 +11,16 @@ Remove every `@spec-kitty/*` import from mission-ui's source (27), its tests (12
 render each library primitive with its vendored Ocelle element at `ca11119`. Each module that renders an `ocelle-*`
 tag registers it by importing that tag's per-element entry (D2), mission-shell included. Tests and Storybook load
 `@ocelle/tokens/tokens.css` (D3). No `--sk-*` changes (D4). Studio's public surface stays as it is (D6), and every API
-difference is recorded in `contracts/ocelle-mapping.md` (FR-021).
+difference is recorded in `contracts/ocelle-mapping.md` (FR-021). Two roles Ocelle lacks at `ca11119` stay in Studio
+markup as recorded gaps: event breadcrumbs (#201) and static action rows (#202).
 
 Research found facts that shape how this mission can be proven; the operator decided the three forks on 2026-12-30
-(relayed by the orchestrator, recorded in § Complexity Tracking and § Forks): F1 (a), F2 (a), F3 (a).
+(relayed by the orchestrator, recorded in § Complexity Tracking and § Forks): F1 (a), F2 (a), F3 (a). Plan squad
+round 1 added eleven more decisions, all (a) (§ Squad round 1 decisions).
 
 - **No flow suite runs mission-ui's tests** (research § R4). `tdd-check.sh` would select mission-ui's paths and run
-  none of its tests, so no phase of this mission can produce red/green evidence as the flow requires. **Fork F1.**
+  none of its tests, so no phase of this mission can produce red/green evidence as the flow requires. **Fork F1**; the
+  interface 031 needs from the prerequisite is pinned in § Phases step 0.
 - **No test can load until every `@spec-kitty` import is gone**, because every test imports `src/index.ts`, which
   imports every element (R4). So the phase shape cannot follow import groups one phase each and stay green. **Fork F2.**
 - **734 `var(--sk-…)` uses of 55 names resolve to nothing** once the code loads with Ocelle tokens (R3). The spec
@@ -37,7 +41,8 @@ The plan below is written with those decisions.
 
 **Testing**: vitest 4.1 browser mode (Playwright provider, Chromium) for mission-ui (`unit`, `perf` projects) and
 mission-shell's `unit` project; mission-shell's Node `logic` project and svelte-check; `tsc --noEmit` for mission-ui;
-eslint and stylelint (active gates). The flow's runner for these is Fork F1.
+eslint, stylelint, `pnpm manifest:check` and `pnpm test:no-io` (active gates). The flow's runner for the browser
+projects is Fork F1 (step 0).
 
 **Target Platform**: Chromium (the hosts' webviews and Storybook). The two themes of `@ocelle/tokens`
 (`data-theme="light|dark"`, `prefers-color-scheme`).
@@ -47,16 +52,22 @@ eslint and stylelint (active gates). The flow's runner for these is Fork F1.
 **Performance Goals**: no new ceiling. mission-ui's existing `*.perf.test.ts` ceilings stay unchanged and must pass.
 
 **Constraints**:
-- FR-004: no package, alias, resolver, mock or file providing `@spec-kitty/*`; no new local stand-in.
+- FR-004: no package, alias, resolver, mock or file providing `@spec-kitty/*`; no new local stand-in for a primitive
+  Ocelle provides. The two gaps (#201, #202) are roles Ocelle lacks, kept under operator-approved exceptions.
 - FR-012 and stylelint: project CSS stays layout-only with `var(--sk-…)` values (the validator accepts nothing else
-  until #9); no styling of Ocelle internals; no paint or size override carried onto Ocelle parts.
-- FR-015: public tags, attributes, properties, slots, parts and events unchanged.
+  until #9); no styling of Ocelle internals; no paint or size override carried onto Ocelle parts. The one non-paint
+  part rule kept is the visually hidden search label (D8).
+- FR-015: public tags, attributes, properties, slots, parts and events unchanged; the one recorded behaviour change is
+  `sk-filter-toggle-group`'s `value` (D7, fork PLAN-A11Y-1-001 a).
 - FR-024: no change to `.github/workflows/ci.yml`, `gates/dormant.json`, `contracts/`, `crates/`, `vendor/ocelle/`, or
   the hygiene and locked-fetch rules.
 
 **Scale/Scope**: 19 source files with imports, 14 element directories with swaps (about 60 source files touched),
-2 Svelte components, 122 test-file import lines, about 30 test files whose library selectors change, 2 lint
-configurations, 2 READMEs, the mission-ui manifest. Four phases (§ Phases).
+2 Svelte components, 122 test-file import lines. Counted at plan round 1: 86 mission-ui test files name a retired
+library tag or class family, 84 of their lines are absence assertions on one (re-pointed under the retired-selector
+guard, D2), and 3 mission-shell test files (`banners`, `props`, `refresh`) query a library tag. 2 lint
+configurations, the lint-rule messages, the R4 allowlist and its self-test, 2 READMEs, the mission-ui manifest and the
+shell typings. Four phases (§ Phases).
 
 ## Constitution Check
 
@@ -64,18 +75,18 @@ configurations, 2 READMEs, the mission-ui manifest. Four phases (§ Phases).
 
 | Principle | Check | Status |
 |---|---|---|
-| I Screens perform no I/O | Rendering changes only; registration imports are module imports, not I/O. No fetch, timer or storage is added. | Pass |
-| II Host and app boundaries | No host, adapter or core change. mission-shell gains a direct dependency on `@ocelle/elements` for what it renders (D2); the dependency direction (shell → library) is new and explicit instead of implicit through mission-ui. Declared as the architectural change of this mission. | Pass (architectural, declared) |
-| III Contracts | No change under `contracts/` or to any Rust struct. Studio event names and payloads are kept (D6); FR-016's manifest comparison pins them. | Pass |
-| IV Accessibility, keyboard, visual | Keyboard and a11y assertions are kept (FR-019); icon-only buttons get labels (D7); announcements kept with tone-driven politeness recorded (D5). Visual baselines are not updated (the `visual` gate is dormant until #17); themes, narrow width and long text get the evidence of D9. | Pass |
-| V Ocelle design-system conventions | Every primitive in scope is rendered with its Ocelle element; no new stand-in; exceptions whose sunset is met are retired (FR-022, research § R7). Existing stand-ins outside #10-#13 stay with their follow-ups (#195-#198, #14). | Pass |
+| I Screens perform no I/O | Rendering changes only; registration imports are module imports, not I/O. No fetch, timer or storage is added. Breadcrumb crumbs keep raising Studio intents, never navigating (D7, #201). | Pass |
+| II Host and app boundaries | No host, adapter or core change. mission-shell gains a direct dependency on `@ocelle/elements` for what it renders (D2); the dependency direction (shell → library) is new and explicit instead of implicit through mission-ui. The shell layering lint bars `@ocelle/elements` from `core/`, `controller/` and `intents/` (D2). Declared as the architectural change of this mission. | Pass (architectural, declared) |
+| III Contracts | No change under `contracts/` or to any Rust struct. Studio event names and payloads are kept (D6); FR-016's manifest comparison pins them. No undeclared `ocelle-*` event leaves a Studio element or the shell (D6). The prior feature's connection-presentation table line stays byte-identical (D5). | Pass |
+| IV Accessibility, keyboard, visual | Keyboard and a11y assertions are kept (FR-019), except the listed, reviewed changes of fork PLAN-A11Y-1-001 (a) and PLAN-A11Y-1-005 (a), each recorded with old and new behaviour and pinned by new red tests (D13). Icon-only buttons are inventoried and named, focus is visible (D9); announcements keep their politeness (D5). Keyboard and a11y tests are never listable (D4). Both themes get a contrast test whose failure blocks (D9). Visual baselines are not updated (the `visual` gate is dormant until #17). | Pass with the operator's fork decisions |
+| V Ocelle design-system conventions | Every primitive in scope is rendered with its Ocelle element; no new stand-in for a primitive Ocelle provides; exceptions whose sunset is met are retired (FR-022, research § R7). Two roles Ocelle lacks keep Studio markup under operator-approved exceptions with design-library issues (#201, #202). Existing stand-ins outside #10-#13 stay with their follow-ups (#195-#198, #14). | Pass |
 | VI Naming | Public `sk-*` element and event names stay (Q3; VI allows the migration to defer them). No Studio element takes the `ocelle-` prefix. | Pass |
 | VII Hygiene | No absolute paths, usernames or real data in fixtures, records or evidence; evidence is redacted before commit. Ocelle files stay byte-identical (vendor-integrity rule). | Pass |
-| VIII Test-first | Every behaviour change starts with a red commit (§ Evidence). Phase 1 makes the suite loadable and is the one runner-setup exemption, judged by the reviewer. Runnability of the evidence depends on Fork F1. | Pass with F1 (a); see Complexity Tracking |
-| IX Independent review | Standard review per phase; the operator decides F1-F3 and every acceptance. | Pass |
+| VIII Test-first | Every behaviour change starts with a red commit (§ Evidence), with a per-group evidence file so a red cannot be satisfied by the load baseline alone. Phase 1 makes the suite loadable and is the one runner-setup exemption, judged by the reviewer. Runnability depends on the step-0 interface (F1 a) and on open question O-1. | Pass with F1 (a); see Complexity Tracking and § Open questions |
+| IX Independent review | Standard review per phase; the G2 and G6 commits that edit the R4 allowlist get a security-lens review (fork PLAN-FRONTEND-1-001 a); the operator decides every acceptance. | Pass |
 | X Commits | DCO, conventional commits, merge not rebase. | Pass |
 
-Post-design re-check: unchanged.
+Post-design re-check (plan squad round 1): IV, V, VIII and IX re-stated for the round's decisions; no principle fails.
 
 ## Design decisions
 
@@ -86,81 +97,240 @@ See `research.md` for the evidence and rejected alternatives.
   in the same commit as the code that handles it.
 - **D2 Registration: co-located per-element imports** (FR-013, `contracts/registration.md`). A module that renders
   `<ocelle-x>` in a template has `import '@ocelle/elements/ocelle-x.js';` among its imports, mission-shell's Svelte
-  components included. `src/index.ts` keeps registering only Studio elements. A guard test
-  (`packages/mission-ui/test/ocelle-registration.test.ts`) reads every source file through
-  `import.meta.glob('../src/**/*.ts', { query: '?raw', eager: true })` and fails for any file that renders an
-  `ocelle-*` tag without importing its entry, or imports an entry it does not render; a mission-shell twin covers
-  `src/**/*.svelte`. Runtime assertions (FR-014) check `customElements.get(tag)` for every `ocelle-*` element in each
-  Studio element's rendered tree (light and shadow) per view state, through one helper
-  (`test/support/ocelle-registered.ts`) used by the existing state tests.
-  **Storybook (SPEC-2-01):** `preview.ts` imports only `@ocelle/tokens/tokens.css` and the mission-ui manifest; it
+  components included. `src/index.ts` keeps registering only Studio elements. What each guard proves:
+  - **Static guard, FR-013** (the only per-module proof): `packages/mission-ui/test/ocelle-registration.test.ts` reads
+    every source file (stories and `story-support/` included) through
+    `import.meta.glob('../src/**/*.ts', { query: '?raw', eager: true })` and fails for any file that renders an
+    `ocelle-*` tag without importing its entry, imports an entry it does not render, imports the root or `browser.js`,
+    or names a retired Spec Kitty library tag or class family (spec US2 scenario 1; Studio `sk-*` element tags and the
+    #201 breadcrumb files excluded by explicit lists). It asserts a minimum file count and the presence of named known
+    files, so an empty glob fails, and rejects one planted-defect fixture per rule. The mission-shell twin is
+    `packages/mission-shell/test/logic/ocelle-registration.test.ts`, in the Node `logic` project that the active
+    mission-shell gate runs.
+  - **Retired-selector guard** (spec US2 scenario 1, SC-008): `packages/mission-ui/test/retired-selectors.test.ts` and
+    `packages/mission-shell/test/logic/retired-selectors.test.ts` fail while any test source of their package names a
+    retired library tag or class selector (same exclusion lists), so an absence assertion cannot pass vacuously after
+    the swap; each re-pointed assertion keeps its meaning on the Ocelle tag.
+  - **Runtime helper, FR-014** (registration only, not where it comes from: every test loads `src/index.ts`):
+    `packages/mission-ui/test/support/ocelle-registered.ts` takes the expected `ocelle-*` tag set of a view state,
+    asserts it is non-empty and equal to the set rendered in the light and shadow trees, that each is registered, and
+    that no retired library tag or class appears. The existing state tests call it per view state.
+  - **Lint, active in CI**: `eslint.config.mjs` gains `no-restricted-imports` for `@ocelle/elements` and
+    `@ocelle/elements/browser.js` across `packages/*/src`, and the shell layering block (`eslint.config.mjs:481-497`)
+    extends to `@ocelle/elements` and `@ocelle/elements/*` for `core/`, `controller/` and `intents/`.
+  **Storybook (SPEC-2-01):** `preview.ts` imports only `@ocelle/tokens/tokens.css` and the mission-ui manifest, and
+  adds a `theme` global (toolbar, default dark) whose decorator sets `data-theme` (fork PLAN-VISUAL-1-002 a); it
   imports no element. Stories get their elements from the component modules they import (and
-  `story-support/shell-frame.ts` from its own per-element imports), so a story never hides a missing registration.
-- **D3 Token loading.** Tests, the missions-screen harness and `preview.ts` import `@ocelle/tokens/tokens.css`
-  (research § R2). `preview-head.html` is not changed (its `--sk-*` uses are #9's).
-- **D4 `--sk-*` values.** No rename, addition or re-definition (FR-020). The token gap record (`data-model.md`) is
-  built in phase 1 from the code (all 55 names, use counts, files) and completed in phases 2-3 with each failing
-  computed-value test.
+  `story-support/shell-frame.ts` from its own per-element imports). The static guard covers stories, so a story that
+  keeps a Spec Kitty tag fails it.
+- **D3 Token loading and the Storybook canvas.** Tests, the missions-screen harness and `preview.ts` import
+  `@ocelle/tokens/tokens.css` (research § R2). `preview-head.html` paints `html, body` from Ocelle tokens
+  (`background: var(--ocelle-color-canvas)`, `color: var(--ocelle-color-ink)`, `font-family: var(--ocelle-font-sans)`)
+  instead of the unresolved `--sk-surface-page`/`--sk-font-sans` (fork PLAN-VISUAL-1-001 a). It defines and uses no
+  `--sk-*`, so FR-020 holds; the file is outside `lint:styles`. Its `data-theme` script follows the theme global's
+  default (dark).
+- **D4 `--sk-*` values.** No rename, addition or re-definition (FR-020). The token gap record is
+  `specs/031-mission-ui-on-ocelle/token-gaps.md` (schema in `data-model.md`), built in phase 1 from the code (all 55
+  names, use counts, files) and completed in phases 2-3 with each failing computed-value test.
   **A listed test (SPEC-2-02)** names: the test file and full test name; the failing assertion with expected and
   received values as vitest reports them; the `--sk-*` property it depends on; the token gap record entry it matches;
   and the phase head SHA of the run. A failing test without a matching token gap entry, or whose failure message does
   not involve a value derived from that property, is not listable and blocks.
-- **D5 Tones.** Studio keeps `BadgeTone` and the shell's tone list; one mapping function per package converts at the
-  render boundary: `attention` → `warning`, `recovery` → `info`, `neutral|info|success|danger` unchanged. Notices:
-  Spec Kitty's `announce="off"` → no `announce`; `announce="assertive"` or polite → `announce`, with politeness now
-  following tone. `ConnectionBanner` "reconnecting" becomes `warning` and therefore assertive (was attention/polite);
-  recorded as a difference with its effect, and the banner test asserts the new mapping table.
+  **Never listable** (PLAN-TESTABILITY-1-005): a keyboard or accessibility test (`*.a11y.test.ts`, `*.keyboard.test.ts`,
+  and any test asserting focus, a focus ring, role, accessible name, announcement, contrast or forced colours). Each is
+  rewritten to an observable that does not depend on a `--sk-*` value (the rewrite table in `contracts/ocelle-mapping.md`)
+  and passes at the phase head. A contrast failure under D9 is a blocking token gap the operator handles per screen
+  (fork PLAN-A11Y-1-007 a), never a listed test.
+  **Other missions until #9** (PLAN-ARCHITECTURE-1-007): see § Complexity Tracking.
+- **D5 Tones and announcements.** Studio keeps `BadgeTone` and the shell's tone list; one mapping function per package
+  converts at the render boundary: `attention` → `warning`, `recovery` → `info`, `neutral|info|success|danger`
+  unchanged. Politeness is kept independent of tone through the notice's documented host role (fork
+  PLAN-SVELTE-1-002 a, `ocelle-notice` `politeness()`: host `alert` assertive, `status` polite, else by tone): Spec
+  Kitty's polite announce → host `role="status"`; `announce="assertive"` → host `role="alert"`; `announce="off"` → no
+  live role and no `announce`. So every notice keeps its politeness, `ConnectionBanner` "reconnecting" included
+  (polite, as the presentation contract says).
+  `ConnectionBanner.svelte`'s PRESENTATION table stays byte-identical (the line
+  `reconnecting: { tone: 'attention', announce: 'polite' },` is the visual plant P-6 anchor that the active
+  gate-proof test checks); the shell's mapping function converts tone and announce at render time.
+  **Asserted observable** (FR-018, US4 scenario 1, PLAN-TESTABILITY-1-006): the rendered notice is a registered
+  `ocelle-notice` whose host role is `status` or `alert` (or no live role for `off`) and whose tone is the mapped
+  value; the expected politeness per condition is the unchanged contract value, read through Ocelle's documented rule.
+  The live region itself is internal to Ocelle (`live.js`) and is covered by Ocelle's own tests at `ca11119`; Studio
+  tests do not observe it. `banners.test.ts` keeps its contract rows and asserts the rendered tone through the mapping
+  and the politeness through the host role.
 - **D6 Events and public surface.** Studio listeners move to the Ocelle events (`ocelle-action-row-activate`,
-  `ocelle-segmented-choice-change`, `ocelle-pill-tag-activate`; native `click` stays for `ocelle-button`). Where a
-  Studio element stopped the Spec Kitty library event from leaving its shadow root (`sk-mission-shell.ts:440`, the
-  board), it stops the Ocelle event in the same place, so no new event leaks to hosts. Studio events are dispatched
-  as before, once per action, same payload, `bubbles`, `composed`. A surface test compares the regenerated
-  `custom-elements.json` public surface (tags, attributes, properties, slots, parts, events, event types) with a
-  fixture extracted from the base manifest (`test/fixtures/public-surface.base.json`, committed in phase 2's first red
-  commit) and fails on any removal or rename (FR-016).
+  `ocelle-segmented-choice-change`, `ocelle-pill-tag-activate`; native `click` stays for `ocelle-button`). Every
+  `ocelle-*` event an in-scope element dispatches is listed in `contracts/ocelle-mapping.md` § Events with its
+  decision. Each Studio element stops, at its shadow root and after its own listeners ran, every `ocelle-*` event that
+  would cross it, and `sk-mission-shell` stops every `ocelle-*` event at its boundary as it stops
+  `sk-action-row-activate` today, so only declared `sk-*` events (and native UI events, as today) leave a Studio element
+  or the shell. The undeclared-event audits (`sk-artifact-screen.composition.test.ts:39`,
+  `sk-mission-shell.test.ts:875-889`) record every composed `CustomEvent` leaving a host, whatever its prefix, and
+  assert each is a manifest event; their positive control stays. Studio events are dispatched as before, once per
+  action, same payload, `bubbles`, `composed`.
+  **Surface test (FR-016):** compares the regenerated `custom-elements.json` public surface (tags, attributes,
+  properties, slots, parts, events, event types) with a fixture extracted from the base manifest
+  (`packages/mission-ui/test/fixtures/public-surface.base.json`, committed in phase 2's scaffold commit) and fails on
+  any removal or rename. The manifest and the shell typings are regenerated with the root `pnpm manifest:generate`
+  (mission-ui manifest plus `packages/mission-shell/src/generated/elements.d.ts`) in every green commit that changes a
+  manifest input, phase 1 included, so the surface test compares the live manifest at every phase head and the active
+  `pnpm manifest:check` gate stays green. The one recorded documentation change is the `value` description of
+  `sk-filter-toggle-group` (D7).
 - **D7 Element-specific mappings** (full detail in `contracts/ocelle-mapping.md`):
   - `sk-button size="icon"` → `ocelle-button size="compact"` with the glyph in the `icon` slot and a `label`
-    (accessible name); `ghost` → `quiet`; `sm` → `compact`.
-  - `sk-action-row` slots: marker → `icon`, title → default, supporting → `description`, metadata → `trailing-text`
-    (or `tags` where it held tags); `?selected` → `current="page"`; `aria-busy` → `busy`; `selectable` dropped.
-    The nested retry button in `sk-projects-screen/row-parts.ts:178` (old `controls` slot) moves out of the row to a
-    sibling cell of the row's layout grid, because Ocelle's row is one control and a control inside a control is
-    invalid; its keyboard order and name are pinned by test.
+    (accessible name); `ghost` → `quiet`; `sm` → `compact`. Every icon-only and compact button is in the mapping
+    record's inventory (D9 tests it).
+  - `sk-action-row`, per use (PLAN-LIT-1-002, PLAN-A11Y-1-002): `icon` takes only pure glyphs (shell tree, nav item);
+    text never goes to `icon` (aria-hidden, decorative) or `trailing-text` (rendered only for `layout="record"` links,
+    which Studio never uses). Text that an existing test asserts in the row's accessible name goes to the default slot
+    (the board card's WP id, state word and subtask progress, `sk-work-package-board.test.ts:315-318`); other text goes
+    to `description` or `tags` (the accessible description). Former `metadata`, `reference` and `supporting` content is
+    mapped per use in the record. `?selected` → `current="page"`; `aria-busy` → `busy`; `selectable` dropped. The nested
+    retry button in `sk-projects-screen/row-parts.ts:178` (old `controls` slot) moves out of the row to a sibling cell
+    of the row's layout grid, because Ocelle's row is one control; its keyboard order and name are pinned by test.
+  - **Static rows** (fork PLAN-FRESH-1-002 a): rows that were not activatable (shell tree folders inside `<summary>`
+    and non-routable leaves, projects not-openable, loading and unavailable rows, WP file rows) are rendered in
+    Studio's own non-interactive markup, not as `ocelle-action-row`; the folder's `<summary>` stays its only control.
+    Recorded as a gap (ocelle-action-row has no static mode at `ca11119`, #202) under an operator-approved exception
+    with sunset #202. The existing tests that pin it (`sk-projects-screen.a11y.test.ts:114-131`,
+    `sk-projects-screen.edge.test.ts:191-199`, the shell-tree summary tests) keep their assertions.
+  - `sk-status-indicator` → `ocelle-status-indicator`, which has no slot (PLAN-A11Y-1-003): the indicator becomes a
+    sibling dot (named by `label` or decorative), and the glyph, phase label, status text and "Loading mission" are
+    rendered beside it in Studio's markup. A red test asserts that text by accessible name or role query and a
+    non-zero box, not by light-DOM `textContent`.
   - Header slots: `title` → `heading`, `supporting` → `description`, `action`/`metadata` → `actions`; an eyebrow-only
     section header → `variant="eyebrow"`; `sk-card` header content → the `header` slot.
+  - `sk-context-sidebar` → `ocelle-context-sidebar`, whose host is the navigation landmark (fork PLAN-A11Y-1-005 a):
+    the sidebar's own landmark replaces the inner 'Section navigation' nav (no nesting); the host's `label` is
+    'Section navigation', so the navigation landmarks keep their names and the expanded shell has no complementary
+    landmark (a listed change, D13).
   - `sk-form-input`: live search keeps listening to native `input` (composed); a red test pins that typing updates the
     filter before commit.
   - `sk-filter-toggle-group` renders `ocelle-segmented-choice joined` with one `ocelle-segment` per option, maps
-    `ocelle-segmented-choice-change` to `sk-filter-change`, and drops its hand-computed row rounding (E-01).
-  - `ocelle-breadcrumbs` takes its trail through the `items` property (no slots).
+    `ocelle-segmented-choice-change` to `sk-filter-change`, and drops its hand-computed row rounding (E-14) and its raw
+    segmented buttons (E-01). It takes Ocelle's model (fork PLAN-A11Y-1-001 a): a `toolbar` named by its label, one
+    roving tab stop, arrows and Home/End, exactly one segment pressed; `value` with an id that matches no option keeps
+    the press instead of pressing none (recorded under FR-015, the manifest description changes).
+  - `ocelle-workflow-board` and `ocelle-workflow-lane` (fork PLAN-A11Y-1-001 a): the board region is named from the
+    board's `label` (the board heading's text) and is a tab stop only while overflowing; each lane is a group named by
+    label and count, with no heading. Listed changes, D13.
+  - **Breadcrumbs** (fork PLAN-A11Y-1-004 a): `ocelle-breadcrumbs` has no activatable or inert non-link crumb at
+    `ca11119`. Both trails (the WP screen's Mission crumb, `header-parts.ts:66-77`, and the pipeline's Missions crumb,
+    `pipeline-parts.ts:256-263`) keep their current markup and intercepts under an operator-approved exception (gap
+    #201): `sk-breadcrumbs*` classes stay in those two files, the WP crumb's `sk-button` becomes `ocelle-button` like
+    every button. `ocelle-breadcrumbs` is not rendered. WP-49 (`sk-work-package-screen.a11y.test.ts:424`, `:507`),
+    `sk-work-package-screen.events-4.test.ts:98` and `sk-pipeline-screen.test.ts:201` keep their assertions.
   - `--narrow` progress and `--compact` timeline have no counterpart: nearest is `size="compact"` / default, recorded.
-  - The E-29 pill becomes `<ocelle-pill-tag interactive label=…>` with the full title as `title`; its ellipsis comes
-    from Ocelle's pill; the four pinned declarations go with E-29.
-- **D8 Dropped `::part()` overrides** (SPEC-1-03). Every project rule whose selector targets a part of a swapped
-  Spec Kitty element is deleted, not translated; layout-only rules on documented Ocelle parts are allowed only where a
-  layout test requires them and the mapping record names them. Each deletion is listed in the mapping record with its
-  visible effect.
-- **D9 Themes, narrow width, long text (SPEC-2-03).** Evidence that can fail, not stories alone:
-  - a theme test renders each screen's ready state under `data-theme="light"` and `data-theme="dark"` and asserts
-    every rendered `ocelle-*` element is registered and has a non-zero box, and that the Ocelle tokens of the active
-    theme resolve on the host (`--ocelle-color-scheme` equals the theme);
-  - narrow-width tests at a 390 px viewport for the shell frame, projects and work package screens (the E-16 and E-19
-    layouts) assert the screen host has no horizontal overflow (`scrollWidth <= clientWidth`);
-  - long-text fixtures (a 200-character title and a path without spaces) in the WP facts, the E-29 pill and an action
-    row assert no horizontal overflow and that the full text stays available (title or accessible name);
-  - stories for both themes and narrow width are reviewed through the `visual` lens. Visual differences caused by D4
-    are expected and are not findings unless they hide content or controls.
-- **D10 Bundle evidence (FR-005).** At the end of phase 4: `pnpm --filter @moes-media/storybook-app build` (a bundle
-  that imports mission-ui's entry point and every story), `pnpm --filter @moes-media/mission-ui typecheck`, and the
-  full mission-ui and mission-shell test runs, recorded on the phase head with pass/fail counts and the listed tests
-  (D4). These are records, not new CI gates (Q4).
-- **D11 Exceptions** (FR-022). Phase 4 removes or re-words the entries of research § R7 in `eslint.config.mjs`,
-  `stylelint.config.mjs` and `packages/mission-ui/README.md`, after re-reading both registers for any entry that
-  names a swapped element; eslint and stylelint must pass afterwards, and a removed entry whose code still needed it
-  shows up as a lint failure (so the removal is checked by the active gates).
+  - The E-29 pill (PLAN-LIT-1-005) becomes `<ocelle-pill-tag interactive ?disabled=${view.inert}>${wp.label}</ocelle-pill-tag>`
+    with the text slotted and no `title` (Ocelle's own tooltip shows the full text when truncated); the enabled pill
+    ellipsizes, the inert (disabled) pill wraps onto further lines (recorded difference). The four pinned declarations
+    go with E-29.
+- **D8 `::part()` overrides** (SPEC-1-03). Every project rule whose selector targets a part of a swapped Spec Kitty
+  element is deleted, not translated, unless the mapping record gives it a keep decision. Keep decisions are allowed
+  only for layout-only or non-paint rules on documented Ocelle parts that a test requires. Per rule
+  (PLAN-FRESH-1-006): `sk-missions-screen.ts:93-95` `sk-form-input::part(label) { visually hidden }` → kept as
+  `ocelle-form-input::part(label)` (a non-paint rule, FR-012), pinned by a G1 test that the label names the field and
+  takes no layout space; the open-project dialog's `::part(label)` and `::part(control)` paint, and the pipeline's
+  `sk-metric::part(value|label)` paint → dropped; `sk-metric::part(metric)` row layout → `ocelle-metric layout="row"`
+  (no part rule). Each deletion is listed in the mapping record with its visible effect.
+- **D9 Themes, narrow width, long text, focus and names (SPEC-2-03).** Evidence that can fail, each assertion in the
+  red commit of the group whose swap it covers (PLAN-TESTABILITY-1-008; an assertion that already holds before that
+  group's green is declared a regression check with no red claim):
+  - per-screen ready state under `data-theme="light"` and `data-theme="dark"`: every rendered `ocelle-*` element is
+    registered and has a non-zero box (each group's state tests, through the runtime helper);
+  - **contrast, per theme** (PLAN-VISUAL-1-005, fork PLAN-A11Y-1-007 a): named text in Studio markup inside Ocelle
+    surfaces (headings and primary text in `ocelle-card`, `ocelle-section-header`, `ocelle-page-header`,
+    `ocelle-context-sidebar` and `ocelle-workflow-lane`) has at least 4.5:1 contrast against the nearest ancestor with a
+    non-transparent background (falling back to the document canvas), in G3 (card, headers), G4 (sidebar) and G7
+    (lane). A failure is a blocking token gap for the operator, per screen, never a listed test (D4);
+  - narrow width at a 390 px viewport, no horizontal overflow (`scrollWidth <= clientWidth`): the shell frame in G4,
+    projects and the work package screen in G5;
+  - long text (a 200-character title and a path without spaces), no horizontal overflow and the full text available:
+    the E-29 pill in G2 (enabled and inert states), an action row in G5, the WP facts in G6;
+  - **icon-only names and visible focus** (PLAN-A11Y-1-010): a G2 red test enumerates every `ocelle-button` with an
+    empty default slot across all view states (the inventory in the mapping record) and asserts a non-empty accessible
+    name; a focus walk tabs through each screen's ready state and asserts each focused element (resolved through shadow
+    roots) has a non-`none` outline or box-shadow that no ancestor clips. It starts in G2 and is extended in each later
+    group's red to the controls that group swaps;
+  - **Studio-owned focus rules** (PLAN-A11Y-1-006): G1 splits the `outline` shorthand at
+    `sk-open-project-dialog/folder-list-parts.ts:50-52` into longhands with a literal `outline-style: solid`; a G1 red
+    test asserts each Studio-owned focusable (listbox option, pipeline, source and prose focus rules) shows a non-`none`
+    outline with only Ocelle tokens loaded; quickstart § 6 checks that no project `outline` shorthand contains a
+    `var()` (an unresolved one invalidates the whole shorthand, style included);
+  - stories in both themes (the toolbar's theme global) and at narrow width are reviewed through the `visual` lens.
+    Visual differences caused by D4 are expected and are not findings unless they hide content or controls.
+- **D10 Bundle and gate evidence (FR-005).** On the phase-4 head, record the dormant gates' own commands, as records
+  and not as new CI gates (Q4): `pnpm build-storybook` (build plus the hygiene scan of `storybook-static`),
+  `pnpm typecheck` (`pnpm -r`, including Storybook's `preview.ts`), `pnpm test` (the `unit-tests` gate), and
+  `node --test scripts/stylelint-exceptions.test.mjs`, each with pass/fail counts and the listed tests (D4). The active
+  gates (`pnpm lint`, `pnpm lint:styles`, `pnpm manifest:check`, `pnpm lint:no-io && pnpm test:no-io`) are run at each
+  phase head. The `visual` harness's Inter assertion (`apps/storybook/tests/visual/stories.visual.spec.ts:93-96`) fails
+  once preview loads Ocelle tokens, which provide only Schibsted Grotesk; it is handed to #17 with the baseline
+  regeneration (fork PLAN-VISUAL-1-003 a) and recorded in the mapping record § Hand-offs.
+- **D11 Exceptions** (FR-022). The full list is research § R7. Each eslint `classOnly` override is deleted in the same
+  green commit that removes the last use of its classes (phase 2); every other entry is retired, re-worded or kept in
+  phase 4, after re-reading both registers for any entry that names a swapped element. Each grant the mission keeps
+  names, in the mapping record § Exceptions, a selector that still exists in its file, so a stale grant shows at review
+  (stylelint scopes by file, so a stale grant fails no lint). The breadcrumb parts of E-03 and E-17 stay, re-worded
+  with sunset #201; static-row markup (#202) gets an entry only if a lint rule requires one, added in the same commit
+  with sunset #202. Each case of `scripts/stylelint-exceptions.test.mjs` that pins a retired entry is flipped to a
+  refusal case in the red commit of the pair that retires it. eslint and stylelint must pass afterwards.
+  **R4 allowlist** (fork PLAN-FRONTEND-1-001 a; operator-confirmed scope, security-lens review of these commits): the
+  G2 and G6 green commits that swap artifact-screen markup extend `allowTags`, `allowAttributes` and `allowListeners`
+  of `sk/markdown-template-attributes` (`eslint.config.mjs:200-262`) with `{ name, reason }` entries for exactly the
+  Ocelle tags, attributes and the `@ocelle-pill-tag-activate` listener the swapped parts use, remove `sk-button`,
+  `sk-notice`, the `tone`/`announce` values and the E-29-only entries as each stops being used, and update the pinned
+  lists in `gates/markdown-lint.selftest.ts` (the clean case and the exact `allowTags` list, `:386-397`) in the same
+  commit. The never-list (`href`, `src`, `srcset`, `srcdoc`, `style`, `ping`, `on*`) is unchanged, and listing text
+  stays in slotted text, `title` or `aria-label` only (the pill's text is slotted, D7).
 - **D12 Documentation** (FR-023). mission-ui and mission-shell READMEs describe token loading (`tokens.css`), the
-  registration rule of D2, and the mapping record. `progress-sheet.ts` is deleted once `ocelle-progress` replaces it;
-  `library-sheets.ts` is deleted once empty (FR-011).
+  registration rule of D2, and the mapping record. The lint messages that send authors to "the sk-* elements"
+  (`eslint-rules/index.mjs:29` and `:33`, `eslint.config.mjs:524`) are re-worded to name the Ocelle elements, keeping
+  the leading `Raw <button>` and `class= is forbidden` text that `eslint.config.mjs:22,29` filter on; eslint and
+  `pnpm test:no-io` run afterwards.
+  **Sheet modules** (PLAN-CORRECTNESS-1-004): phase 1 removes the ten `@spec-kitty/styles` imports and replaces each
+  sheet built from them with an empty `CSSStyleSheet`, keeping every export name, so no consumer's `static styles` and
+  no test import changes in phase 1 (`sk-artifact-screen.inspector.test.ts:14` keeps importing `pillTagSheet`; its
+  sheet assertions are recorded in the load baseline). Each export is then removed, with its consumers' references, in
+  the group that swaps its family: `pillTagSheet` in G2 (the inspector test's sheet case is rewritten against the
+  Ocelle pill there); `emptyStateSheet`, `factsSheet`, `eventTimelineSheet`, `dataTableSheet` and `progress-sheet.ts`
+  in G6; `segmentedChoiceSheet`, `workflowBoardSheet`, `workflowLaneSheet` and `breadcrumbsSheet` in G7 (the two
+  breadcrumb trails lose the library sheet, recorded under #201). `library-sheets.ts` is deleted at G7's green.
+- **D13 Listed keyboard and accessibility changes** (forks PLAN-A11Y-1-001 a and PLAN-A11Y-1-005 a; spec FR-019,
+  SC-006). Exactly these existing assertions change their expected behaviour; every other keyboard or accessibility
+  assertion keeps its expected values. Each is recorded in `contracts/ocelle-mapping.md` § Listed changes with its old
+  and new behaviour, and each new behaviour is pinned by a red test in G7 (G4 for the landmark):
+  - `sk-filter-toggle-group.test.ts:176-188` six tab stops → one roving tab stop, arrows and Home/End;
+  - `sk-filter-toggle-group.test.ts:53`, `:82`, `:150`, `:222` `role="group"` in the shadow root → the host's
+    `toolbar` role and name, read through the accessibility tree;
+  - `sk-filter-toggle-group.test.ts:73-78` none pressed for an unmatched value → the press is kept (FR-015 record);
+  - `sk-filter-toggle-group.test.ts:401-413` ring on an `HTMLButtonElement` with a `--sk-border-focus` colour → the
+    focused `ocelle-segment` host shows a ring (`::after` outline style not `none`, non-zero width), no `--sk-*` value;
+  - `sk-work-package-board.test.ts:98-117` and `:120-128` lane section labelled by its `h3`, count hidden with a spoken
+    sibling → lane group named by label and count, no heading;
+  - `sk-work-package-board.test.ts:399-458` `.sk-workflow-board__scroller` with `role="region"`, `tabindex="0"` and
+    `aria-labelledby` the heading → `ocelle-workflow-board` region named from its `label`, a tab stop only while
+    overflowing, read through the accessibility tree;
+  - `sk-mission-shell.test.ts:266-275` one complementary landmark at 1280 px → none; the navigation landmarks stay
+    ['Global navigation', 'Section navigation'] (the sidebar host's own landmark).
+  Other keyboard or accessibility tests that assert a Spec Kitty internal are rewritten to the documented observable
+  named in the mapping record's rewrite table, keeping the asserted behaviour (spec Edge Cases).
+
+## Squad round 1 decisions (operator, 2026-12-30, all (a); relayed by the orchestrator)
+
+| Fork | Decision | Where |
+|---|---|---|
+| PLAN-A11Y-1-001 filter group, board, lane model | Ocelle's model; FR-019, SC-006 and FR-015 amended for exactly the listed assertions | spec FR-015, FR-019, SC-006; D7, D13 |
+| PLAN-A11Y-1-004 breadcrumbs | Gap for event crumbs, current markup kept under an operator-approved exception, issue #201 | spec FR-009, FR-022; D7, D11, D12 |
+| PLAN-A11Y-1-005 sidebar landmark | Sidebar landmark replaces the inner nav; landmark test changed under D13 | D7, D13 |
+| PLAN-A11Y-1-007 contrast failures | Blocking token gap per screen, not listable | D4, D9 |
+| PLAN-FRESH-1-002 static rows | Studio non-interactive markup, gap #202, `<summary>` the folder's only control | D7, D11 |
+| PLAN-FRONTEND-1-001 R4 allowlist | Edited in the G2/G6 green commits within this mission, security-lens review | D11, § Phases |
+| PLAN-SVELTE-1-002 reconnecting politeness | Table line byte-identical, render-time mapping, politeness through host role | D5 |
+| PLAN-VISUAL-1-001 canvas | `preview-head.html` painted from Ocelle tokens | D3 |
+| PLAN-VISUAL-1-002 light-theme stories | Theme global in `preview.ts`, default dark, no new stories | D2, D9 |
+| PLAN-VISUAL-1-003 Inter assertion | Recorded and handed to #17 | D10 |
+| PLAN-ARCHITECTURE-1-001 prerequisite interface | Pinned in § Phases step 0, checked against 032's plan before phase 1 | § Phases |
 
 ## Forks for the operator (decided 2026-12-30: F1 a, F2 a, F3 a)
 
@@ -170,7 +340,7 @@ See `research.md` for the evidence and rejected alternatives.
   widened) adds a `mission-ui` story suite (mission-ui's vitest `unit` and `perf` projects in Chromium, using the
   shared cached browser offline) and turns on mission-shell's `unit` project in the `mission-shell` suite, with a
   browser-start error mapped to exit 2. It lands on `main`; this branch merges `main` (orchestrator-confirmed) before
-  phase 1. This mission changes no tooling.
+  phase 1. This mission changes no tooling. The interface is pinned in § Phases step 0.
 - (b) No tooling change: implementers run the suites by hand and commit redacted logs per red and green commit;
   `tdd-check.sh` reports only svelte-check and mission-shell's `logic` project; every phase ends by operator
   acceptance (`accept.sh`), with the reviewer judging the hand-run logs. Weaker evidence, more gates.
@@ -198,17 +368,34 @@ look), and computed-value tests are listed and handed to #9 (SPEC-1-04).
 
 ## Evidence (F1 a, F2 a)
 
+Tooling facts (PLAN-ARCHITECTURE-1-002): `red.sh` accepts the labels `phase` and `fix-N` and replaces an earlier line
+with the same label, so `tdd-check.sh` sees only a phase's last recorded red; a red commit may change only
+`test_pathspec` files, and in mission-ui that is `**/*.test.ts` only (`test/support/*.ts` and `test/fixtures/**` are
+not test files); `scaffold.sh` records at most one scaffold commit per phase, before the red, changing no test file.
+
 - Phase 1: `reviews/phase-1/tdd-exempt.md`, kind `runner-setup`: before phase 1 no mission-ui test file loads (every
-  file fails on a bare `@spec-kitty` import, exit 2); phase 1 changes only import lines and sheet imports so the suite
-  loads. The reviewer checks that phase 1 changes no assertion and no rendering logic. The full mission-ui and
+  file fails on a bare `@spec-kitty` import, exit 2); phase 1 changes only import lines, the sheet construction lines
+  of the two sheet modules (D12), `preview.ts`, `preview-head.html` and the regenerated manifest and typings, so the
+  suite loads. The reviewer checks that phase 1 changes no assertion and no rendering logic. The full mission-ui and
   mission-shell runs at phase 1's head are recorded (`reviews/phase-1/load-baseline.md`: every failing test with its
-  first assertion), and become the red baseline phase 2 must turn green.
-- Phase 2: one red commit per import group G1-G7 (§ Phases), each changing only tests, each failing by assertion on
-  the previous green; the D6 surface fixture and the D2 guard test in G1's red commit. `tdd-check.sh` judges the phase.
-- Phase 3: red commit for `banners.test.ts`, `refresh.test.ts` and the mission-shell registration guard, then green.
-- Phase 4: red commits where behaviour is testable (none expected beyond lint); D10's runs recorded; documentation and
-  exception edits checked by eslint, stylelint and hygiene. If no red commit is possible, `tdd-exempt.md` kind
-  `no-behaviour`, judged by the reviewer.
+  first assertion), and become the baseline phase 2 must turn green.
+- Phase 2:
+  - **Scaffold** (`scaffold.sh 2`): `test/support/ocelle-registered.ts` (the runtime helper, reviewed against
+    `contracts/registration.md`), `test/fixtures/public-surface.base.json` (D6), the planted-defect fixture modules
+    under `test/fixtures/registration/`, and `src/logic/ocelle-tone.ts` with its signature and no behaviour.
+  - **Per-group red/green pairs G1-G7** (§ Phases), each red changing only test files. They are history for the
+    reviewer: only the last `phase` red is recorded by `red.sh` and checked by `tdd-check.sh`. For each group's red, the
+    implementer writes `reviews/phase-2/red-G<n>.md` (redacted) listing the failing test ids that are not in
+    `load-baseline.md`, taken from the story reporter's per-file results at the red commit; the reviewer checks that
+    each group's new or changed tests are among them, so a red is not satisfied by baseline failures alone.
+  - `tdd-check.sh` judges the phase; `pnpm manifest:check`, eslint, stylelint and `pnpm test:no-io` are recorded at the
+    phase head.
+- Phase 3: scaffold commit with `packages/mission-shell/package.json` and `pnpm-lock.yaml` (the workspace link); red
+  commit for `banners.test.ts`, `refresh.test.ts`, `props.test.ts`, the standalone registration test and the shell's
+  logic guards; then green.
+- Phase 4: red commit flipping the retired-grant cases of `scripts/stylelint-exceptions.test.mjs` (run by the `node`
+  story suite) into refusal cases; green removes or re-words the entries, re-words the lint messages and updates the
+  READMEs and records; D10's runs recorded.
 - Any D4-listed test at a phase head makes `tdd-check.sh` report `fail`; the reviewer records it, and the phase ends
   by the operator's phase gate (F3 a).
 
@@ -221,68 +408,133 @@ specs/031-mission-ui-on-ocelle/
 ├── spec.md
 ├── plan.md                    # this file
 ├── research.md                # R1-R7: registration, tokens, --sk-* scale, evidence runner, shell, API, exceptions
-├── data-model.md              # mapping record entry, token gap record, listed-test entry, registration rule
+├── data-model.md              # record schemas: mapping entry, token gap, listed test, listed change, group evidence
 ├── quickstart.md              # how to check the feature end to end
+├── token-gaps.md              # D4: the token gap record and listed tests (phase 1, completed in phases 2-3)
 ├── contracts/
-│   ├── registration.md        # D2: the registration rule and its guard
+│   ├── registration.md        # D2: the registration rule and its guards
 │   └── ocelle-mapping.md      # FR-021: the mapping record (seeded here, completed in phases 2-4)
-├── reviews/                   # spec checks, squad rounds, phase reviews
+├── reviews/                   # spec checks, squad rounds, phase reviews, load baseline, red-G<n>.md
 └── tasks.md                   # /speckit-tasks
 ```
 
 ### Source Code (repository root)
 
 ```text
-packages/mission-ui/src/elements/*/            # swaps, per-element imports, dropped part overrides (phase 2)
-packages/mission-ui/src/library-sheets.ts      # loses every Spec Kitty sheet (phase 1), deleted when empty
-packages/mission-ui/src/progress-sheet.ts      # deleted (phase 2, G6)
+packages/mission-ui/src/elements/*/            # swaps, per-element imports, part overrides per D8, event stops (phase 2)
+packages/mission-ui/src/library-sheets.ts      # empty sheets (phase 1); exports removed per group; deleted (G7)
+packages/mission-ui/src/progress-sheet.ts      # empty sheet (phase 1); deleted (G6)
 packages/mission-ui/src/story-support/shell-frame.ts
-packages/mission-ui/src/logic/ocelle-tone.ts   # D5 mapping (new)
+packages/mission-ui/src/elements/*/*.stories.ts   # library tags swapped (static guard covers them)
+packages/mission-ui/src/logic/ocelle-tone.ts   # D5 mapping (new; scaffold, then G1)
 packages/mission-ui/test/**                    # token import lines (phase 1); selectors, registration, surface,
-                                               # theme, narrow and long-text tests (phase 2)
-packages/mission-ui/test/support/ocelle-registered.ts   # D2 runtime helper (new)
-packages/mission-ui/test/fixtures/public-surface.base.json   # D6 fixture (new)
-packages/mission-ui/custom-elements.json       # regenerated (phase 4)
+                                               # theme, contrast, narrow, long-text, focus and name tests (phase 2)
+packages/mission-ui/test/ocelle-registration.test.ts, test/retired-selectors.test.ts   # D2 guards (new, G1)
+packages/mission-ui/test/support/ocelle-registered.ts   # D2 runtime helper (new, scaffold)
+packages/mission-ui/test/fixtures/public-surface.base.json   # D6 fixture (new, scaffold)
+packages/mission-ui/test/fixtures/registration/*.ts   # planted-defect fixtures (new, scaffold)
+packages/mission-ui/custom-elements.json       # regenerated with root `pnpm manifest:generate` (each green)
+packages/mission-shell/src/generated/elements.d.ts   # regenerated with the manifest (each green)
 packages/mission-shell/src/ui/ConnectionBanner.svelte, RefreshButton.svelte   # phase 3
-packages/mission-shell/package.json, pnpm-lock.yaml   # @ocelle/elements workspace link (phase 3)
-packages/mission-shell/test/shell/{banners,refresh}.test.ts, test/ocelle-registration.test.ts   # phase 3
-apps/storybook/.storybook/preview.ts           # tokens.css only (phase 1)
-eslint.config.mjs, stylelint.config.mjs        # exception retirement (phase 4)
+packages/mission-shell/package.json, pnpm-lock.yaml   # @ocelle/elements workspace link (phase 3 scaffold)
+packages/mission-shell/test/shell/banners.test.ts   # G2 (Retry query, :202 and :224) and phase 3
+packages/mission-shell/test/shell/{refresh,props}.test.ts   # phase 3
+packages/mission-shell/test/shell/standalone-registration.test.ts   # phase 3 (new)
+packages/mission-shell/test/shell/ocelle-registered.ts   # shell-local runtime helper (new, phase 3)
+packages/mission-shell/test/logic/{ocelle-registration,retired-selectors}.test.ts   # phase 3 (new)
+apps/storybook/.storybook/preview.ts           # tokens.css and theme global (phase 1)
+apps/storybook/.storybook/preview-head.html    # canvas from Ocelle tokens (phase 1)
+eslint.config.mjs                              # no-restricted-imports (G1), R4 allowlist (G2, G6), classOnly
+                                               # overrides (with their last use), shell layering (phase 3),
+                                               # exceptions and message (phase 4)
+gates/markdown-lint.selftest.ts                # pinned R4 lists (G2, G6)
+stylelint.config.mjs                           # exception retirement (phase 4)
+eslint-rules/index.mjs                         # lint messages (phase 4)
+scripts/stylelint-exceptions.test.mjs          # retired grants flipped to refusals (with each retirement)
 packages/mission-ui/README.md, packages/mission-shell/README.md   # phase 4
 ```
 
-**Structure Decision**: no new package or directory beyond two test-support files, one fixture and one small logic
-module. Routing: every phase's paths are TypeScript, Svelte, JSON and lint configuration, so `route.sh` routes all of
+**Structure Decision**: no new package or directory beyond test-support files, fixtures and one small logic module.
+Routing: every phase's paths are TypeScript, Svelte, JSON, HTML and lint configuration, so `route.sh` routes all of
 them to `implementer-ivan` (no Lit or Svelte specialist has landed).
 
 ## Phases
 
-0. **Precondition (F1 a):** the story-suite change is on `main` and merged into this branch with the orchestrator's
-   confirmation. Until then no phase starts.
+0. **Precondition (F1 a; fork PLAN-ARCHITECTURE-1-001 a).** The story-suite change of lane 032 (branch
+   `claude/032-mission-ui-story-suite`) is on `main` and merged into this branch with the orchestrator's
+   confirmation. Until then no phase starts. 032 is at the spec stage; **this interface is to be checked against 032's
+   approved plan when that exists, and before phase 1 starts**. A difference goes back to the operator. What 031
+   needs:
+   - **Suite names**: `mission-ui` (new) and `mission-shell` (existing, extended).
+   - **Selection**: `mission-ui` is selected by a changed path under `packages/mission-ui` or `vendor/ocelle`, or by a
+     shared input, and runs every `packages/mission-ui/test/**/*.test.ts`; `mission-shell` keeps its owned set
+     (`story-suites.mjs:42`, which includes `packages/mission-ui`) and runs every `packages/mission-shell/test/**`
+     test, the browser `unit` files included. `runnerOf` maps both test trees, so a changed test there is never
+     uncovered.
+   - **Commands**: `mission-ui`: mission-ui's vitest `unit` and `perf` projects (`vitest run --project unit --project
+     perf` in `packages/mission-ui`); `mission-shell`: svelte-check, the `logic` project and the browser `unit` project.
+   - **Browser**: Chromium through vitest's Playwright provider, the shared cached browser passed as the executable,
+     offline (no download).
+   - **Errors**: an assertion failure exits 1 (red); a browser that fails to start, a missing package or an unresolved
+     module at load (for example a bare `@spec-kitty` import) exits 2, reported as unusable with the cause, never
+     counted as red; per-file results are available to the reporter (§ Evidence, `red-G<n>.md`).
+   - **Transition on `main` before 031 lands**: while mission-ui cannot load, the two browser suites' unusable result
+     does not block a phase that only selects them through a shared input or an unrelated path, by whichever mechanism
+     032 chooses (a switch or an "unusable is not blocking" rule); and 031 needs no tooling edit to get real results
+     on its branch from phase 1 on. If 032 uses a switch that someone must flip, 032's plan names who flips it and
+     when; it is not 031.
+   - **Gate self-tests**: whether a suite runs `gates/**/*.selftest.ts` (open question O-1).
 1. **Phase 1: Load** (FR-001 to FR-003 import lines, FR-004; runner-setup exemption). Remove the 17
-   `@spec-kitty/elements` imports and the 10 `@spec-kitty/styles` imports from `src` (the class families lose their
-   sheets; no rendering logic changes), switch the 120 token imports and `preview.ts` to `tokens.css`, drop
-   `preview.ts:7`, point the two manifest tests at `@ocelle/elements/custom-elements.json`. Record the load baseline
-   and seed the token gap record with the 55 names.
-2. **Phase 2: mission-ui swaps** (FR-006 to FR-009, FR-011 to FR-019 for mission-ui), one red/green pair per group,
-   in this order:
-   - G1 registration guard (D2), runtime helper, surface fixture (D6), tone mapping (D5); leaf swaps
-     `ocelle-notice`, `ocelle-metric`, `ocelle-status-indicator`, `ocelle-form-input`;
-   - G2 `ocelle-button` and `ocelle-pill-tag` everywhere, E-29 pill;
-   - G3 `ocelle-page-header`, `ocelle-section-header`, `ocelle-card`;
-   - G4 `ocelle-context-sidebar`, `ocelle-personal-rail`, `shell-frame.ts`;
-   - G5 `ocelle-action-row` (shell tree, nav item, projects, missions, board, WP files), the moved retry button;
+   `@spec-kitty/elements` imports and the 10 `@spec-kitty/styles` imports from `src`, keeping the sheet exports as
+   empty sheets (D12; no rendering logic changes); switch the 120 token imports and `preview.ts` to `tokens.css`, drop
+   `preview.ts:7`, add the theme global (D2), paint `preview-head.html` from Ocelle tokens (D3); point the two manifest
+   tests at `@ocelle/elements/custom-elements.json`; regenerate with root `pnpm manifest:generate`. Record the load
+   baseline and seed `token-gaps.md` with the 55 names.
+2. **Phase 2: mission-ui swaps** (FR-006 to FR-009, FR-011 to FR-019 for mission-ui). Scaffold, then one red/green pair
+   per group, in this order. Each green regenerates the manifest and typings when a manifest input changed, and
+   deletes each eslint `classOnly` override whose last class use it removes:
+   - G1 registration and retired-selector guards with their planted defects, `no-restricted-imports` (D2), widened
+     event audits (D6), tone mapping and the notice host-role mapping (D5), Studio-owned focus rules (D9); leaf swaps
+     `ocelle-notice`, `ocelle-metric` (`layout="row"`), `ocelle-status-indicator` (text beside the dot, D7),
+     `ocelle-form-input` (visually hidden search label kept, D8);
+   - G2 `ocelle-button` and `ocelle-pill-tag` everywhere, E-29 pill (D7), the icon-only name test and the focus walk
+     (D9), the Retry queries in `packages/mission-shell/test/shell/banners.test.ts:202` and `:224` re-pointed to the
+     Retry `ocelle-button` (the `:202` negative case paired with a positive control), the R4 allowlist and
+     `gates/markdown-lint.selftest.ts` for the artifact screen's buttons, notices and pill (D11, security-lens review);
+   - G3 `ocelle-page-header`, `ocelle-section-header`, `ocelle-card`; contrast (D9);
+   - G4 `ocelle-context-sidebar` (landmark change, D13), `ocelle-personal-rail`, `shell-frame.ts`; shell frame at
+     390 px; contrast (D9);
+   - G5 `ocelle-action-row` (shell tree leaves, nav item, projects, missions, board) with the per-use slot mapping, the
+     static rows in Studio markup (#202), the moved retry button; projects and WP screen at 390 px; action-row long
+     text (D9);
    - G6 #11: `ocelle-facts`/`ocelle-fact`, `ocelle-empty-state`, `ocelle-progress` (deletes `progress-sheet.ts`),
-     `ocelle-data-table`, `ocelle-event-timeline`/`ocelle-timeline-event`;
-   - G7 #12: `ocelle-breadcrumbs`, `ocelle-segmented-choice` in `sk-filter-toggle-group`, `ocelle-workflow-board`,
-     `ocelle-workflow-lane`; keyboard tests of board and filter group unchanged in what they assert;
-   - then D9's theme, narrow-width and long-text tests (their own red/green pair), and the token gap record completed.
-3. **Phase 3: mission-shell** (FR-010, FR-013, FR-014 for the shell; US4). `@ocelle/elements` dependency, per-element
-   imports in `ConnectionBanner.svelte` and `RefreshButton.svelte`, tone mapping, `banners.test.ts` and
-   `refresh.test.ts` updated to the Ocelle tags and mapping table, a test that mounts both components without
-   mission-ui and asserts registration and announcement.
-4. **Phase 4: records, exceptions, docs, bundle evidence** (FR-016, FR-020 to FR-023, D10, D11, D12). Regenerate the
-   manifest, retire exceptions, update READMEs, finish the mapping record, record D10's runs.
+     `ocelle-data-table`, `ocelle-event-timeline`/`ocelle-timeline-event`; WP facts long text; the R4 allowlist and
+     self-test for the artifact screen's facts, empty state and progress (D11, security-lens review);
+   - G7 #12: `ocelle-segmented-choice` in `sk-filter-toggle-group`, `ocelle-workflow-board`, `ocelle-workflow-lane`
+     with the D13 listed changes and red tests pinning Ocelle's model; the two breadcrumb trails keep their markup
+     (#201) and drop `breadcrumbsSheet`; `library-sheets.ts` deleted; lane contrast (D9);
+   - then `token-gaps.md` completed.
+3. **Phase 3: mission-shell** (FR-010, FR-013, FR-014 for the shell; US4). Scaffold (`@ocelle/elements` dependency),
+   then red/green: per-element imports in `ConnectionBanner.svelte` and `RefreshButton.svelte`; the render-time tone
+   and host-role mapping with the PRESENTATION table byte-identical (D5); `banners.test.ts`, `refresh.test.ts` and
+   `props.test.ts:189` updated to the Ocelle tags; the shell layering lint (D2); the logic-project guards; and
+   `packages/mission-shell/test/shell/standalone-registration.test.ts` (PLAN-SVELTE-1-003), which imports only the two
+   `.svelte` components and the shell-local helper `test/shell/ocelle-registered.ts` (neither `test/shell/helpers.ts`
+   nor anything that reaches `@moes-media/mission-ui`), asserts `customElements.get('sk-mission-shell') === undefined`
+   before and after mounting, then asserts registration and the D5 observable.
+4. **Phase 4: records, exceptions, docs, bundle evidence** (FR-016, FR-020 to FR-023, D10, D11, D12). Red: the
+   retired-grant cases of `scripts/stylelint-exceptions.test.mjs` flipped to refusals. Green: retire, re-word or keep
+   the remaining entries of research § R7 (kept grants name a live selector), re-word the lint messages, update the
+   READMEs, finish the mapping record, record D10's runs.
+
+## Open questions for the operator
+
+- **O-1 (new fact at squad fix 1): the R4 self-test is not run by any story suite.** `gates/markdown-lint.selftest.ts`
+  matches `test_pathspec` (`gates/**/*.selftest.ts`), but `story-suites.mjs` `runnerOf` returns no suite for it, so a
+  phase that changes it reports it as uncovered and its `tdd-check.sh` run is unusable. Phase 2 must change it (fork
+  PLAN-FRONTEND-1-001 a). Unless 032's plan covers it, the operator decides how phase 2 is judged, for example: (a)
+  032 makes a suite run gate self-tests; (b) the reviewer judges that file through a recorded `pnpm test:no-io` run at
+  the phase head and the phase ends by operator acceptance; (c) another route the operator names.
 
 ## Complexity Tracking
 
@@ -290,10 +542,13 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
 |---|---|---|
 | Phase 1 runner-setup exemption | No mission-ui test can load before the imports go (R4), so phase 1 has no assertion that could fail first. | Starting with swaps: their red commits would fail on import (exit 2), which the flow never counts as red. |
 | One large phase 2 (F2 a) | `tdd-check.sh` needs the whole suite green at a phase head; that is only true once every group is swapped. | One phase per group (F2 b): every intermediate head red, each needing an operator acceptance. |
+| Per-group red evidence files | `red.sh` records one `phase` red, and baseline failures make any red exit 1. | Trusting the last recorded red alone: six groups' reds unchecked, and the one checked could pass on baseline failures. |
 | Prerequisite suite change (F1 a) | Without a suite that runs mission-ui's vitest, the flow cannot verify any red or green of this mission. | Hand-run logs (F1 b): evidence not re-run by `tdd-check.sh`; folding it in (F1 c): wrong class. |
+| Two recorded gaps (#201, #202) | Ocelle at `ca11119` has no activatable or inert non-link crumb and no static action row. | A literal swap: loses keyboard stops, adds controls inside controls (FR-017, FR-019). |
+| Listed failures in other missions until #9 (F3 a with F1 a) | `story-suites.mjs:38-42`: shared inputs select every suite, and the mission-shell suite owns `packages/mission-ui` and `vendor/ocelle`, so after 031 lands every phase of another mission that touches a shared input, mission-ui, mission-shell or `vendor/ocelle` sees the D4-listed tests fail until #9. **Judging rule**: such a phase's reviewer checks that the failing set equals the listed set in `token-gaps.md` at a named commit (no more, no other test); if so the failures are not that phase's, and the phase ends by operator acceptance; any other failure blocks as usual. Recorded in the `token-gaps.md` hand-off. | Scoping the cost to 031: false, the suites are shared. |
 
 | Fork | Decision |
 |---|---|
-| F1 evidence runner | Decided 2026-12-30 by the operator (relayed by the orchestrator): (a). A separate governance-security prerequisite (#69 widened, lane 032, branch `claude/032-mission-ui-story-suite`) adds the `mission-ui` story suite and mission-shell's `unit` project; it lands on `main` first and this branch merges `main` once the orchestrator confirms. 031 touches no tooling. |
+| F1 evidence runner | Decided 2026-12-30 by the operator (relayed by the orchestrator): (a). A separate governance-security prerequisite (#69 widened, lane 032, branch `claude/032-mission-ui-story-suite`) adds the `mission-ui` story suite and mission-shell's `unit` project; it lands on `main` first and this branch merges `main` once the orchestrator confirms. 031 touches no tooling. Interface pinned in § Phases step 0 (squad round 1, PLAN-ARCHITECTURE-1-001 a). |
 | F2 phase shape | Decided 2026-12-30 by the operator (relayed): (a). Four phases: P1 load (runner-setup exemption, load baseline recorded), P2 all mission-ui swaps with a red/green pair per group G1-G7, P3 mission-shell, P4 records, exceptions, manifest, READMEs and bundle evidence. |
-| F3 sequencing with #9 | Decided 2026-12-30 by the operator (relayed): (a). Accepted as Q2 and SPEC-1-04 decided; listed token tests go to #9, and P2 and P3 end by operator acceptance where only listed tests remain. #9 is the next mission. |
+| F3 sequencing with #9 | Decided 2026-12-30 by the operator (relayed): (a). Accepted as Q2 and SPEC-1-04 decided; listed token tests go to #9, and P2 and P3 end by operator acceptance where only listed tests remain. #9 is the next mission. The effect on other missions and its judging rule are in the table above. |

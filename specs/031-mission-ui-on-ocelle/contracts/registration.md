@@ -11,23 +11,50 @@
    writes the child tag.
 3. No module imports the root `@ocelle/elements` (every element) or `@ocelle/elements/browser.js`.
 4. A package that renders an `ocelle-*` tag declares `@ocelle/elements` in its own `package.json`
-   (`workspace:*`). mission-ui already does; mission-shell gains it.
+   (`workspace:*`). mission-ui already does; mission-shell gains it. mission-shell's `core/`, `controller/` and
+   `intents/` never import `@ocelle/elements` or any of its entries (Node logic layering).
 5. `packages/mission-ui/src/index.ts` registers Studio elements only, as today.
-6. Storybook's `preview.ts` imports `@ocelle/tokens/tokens.css` and the mission-ui manifest, and no element.
+6. Storybook's `preview.ts` imports `@ocelle/tokens/tokens.css` and the mission-ui manifest, and no element. It adds a
+   `theme` global (toolbar, default dark) whose decorator sets `data-theme` on the document from the global; it adds
+   no story. `preview-head.html` paints the canvas from Ocelle tokens (`--ocelle-color-canvas`, `--ocelle-color-ink`,
+   `--ocelle-font-sans`) and defines no `--sk-*`.
 
 Ocelle's `define` skips a tag that is already defined, so the same entry imported by several modules registers once.
 
-## Guards
+## Guards and what each proves
 
-- **Static guard** (`packages/mission-ui/test/ocelle-registration.test.ts`; mission-shell twin
-  `packages/mission-shell/test/ocelle-registration.test.ts`): for every source file, the set of `ocelle-*` tags
-  opened in its templates equals the set of `@ocelle/elements/ocelle-*.js` entries it imports; it also fails on a
-  root or `browser.js` import. Tags are found by `<ocelle-[a-z-]+` in the raw source; comments and strings that are not
-  templates are excluded by an explicit allow-list kept in the test (empty at the start).
-- **Runtime guard** (`packages/mission-ui/test/support/ocelle-registered.ts`): walks a rendered element's light and
-  shadow trees and fails, naming the tag, for any `ocelle-*` element whose `customElements.get(tag)` is undefined.
-  Each Studio element's view-state test calls it once per state; the shell tests call it for `ConnectionBanner` and
-  `RefreshButton` mounted without mission-ui.
+- **Static guard: the only per-module proof of rules 1-3 (FR-013).** `packages/mission-ui/test/ocelle-registration.test.ts`
+  (browser `unit` project, run by the `mission-ui` story suite) and its mission-shell twin
+  `packages/mission-shell/test/logic/ocelle-registration.test.ts` (Node `logic` project, run by the active
+  mission-shell gate in CI). For every source file (mission-ui `src/**/*.ts`, stories and `story-support/` included;
+  mission-shell `src/**/*.svelte`), the set of `ocelle-*` tags opened in its templates equals the set of
+  `@ocelle/elements/ocelle-*.js` entries it imports; it also fails on a root or `browser.js` import, and on any
+  retired Spec Kitty library tag (`<sk-button`, `<sk-notice`, … the 12 of spec US2 scenario 1) or class-family prefix
+  (the 9 families). Studio `sk-*` element tags are excluded by an explicit list, and the `sk-breadcrumbs*` classes in
+  the two files of gap #201 by a second list. Tags are found by `<ocelle-[a-z-]+` in the raw source; comments and
+  strings that are not templates are excluded by an explicit allow-list kept in the test (empty at the start).
+  Anti-vacuity: it asserts a minimum number of files read and the presence of named known files (for example
+  `elements/sk-mission-shell/shell-parts.ts`, `ui/ConnectionBanner.svelte`), and it rejects one planted-defect fixture
+  per rule (`test/fixtures/registration/`: a tag rendered without its import, an import without a use, a root import, a
+  retired tag).
+- **Retired-selector guard (spec US2 scenario 1, SC-008).** `packages/mission-ui/test/retired-selectors.test.ts` and
+  `packages/mission-shell/test/logic/retired-selectors.test.ts` read their package's test sources and fail on any
+  retired library tag or class selector, with the same exclusion lists, so an absence assertion on a retired tag cannot
+  pass vacuously; each such assertion is re-pointed to the Ocelle tag with the same meaning.
+- **Runtime helper: registration only (FR-014).** `packages/mission-ui/test/support/ocelle-registered.ts` takes a
+  rendered element and the expected `ocelle-*` tag set of its view state; it fails, naming the tag, when the expected
+  set is empty, when the set found in the light and shadow trees differs from it, when a found tag's
+  `customElements.get(tag)` is undefined, or when a retired library tag or class is present. Because every mission-ui
+  test loads `src/index.ts`, it proves that the tag is registered, not which module registered it (that is the static
+  guard's job). Each Studio element's view-state test calls it once per state.
+- **Shell standalone test (US4).** `packages/mission-shell/test/shell/standalone-registration.test.ts` imports only
+  `ConnectionBanner.svelte`, `RefreshButton.svelte` and the shell-local helper
+  `packages/mission-shell/test/shell/ocelle-registered.ts` (never `test/shell/helpers.ts`, never anything that reaches
+  `@moes-media/mission-ui`), asserts `customElements.get('sk-mission-shell') === undefined` before and after mounting,
+  then asserts that the rendered `ocelle-notice` and `ocelle-button` are registered and the D5 announcement observable.
+- **Lint (active in CI).** `eslint.config.mjs` `no-restricted-imports` refuses `@ocelle/elements` and
+  `@ocelle/elements/browser.js` across `packages/*/src` (rule 3), and the shell layering block refuses
+  `@ocelle/elements` and `@ocelle/elements/*` in `core/`, `controller/` and `intents/` (rule 4).
 
 ## What a consumer can rely on
 

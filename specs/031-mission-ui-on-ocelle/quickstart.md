@@ -10,36 +10,59 @@ grep -rnE "(from|import)\s*\(?\s*['\"]@spec-kitty/" packages/mission-ui/src pack
 ```
 
 Expected: no output. `grep -rn spec-kitty pnpm-lock.yaml` and a search for any `@spec-kitty` alias or package also
-give nothing (FR-004).
+give nothing (FR-004). The retired-selector guards (§ 3) cover library tags and classes left in source and tests.
 
 ## 2. Tests
 
 - mission-ui: `pnpm --filter @moes-media/mission-ui test` (both projects). With F1 (a) the flow runs this through the
-  `mission-ui` story suite; the browser comes from the shared cache.
+  `mission-ui` story suite (plan § Phases step 0); the browser comes from the shared cache.
 - mission-shell: its `unit` and `logic` projects and svelte-check.
 - Expected: every test passes except the tests listed in `token-gaps.md` § Listed tests, each with every field filled
-  (data-model.md).
+  (data-model.md). No keyboard or accessibility test is listed, and `token-gaps.md` § Blocking is empty.
 
-## 3. Registration (US4, SC-005)
+## 3. Registration and retired selectors (US2, US4, SC-005)
 
-`test/ocelle-registration.test.ts` in both packages passes; the state tests call the runtime guard.
+`test/ocelle-registration.test.ts` and `test/retired-selectors.test.ts` in mission-ui, and
+`test/logic/ocelle-registration.test.ts` and `test/logic/retired-selectors.test.ts` in mission-shell, pass and reject
+their planted defects; the state tests call the runtime helper with non-empty expected tag sets;
+`packages/mission-shell/test/shell/standalone-registration.test.ts` passes with `sk-mission-shell` undefined. eslint
+refuses a root or `browser.js` import of `@ocelle/elements`.
 
 ## 4. Public surface (US3, SC-004)
 
-`pnpm --filter @moes-media/mission-ui manifest:generate`, then the surface test compares the manifest with
-`test/fixtures/public-surface.base.json`: no removal or rename.
-
-## 5. Bundle (FR-005, D10)
-
 ```sh
-pnpm --filter @moes-media/storybook-app build
-pnpm --filter @moes-media/mission-ui typecheck
+pnpm manifest:generate
+pnpm manifest:check
 ```
 
-Expected: both exit 0; results recorded on the phase 4 head.
+The root command regenerates the mission-ui manifest and `packages/mission-shell/src/generated/elements.d.ts`;
+`manifest:check` passes at every phase head. The surface test compares the manifest with
+`test/fixtures/public-surface.base.json`: no removal or rename. The only documentation change is
+`sk-filter-toggle-group`'s `value` description (FR-015, mapping record).
 
-## 6. Records
+## 5. Bundle and dormant gates (FR-005, D10)
 
-`contracts/ocelle-mapping.md` has 12 element and 9 family entries, every difference decided; `token-gaps.md` lists the
-55 names; exceptions in `eslint.config.mjs` and `stylelint.config.mjs` match research § R7's outcome; eslint,
-stylelint and hygiene pass.
+```sh
+pnpm build-storybook
+pnpm typecheck
+pnpm test
+node --test scripts/stylelint-exceptions.test.mjs
+```
+
+Expected: each exits 0 apart from the listed tests; results recorded on the phase 4 head. In Storybook, the toolbar's
+theme switch shows each story in light and dark on a canvas painted from Ocelle tokens.
+
+## 6. Records and exceptions
+
+`contracts/ocelle-mapping.md` has 12 element and 9 family entries, every difference decided, the events table, the
+listed changes of plan D13 and nothing else, the rewrite table, the icon-only inventory, and the gaps #201 and #202;
+`token-gaps.md` lists the 55 names; exceptions in `eslint.config.mjs` and `stylelint.config.mjs` match research § R7's
+outcome, and no remaining entry names a swapped tag or family class unless it states why and names a selector that
+still exists in its file; eslint, stylelint, `pnpm lint:no-io && pnpm test:no-io` and hygiene pass.
+
+```sh
+grep -rnE "outline:[^;]*var\(" packages/mission-ui/src packages/mission-shell/src
+```
+
+Expected: no output. An `outline` shorthand with an unresolved custom property is invalid as a whole, so its style is
+lost; focus rules use longhands with a literal `outline-style` (plan D9).

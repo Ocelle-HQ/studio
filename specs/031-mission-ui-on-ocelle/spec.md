@@ -51,6 +51,28 @@ Operator answers recorded at spec check 1 (`reviews/spec/check-1.md`):
   break only because `@ocelle/tokens` is loaded before #9. Each such test is listed with its reason and handed to #9;
   none is skipped or hidden, and no `--sk-*` custom property is re-defined. Every other failure blocks landing.
 
+Operator decisions recorded at plan squad round 1 (`reviews/plan/round-1/refute.md`, all (a), 2026-12-30), which amend
+this spec where noted:
+
+- PLAN-A11Y-1-001 = a: the filter group, work package board and lanes take Ocelle's keyboard and ARIA model. FR-019,
+  SC-006 and FR-015 allow a listed, reviewed change of exactly the assertions the plan lists (plan D13), each recorded
+  with its old and new behaviour in the mapping record and pinned by a new failing-first test. Every other keyboard or
+  accessibility assertion stays protected.
+- PLAN-A11Y-1-005 = a: the context sidebar's own navigation landmark replaces the shell's inner section navigation;
+  the shell landmark assertion joins the listed changes under FR-019.
+- PLAN-A11Y-1-004 = a: Ocelle's breadcrumbs have no activatable or inert non-link crumb at `ca11119`; both breadcrumb
+  trails keep their current markup under an operator-approved exception, recorded as a gap with design-library issue
+  #201.
+- PLAN-FRESH-1-002 = a: Ocelle's action row has no static mode at `ca11119`; rows that were not activatable are
+  rendered in Studio's own non-interactive markup under an operator-approved exception, recorded as a gap with
+  design-library issue #202.
+- PLAN-SVELTE-1-002 = a: every announced notice keeps its politeness (the connection banner's reconnecting notice
+  stays polite).
+- PLAN-A11Y-1-007 = a: a contrast failure in either theme is a blocking token gap the operator handles per screen; it
+  is never listed under SPEC-1-04.
+- PLAN-VISUAL-1-001 = a and PLAN-VISUAL-1-002 = a: Storybook's canvas is painted from Ocelle tokens, and a theme
+  switch lets every story be reviewed in both themes, with no new story.
+
 Terms used below:
 
 - **Library element**: a custom element or class family the design library provides. "Spec Kitty library" means the
@@ -120,7 +142,8 @@ tag or class family remains.
    no Spec Kitty library class family (`sk-facts*`, `sk-empty-state*`, `sk-progress*`, `sk-data-table*`,
    `sk-event-timeline*`, `sk-breadcrumbs*`, `sk-segmented-choice*`, `sk-workflow-board*`, `sk-workflow-lane*`,
    `sk-pill-tag*`). The `sk-pill-tag*` class family (E-29) is covered by the `ocelle-pill-tag` element entry, so the
-   mapping record counts 12 elements and 9 class families.
+   mapping record counts 12 elements and 9 class families. The one exception is the `sk-breadcrumbs*` family in the
+   two breadcrumb trails kept under the gap of #201 (PLAN-A11Y-1-004 = a).
 2. **Given** any Studio element in any view state, **When** it renders, **Then** every `ocelle-*` tag in its rendered
    tree (light and shadow) is registered.
 3. **Given** the Work Package pill in the artifact inspector (today a raw `button.sk-pill-tag`, exception E-29),
@@ -173,7 +196,8 @@ importing mission-ui, and check that the Ocelle elements they render are registe
 **Acceptance Scenarios**:
 
 1. **Given** a test that mounts `ConnectionBanner` without loading mission-ui, **When** it shows a connection
-   notice, **Then** the notice is a registered Ocelle notice and is announced to assistive technology as before.
+   notice, **Then** the notice is a registered Ocelle notice and is announced to assistive technology as before, with
+   the same politeness.
 2. **Given** a test that mounts `RefreshButton` without loading mission-ui, **When** it renders, **Then** it is a
    registered Ocelle button with an accessible name, operable by keyboard, and activating it emits the same refresh
    intent as before.
@@ -193,12 +217,16 @@ filter group with the same keys.
 swapped primitive changes the element that receives focus.
 
 **Independent Test**: Run the existing accessibility and keyboard tests unchanged in what they assert (no assertion
-weakened or re-baselined), plus new tests for every icon-only or compact button's accessible name.
+weakened or re-baselined), except the listed, reviewed changes of FR-019, plus new tests for every icon-only or
+compact button's accessible name, for visible focus, and for the new behaviour of each listed change.
 
 **Acceptance Scenarios**:
 
 1. **Given** the existing keyboard tests for the work package board and the filter group, **When** they run against
-   the Ocelle-rendered elements, **Then** they pass without any assertion being removed or loosened.
+   the Ocelle-rendered elements, **Then** they pass without any assertion being removed or loosened, except the
+   assertions listed under FR-019, whose new expected behaviour (one roving tab stop with arrows and Home/End in a
+   named toolbar; lanes as groups named by label and count; the board region named by its label) is recorded in the
+   mapping record and pinned by tests that failed first.
 2. **Given** any button that showed only an icon or a compact label before, **When** it is rendered with Ocelle,
    **Then** it has an accessible name.
 3. **Given** a notice that was announced before, **When** it is rendered with Ocelle, **Then** it is announced
@@ -248,28 +276,35 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   #9).
 - **An Ocelle element dispatches a different event than the Spec Kitty element did.** The Studio element listens to
   Ocelle's event and re-dispatches its own public event once; it never dispatches twice and never leaks a duplicate
-  under both names to consumers that listened to the old library event.
+  under both names to consumers that listened to the old library event. An Ocelle event Studio does not declare does
+  not leave a Studio element or the shell.
 - **An Ocelle element has no value for a variant Studio used** (for example a size or tone). The mapping record states
   the nearest value and why, or records a gap; the screen does not fall back to hand-written CSS that re-implements
   the primitive (constitution V).
 - **A test asserts a Spec Kitty library internal** (a `::part()` name, a class, a shadow structure). The two
   manifest-driven part tests move to the Ocelle manifest; any other such test is rewritten against Ocelle's
   documented surface, never against Ocelle's undocumented internals. Where that test is a keyboard or accessibility
-  test, the rewrite keeps the asserted behaviour (focus target, accessible name, role, announcement) and changes only
-  the selector (FR-019).
-- **A `::part()` override targets a swapped Spec Kitty element.** After the swap it matches nothing. It is dropped
-  and its exception retired, not carried onto an Ocelle part (SPEC-1-03); the mapping record notes the visible
-  effect.
+  test, the rewrite keeps the asserted behaviour (focus target, accessible name, role, announcement) through Ocelle's
+  documented surface (the focused host, the accessibility tree's role and name, the presence of a focus ring), as the
+  mapping record's rewrite table states per test (FR-019). A keyboard or accessibility test is never listed under
+  SPEC-1-04.
+- **A `::part()` override targets a swapped Spec Kitty element.** After the swap it matches nothing. A paint or size
+  override is dropped and its exception retired, not carried onto an Ocelle part (SPEC-1-03); the mapping record notes
+  the visible effect. A rule that only hides content visually while keeping it named for assistive technology (the
+  missions search label) is not paint; it is kept on the documented Ocelle part and recorded, so the screen's content
+  does not change (SC-008).
 - **Both themes.** Loading `@ocelle/tokens` while project CSS uses `--sk-*` can break one theme only. Each theme is
-  checked in stories and through the visual review lens, because the `visual` gate is dormant until #17.
+  checked by a contrast test that can fail (a failure is a blocking token gap, PLAN-A11Y-1-007 = a), and in stories,
+  through Storybook's theme switch, by the visual review lens, because the `visual` gate is dormant until #17.
 - **Narrow width.** The swapped sidebar, rail and page header can lay out differently at narrow width (the 390px
-  layouts of E-16 and E-19). Narrow width is checked in stories and through the visual review lens, for the same
-  reason.
+  layouts of E-16 and E-19). Narrow width is checked by overflow tests and in stories through the visual review lens,
+  for the same reason.
 - **Stylelint allows only `--sk-*` values.** Project CSS added by this mission uses existing tokens and only layout
   properties, and does not style Ocelle internals; anything that would need `--ocelle-*` values waits for #9.
 - **Storybook preview loads tokens and elements globally.** Once preview stops loading `@spec-kitty/elements`, stories
   must still render every Ocelle element they show, through the same registration mechanism as the product (User
-  Story 4), not through a preview-only import that hides a missing registration.
+  Story 4), not through a preview-only import that hides a missing registration. The preview's canvas is painted from
+  Ocelle tokens, not from `--sk-*` (FR-020 holds: no `--sk-*` is defined or renamed).
 - **Re-vendoring (#108) lands during this mission.** The mapping record and tests are pinned to `ca11119`; a
   re-vendor is a separate change that re-checks the record.
 
@@ -292,7 +327,9 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   provides a module named `@spec-kitty/*`. The mission MUST NOT add a local stand-in element, raw control or
   hand-built chrome for a primitive Ocelle provides at `ca11119`. The existing local stand-ins outside #10 to #13
   (`sk-shell-nav-item` for #14; the tablist of E-26, the dialog chrome of E-32, the listbox and options of E-33 and
-  E-36, the compact-mode label bubble of G-12) stay as they are, each with its follow-up issue (FR-022, FR-025).
+  E-36, the compact-mode label bubble of G-12) stay as they are, each with its follow-up issue (FR-022, FR-025). Two
+  roles Ocelle lacks at `ca11119` keep Studio markup under operator-approved exceptions with design-library issues:
+  breadcrumb trails with in-app (intent) crumbs (#201) and action rows that are not activatable (#202).
 - **FR-005**: A bundle that imports mission-ui's entry point MUST build from a clean install of the lockfile, and
   mission-ui's test suite MUST load every test file and every test MUST pass, except a test that reads a computed
   `--sk-*` token value and fails only because `@ocelle/tokens` is loaded before #9; each such test is listed with its
@@ -316,7 +353,9 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   (breadcrumbs, segmented choice, workflow board, workflow lane) with `ocelle-breadcrumbs`,
   `ocelle-segmented-choice`/`ocelle-segment`, `ocelle-workflow-board` and `ocelle-workflow-lane`.
   `sk-filter-toggle-group` stays a Studio element that renders an Ocelle segmented choice and keeps its public
-  surface, including `sk-filter-change`.
+  surface, including `sk-filter-change`. Exception (PLAN-A11Y-1-004 = a): a breadcrumb trail whose crumbs raise Studio
+  intents instead of navigating (today both trails, in the work package and pipeline screens) keeps its current
+  markup, recorded in the mapping record as a gap with issue #201; its keyboard and activation assertions stay.
 - **FR-010**: mission-shell's `ConnectionBanner.svelte` and `RefreshButton.svelte` MUST render Ocelle elements
   instead of `<sk-notice>` and `<sk-button>`.
 - **FR-011**: After the swaps, `library-sheets.ts` MUST NOT import any Spec Kitty sheet; it is removed if no sheet is
@@ -339,7 +378,10 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 - **FR-015**: Every Studio element MUST keep its tag, public attributes and properties, documented slots and parts,
   and every event name and payload it dispatches (no #6 rename, Q3). Where an Ocelle element's event differs from the
   Spec Kitty element's, the Studio element MUST re-dispatch its existing public event exactly once per user action,
-  with the same payload, `bubbles` and `composed`.
+  with the same payload, `bubbles` and `composed`. One behaviour change is allowed and recorded in the mapping record
+  (PLAN-A11Y-1-001 = a): `sk-filter-toggle-group`'s `value` set to an id that matches no option keeps the current press
+  instead of pressing none, because Ocelle's segmented choice always has exactly one segment pressed; the property's
+  name and type do not change.
 - **FR-016**: mission-ui's custom-elements manifest MUST be regenerated, and any typings generated from it for
   mission-shell updated; the regenerated manifest MUST show no removed, renamed or changed public tag, attribute,
   property, documented slot, CSS part, event name or recorded event payload type compared with the base commit.
@@ -348,9 +390,16 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 
 - **FR-017**: Every interactive element MUST remain reachable and operable by keyboard with a visible focus indicator
   and an accessible name. Every icon-only or compact button MUST have an accessible name.
-- **FR-018**: Notices that were announced to assistive technology before MUST still be announced.
+- **FR-018**: Notices that were announced to assistive technology before MUST still be announced, with the same
+  politeness (PLAN-SVELTE-1-002 = a).
 - **FR-019**: The keyboard behaviour of the work package board and the filter group MUST NOT regress. Existing
   keyboard and accessibility tests MUST keep every assertion; none is removed, loosened or re-baselined to pass.
+  Amended by the operator at plan squad round 1 (PLAN-A11Y-1-001 = a, PLAN-A11Y-1-005 = a): exactly the assertions
+  listed in plan D13 (the filter group's tab-stop model, container role, none-pressed state and focus-ring element;
+  the board lanes' heading-labelled sections and count; the board scroller's region, tab stop and naming; the shell's
+  complementary-landmark count) change to Ocelle's keyboard and ARIA model. Each is a reviewed change, recorded in
+  the mapping record with its old and new behaviour and accessibility effect, and its new behaviour is pinned by a
+  test committed failing first. No other keyboard or accessibility assertion may change.
 
 **Tokens**
 
@@ -371,7 +420,9 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   E-03; E-17 (a library element per adopted family); E-27 (facts, empty-state and progress families); and the
   `::part()` paint and size exceptions on the swapped elements, which are dropped (SPEC-1-03): E-18, E-31, E-34 and
   the part overrides in `header-parts.ts` and `files-parts.ts`. The plan enumerates the full list from the two lint
-  configurations; any exception still needed states why. Exceptions and gaps outside #10 to #13 whose sunset Ocelle at
+  configurations; any exception still needed states why. E-01 and the filter group's joined-row rounding E-14 are
+  retired in full (PLAN-A11Y-1-001 = a). The breadcrumb parts of E-03 and E-17 stay, re-worded with sunset #201
+  (PLAN-A11Y-1-004 = a). Exceptions and gaps outside #10 to #13 whose sunset Ocelle at
   `ca11119` meets stay unchanged in this mission (SPEC-1-02): E-26 (#195), E-32 (#196), E-33 and E-36 (#197), G-12
   (#198).
 - **FR-023**: The READMEs of mission-ui and mission-shell MUST describe the new loading of tokens and elements and
@@ -420,8 +471,9 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   manifest.
 - **SC-005**: 100% of the `ocelle-*` tags rendered by Studio elements in their view states, and by `ConnectionBanner`
   and `RefreshButton`, are asserted registered by a test.
-- **SC-006**: 0 existing keyboard or accessibility assertions are removed or loosened; every icon-only or compact
-  button has an accessible name.
+- **SC-006**: 0 existing keyboard or accessibility assertions are removed or loosened, other than the changes listed
+  under FR-019, each of which is recorded with its old and new behaviour and pinned by a test that failed first; every
+  icon-only or compact button has an accessible name.
 - **SC-007**: 0 packages, aliases, mocks or stand-ins for `@spec-kitty/*` exist in the workspace, 0 new local
   stand-ins for a primitive Ocelle provides at `ca11119` are added, and 0 `--sk-*` custom properties are renamed or
   re-defined.
