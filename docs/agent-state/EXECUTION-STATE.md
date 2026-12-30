@@ -691,3 +691,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 030 phase 2 (Rust) approved r2 (670fa481); ARCH-010/011 to be pinned with fixtures in phase 3 (operator). Started lane 031 Ocelle base (#9 #10 #13): session_01PdRUzKQRW1QhdqxihMbLm5, branch claude/031-ocelle-base. Next free triage: 032.
 - 2026-12-30: 029 squad r1 accepted 20661be6; plan 91b97505, tasks 2230b3b2 (C1 exception) approved; waits for 030 on main (T000). 028 draft PR #193 opened (CI); proof hygiene run1 52775110649 att1 leg 260384 ms success; rerun requested.
 - 2026-12-30: 031 triage answers: Q1 a (fold #11 #12: #10-#13 mission), Q2 test imports to @ocelle/tokens, Q3 no #6 renames, Q4 dormant gates separate; re-triage.
+- 2026-12-30: 031 triage approved d1924b5e (mission-ui-on-ocelle #10-#13); spec next. 028 T030 relayed: run 52775110649 att1 job 163349530984 leg 260384 ms; att2 job 163354824476 leg 168150 ms; both success at 50c7be7c.
