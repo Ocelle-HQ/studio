@@ -214,7 +214,7 @@ twice at the final head (SC-003, FR-016).
 - [X] T028 [US2] Measure SC-007 per plan D11 on the machine of T018 and T021: `pnpm test:scripts` 5 runs and the pooled leg at
   least 7 runs per head, phase 1 head and phase 2 head alternating; add the runs to `evidence/leg.json`
   (`leg.json.test_scripts[]`, `leg.json.local[]`) and fill data-model.md `leg.json.sc007` including its `verdict`.
-- [ ] T029 [US2] Run the gates at the phase head: `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`,
+- [X] T029 [US2] Run the gates at the phase head: `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`,
   `node tooling/speckit/bin/sync-check.mjs`, `node scripts/gate-proof.mjs coverage` and
   `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4` (every plant, `plant-hygiene-node-test` included, applies
   and is refused); record the leg in `evidence/leg.json` `leg.json.local[]`, label `phase-2-head` (FR-015). Check the

@@ -221,6 +221,54 @@
           "run_sum_s": 653.951
         }
       ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "358a8e970fccc38be0c28ec0d0a2bd841cf983da",
+      "label": "phase-2-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "T029 gate run at the phase 2 head in the main checkout (clean), after the gate chain below",
+      "runs": [
+        {
+          "leg_s": 188.392,
+          "cpu_s": 686.712,
+          "wall_s": 191.377,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 585.306
+        }
+      ],
+      "gates": [
+        {
+          "command": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+          "exit": 0,
+          "wall_s": 101.798,
+          "cpu_s": 255.003,
+          "notes": "hygiene: 0 finding(s); test:scripts 1617 tests, 1617 pass, 0 fail; test:terminology 13 tests, 13 pass, 0 fail"
+        },
+        {
+          "command": "node tooling/speckit/bin/sync-check.mjs",
+          "exit": 0,
+          "notes": "in sync"
+        },
+        {
+          "command": "node scripts/gate-proof.mjs coverage",
+          "exit": 0,
+          "notes": "coverage ok"
+        },
+        {
+          "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+          "exit": 0,
+          "notes": "clean run exit 0; 30 of 30 plants applied and refused (exit 1, pattern matched), plant-hygiene-node-test included (refused at stage 2, pnpm test:scripts); proven (clean 0, planted 1)"
+        }
+      ]
     }
   ],
   "test_scripts": [
@@ -419,5 +467,97 @@
     },
     "note": "ratio = phase2_median / phase1_median; verdict pass when ratio <= 1.05, fail when above with disjoint ranges, inconclusive when above with overlapping ranges (plan D11). test_scripts_cpu_info is informational, not an SC-007 figure. Both heads were measured in one session on one machine; it is not the machine of T018 and T021 (model differs), see notes."
   },
-  "notes_phase_2": "Phase 2 (T028, SC-007): the phase-1-head and phase-2-head entries with a \"session\" field were measured in one session on one machine, alternating, in clean clones of the branch at ef8cd2bf (phase 1 head, the phase 2 base) and 23989444 (phase 2 code head), each set up with pnpm install --offline --frozen-lockfile. That machine is not the machine of T018 and T021 (model \"Intel(R) Xeon(R) Processor @ 2.10GHz\" here, \"@ 2.30GHz\" there), so FR-015's one-machine rule holds within the SC-007 comparison but not against the phase 1 figures; the earlier phase-1-head entries (revision a0a31364) are kept unchanged and are not used in sc007. Every leg run: clean exit 0, every plant refused (gate-proof \"proven (clean 0, planted 1)\", 31 runs). Every test:scripts run: exit 0, 1617 tests, 0 failures. The machine slowed down during the session (the last two leg rounds of both heads are the slowest); alternation spreads that over both heads."
+  "notes_phase_2": "Phase 2 (T028, SC-007): the phase-1-head and phase-2-head entries with a \"session\" field were measured in one session on one machine, alternating, in clean clones of the branch at ef8cd2bf (phase 1 head, the phase 2 base) and 23989444 (phase 2 code head), each set up with pnpm install --offline --frozen-lockfile. That machine is not the machine of T018 and T021 (model \"Intel(R) Xeon(R) Processor @ 2.10GHz\" here, \"@ 2.30GHz\" there), so FR-015's one-machine rule holds within the SC-007 comparison but not against the phase 1 figures; the earlier phase-1-head entries (revision a0a31364) are kept unchanged and are not used in sc007. Every leg run: clean exit 0, every plant refused (gate-proof \"proven (clean 0, planted 1)\", 31 runs). Every test:scripts run: exit 0, 1617 tests, 0 failures. The machine slowed down during the session (the last two leg rounds of both heads are the slowest); alternation spreads that over both heads.",
+  "diff_check": {
+    "base": "ef8cd2bff9d181b7c18efed65e04dce87b36b0ca",
+    "head": "358a8e970fccc38be0c28ec0d0a2bd841cf983da",
+    "checks": [
+      {
+        "item": "only test files, the test:scripts list, directory index.js files and the feature records change",
+        "paths": [
+          "tooling/speckit/test/**",
+          "**/*.test.mjs",
+          "package.json",
+          "scripts/*/index.js",
+          "specs/028-hygiene-leg-cpu/**"
+        ],
+        "command": "git diff --name-only ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da",
+        "result": "pass",
+        "notes": "changed: package.json, tooling/speckit/test/architecture-gates-scope-fold.test.mjs, tooling/speckit/test/architecture-gates-units.test.mjs, tooling/speckit/test/architecture-gates.test.mjs, tooling/speckit/test/lib/architecture-gates-fixtures.mjs, tooling/speckit/test/lib/tdd-check-fixtures.mjs, tooling/speckit/test/tdd-check-counted-exit.test.mjs, tooling/speckit/test/tdd-check-selection.test.mjs, tooling/speckit/test/tdd-check.test.mjs and records under specs/028-hygiene-leg-cpu/"
+      },
+      {
+        "item": "package.json: only the test:scripts list changes, by adding the new files once each; test:story-flow, test:scripts:dormant and the node --test flags unchanged",
+        "paths": [
+          "package.json"
+        ],
+        "command": "git diff ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- package.json",
+        "result": "pass",
+        "notes": "added: tooling/speckit/test/tdd-check-selection.test.mjs, tooling/speckit/test/tdd-check-counted-exit.test.mjs, tooling/speckit/test/architecture-gates-units.test.mjs, tooling/speckit/test/architecture-gates-scope-fold.test.mjs; nothing removed, order of the existing entries kept"
+      },
+      {
+        "item": "nothing under gates/ (plants, ciCommand) or .github/, and no change to scripts/hygiene/rules.mjs, scripts/check-hygiene.mjs or pnpm-lock.yaml",
+        "paths": [
+          "gates",
+          ".github",
+          "scripts/hygiene/rules.mjs",
+          "scripts/check-hygiene.mjs",
+          "pnpm-lock.yaml"
+        ],
+        "command": "git diff --name-only ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- gates .github scripts/hygiene/rules.mjs scripts/check-hygiene.mjs pnpm-lock.yaml",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "no directory suite changes: scripts/hygiene (the plant-hygiene-node-test anchor, the two crate-names.mjs anchor lines in hygiene.test.mjs, crate-names.test.mjs) and the other directory suites are untouched",
+        "paths": [
+          "scripts/hygiene",
+          "scripts/gate-proof",
+          "scripts/supply-chain",
+          "scripts/vendor"
+        ],
+        "command": "git diff --name-only ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- scripts/hygiene scripts/gate-proof scripts/supply-chain scripts/vendor",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "test names and suite paths unchanged: test-inventory compare against evidence/test-inventory-phase-1.txt exits 0 (identical, 1617 tests) at 23989444, and the code is the same at the head; the deletion control exits 1",
+        "paths": [
+          "specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt",
+          "specs/028-hygiene-leg-cpu/evidence/test-inventory-control.txt"
+        ],
+        "command": "node scripts/test-inventory.mjs compare --expected specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt; git diff --name-only 23989444 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- . ':(exclude)specs/028-hygiene-leg-cpu'",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "no assertion or test body changes: the two split files' lines are all present, unchanged, in the files that replace them (export prefixes of the moved helpers aside)",
+        "paths": [
+          "tooling/speckit/test/tdd-check.test.mjs",
+          "tooling/speckit/test/architecture-gates.test.mjs",
+          "tooling/speckit/test/tdd-check.test.mjs",
+          "tooling/speckit/test/tdd-check-selection.test.mjs",
+          "tooling/speckit/test/tdd-check-counted-exit.test.mjs",
+          "tooling/speckit/test/lib/tdd-check-fixtures.mjs",
+          "tooling/speckit/test/architecture-gates.test.mjs",
+          "tooling/speckit/test/architecture-gates-units.test.mjs",
+          "tooling/speckit/test/architecture-gates-scope-fold.test.mjs",
+          "tooling/speckit/test/lib/architecture-gates-fixtures.mjs"
+        ],
+        "command": "git show ef8cd2bff9d181b7c18efed65e04dce87b36b0ca:<file> and git show 358a8e970fccc38be0c28ec0d0a2bd841cf983da:<files>, compared line by line as multisets",
+        "result": "pass",
+        "notes": "tdd-check.test.mjs: every line of the file at ef8cd2bf is in tdd-check.test.mjs, tdd-check-selection.test.mjs, tdd-check-counted-exit.test.mjs, lib/tdd-check-fixtures.mjs except the import lines and the one root-path line (1), which lib/ needs one level deeper; the only new code lines are that path line and one after() cleanup per file; 'assert' occurrences outside imports 122 before, 122 after; architecture-gates.test.mjs: every line of the file at ef8cd2bf is in architecture-gates.test.mjs, architecture-gates-units.test.mjs, architecture-gates-scope-fold.test.mjs, lib/architecture-gates-fixtures.mjs except the import lines and the one root-path line (1), which lib/ needs one level deeper; the only new code lines are that path line and one after() cleanup per file; 'assert' occurrences outside imports 149 before, 149 after"
+      },
+      {
+        "item": "no skipped, only or todo test added",
+        "paths": [
+          "**/*.test.mjs",
+          "tooling/speckit/test/lib/*.mjs"
+        ],
+        "command": "git diff ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- '*.test.mjs' tooling/speckit/test/lib",
+        "result": "pass",
+        "notes": ""
+      }
+    ],
+    "ok": true
+  }
 }
