@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — FR-012 (R1) is an operator decision, asked at the spec gate
+- [x] No [NEEDS CLARIFICATION] markers remain — FR-012 (R1) answered by the operator (option b, 2026-12-30)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details) — as far as a tooling spec allows
@@ -31,4 +31,10 @@
 
 ## Notes
 
-- FR-012 stays open until the operator answers R1 at the spec gate.
+- FR-012 records the operator's answer to R1 (SPEC-1-01 = b, 2026-12-30): browser projects are selected only for
+  test file or test helper changes; source-only phases log "browser projects not selected" with the reason.
+- FR-018 (new) records the operator's answer SPEC-1-02 = a (2026-12-30): spec 014 FR-018's relative-module base
+  rule covers the three browser projects; FR-017 names its error sources (node/contract, every vitest project,
+  svelte-check TS2307). US8 and SC-003/SC-006 carry a fixture per case.
+- The real-tree missing-package run (SC-002, US4, FR-006) is evidence recorded once at the mission's base commit;
+  the standing test is the absent-bare-package fixture.
