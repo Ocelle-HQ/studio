@@ -46,14 +46,14 @@ derived guidance says the same, and the guard pins the full text of principle II
 
 ### Green: implementer
 
-- [ ] T003 [P] [US1] [US2] [US3] In `tooling/speckit/governance/classes.json` add to the lenses `rust-host`, `lit` and
+- [X] T003 [P] [US1] [US2] [US3] In `tooling/speckit/governance/classes.json` add to the lenses `rust-host`, `lit` and
   `svelte`, after the present string and one space, the exact string of plan.md P2 for that lens. Nothing else in the
   file changes.
-- [ ] T004 [P] [US1] [US2] [US3] In `.claude/agents/rust-randy.md` ("Host boundaries", after the bullet about the
+- [X] T004 [P] [US1] [US2] [US3] In `.claude/agents/rust-randy.md` ("Host boundaries", after the bullet about the
   Tauri webview) add the bullet of plan.md P2. The shared contract block stays the same as in the other profiles.
-- [ ] T005 [P] [US1] [US3] In `tooling/speckit/architecture-review.md` ("Studio's architectural units") add the sentence
+- [X] T005 [P] [US1] [US3] In `tooling/speckit/architecture-review.md` ("Studio's architectural units") add the sentence
   and the governing source of plan.md P2 to the `crates/` row and to the row of `apps/desktop` and `apps/dashboard`.
-- [ ] T006 Run the guard and `npm run hygiene`. The guard must now fail on G6, G7 and G10 only. Commit T003 to T005
+- [X] T006 Run the guard and `npm run hygiene`. The guard must now fail on G6, G7 and G10 only. Commit T003 to T005
   (`docs(governance): …`, signed off). **Approved deviation** (plan.md, Phasing step 2, approved at the plan gate): "All
   tests must pass" of `speckit.story.implement` does not hold here. The implementer reports the three failing assertions
   and stops; it does not edit `.specify/memory/constitution.md` or `spec.md`.
