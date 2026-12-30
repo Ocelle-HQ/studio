@@ -7,3 +7,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 | 2026-12-30T11:45:32Z | spec | approve | human:MOES-Media | fb42cbaadceedb1ab3d8088fa5d0503f9bf4448a | - |
 | 2026-12-30T13:17:49Z | spec | approve | human:MOES-Media | b3bc45594d5133abf6d13894e1858c50d3f4304f | Approved again after squad round 1: FR-013, FR-022, FR-028 and SC-006 changed |
 | 2026-12-30T13:18:09Z | plan | approve | human:MOES-Media | 3208736e5cb80c5a66e2d547df10f2cea5d563d1 | With the five decisions listed in plan.md |
+| 2026-12-30T13:33:23Z | squad-extra-pass | approve | human:MOES-Media | 06a60936b775fbe5948cc51d8baef8ef10e5367a | One fix and verify pass beyond the cap of 3, for the changed public flag of a project and the smaller gaps of the second analysis |
