@@ -44,60 +44,53 @@ Done in 1.1s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
 error[E0433]: cannot find `settings` in `studio_core`
-  --> crates/studio-core/tests/settings_parity.rs:13:18
+  --> crates/studio-core/tests/settings_canonical.rs:11:18
    |
-13 | use studio_core::settings::canonical::{canonical_string, Canonical};
+11 | use studio_core::settings::canonical::{canonical_string, Canonical};
    |                  ^^^^^^^^ could not find `settings` in `studio_core`
 
 error[E0433]: cannot find `settings` in `studio_core`
-  --> crates/studio-core/tests/settings_parity.rs:14:18
+  --> crates/studio-core/tests/settings_canonical.rs:12:18
    |
-14 | use studio_core::settings::capabilities::{decode_capabilities, CapabilitySet};
+12 | use studio_core::settings::capabilities::decode_capabilities;
    |                  ^^^^^^^^ could not find `settings` in `studio_core`
 
 error[E0433]: cannot find `settings` in `studio_core`
-  --> crates/studio-core/tests/settings_parity.rs:15:18
+  --> crates/studio-core/tests/settings_canonical.rs:13:18
    |
-15 | use studio_core::settings::decode::{DecodeCode, DecodeError};
+13 | use studio_core::settings::envelope::{decode_envelope, decode_test_tool_request, Outcome};
    |                  ^^^^^^^^ could not find `settings` in `studio_core`
 
 error[E0433]: cannot find `settings` in `studio_core`
-  --> crates/studio-core/tests/settings_parity.rs:16:18
+  --> crates/studio-core/tests/settings_canonical.rs:14:18
    |
-16 | use studio_core::settings::envelope::{
+14 | use studio_core::settings::prefs::{decode_snapshot, validate_patch};
    |                  ^^^^^^^^ could not find `settings` in `studio_core`
 
 error[E0433]: cannot find `settings` in `studio_core`
-  --> crates/studio-core/tests/settings_parity.rs:20:18
+  --> crates/studio-core/tests/settings_canonical.rs:15:18
    |
-20 | use studio_core::settings::prefs::{decode_snapshot, validate_patch};
+15 | use studio_core::settings::tools::decode_inventory;
    |                  ^^^^^^^^ could not find `settings` in `studio_core`
 
 error[E0433]: cannot find `settings` in `studio_core`
-  --> crates/studio-core/tests/settings_parity.rs:21:18
+  --> crates/studio-core/tests/settings_canonical.rs:16:18
    |
-21 | use studio_core::settings::tools::{
-   |                  ^^^^^^^^ could not find `settings` in `studio_core`
-
-error[E0433]: cannot find `settings` in `studio_core`
-  --> crates/studio-core/tests/settings_parity.rs:25:18
-   |
-25 | use studio_core::settings::validate::{validate_result, EntryPoint, HostRequest};
+16 | use studio_core::settings::validate::{validate_result, EntryPoint, HostRequest};
    |                  ^^^^^^^^ could not find `settings` in `studio_core`
 
 For more information about this error, try `rustc --explain E0433`.
-   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
+   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
    Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
-error: could not compile `studio-core` (test "settings_parity") due to 7 previous errors
+error: could not compile `studio-core` (test "settings_canonical") due to 6 previous errors
 warning: build failed, waiting for other jobs to finish...
-story-test: cargo: build error E0433 in crates/studio-core/tests/settings_parity.rs (test targets: crates/studio-core/tests/settings_parity.rs)
-story-test: cargo: build error E0433 in crates/studio-core/tests/settings_parity.rs (test targets: crates/studio-core/tests/settings_parity.rs)
-story-test: cargo: build error E0433 in crates/studio-core/tests/settings_parity.rs (test targets: crates/studio-core/tests/settings_parity.rs)
-story-test: cargo: build error E0433 in crates/studio-core/tests/settings_parity.rs (test targets: crates/studio-core/tests/settings_parity.rs)
-story-test: cargo: build error E0433 in crates/studio-core/tests/settings_parity.rs (test targets: crates/studio-core/tests/settings_parity.rs)
-story-test: cargo: build error E0433 in crates/studio-core/tests/settings_parity.rs (test targets: crates/studio-core/tests/settings_parity.rs)
-story-test: cargo: build error E0433 in crates/studio-core/tests/settings_parity.rs (test targets: crates/studio-core/tests/settings_parity.rs)
+story-test: cargo: build error E0433 in crates/studio-core/tests/settings_canonical.rs (test targets: crates/studio-core/tests/settings_canonical.rs)
+story-test: cargo: build error E0433 in crates/studio-core/tests/settings_canonical.rs (test targets: crates/studio-core/tests/settings_canonical.rs)
+story-test: cargo: build error E0433 in crates/studio-core/tests/settings_canonical.rs (test targets: crates/studio-core/tests/settings_canonical.rs)
+story-test: cargo: build error E0433 in crates/studio-core/tests/settings_canonical.rs (test targets: crates/studio-core/tests/settings_canonical.rs)
+story-test: cargo: build error E0433 in crates/studio-core/tests/settings_canonical.rs (test targets: crates/studio-core/tests/settings_canonical.rs)
+story-test: cargo: build error E0433 in crates/studio-core/tests/settings_canonical.rs (test targets: crates/studio-core/tests/settings_canonical.rs)
 story-test: cargo: unusable (build error)
 story-test: cargo: exit 2

@@ -40,27 +40,27 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1s using pnpm v11.18.0
+Done in 1.1s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
 story-test: cargo: cargo test --workspace --locked --offline --no-fail-fast
-   Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
-   Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
-   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
    Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.62s
+   Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
+   Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
+   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.45s
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
      Running unittests src/lib.rs (<repo>/target/debug/deps/studio_core-07f2bd5b23d9fd52)
 
 running 62 tests
-test contract::tests::digest_displays_as_64_lowercase_hex ... ok
 test contract::tests::big_and_small_numbers_use_the_one_formatter ... ok
+test contract::tests::digest_displays_as_64_lowercase_hex ... ok
 test contract::tests::digest_is_standard_sha256 ... ok
 test contract::tests::garbage_is_a_parse_error ... ok
 test contract::tests::key_order_does_not_matter ... ok
+test contract::tests::json_and_yaml_give_the_same_digest ... ok
 test contract::tests::nested_arrays_keep_their_order ... ok
 test contract::tests::number_rules ... ok
-test contract::tests::json_and_yaml_give_the_same_digest ... ok
 test contract::tests::the_pin_follows_the_embedded_file ... ok
 test contract::tests::three_key_object_by_hand ... ok
 test contract::tests::valid_json_that_yaml_refuses_still_digests ... ok
@@ -74,8 +74,8 @@ test routes::tests::unknown_and_non_read_operations_are_refused ... ok
 test routes::tests::unsafe_path_values_are_refused ... ok
 test routes::tests::values_are_percent_encoded_except_unreserved ... ok
 test sse::tests::a_bom_is_honoured_only_at_the_start_also_when_split ... ok
-test contract::tests::a_change_changes_the_digest ... ok
 test contract::tests::the_real_bundle_survives_a_yaml_round_trip ... ok
+test contract::tests::a_change_changes_the_digest ... ok
 test sse::tests::a_plain_frame ... ok
 test sse::tests::bare_data_and_several_data_lines ... ok
 test sse::tests::change_stream_is_send_and_static ... ok
@@ -112,11 +112,11 @@ test supervisor::tests::an_exit_the_driver_has_not_delivered_still_beats_a_ready
 test supervisor::tests::an_exited_child_beats_a_match ... ok
 test supervisor::tests::the_exit_guard_alone_refuses_a_match_from_an_exited_child ... ok
 test tests::version_is_the_manifest_version ... ok
-test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
 test sse::tests::the_cap_counts_from_the_last_event_boundary_and_includes_comments ... ok
+test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
 test contract::tests::deeply_nested_input_is_an_error_not_a_crash ... ok
 
-test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.87s
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.08s
 
      Running tests/config_defaults.rs (<repo>/target/debug/deps/config_defaults-d1e48dd598ad53a0)
 
@@ -124,7 +124,7 @@ running 2 tests
 test struct_update_syntax_overrides_one_field ... ok
 test new_fills_the_documented_defaults ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
      Running tests/contract_check.rs (<repo>/target/debug/deps/contract_check-6f6dbd36e3aff931)
 
@@ -140,39 +140,39 @@ test same_stub_pinned_to_itself_matches_and_to_another_mismatches ... ok
 test four_mib_is_parsed_and_one_byte_more_is_refused ... ok
 test transport_failures_are_reported ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
 
      Running tests/discovery.rs (<repo>/target/debug/deps/discovery-04ace8373bdec097)
 
 running 19 tests
 test an_injected_discovery_is_used_unchanged ... ok
-test configured_valid_path_wins_over_env_and_path ... ok
-test configured_missing_directory_and_non_executable_are_each_not_found ... ok
-test configured_relative_path_is_not_found_without_fallback ... ok
-test discovery_process_for_the_service_variable_test ... ok
-test details_do_not_echo_the_path_variable ... ok
 test a_binary_name_that_is_not_a_bare_file_name_is_not_found ... ok
+test configured_valid_path_wins_over_env_and_path ... ok
+test details_do_not_echo_the_path_variable ... ok
+test discovery_process_for_the_service_variable_test ... ok
+test configured_relative_path_is_not_found_without_fallback ... ok
 test empty_env_value_counts_as_unset ... ok
+test configured_missing_directory_and_non_executable_are_each_not_found ... ok
+test dangling_symlink_is_not_found_without_fallback ... ok
+test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
+test nothing_anywhere_is_not_found_on_path ... ok
 test env_valid_value_is_used_when_nothing_is_configured ... ok
 test env_relative_missing_or_non_executable_is_not_found_without_fallback ... ok
-test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
-test dangling_symlink_is_not_found_without_fallback ... ok
-test nothing_anywhere_is_not_found_on_path ... ok
 test path_skips_a_directory_named_like_the_binary ... ok
-test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
 test path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins ... ok
-test symlink_to_a_non_executable_file_is_refused ... ok
+test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
 test symlink_to_an_executable_is_accepted_and_the_link_is_returned ... ok
+test symlink_to_a_non_executable_file_is_refused ... ok
 test the_studio_service_variable_is_read_and_the_old_one_is_ignored ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
      Running tests/host_exit.rs (<repo>/target/debug/deps/host_exit-8f635991bb0408fb)
 
 running 1 test
 test a_service_does_not_outlive_a_host_that_exits_without_stop ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
 
      Running tests/latency.rs (<repo>/target/debug/deps/latency-edae44a33b25fbf7)
 
@@ -184,8 +184,8 @@ test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; fini
      Running tests/panic_isolation.rs (<repo>/target/debug/deps/panic_isolation-f6238b82c61c4ff6)
 
 running 3 tests
-test its_neighbours_stay_green ... ok
 test a_test_that_panics_on_purpose - should panic ... ok
+test its_neighbours_stay_green ... ok
 test a_panic_in_this_tests_own_task_is_still_caught ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
@@ -195,15 +195,15 @@ test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test a_panic_in_a_task_is_counted_and_a_panicked_supervisor_is_reported ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
      Running tests/reads.rs (<repo>/target/debug/deps/reads-aceeb4e95679e691)
 
 running 14 tests
 test a_closed_port_is_connect_refused ... ok
 test a_read_sends_exactly_host_and_accept ... ok
-test every_read_matches_a_raw_request ... ok
 test forward_refuses_traversal_separator_and_non_ascii_targets ... ok
+test every_read_matches_a_raw_request ... ok
 test a_body_over_16_mib_is_refused_and_exactly_16_mib_is_relayed ... ok
 test only_loopback_endpoints_exist_and_nothing_connects_for_a_refused_one ... ok
 test query_values_are_encoded_and_unsafe_path_values_send_nothing ... ok
@@ -215,67 +215,67 @@ test forward_bounds_the_head_and_refuses_foreign_paths ... ok
 test forward_streams_a_body_that_outlives_read_timeout ... ok
 test read_timeout_is_a_total_deadline ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
 
      Running tests/settings_health.rs (<repo>/target/debug/deps/settings_health-15c34d5e4b4fa0d4)
 
 running 9 tests
 test ready_without_a_reason_is_available_with_no_reason ... FAILED
 test service_missing_cannot_execute_is_unavailable_cannot_execute_in_any_state ... FAILED
-test service_missing_crashing_is_unavailable_crashing_in_any_state ... FAILED
+test contract_mismatch_is_incompatible_contract_mismatch_in_any_state ... FAILED
 test generation_attempt_and_initial_start_do_not_change_the_mapping ... FAILED
 test every_combination_of_todays_variants_maps_as_the_table_says ... FAILED
-test contract_mismatch_is_incompatible_contract_mismatch_in_any_state ... FAILED
+test service_missing_crashing_is_unavailable_crashing_in_any_state ... FAILED
 test service_missing_not_found_is_unavailable_not_found_in_any_state ... FAILED
-test starting_crashed_and_backoff_without_a_reason_are_pending ... FAILED
 test stopped_without_a_reason_is_untested ... FAILED
+test starting_crashed_and_backoff_without_a_reason_are_pending ... FAILED
 
 failures:
 
 ---- ready_without_a_reason_is_available_with_no_reason stdout ----
 
-thread 'ready_without_a_reason_is_available_with_no_reason' (27784) panicked at crates/studio-core/src/settings/health.rs:9:5:
+thread 'ready_without_a_reason_is_available_with_no_reason' (27875) panicked at crates/studio-core/src/settings/health.rs:9:5:
 not implemented: phase 2 scaffold
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- service_missing_cannot_execute_is_unavailable_cannot_execute_in_any_state stdout ----
 
-thread 'service_missing_cannot_execute_is_unavailable_cannot_execute_in_any_state' (27785) panicked at crates/studio-core/src/settings/health.rs:9:5:
-not implemented: phase 2 scaffold
-
----- service_missing_crashing_is_unavailable_crashing_in_any_state stdout ----
-
-thread 'service_missing_crashing_is_unavailable_crashing_in_any_state' (27786) panicked at crates/studio-core/src/settings/health.rs:9:5:
-not implemented: phase 2 scaffold
-
----- generation_attempt_and_initial_start_do_not_change_the_mapping stdout ----
-
-thread 'generation_attempt_and_initial_start_do_not_change_the_mapping' (27783) panicked at crates/studio-core/src/settings/health.rs:9:5:
-not implemented: phase 2 scaffold
-
----- every_combination_of_todays_variants_maps_as_the_table_says stdout ----
-
-thread 'every_combination_of_todays_variants_maps_as_the_table_says' (27782) panicked at crates/studio-core/src/settings/health.rs:9:5:
+thread 'service_missing_cannot_execute_is_unavailable_cannot_execute_in_any_state' (27876) panicked at crates/studio-core/src/settings/health.rs:9:5:
 not implemented: phase 2 scaffold
 
 ---- contract_mismatch_is_incompatible_contract_mismatch_in_any_state stdout ----
 
-thread 'contract_mismatch_is_incompatible_contract_mismatch_in_any_state' (27781) panicked at crates/studio-core/src/settings/health.rs:9:5:
+thread 'contract_mismatch_is_incompatible_contract_mismatch_in_any_state' (27872) panicked at crates/studio-core/src/settings/health.rs:9:5:
+not implemented: phase 2 scaffold
+
+---- generation_attempt_and_initial_start_do_not_change_the_mapping stdout ----
+
+thread 'generation_attempt_and_initial_start_do_not_change_the_mapping' (27874) panicked at crates/studio-core/src/settings/health.rs:9:5:
+not implemented: phase 2 scaffold
+
+---- every_combination_of_todays_variants_maps_as_the_table_says stdout ----
+
+thread 'every_combination_of_todays_variants_maps_as_the_table_says' (27873) panicked at crates/studio-core/src/settings/health.rs:9:5:
+not implemented: phase 2 scaffold
+
+---- service_missing_crashing_is_unavailable_crashing_in_any_state stdout ----
+
+thread 'service_missing_crashing_is_unavailable_crashing_in_any_state' (27877) panicked at crates/studio-core/src/settings/health.rs:9:5:
 not implemented: phase 2 scaffold
 
 ---- service_missing_not_found_is_unavailable_not_found_in_any_state stdout ----
 
-thread 'service_missing_not_found_is_unavailable_not_found_in_any_state' (27787) panicked at crates/studio-core/src/settings/health.rs:9:5:
-not implemented: phase 2 scaffold
-
----- starting_crashed_and_backoff_without_a_reason_are_pending stdout ----
-
-thread 'starting_crashed_and_backoff_without_a_reason_are_pending' (27788) panicked at crates/studio-core/src/settings/health.rs:9:5:
+thread 'service_missing_not_found_is_unavailable_not_found_in_any_state' (27878) panicked at crates/studio-core/src/settings/health.rs:9:5:
 not implemented: phase 2 scaffold
 
 ---- stopped_without_a_reason_is_untested stdout ----
 
-thread 'stopped_without_a_reason_is_untested' (27789) panicked at crates/studio-core/src/settings/health.rs:9:5:
+thread 'stopped_without_a_reason_is_untested' (27880) panicked at crates/studio-core/src/settings/health.rs:9:5:
+not implemented: phase 2 scaffold
+
+---- starting_crashed_and_backoff_without_a_reason_are_pending stdout ----
+
+thread 'starting_crashed_and_backoff_without_a_reason_are_pending' (27879) panicked at crates/studio-core/src/settings/health.rs:9:5:
 not implemented: phase 2 scaffold
 
 
@@ -297,49 +297,49 @@ error: test failed, to rerun pass `-p studio-core --test settings_health`
 
 running 7 tests
 test absolute_location_syntax ... FAILED
-test control_renamed_key_is_unknown_field_at_its_pointer ... FAILED
-test control_changed_value_names_the_file_and_the_pointer ... FAILED
 test dashboard_fixtures_carry_no_paths_or_mutations ... FAILED
-test harness_accepts_a_conforming_fixture_and_rejects_each_broken_rule ... FAILED
-test fixture_set_holds_the_minimum_list_and_every_availability ... FAILED
+test control_changed_value_names_the_file_and_the_pointer ... FAILED
+test control_renamed_key_is_unknown_field_at_its_pointer ... FAILED
 test every_fixture_matches_its_expectation ... FAILED
+test fixture_set_holds_the_minimum_list_and_every_availability ... FAILED
+test harness_accepts_a_conforming_fixture_and_rejects_each_broken_rule ... FAILED
 
 failures:
 
 ---- absolute_location_syntax stdout ----
 
-thread 'absolute_location_syntax' (27791) panicked at crates/studio-core/src/settings/tools.rs:270:5:
+thread 'absolute_location_syntax' (27882) panicked at crates/studio-core/src/settings/tools.rs:270:5:
 not implemented: phase 2 scaffold
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- control_renamed_key_is_unknown_field_at_its_pointer stdout ----
+---- dashboard_fixtures_carry_no_paths_or_mutations stdout ----
 
-thread 'control_renamed_key_is_unknown_field_at_its_pointer' (27793) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
+thread 'dashboard_fixtures_carry_no_paths_or_mutations' (27885) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
 not implemented: phase 2 scaffold
 
 ---- control_changed_value_names_the_file_and_the_pointer stdout ----
 
-thread 'control_changed_value_names_the_file_and_the_pointer' (27792) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
+thread 'control_changed_value_names_the_file_and_the_pointer' (27883) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
 not implemented: phase 2 scaffold
 
----- dashboard_fixtures_carry_no_paths_or_mutations stdout ----
+---- control_renamed_key_is_unknown_field_at_its_pointer stdout ----
 
-thread 'dashboard_fixtures_carry_no_paths_or_mutations' (27794) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
-not implemented: phase 2 scaffold
-
----- harness_accepts_a_conforming_fixture_and_rejects_each_broken_rule stdout ----
-
-thread 'harness_accepts_a_conforming_fixture_and_rejects_each_broken_rule' (27797) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
-not implemented: phase 2 scaffold
-
----- fixture_set_holds_the_minimum_list_and_every_availability stdout ----
-
-thread 'fixture_set_holds_the_minimum_list_and_every_availability' (27796) panicked at crates/studio-core/src/settings/tools.rs:238:5:
+thread 'control_renamed_key_is_unknown_field_at_its_pointer' (27884) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
 not implemented: phase 2 scaffold
 
 ---- every_fixture_matches_its_expectation stdout ----
 
-thread 'every_fixture_matches_its_expectation' (27795) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
+thread 'every_fixture_matches_its_expectation' (27886) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
+not implemented: phase 2 scaffold
+
+---- fixture_set_holds_the_minimum_list_and_every_availability stdout ----
+
+thread 'fixture_set_holds_the_minimum_list_and_every_availability' (27887) panicked at crates/studio-core/src/settings/tools.rs:238:5:
+not implemented: phase 2 scaffold
+
+---- harness_accepts_a_conforming_fixture_and_rejects_each_broken_rule stdout ----
+
+thread 'harness_accepts_a_conforming_fixture_and_rejects_each_broken_rule' (27888) panicked at crates/studio-core/src/settings/capabilities.rs:93:5:
 not implemented: phase 2 scaffold
 
 
@@ -388,8 +388,8 @@ test an_unknown_event_is_a_diagnostic_and_the_stream_continues ... ok
 test data_that_is_not_one_json_value_is_malformed_data ... ok
 test declared_statuses_are_refused_and_every_other_status_is_unavailable ... ok
 test a_frame_over_1_mib_is_frame_too_large_and_nothing_partial_is_relayed ... ok
-test a_stream_with_no_byte_at_all_is_idle ... ok
 test a_refused_connection_and_a_silent_server_are_unavailable ... ok
+test a_stream_with_no_byte_at_all_is_idle ... ok
 test invalid_scopes_send_nothing ... ok
 test malformed_utf8_is_a_malformed_frame_after_the_changes_before_it ... ok
 test log_truncated_is_its_own_kind_with_no_cursor ... ok
@@ -403,7 +403,7 @@ test the_five_stream_refusals_are_one_refused_each ... ok
 test terminal_bodies_are_bounded_by_the_deadline_and_the_cap ... ok
 test heartbeats_keep_a_stream_alive_past_the_idle_limit_then_a_stall_is_idle ... ok
 
-test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
 
      Running tests/supervision.rs (<repo>/target/debug/deps/supervision-c4ed041941fed401)
 
@@ -421,29 +421,29 @@ test a_grandchild_that_outlives_its_leader_is_killed_after_the_reap ... ok
 test a_project_root_that_does_not_exist_is_cannot_execute ... ok
 test a_modified_contract_stops_the_service_with_both_digests ... ok
 test a_socket_that_is_not_the_services_is_not_ready ... ok
-test dropping_the_handle_kills_the_group_without_a_grace_period ... ok
 test a_service_that_never_answers_is_stopped_and_counts_as_a_crash ... ok
+test dropping_the_handle_kills_the_group_without_a_grace_period ... ok
 test host_process_for_the_parent_death_test ... ok
 test a_service_that_ignores_sigterm_is_killed_after_the_grace_period ... ok
 test output_from_both_pipes_is_captured ... ok
 test ready_launches_with_exact_argv_environment_and_null_stdin ... ok
 test ownership_mismatches_take_no_crash_slot_and_no_backoff ... ok
+test retry_from_stopped_starts_again_with_a_clean_history ... ok
 test stop_during_the_start_ends_the_service ... ok
 test five_crashes_give_up_with_the_last_exit_status ... ok
-test retry_from_stopped_starts_again_with_a_clean_history ... ok
 test stop_ends_a_ready_service_within_the_grace_period ... ok
 test stop_takes_the_whole_process_group ... ok
 test three_exits_before_ready_are_one_start_failure_on_three_ports ... ok
 test the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch ... ok
 test a_start_budget_spent_on_503s_is_a_start_failure ... ok
 
-test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.04s
 
      Running tests/workspace.rs (<repo>/target/debug/deps/workspace-39fbce9f4c8378a0)
 
 running 2 tests
-test workspace_members_are_exactly_the_expected_packages ... ok
 test workspace_members_live_at_the_expected_paths ... ok
+test workspace_members_are_exactly_the_expected_packages ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
@@ -462,8 +462,8 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running unittests src/lib.rs (<repo>/target/debug/deps/studio_stub-c00250030cc2cf62)
 
 running 2 tests
-test tests::accept_error_reports_are_rate_limited ... ok
 test tests::accept_errors_are_retried_or_fatal_by_kind ... ok
+test tests::accept_error_reports_are_rate_limited ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -476,8 +476,8 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/binary.rs (<repo>/target/debug/deps/binary-27ebbad24eb4900c)
 
 running 9 tests
-test announces_loopback_and_serves_a_read ... ok
 test conflicting_route_templates_exit_non_zero_without_listening ... ok
+test announces_loopback_and_serves_a_read ... ok
 test exits_cleanly_on_sigterm_with_a_stream_open ... ok
 test refuses_connections_on_a_non_loopback_address ... ok
 test closes_a_connection_whose_header_never_completes ... ok
@@ -486,7 +486,7 @@ test the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_rea
 test separate_processes_stream_identical_bytes ... ok
 test sigterm_right_after_listening_is_a_clean_exit ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.32s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.43s
 
      Running tests/events.rs (<repo>/target/debug/deps/events-3b3d0fc14ea93e27)
 
@@ -501,18 +501,18 @@ test last_event_id_resumes_exactly_like_stream_cursor ... ok
 test resuming_after_an_id_skips_that_item_and_every_item_before_it ... ok
 test the_stream_is_byte_identical_across_ten_runs ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
 
      Running tests/guard.rs (<repo>/target/debug/deps/guard-9bcf616455ca1cdb)
 
 running 8 tests
-test last_request_records_the_previous_api_call ... ok
 test last_request_redacts_credential_values ... ok
+test last_request_records_the_previous_api_call ... ok
 test repeated_host_or_origin_headers_are_403 ... ok
 test forwarded_and_x_forwarded_headers_are_403 ... ok
-test a_foreign_or_missing_host_is_403 ... ok
 test the_bound_host_passes_on_both_loopback_names ... ok
 test origin_must_be_the_stubs_own_when_present ... ok
+test a_foreign_or_missing_host_is_403 ... ok
 test the_guard_covers_last_request_and_unknown_paths ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
@@ -521,16 +521,16 @@ test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 9 tests
 test an_explicit_openapi_file_is_served_instead ... ok
-test a_missing_default_document_serves_404_not_an_error ... ok
 test a_default_bundle_that_exists_but_cannot_be_read_exits_1 ... ok
+test a_missing_default_document_serves_404_not_an_error ... ok
 test a_routes_entry_for_the_document_path_is_a_load_conflict ... ok
-test an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name ... ok
-test the_binary_serves_the_default_bundle_byte_for_byte ... ok
 test serves_the_exact_bundle_bytes_as_yaml ... ok
+test the_binary_serves_the_default_bundle_byte_for_byte ... ok
+test an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name ... ok
 test without_a_document_the_route_is_a_404_and_is_still_recorded ... ok
 test the_route_sits_under_the_guard_and_is_get_only ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 
      Running tests/routes.rs (<repo>/target/debug/deps/routes-0b0843ae1eb3fa88)
 
@@ -550,13 +550,13 @@ test unknown_selection_keys_are_404 ... ok
 test only_get_is_routed_and_unknown_paths_are_404 ... ok
 test every_selectable_example_is_served_on_a_fitting_route ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
 
      Running tests/select.rs (<repo>/target/debug/deps/select-0a592d05fdbd5f2e)
 
 running 8 tests
-test a_fixture_selection_serves_the_fixture ... ok
 test an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it ... ok
+test a_fixture_selection_serves_the_fixture ... ok
 test a_refusal_whose_status_is_not_allowed_is_refused ... ok
 test the_binary_serves_start_up_selections ... ok
 test an_old_selection_header_alone_has_no_effect ... ok
@@ -564,25 +564,25 @@ test each_stream_refusal_is_served_with_its_own_status_and_no_headers ... ok
 test a_bad_selection_is_a_usage_error_before_listening ... ok
 test the_library_refuses_the_same_four_cases ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 
      Running tests/supervised.rs (<repo>/target/debug/deps/supervised-e325f3811b52295c)
 
 running 1 test
 test core_supervises_the_real_stub_end_to_end ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
 
      Running tests/upstream_flags.rs (<repo>/target/debug/deps/upstream_flags-0403ea0d9f2aecb7)
 
 running 5 tests
 test a_load_error_never_prints_the_directory ... ok
-test both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form ... ok
 test a_project_root_without_a_copy_falls_back_to_the_workspace ... ok
+test both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form ... ok
 test the_upstream_options_alone_serve_the_workspace_fixtures_and_the_bundle ... ok
 test a_project_copy_wins_over_the_workspace_fixtures ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
    Doc-tests studio_core
 
