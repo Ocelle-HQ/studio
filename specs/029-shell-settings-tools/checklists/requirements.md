@@ -32,7 +32,7 @@
 ## Notes
 
 - This is a contributor-facing UI mission in an existing codebase. The spec names the existing frame, package, the
-  030 contract surface (spec as at `9bd41f26`, with the plan fork decisions at `08e7b8ef`) and the repository checks
+  030 contract surface (spec, plan and contract as approved at `ec3df333`) and the repository checks
   it must keep green, because those are the boundary the triage set (fixture host only, no contract additions). It
   names no new technology choice; those are plan decisions.
 - Defaults chosen instead of clarification markers (in Assumptions, for the spec check to challenge): the `/settings`
@@ -43,4 +43,14 @@
   and inventory ordering (FR-036), view states and failure presentation (FR-013, FR-015, FR-038), the close controls
   and return point (FR-031, FR-032), route resolution before capabilities (FR-033), and one device-scope patch at a
   time (FR-040, from 030's shared late-result subject).
-- One plan decision is left open on purpose: Apply while a test of the same draft is pending (Edge Cases).
+- Operator answer recorded: SPEC-2-03 = A, Apply only after a successful Test connection of that exact draft; any
+  edit disables it again, and it is unavailable while a test is pending (FR-018, FR-023, US4 AS12, Edge Cases). This
+  closes the Edge Case check 1 left to the plan.
+- Check 2 fixes: one row per inventory row, no placeholder for a tool the inventory leaves out (FR-014, US3 AS9,
+  SC-006); the route's tool only sets the row expanded on arrival, and a route change within External tools is not an
+  entry (FR-041, FR-035, US2 AS3, AS8); the Settings action follows the section offer (FR-008); a stable "Settings"
+  toggle and "Back to missions" / "Back to projects" (FR-031); the initial row mode (FR-018, US4 AS13); empty and
+  relative drafts (Edge Cases); dormant story and visual gates (Assumptions).
+- 030 reference moved to `ec3df333` (030 FR-024, FR-027 to FR-030, US5 scenarios 10 to 12), with the operator's
+  relayed answer to 030 OQ-1: the apply entry point answers `capability-missing` for a custom-location patch without
+  `tools.edit-path` (FR-024, SC-009). 029 still adds nothing to the 030 contract (FR-030, SC-008).
