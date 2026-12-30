@@ -36,3 +36,9 @@
   (crate, package, generated or hand-written) is left to the plan and recorded under Assumptions.
 - The users of this feature are contract consumers (host, shell and screen authors, reviewers), so the stories are
   written for them.
+- Updated after spec check 1 (fixes in `reviews/spec/check-1-fixes.md`): the new screen intents use the `studio-`
+  prefix (constitution VI); the core-health mapping (FR-016), the totals rule (FR-018), the late-result settling rule
+  (FR-026), the `not-available` failure for a granted capability whose host member is absent (FR-028, FR-029), the
+  patch error assignment (FR-024) and the absolute-location rule (FR-022) are now stated outright, and every
+  acceptance scenario is observable within this mission. The items above were re-checked against the revised spec
+  and still hold.

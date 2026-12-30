@@ -115,10 +115,13 @@ with the documented table.
    it has no last-check time; it is never reported as `available`.
 3. **Given** the optional-only fixture, **When** it is decoded, **Then** every required tool is available, at least
    one optional CLI is unavailable, and the derived viewing impact for that row is `reduced`, not `blocked`.
-4. **Given** each `MissingReason` and `DegradedReason` variant of the core, **When** it is mapped, **Then** the
-   result matches the mapping table in FR-016, and the core types are unchanged.
+4. **Given** every combination of the core's `SupervisionState` and `DegradedReason` (with each `MissingReason`
+   inside `ServiceMissing`), **When** it is mapped, **Then** the availability and reason match the row of the mapping
+   table in FR-016, and the core types are unchanged.
 5. **Given** the dashboard inventory fixture, **When** it is decoded, **Then** no row carries a location (path) and
    no row permits `test`, `browse`, `set-custom-path` or `reset-to-automatic`.
+6. **Given** the totals fixture, **When** the totals are derived on both runtimes, **Then** they equal the expected
+   available, attention and untested counts committed with it, computed by the rule of FR-018.
 
 ---
 
@@ -140,11 +143,15 @@ expected outcome committed in the fixture.
    rejected with `invalid-scope` on both runtimes.
 2. **Given** a patch that sets an executable override for a tool id outside the known set, **When** it is validated,
    **Then** it is rejected with `unknown-tool`.
-3. **Given** a patch that is not an object, has an unknown key, sets and resets the same field, or carries a value of
-   the wrong type, **When** it is validated, **Then** it is rejected with the error code the fixture names
-   (`malformed-patch`, `unknown-field` or `invalid-value`), the same on both runtimes.
-4. **Given** a reset of a field, **When** the snapshot is read afterwards by a consumer, **Then** the field is absent
-   in its scope and the documented default applies.
+3. **Given** a patch that is not an object, has an unknown top-level key, sets and resets the same field, names a
+   field that is not in the field ownership table, or carries a value of the wrong type, **When** it is validated,
+   **Then** it is rejected with the error code the fixture names (`malformed-patch`, `unknown-field` or
+   `invalid-value`, as FR-024 assigns them), the same on both runtimes.
+4. **Given** a patch that resets one field of its scope, **When** it is validated, **Then** it is accepted on both
+   runtimes; and **given** a snapshot fixture in which that field is absent from its scope, **When** it is decoded,
+   **Then** the field is absent in the decoded snapshot (not filled in), and the default the field ownership table
+   (FR-022) documents for it is the one the contract documentation names. Storing the reset and resolving the default
+   at read time belong to #75.
 
 ---
 
@@ -172,6 +179,11 @@ check that each is dropped and the current one is kept.
 4. **Given** a host member that throws, rejects or answers something that does not decode, **When** it is called
    through its guarded entry point, **Then** the consumer receives `host-failed` or `malformed-answer`
    respectively, and nothing escapes to the screen.
+5. **Given** an answer that the late-result helper has accepted for request A, **When** a second answer with the
+   same request identity A arrives, **Then** it is dropped as `stale`, and the first answer stays the applied one.
+6. **Given** resolved capabilities that grant an entry point's capability and a host that does not provide the
+   matching member, **When** the entry point is called, **Then** the host is not called and the consumer receives
+   the failure `not-available`.
 
 ---
 
@@ -179,6 +191,9 @@ check that each is dropped and the current one is kept.
 
 - A capability document that is `null`, an array, or has a wrong `schemaVersion`: treated as the empty set.
 - A capability document from a newer host with extra capability names: unknown names ignored, known names honoured.
+- A capability document with an extra field next to the list (not an extra name inside it): rejected like any
+  unknown field (FR-005), so it resolves to the empty set (FR-010); a host that adds a field to the capability
+  document makes a contract change (new schema version). A fixture pins this result.
 - An inventory or snapshot with an unknown field: rejected (`malformed-answer` at the shell boundary), so a renamed
   field cannot pass silently.
 - An inventory row with a tool id outside the known set: rejected with `unknown-tool`; adding a tool is a contract
@@ -187,11 +202,13 @@ check that each is dropped and the current one is kept.
   running (`running`) or one that finished for some tools only (`partial`).
 - A row whose availability is `unavailable` or `incompatible` but that has no reason, or a reason on an `available`
   row: rejected as `invalid-value` (both runtimes).
-- A project-scope patch with no project identity, or with the identity of a project that is not the open one:
-  rejected (`invalid-scope`, or dropped as stale at the shell boundary).
+- A project-scope patch with no project identity: rejected as `invalid-scope` by patch validation (FR-024). A
+  project-scope patch, or its answer, stamped with the identity of a project that is not the open one: validation
+  cannot know which project is open, so it is dropped as `stale` by the late-result helper (FR-026).
 - An executable override that is an empty string, carries arguments, or is relative: rejected as `invalid-value`.
-  Only an absolute location is expressible; there is no field for arguments, environment or a command line.
-- Two answers for the same request identity: the second is dropped.
+  Only an absolute location (FR-022) is expressible; there is no field for arguments, environment or a command line.
+- Two answers for the same request identity: the first accepted answer settles the request and the second is
+  dropped as `stale` (FR-026).
 - Clock skew in last-check times: times are carried as given and only displayed; no logic compares them with the
   local clock.
 
@@ -212,10 +229,12 @@ check that each is dropped and the current one is kept.
   canonical form; each invalid fixture MUST name its expected error code. Both runtimes MUST decode, re-encode and
   validate every fixture to the same result.
 - **FR-004**: The fixture set MUST include at least the named examples `desktop`, `dashboard`, `degraded`,
-  `optional-only` and `no-capabilities`, plus invalid examples for `invalid-scope`, `unknown-tool`,
-  `malformed-patch`, `unknown-field` and `invalid-value`.
-- **FR-005**: Decoding MUST reject unknown fields in every object of the vocabulary except the capability list
-  (FR-008), so a field renamed on one side fails.
+  `optional-only`, `no-capabilities` and `totals` (an inventory with at least one row in each availability, committed
+  with its expected totals), plus invalid examples for `invalid-scope`, `unknown-tool`, `malformed-patch`,
+  `unknown-field` and `invalid-value`.
+- **FR-005**: Decoding MUST reject unknown fields in every object of the vocabulary, including the capability
+  document, so a field renamed on one side fails. The one tolerance is for unknown capability *names* inside the
+  capability list (FR-008); that is a value, not a field.
 - **FR-006**: The parity tests MUST run without any external tool installed and without network, process spawning
   or reads outside the repository. A documented control (a renamed field in one runtime, a changed fixture value)
   MUST be shown failing.
@@ -243,9 +262,16 @@ check that each is dropped and the current one is kept.
 **Tool observations**
 
 - **FR-013**: The known tool ids MUST be exactly `git`, `spec-kitty`, `mission-status` and `specify`. Each has a
-  fixed kind (`service` for `mission-status`, `cli` for the others) and a fixed requirement (`required` for
-  `mission-status` and `spec-kitty`, `optional` for `git` and `specify`), documented in a table.
-- **FR-014**: A tool observation MUST carry, as separate fields: tool id, purpose (a short fixed key per tool, not
+  fixed kind, a fixed requirement and a fixed purpose key, documented in this table and in the contract
+  documentation:
+
+  | Tool id | Kind | Requirement | Purpose key |
+  |---|---|---|---|
+  | `git` | `cli` | `optional` | `version-control` |
+  | `spec-kitty` | `cli` | `required` | `mission-workflow` |
+  | `mission-status` | `service` | `required` | `mission-status` |
+  | `specify` | `cli` | `optional` | `spec-kit` |
+- **FR-014**: A tool observation MUST carry, as separate fields: tool id, purpose (the fixed key of FR-013, not
   free text), kind, requirement, source (`automatic` with how it was found: `search-path`, `environment` or
   `default-location`; or `custom`), optional detected version, optional required version, availability, reason,
   optional last-check time (RFC 3339, UTC), optional location, and permitted actions.
@@ -253,12 +279,29 @@ check that each is dropped and the current one is kept.
   MUST be one of `not-found`, `permission-denied`, `cannot-execute`, `crashing`, `contract-mismatch`, or absent.
   Reason MUST be present exactly when availability is `unavailable` or `incompatible`, and `contract-mismatch` MUST
   occur exactly with `incompatible`. `untested` MUST have no last-check time.
-- **FR-016**: The Rust side MUST provide a mapping from the core's existing health into an observation, without
-  changing `MissingReason`, `DegradedReason` or their meaning: `MissingReason::NotFound` → `unavailable` /
-  `not-found`; `MissingReason::CannotExecute` → `unavailable` / `cannot-execute`; `MissingReason::Crashing` →
-  `unavailable` / `crashing`; `DegradedReason::ContractMismatch` → `incompatible` / `contract-mismatch`;
-  `DegradedReason::None` with a running service → `available`. `permission-denied` has no core source yet and is
-  reachable only through fixtures and future discovery (#76).
+- **FR-016**: The Rust side MUST provide a mapping from the core's existing health (a `CoreStatus`: its
+  `SupervisionState` and its `DegradedReason`) into the availability and reason of the `mission-status` observation,
+  without changing `SupervisionState`, `DegradedReason`, `ServiceMissing`, `MissingReason` or their meaning. The
+  mapping MUST be total over every combination, as this table gives it (the first matching row wins):
+
+  | `DegradedReason` | `SupervisionState` | Availability | Reason |
+  |---|---|---|---|
+  | `ServiceMissing` with reason `MissingReason::NotFound` | any | `unavailable` | `not-found` |
+  | `ServiceMissing` with reason `MissingReason::CannotExecute` | any | `unavailable` | `cannot-execute` |
+  | `ServiceMissing` with reason `MissingReason::Crashing` | any | `unavailable` | `crashing` |
+  | `ContractMismatch` | any | `incompatible` | `contract-mismatch` |
+  | `None` | `Ready` | `available` | absent |
+  | `None` | `Starting`, `Crashed` or `Backoff` | `pending` | absent |
+  | `None` | `Stopped` | `untested` | absent |
+
+  The `None` rows keep the core's meaning: the core treats starting, crashed and backing-off without a reason as
+  still connecting (the supervisor is retrying and has not declared the service missing), so they are `pending`; a
+  stop without a reason is a host stop that says nothing about the service, so it is `untested`. A combination the
+  core never publishes (for example `Ready` with a reason) still maps by its reason. The core status carries no
+  time, so the mapping leaves the last-check time absent; source, versions, location and permitted actions are not
+  produced by the mapping and are supplied by whoever builds the row. A future core variant is a contract change and
+  needs a row in this table. `permission-denied` has no core source yet and is reachable only through fixtures and
+  future discovery (#76).
 - **FR-017**: Permitted actions MUST be a list drawn from `test`, `browse`, `set-custom-path`,
   `reset-to-automatic`, `open-setup-guidance`, `open-diagnostics`. The first four are mutating or probing actions.
   A consumer MUST offer an action only when the row lists it AND the resolved capabilities grant it (`test` needs
@@ -268,7 +311,10 @@ check that each is dropped and the current one is kept.
 - **FR-018**: A tool inventory MUST carry the project identity it describes (or none, for application-level tools),
   the request identity it answers, a scan state (`never`, `running`, `partial`, `complete`), an optional last
   completed scan time, and one row per known tool at most. Totals (available, attention, untested) MUST be derived
-  from the rows by one documented rule on both runtimes, never carried as separate fields.
+  from the rows on both runtimes, never carried as separate fields, by this rule: each row counts in exactly one
+  total, by its availability alone (requirement does not matter): `available` → available; `unavailable` or
+  `incompatible` → attention; `untested` or `pending` → untested. The three totals therefore add up to the number of
+  rows. (This matches the viewing impact of FR-019: `none`, `reduced`/`blocked`, `unknown`.)
 - **FR-019**: Both runtimes MUST provide the same derived viewing impact per row: `available` → `none`; `untested`
   or `pending` → `unknown`; `unavailable` or `incompatible` on an `optional` tool → `reduced`; on a `required` tool
   → `blocked`.
@@ -288,41 +334,62 @@ check that each is dropped and the current one is kept.
   default `projects`); device `tools.<tool id>.customLocation` (absolute location, default absent = automatic);
   project `provider` (`automatic` | `spec-kitty` | `spec-kit`, default `automatic`), `dashboard.widgets` (ordered
   list of `{ id, visible }` with opaque widget ids, default absent = host default layout).
+  "Absolute location" is a syntactic rule, the same on every runtime and platform and never delegated to a platform
+  path check: a non-empty string that starts with `/` (POSIX root), with a drive letter followed by `:\` or `:/`
+  (Windows drive), or with `\\` followed by a server and share name (Windows UNC). Anything else, including `C:git`,
+  `./git` and `git`, is `invalid-value`. The fixture set MUST include one valid fixture for each of the three forms
+  and invalid fixtures for a relative and a drive-relative location.
 - **FR-023**: An executable override MUST be device-owned only. No project-scope field MUST be able to name an
   executable or a location to run.
 - **FR-024**: A patch MUST name one scope, the project identity when and only when the scope is `project`, a set of
   field values to store and a list of fields to reset. Validation MUST fail with exactly one deterministic error
-  code, checked in this order: `malformed-patch` (not an object, wrong `schemaVersion`, missing scope, a field both
-  set and reset, empty patch), `invalid-scope` (unknown scope, a field owned by another scope, project identity
-  missing or present when it must not be), `unknown-tool`, `unknown-field`, `invalid-value`. Both runtimes MUST
-  produce the same code for every invalid fixture.
+  code, checked in this order: `malformed-patch` (not an object, wrong `schemaVersion`, missing scope, a top-level
+  key other than the schema version, scope, project identity, set and reset keys, a field both set and reset, empty
+  patch), `invalid-scope` (unknown scope, a field owned by another scope, project identity missing or
+  present when it must not be), `unknown-tool` (a `tools.<tool id>.…` field whose tool id is not in FR-013),
+  `unknown-field` (a field name inside `set` or `reset` that matches no row of the field ownership table, such as
+  `appearance.colour` or `tools.git.arguments`), `invalid-value`. Ownership is decided by the field's pattern, so
+  `tools.<any id>.customLocation` is device-owned whatever the id. Both runtimes MUST produce the same code for
+  every invalid fixture. The fixture set MUST pin at least: an unknown top-level key → `malformed-patch`;
+  `tools.<unknown id>.customLocation` under the project scope → `invalid-scope`; the same field under the device
+  scope → `unknown-tool`; `tools.git.arguments` under the device scope → `unknown-field`.
 
 **Identity, intents and failures**
 
 - **FR-025**: A project identity MUST be an opaque, non-empty string supplied by the host; a request identity MUST
   be an opaque, non-empty string issued by the shell for each host request and echoed unchanged in the answer.
 - **FR-026**: The shell MUST provide one late-result helper that, given the current project identity and the latest
-  request identity per subject, accepts an answer only when both match and drops it otherwise. A subject is the
-  intent name plus its target (for tool intents, the tool id).
+  request identity per subject, accepts an answer only when both match and the request is not yet settled, and drops
+  it as `stale` otherwise. Accepting an answer settles its request: any later answer with the same request identity
+  is dropped as `stale`. A subject is the intent name plus its target, as FR-027 names it per intent.
 - **FR-027**: The contract documentation MUST name these screen intents, each with its payload, the part the screen
-  fills, the part the shell fills, the capability it needs and its failure mapping: `sk-settings-patch` (screen:
-  scope, set, reset; shell: project identity, request identity; needs `settings.write`), `sk-tool-test` (screen:
-  tool id, candidate `automatic` or `custom` with a location; shell: request and project identity; needs
-  `tools.test`), `sk-tool-browse` (screen: tool id; shell: request identity; needs `tools.browse`; may answer
-  `cancelled`), `sk-tools-rescan` (no screen payload; shell: request and project identity; needs `tools.scan`),
-  `sk-open-setup-guidance` and `sk-open-diagnostics` (screen: optional tool id; no capability; navigation only).
-  Intent names follow the existing `sk-` convention and do not collide with existing intents.
+  fills, the part the shell fills, the capability it needs, its late-result subject target (FR-026) and its failure
+  mapping: `studio-settings-patch` (screen: scope, set, reset; shell: project identity, request identity; needs
+  `settings.write`; target: the patch's scope), `studio-tool-test` (screen: tool id, candidate `automatic` or
+  `custom` with a location; shell: request and project identity; needs `tools.test`; target: the tool id),
+  `studio-tool-browse` (screen: tool id; shell: request identity; needs `tools.browse`; target: the tool id; may
+  answer `cancelled`), `studio-tools-rescan` (no screen payload; shell: request and project identity; needs
+  `tools.scan`; no target, so there is one subject), `studio-open-setup-guidance` and `studio-open-diagnostics`
+  (screen: optional tool id; no capability; navigation only: no host request, so no request identity, no answer and
+  no late-result subject). These are new event names, so they use the `studio-` prefix of constitution VI; the
+  existing `sk-` events are left for the rename PR. None of these names is used by an existing event or element.
 - **FR-028**: `ShellHost` MUST gain optional members for reading the snapshot, applying a patch, reading the tool
   inventory, testing a tool, browsing for an executable and rescanning, each with a guarded entry point in the
-  shell's host module and the fallback "not available" when absent. This mission defines and tests the members and
+  shell's host module. Each entry point needs one capability: reading the snapshot `settings.read`, applying a patch
+  `settings.write`, reading the inventory `tools.observe`, testing `tools.test`, browsing `tools.browse`, rescanning
+  `tools.scan`. An entry point first checks the capability (FR-030: not granted → `capability-missing`), then the
+  member: when the capability is granted but the host does not provide the member, it MUST NOT call anything and
+  MUST answer the failure `not-available`. This mission defines and tests the members and
   their guarded entry points only; it does not map intents to them (mission 029) or implement them in a host
   (missions 016 and 017).
 - **FR-029**: Every answer to a host request MUST be a result document carrying the request identity, the project
-  identity (or none) and either a value or a failure code from: `capability-missing`, `host-failed`,
-  `malformed-answer`, `cancelled`, `stale`, or a patch validation code of FR-024. `stale` is never shown to a user;
+  identity (or none) and either a value or a failure code from: `capability-missing`, `not-available`,
+  `host-failed`, `malformed-answer`, `cancelled`, `stale`, or a patch validation code of FR-024.
+  `capability-missing` means the resolved capabilities do not grant the entry point; `not-available` means they do
+  but the host lacks the member. `stale` is never shown to a user;
   it is the code under which the late-result helper drops an answer.
-- **FR-030**: When the resolved capabilities do not grant an intent's capability, the shell's guarded entry point
-  MUST NOT call the host and MUST answer `capability-missing`.
+- **FR-030**: When the resolved capabilities do not grant the capability of an intent or of a guarded entry point
+  (FR-027, FR-028), the shell's guarded entry point MUST NOT call the host and MUST answer `capability-missing`.
 
 **Consumer fit**
 
@@ -355,9 +422,9 @@ What #77 and #78 can rely on once this mission lands (each item is an FR above):
 | Empty, pending, partial, permission-denied and untested states (#78) | Scan state `never`/`running`/`partial`, availability `pending`/`untested`, reason `permission-denied` (FR-015, FR-018) |
 | Missing service vs incompatible CLI vs optional CLI; why viewing is or is not affected (#78) | Kind, requirement, availability, reason, derived viewing impact (FR-013, FR-015, FR-019) |
 | Automatic vs custom path, apply, reset to automatic, affected scope (#78) | Source field, device-owned `tools.<id>.customLocation`, patch and reset with scope (FR-014, FR-022 to FR-024) |
-| Test connection, browse, stale results ("A cannot validate B") (#78) | `sk-tool-test`, `sk-tool-browse`, request and project identity, late-result helper (FR-025 to FR-027) |
-| Links to setup guidance and Diagnostics (#78) | `sk-open-setup-guidance`, `sk-open-diagnostics` and the navigation actions (FR-017, FR-027) |
-| Fixture stories for both hosts | Desktop, dashboard, degraded, optional-only and no-capabilities fixtures through the testing entry (FR-004, FR-007, FR-011) |
+| Test connection, browse, stale results ("A cannot validate B") (#78) | `studio-tool-test`, `studio-tool-browse`, request and project identity, late-result helper (FR-025 to FR-027) |
+| Links to setup guidance and Diagnostics (#78) | `studio-open-setup-guidance`, `studio-open-diagnostics` and the navigation actions (FR-017, FR-027) |
+| Fixture stories for both hosts | Desktop, dashboard, degraded, optional-only, no-capabilities and totals fixtures through the testing entry (FR-004, FR-007, FR-011) |
 
 Settings destinations, route parsing, sidebar and screens remain mission 029's.
 
@@ -365,7 +432,7 @@ Settings destinations, route parsing, sidebar and screens remain mission 029's.
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of committed fixtures (at least the five named valid examples and five invalid examples) give the
+- **SC-001**: 100% of committed fixtures (at least the six named valid examples and five invalid examples) give the
   same decode, canonical form and validation result in both runtimes.
 - **SC-002**: The two documented controls (one renamed field, one changed fixture value) each make at least one
   parity test fail, and the failure output names the fixture and the field.
@@ -373,8 +440,10 @@ Settings destinations, route parsing, sidebar and screens remain mission 029's.
   pre-existing shell test passes unchanged.
 - **SC-004**: 0 dashboard fixtures contain a location or a mutating or probing action.
 - **SC-005**: The focused test commands pass on a machine with none of the four tools installed and no network.
-- **SC-006**: Every row of the "Consumer surface for mission 029" table maps to delivered, tested contract surface;
-  mission 029 needs no contract addition to start (checked when its spec is written).
+- **SC-006**: Every row of the "Consumer surface for mission 029" table maps to delivered contract surface that at
+  least one named test of this mission exercises (the plan names the test per row, and the run shows each passing).
+  Whether mission 029 indeed needs no contract addition is confirmed later, when its spec is written, and is not a
+  check of this mission.
 
 ## Assumptions
 
@@ -389,6 +458,10 @@ Settings destinations, route parsing, sidebar and screens remain mission 029's.
 - Each preferences field has one owning scope in this version; application defaults overridden per checkout (SET-05)
   can be added later by #75 as a new schema version.
 - Widget ids in `dashboard.widgets` are opaque in this mission; the dashboard layout work defines them.
+- The capability `diagnostics.read` is defined now for its consumer, the Diagnostics screen (#81, out of scope). In
+  this mission it is only decoded and carried in the capability fixtures; the navigation intent
+  `studio-open-diagnostics` deliberately needs no capability, because opening the Diagnostics destination is not
+  reading diagnostics data.
 - Mission-shell's browser-mode test project is dormant (#69); this mission's TypeScript tests are logic tests, and
   the run reports which suites actually ran.
 - Hosts 016 and 017 (PR #127, PR #128) are designed but not built; nothing here depends on Tauri or axum, and either
