@@ -21,8 +21,10 @@ round 1 added eleven more decisions, all (a) (§ Squad round 1 decisions).
 - **No flow suite runs mission-ui's tests** (research § R4). `tdd-check.sh` would select mission-ui's paths and run
   none of its tests, so no phase of this mission can produce red/green evidence as the flow requires. **Fork F1**; the
   interface 031 needs from the prerequisite is pinned in § Phases step 0.
-- **No test can load until every `@spec-kitty` import is gone**, because every test imports `src/index.ts`, which
-  imports every element (R4). So the phase shape cannot follow import groups one phase each and stay green. **Fork F2.**
+- **The suite cannot pass until every `@spec-kitty` import is gone** (R4): on `main`, 121 of 183 `unit` files and 6
+  of 9 `perf` files fail to load because they reach `src/index.ts` or an element module, while 62 `unit` files (919
+  tests) and 3 `perf` files load and pass; the suite exits 2. So the phase shape cannot follow import groups one phase
+  each and stay green. **Fork F2.**
 - **734 `var(--sk-…)` uses of 55 names resolve to nothing** once the code loads with Ocelle tokens (R3). The spec
   already rules (Q2, SPEC-1-04); **Fork F3** asks the operator to confirm the sequencing knowing the scale.
 
@@ -59,6 +61,8 @@ projects is Fork F1 (step 0).
   part rule kept is the visually hidden search label (D8).
 - FR-015: public tags, attributes, properties, slots, parts and events unchanged; the one recorded behaviour change is
   `sk-filter-toggle-group`'s `value` (D7, fork PLAN-A11Y-1-001 a).
+- Tooling: the one change is the transition-flag line of lane 032's tooling, flipped in phase 1 (operator decision,
+  § Phases step 0 and phase 1); no other tooling file changes.
 - FR-024: no change to `.github/workflows/ci.yml`, `gates/dormant.json`, `contracts/`, `crates/`, `vendor/ocelle/`, or
   the hygiene and locked-fetch rules.
 
@@ -82,11 +86,12 @@ shell typings. Four phases (§ Phases).
 | V Ocelle design-system conventions | Every primitive in scope is rendered with its Ocelle element; no new stand-in for a primitive Ocelle provides; exceptions whose sunset is met are retired (FR-022, research § R7). Two roles Ocelle lacks keep Studio markup under operator-approved exceptions with design-library issues (#201, #202). Existing stand-ins outside #10-#13 stay with their follow-ups (#195-#198, #14). | Pass |
 | VI Naming | Public `sk-*` element and event names stay (Q3; VI allows the migration to defer them). No Studio element takes the `ocelle-` prefix. | Pass |
 | VII Hygiene | No absolute paths, usernames or real data in fixtures, records or evidence; evidence is redacted before commit. Ocelle files stay byte-identical (vendor-integrity rule). | Pass |
-| VIII Test-first | Every behaviour change starts with a red commit (§ Evidence), with a per-group evidence file so a red cannot be satisfied by the load baseline alone. Phase 1 makes the suite loadable and is the one runner-setup exemption, judged by the reviewer. Runnability depends on the step-0 interface (F1 a) and on open question O-1. | Pass with F1 (a); see Complexity Tracking and § Open questions |
+| VIII Test-first | Every behaviour change starts with a red commit (§ Evidence), with a per-group evidence file so a red cannot be satisfied by the load baseline alone. Phase 1 makes the suite loadable and is the one runner-setup exemption, judged by the reviewer. Runnability depends on the step-0 interface (F1 a; O-1 decided (a): a suite runs the gate self-tests), on #203 before phase 3, and on open question O-2. | Pass with F1 (a); see Complexity Tracking and § Open questions |
 | IX Independent review | Standard review per phase; the G2 and G6 commits that edit the R4 allowlist get a security-lens review (fork PLAN-FRONTEND-1-001 a); the operator decides every acceptance. | Pass |
 | X Commits | DCO, conventional commits, merge not rebase. | Pass |
 
 Post-design re-check (plan squad round 1): IV, V, VIII and IX re-stated for the round's decisions; no principle fails.
+Fix pass 2: VIII re-stated for O-1 (a), the #203 dependency and O-2.
 
 ## Design decisions
 
@@ -107,11 +112,27 @@ See `research.md` for the evidence and rejected alternatives.
     files, so an empty glob fails, and rejects one planted-defect fixture per rule. The mission-shell twin is
     `packages/mission-shell/test/logic/ocelle-registration.test.ts`, in the Node `logic` project that the active
     mission-shell gate runs.
-  - **Retired-selector guard** (spec US2 scenario 1, SC-008): `packages/mission-ui/test/retired-selectors.test.ts` and
-    `packages/mission-shell/test/logic/retired-selectors.test.ts` fail while any test source of their package names a
-    retired library tag or class selector (same exclusion lists), so an absence assertion cannot pass vacuously after
-    the swap; each re-pointed assertion keeps its meaning on the Ocelle tag.
-  - **Runtime helper, FR-014** (registration only, not where it comes from: every test loads `src/index.ts`):
+  - **Retired-selector guard** (spec US2 scenario 1, SC-008; PLAN-TESTABILITY-1-003):
+    `packages/mission-ui/test/retired-selectors.test.ts` and `packages/mission-shell/test/logic/retired-selectors.test.ts`
+    fail while any test source of their package names a retired library tag or class selector, so an absence assertion
+    cannot pass vacuously after the swap; each re-pointed assertion keeps its meaning on the Ocelle tag. **One module
+    holds the retired names**: `packages/mission-ui/test/support/retired-names.ts` (mission-ui) and
+    `packages/mission-shell/test/support/retired-names.ts` (mission-shell, a copy, because the shell's tests never reach
+    mission-ui) export the 12 retired tags and 9 class-family prefixes of spec US2 scenario 1. The guards themselves,
+    the static guard and the runtime helpers (`test/support/ocelle-registered.ts`, `test/shell/ocelle-registered.ts`)
+    import their names from that module and write none literally. **Files read**: every `*.ts` file under the
+    package's `test/` directory (mission-ui `import.meta.glob('./**/*.ts', { query: '?raw', eager: true })` from
+    `test/`; mission-shell the same glob from `test/logic/` over `../**/*.ts`), so JSON fixtures such as
+    `public-surface.base.json` are not read. **Excluded by name, nothing else**: the package's
+    `test/support/retired-names.ts`; the planted retired-tag fixture of the static guard
+    (`packages/mission-ui/test/fixtures/registration/retired-tag.ts`; mission-shell's is a `.svelte` file, not read);
+    and the guard's own planted fixture `test/fixtures/retired-selectors/absence-assertion.ts`. The #201 list lets the
+    `sk-breadcrumbs*` family (and no other) appear in the test files that pin the two kept trails
+    (`sk-work-package-screen.a11y.test.ts`, `sk-work-package-screen.events-4.test.ts`, `sk-pipeline-screen.test.ts`);
+    Studio `sk-*` element tags are not retired names. The guard fails if an excluded path matches no file, asserts a
+    minimum file count, and rejects its planted fixture when that fixture is read explicitly.
+  - **Runtime helper, FR-014** (registration only, not where it comes from: every Studio element test loads
+    `src/index.ts`):
     `packages/mission-ui/test/support/ocelle-registered.ts` takes the expected `ocelle-*` tag set of a view state,
     asserts it is non-empty and equal to the set rendered in the light and shadow trees, that each is registered, and
     that no retired library tag or class appears. The existing state tests call it per view state.
@@ -332,6 +353,17 @@ See `research.md` for the evidence and rejected alternatives.
 | PLAN-VISUAL-1-003 Inter assertion | Recorded and handed to #17 | D10 |
 | PLAN-ARCHITECTURE-1-001 prerequisite interface | Pinned in § Phases step 0, checked against 032's plan before phase 1 | § Phases |
 
+Fix pass 2 (operator decisions relayed by the orchestrator; source: the relay for squad round 1 fix pass 2):
+
+| Decision | Where |
+|---|---|
+| O-1 (a): 032 makes a story suite run `gates/**/*.selftest.ts` when `gates/**` changes (032's D-2) | step 0, § Open questions |
+| Selection pin and transition flag: only `packages/mission-ui/test/**` selects `mission-ui` before 031; 031's phase 1 flips 032's one-line flag; then `packages/mission-ui/**`, `vendor/ocelle/**` select `mission-ui` and `packages/mission-shell/**` selects mission-shell's `unit` | step 0, phase 1 task, Constraints |
+| Pin corrections sent to 032: commands, transition on `main`, exit 2 with a missing-package signal or a browser-start cause, `STORY_BROWSER_CACHE` (default `PLAYWRIGHT_BROWSERS_PATH`) | step 0 |
+| #203 stays separate and lands on `main` before phase 3; 031 does not fix it | step 0, phase 3, research § R4 |
+| research § R4 corrected: 121/183 `unit` and 6/9 `perf` files fail to load on `main`, 62 `unit` (919 tests) and 3 `perf` load and pass; offline start via a per-run `PLAYWRIGHT_BROWSERS_PATH`; warm cost about 25 s and 10.5 s | research § R4, Summary, F2, § Evidence, Complexity Tracking |
+| Absolute container path removed from research (constitution VII) | research § R4 |
+
 ## Forks for the operator (decided 2026-12-30: F1 a, F2 a, F3 a)
 
 **F1 - How is this mission's test evidence produced?** (research § R4)
@@ -340,14 +372,15 @@ See `research.md` for the evidence and rejected alternatives.
   widened) adds a `mission-ui` story suite (mission-ui's vitest `unit` and `perf` projects in Chromium, using the
   shared cached browser offline) and turns on mission-shell's `unit` project in the `mission-shell` suite, with a
   browser-start error mapped to exit 2. It lands on `main`; this branch merges `main` (orchestrator-confirmed) before
-  phase 1. This mission changes no tooling. The interface is pinned in § Phases step 0.
+  phase 1. This mission changes no tooling except flipping 032's transition-flag line in phase 1 (operator decision,
+  fix pass 2). The interface is pinned in § Phases step 0.
 - (b) No tooling change: implementers run the suites by hand and commit redacted logs per red and green commit;
   `tdd-check.sh` reports only svelte-check and mission-shell's `logic` project; every phase ends by operator
   acceptance (`accept.sh`), with the reviewer judging the hand-run logs. Weaker evidence, more gates.
 - (c) Fold the suite change into this mission as its first phase: it touches `tooling/speckit/`, which the
   architectural class and scope roles do not cover; needs re-triage.
 
-**F2 - Phase shape.** (research § R4: no test loads while any import remains; `tdd-check.sh` requires the whole
+**F2 - Phase shape.** (research § R4: 121 of 183 `unit` and 6 of 9 `perf` files do not load while any import remains; `tdd-check.sh` requires the whole
 selected suite green at a phase head)
 
 - **(a) Recommended: four phases** (§ Phases): 1 load (runner-setup exemption), 2 all mission-ui swaps in one phase
@@ -373,16 +406,18 @@ with the same label, so `tdd-check.sh` sees only a phase's last recorded red; a 
 `test_pathspec` files, and in mission-ui that is `**/*.test.ts` only (`test/support/*.ts` and `test/fixtures/**` are
 not test files); `scaffold.sh` records at most one scaffold commit per phase, before the red, changing no test file.
 
-- Phase 1: `reviews/phase-1/tdd-exempt.md`, kind `runner-setup`: before phase 1 no mission-ui test file loads (every
-  file fails on a bare `@spec-kitty` import, exit 2); phase 1 changes only import lines, the sheet construction lines
-  of the two sheet modules (D12), `preview.ts`, `preview-head.html` and the regenerated manifest and typings, so the
-  suite loads. The reviewer checks that phase 1 changes no assertion and no rendering logic. The full mission-ui and
+- Phase 1: `reviews/phase-1/tdd-exempt.md`, kind `runner-setup`: before phase 1, 121 of 183 mission-ui `unit` files
+  and 6 of 9 `perf` files fail to load on a bare `@spec-kitty` import and the suite exits 2 (62 `unit` files with 919
+  tests and 3 `perf` files load and pass, research § R4); phase 1 changes only import lines, the sheet construction
+  lines of the two sheet modules (D12), `preview.ts`, `preview-head.html`, the regenerated manifest and typings, and
+  the one transition-flag line of 032's tooling (operator-approved), so the suite loads. The reviewer checks that phase 1 changes no assertion and no rendering logic. The full mission-ui and
   mission-shell runs at phase 1's head are recorded (`reviews/phase-1/load-baseline.md`: every failing test with its
   first assertion), and become the baseline phase 2 must turn green.
 - Phase 2:
-  - **Scaffold** (`scaffold.sh 2`): `test/support/ocelle-registered.ts` (the runtime helper, reviewed against
+  - **Scaffold** (`scaffold.sh 2`): `test/support/retired-names.ts` (the one module naming retired tags and
+    families, D2), `test/support/ocelle-registered.ts` (the runtime helper, reviewed against
     `contracts/registration.md`), `test/fixtures/public-surface.base.json` (D6), the planted-defect fixture modules
-    under `test/fixtures/registration/`, and `src/logic/ocelle-tone.ts` with its signature and no behaviour.
+    under `test/fixtures/registration/` and `test/fixtures/retired-selectors/absence-assertion.ts`, and `src/logic/ocelle-tone.ts` with its signature and no behaviour.
   - **Per-group red/green pairs G1-G7** (§ Phases), each red changing only test files. They are history for the
     reviewer: only the last `phase` red is recorded by `red.sh` and checked by `tdd-check.sh`. For each group's red, the
     implementer writes `reviews/phase-2/red-G<n>.md` (redacted) listing the failing test ids that are not in
@@ -390,7 +425,9 @@ not test files); `scaffold.sh` records at most one scaffold commit per phase, be
     each group's new or changed tests are among them, so a red is not satisfied by baseline failures alone.
   - `tdd-check.sh` judges the phase; `pnpm manifest:check`, eslint, stylelint and `pnpm test:no-io` are recorded at the
     phase head.
-- Phase 3: scaffold commit with `packages/mission-shell/package.json` and `pnpm-lock.yaml` (the workspace link); red
+- Phase 3 (after #203 is on `main` and merged): scaffold commit with `packages/mission-shell/package.json` and
+  `pnpm-lock.yaml` (the workspace link), `test/support/retired-names.ts`, the planted fixtures under
+  `test/fixtures/registration/` and `test/fixtures/retired-selectors/absence-assertion.ts`; red
   commit for `banners.test.ts`, `refresh.test.ts`, `props.test.ts`, the standalone registration test and the shell's
   logic guards; then green.
 - Phase 4: red commit flipping the retired-grant cases of `scripts/stylelint-exceptions.test.mjs` (run by the `node`
@@ -431,6 +468,8 @@ packages/mission-ui/test/**                    # token import lines (phase 1); s
                                                # theme, contrast, narrow, long-text, focus and name tests (phase 2)
 packages/mission-ui/test/ocelle-registration.test.ts, test/retired-selectors.test.ts   # D2 guards (new, G1)
 packages/mission-ui/test/support/ocelle-registered.ts   # D2 runtime helper (new, scaffold)
+packages/mission-ui/test/support/retired-names.ts   # D2 retired names, the one excluded module (new, scaffold)
+packages/mission-ui/test/fixtures/retired-selectors/absence-assertion.ts   # planted fixture (new, scaffold)
 packages/mission-ui/test/fixtures/public-surface.base.json   # D6 fixture (new, scaffold)
 packages/mission-ui/test/fixtures/registration/*.ts   # planted-defect fixtures (new, scaffold)
 packages/mission-ui/custom-elements.json       # regenerated with root `pnpm manifest:generate` (each green)
@@ -442,8 +481,11 @@ packages/mission-shell/test/shell/{refresh,props}.test.ts   # phase 3
 packages/mission-shell/test/shell/standalone-registration.test.ts   # phase 3 (new)
 packages/mission-shell/test/shell/ocelle-registered.ts   # shell-local runtime helper (new, phase 3)
 packages/mission-shell/test/logic/{ocelle-registration,retired-selectors}.test.ts   # phase 3 (new)
+packages/mission-shell/test/support/retired-names.ts   # D2 retired names, shell copy (new, phase 3 scaffold)
+packages/mission-shell/test/fixtures/registration/*, test/fixtures/retired-selectors/absence-assertion.ts   # phase 3 scaffold
 apps/storybook/.storybook/preview.ts           # tokens.css and theme global (phase 1)
 apps/storybook/.storybook/preview-head.html    # canvas from Ocelle tokens (phase 1)
+<032 transition-flag file>                     # the one flag line flipped in phase 1 (path from 032's approved plan)
 eslint.config.mjs                              # no-restricted-imports (G1), R4 allowlist (G2, G6), classOnly
                                                # overrides (with their last use), shell layering (phase 3),
                                                # exceptions and message (phase 4)
@@ -465,31 +507,39 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
    confirmation. Until then no phase starts. 032 is at the spec stage; **this interface is to be checked against 032's
    approved plan when that exists, and before phase 1 starts**. A difference goes back to the operator. What 031
    needs:
+   Squad round 1 fix pass 2 corrected these pins with the operator (relayed by the orchestrator, § Squad round 1
+   decisions); they were sent to 032 as pin corrections.
    - **Suite names**: `mission-ui` (new) and `mission-shell` (existing, extended).
-   - **Selection**: `mission-ui` is selected by a changed path under `packages/mission-ui` or `vendor/ocelle`, or by a
-     shared input, and runs every `packages/mission-ui/test/**/*.test.ts`; `mission-shell` keeps its owned set
-     (`story-suites.mjs:42`, which includes `packages/mission-ui`) and runs every `packages/mission-shell/test/**`
-     test, the browser `unit` files included. `runnerOf` maps both test trees, so a changed test there is never
-     uncovered.
-   - **Commands**: `mission-ui`: mission-ui's vitest `unit` and `perf` projects (`vitest run --project unit --project
-     perf` in `packages/mission-ui`); `mission-shell`: svelte-check, the `logic` project and the browser `unit` project.
-   - **Browser**: Chromium through vitest's Playwright provider, the shared cached browser passed as the executable,
-     offline (no download).
-   - **Errors**: an assertion failure exits 1 (red); a browser that fails to start, a missing package or an unresolved
-     module at load (for example a bare `@spec-kitty` import) exits 2, reported as unusable with the cause, never
-     counted as red; per-file results are available to the reporter (§ Evidence, `red-G<n>.md`).
-   - **Transition on `main` before 031 lands**: while mission-ui cannot load, the two browser suites' unusable result
-     does not block a phase that only selects them through a shared input or an unrelated path, by whichever mechanism
-     032 chooses (a switch or an "unusable is not blocking" rule); and 031 needs no tooling edit to get real results
-     on its branch from phase 1 on. If 032 uses a switch that someone must flip, 032's plan names who flips it and
-     when; it is not 031.
-   - **Gate self-tests**: whether a suite runs `gates/**/*.selftest.ts` (open question O-1).
+   - **Selection and the transition on `main`**: before 031 lands, only a change under `packages/mission-ui/test/**`
+     selects the `mission-ui` suite. 032 adds a committed transition flag, one tracked line in its tooling, off on
+     `main`. 031's phase 1 flips it (operator-approved). Once it is on, any change under `packages/mission-ui/**` or
+     `vendor/ocelle/**` selects `mission-ui`, and any change under `packages/mission-shell/**` selects mission-shell's
+     `unit` project. `runnerOf` maps both test trees, so a changed test there is never uncovered. 032's approved plan
+     names the flag's path; 031 changes no other tooling line.
+   - **Commands**: `mission-ui`: mission-ui's vitest `unit` and `perf` projects; `mission-shell`: svelte-check, the
+     `logic` project and the browser `unit` project.
+   - **Browser**: Chromium through vitest's Playwright provider, offline (no download), from the browser cache named by
+     `STORY_BROWSER_CACHE`, which defaults to `PLAYWRIGHT_BROWSERS_PATH` (research § R4: a per-run directory links the
+     expected build to the cached one).
+   - **Errors**: an assertion failure exits 1 (red). A missing package (for example a bare `@spec-kitty` import at
+     load) exits 2 with a missing-package signal; a browser that fails to start exits 2 with its cause. Neither is
+     ever counted as red. Per-file results are available to the reporter (§ Evidence, `red-G<n>.md`).
+   - **Gate self-tests** (O-1 decided (a), 032's D-2): when `gates/**` changes, a story suite runs the gate self-tests
+     `gates/**/*.selftest.ts` (for example through `pnpm test:no-io`), so the G2 and G6 changes to
+     `gates/markdown-lint.selftest.ts` are covered.
+   - **Separate dependency, not part of 032**: issue #203 (mission-shell resolves svelte 5.57.1, vite-plugin-svelte
+     5.60.2; mission-shell's browser `unit` project cannot start) lands on `main` and is merged into this branch before
+     phase 3 starts. 031 does not fix it. (Phase 2 also touches a mission-shell test, see O-2.)
 1. **Phase 1: Load** (FR-001 to FR-003 import lines, FR-004; runner-setup exemption). Remove the 17
    `@spec-kitty/elements` imports and the 10 `@spec-kitty/styles` imports from `src`, keeping the sheet exports as
    empty sheets (D12; no rendering logic changes); switch the 120 token imports and `preview.ts` to `tokens.css`, drop
    `preview.ts:7`, add the theme global (D2), paint `preview-head.html` from Ocelle tokens (D3); point the two manifest
    tests at `@ocelle/elements/custom-elements.json`; regenerate with root `pnpm manifest:generate`. Record the load
    baseline and seed `token-gaps.md` with the 55 names.
+   - **Transition-flag task** (operator-approved, fix pass 2): flip 032's transition flag, the one tracked line at the
+     path 032's approved plan names (checked at step 0), in the phase-1 commit that makes the suite load. Prerequisite:
+     step 0. Modifies only that one line. The implement role's scope check (`tooling/speckit/bin/scope-check.sh`) may
+     need to admit that one path for this phase; that admission is a tooling change outside 031, not made by this plan.
 2. **Phase 2: mission-ui swaps** (FR-006 to FR-009, FR-011 to FR-019 for mission-ui). Scaffold, then one red/green pair
    per group, in this order. Each green regenerates the manifest and typings when a manifest input changed, and
    deletes each eslint `classOnly` override whose last class use it removes:
@@ -514,7 +564,8 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
      with the D13 listed changes and red tests pinning Ocelle's model; the two breadcrumb trails keep their markup
      (#201) and drop `breadcrumbsSheet`; `library-sheets.ts` deleted; lane contrast (D9);
    - then `token-gaps.md` completed.
-3. **Phase 3: mission-shell** (FR-010, FR-013, FR-014 for the shell; US4). Scaffold (`@ocelle/elements` dependency),
+3. **Phase 3: mission-shell** (FR-010, FR-013, FR-014 for the shell; US4). **Depends on #203** being on `main` and
+   merged into this branch (step 0); until then phase 3 does not start. Scaffold (`@ocelle/elements` dependency),
    then red/green: per-element imports in `ConnectionBanner.svelte` and `RefreshButton.svelte`; the render-time tone
    and host-role mapping with the PRESENTATION table byte-identical (D5); `banners.test.ts`, `refresh.test.ts` and
    `props.test.ts:189` updated to the Ocelle tags; the shell layering lint (D2); the logic-project guards; and
@@ -529,26 +580,32 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
 
 ## Open questions for the operator
 
-- **O-1 (new fact at squad fix 1): the R4 self-test is not run by any story suite.** `gates/markdown-lint.selftest.ts`
-  matches `test_pathspec` (`gates/**/*.selftest.ts`), but `story-suites.mjs` `runnerOf` returns no suite for it, so a
-  phase that changes it reports it as uncovered and its `tdd-check.sh` run is unusable. Phase 2 must change it (fork
-  PLAN-FRONTEND-1-001 a). Unless 032's plan covers it, the operator decides how phase 2 is judged, for example: (a)
-  032 makes a suite run gate self-tests; (b) the reviewer judges that file through a recorded `pnpm test:no-io` run at
-  the phase head and the phase ends by operator acceptance; (c) another route the operator names.
+- **O-1 (closed, decided (a), operator relayed by the orchestrator at squad round 1 fix pass 2):** the R4 self-test
+  `gates/markdown-lint.selftest.ts` was run by no story suite. Lane 032 makes a story suite run the gate self-tests
+  (`gates/**/*.selftest.ts`, for example through `pnpm test:no-io`) when `gates/**` changes (032's D-2); added to the
+  step-0 interface.
+- **O-2 (new fact at squad round 1 fix pass 2): phase 2 changes a mission-shell browser test before #203.** G2
+  re-points the Retry queries in `packages/mission-shell/test/shell/banners.test.ts:202` and `:224`. Once the
+  transition flag is on, that change selects mission-shell's browser `unit` project, which cannot start until #203
+  lands (exit 2), so phase 2's `tdd-check.sh` run would be unusable if #203 is only required before phase 3. Options
+  for the operator: (a) #203 must also land before phase 2 (it then gates phase 2 instead of phase 3); (b) move the
+  `banners.test.ts` re-point to phase 3 and accept that phase 2 changes no mission-shell file (the two Retry cases
+  fail on the swapped button until phase 3, which the reviewer records; mission-shell is not selected in phase 2 only
+  if 032's selection does not select it through `packages/mission-ui/**`); (c) another route the operator names.
 
 ## Complexity Tracking
 
 | Item | Why needed | Simpler alternative rejected because |
 |---|---|---|
-| Phase 1 runner-setup exemption | No mission-ui test can load before the imports go (R4), so phase 1 has no assertion that could fail first. | Starting with swaps: their red commits would fail on import (exit 2), which the flow never counts as red. |
+| Phase 1 runner-setup exemption | 121 of 183 `unit` and 6 of 9 `perf` files cannot load before the imports go and the suite exits 2 (R4); phase 1 changes no assertion, so it has none that could fail first. | Starting with swaps: their red commits would fail on import (exit 2), which the flow never counts as red. |
 | One large phase 2 (F2 a) | `tdd-check.sh` needs the whole suite green at a phase head; that is only true once every group is swapped. | One phase per group (F2 b): every intermediate head red, each needing an operator acceptance. |
 | Per-group red evidence files | `red.sh` records one `phase` red, and baseline failures make any red exit 1. | Trusting the last recorded red alone: six groups' reds unchecked, and the one checked could pass on baseline failures. |
 | Prerequisite suite change (F1 a) | Without a suite that runs mission-ui's vitest, the flow cannot verify any red or green of this mission. | Hand-run logs (F1 b): evidence not re-run by `tdd-check.sh`; folding it in (F1 c): wrong class. |
 | Two recorded gaps (#201, #202) | Ocelle at `ca11119` has no activatable or inert non-link crumb and no static action row. | A literal swap: loses keyboard stops, adds controls inside controls (FR-017, FR-019). |
-| Listed failures in other missions until #9 (F3 a with F1 a) | `story-suites.mjs:38-42`: shared inputs select every suite, and the mission-shell suite owns `packages/mission-ui` and `vendor/ocelle`, so after 031 lands every phase of another mission that touches a shared input, mission-ui, mission-shell or `vendor/ocelle` sees the D4-listed tests fail until #9. **Judging rule**: such a phase's reviewer checks that the failing set equals the listed set in `token-gaps.md` at a named commit (no more, no other test); if so the failures are not that phase's, and the phase ends by operator acceptance; any other failure blocks as usual. Recorded in the `token-gaps.md` hand-off. | Scoping the cost to 031: false, the suites are shared. |
+| Listed failures in other missions until #9 (F3 a with F1 a) | `story-suites.mjs:38-42`: shared inputs select every suite, and once the transition flag is on, `packages/mission-ui/**` and `vendor/ocelle/**` select `mission-ui` (step 0), so after 031 lands every phase of another mission that touches a shared input, mission-ui, mission-shell or `vendor/ocelle` sees the D4-listed tests fail until #9. **Judging rule**: such a phase's reviewer checks that the failing set equals the listed set in `token-gaps.md` at a named commit (no more, no other test); if so the failures are not that phase's, and the phase ends by operator acceptance; any other failure blocks as usual. Recorded in the `token-gaps.md` hand-off. | Scoping the cost to 031: false, the suites are shared. |
 
 | Fork | Decision |
 |---|---|
-| F1 evidence runner | Decided 2026-12-30 by the operator (relayed by the orchestrator): (a). A separate governance-security prerequisite (#69 widened, lane 032, branch `claude/032-mission-ui-story-suite`) adds the `mission-ui` story suite and mission-shell's `unit` project; it lands on `main` first and this branch merges `main` once the orchestrator confirms. 031 touches no tooling. Interface pinned in § Phases step 0 (squad round 1, PLAN-ARCHITECTURE-1-001 a). |
+| F1 evidence runner | Decided 2026-12-30 by the operator (relayed by the orchestrator): (a). A separate governance-security prerequisite (#69 widened, lane 032, branch `claude/032-mission-ui-story-suite`) adds the `mission-ui` story suite and mission-shell's `unit` project; it lands on `main` first and this branch merges `main` once the orchestrator confirms. 031 touches no tooling except the one transition-flag line it flips in phase 1 (operator decision, fix pass 2). Interface pinned in § Phases step 0 (squad round 1, PLAN-ARCHITECTURE-1-001 a). |
 | F2 phase shape | Decided 2026-12-30 by the operator (relayed): (a). Four phases: P1 load (runner-setup exemption, load baseline recorded), P2 all mission-ui swaps with a red/green pair per group G1-G7, P3 mission-shell, P4 records, exceptions, manifest, READMEs and bundle evidence. |
 | F3 sequencing with #9 | Decided 2026-12-30 by the operator (relayed): (a). Accepted as Q2 and SPEC-1-04 decided; listed token tests go to #9, and P2 and P3 end by operator acceptance where only listed tests remain. #9 is the next mission. The effect on other missions and its judging rule are in the table above. |

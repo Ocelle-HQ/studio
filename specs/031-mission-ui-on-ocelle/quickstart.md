@@ -15,7 +15,8 @@ give nothing (FR-004). The retired-selector guards (§ 3) cover library tags and
 ## 2. Tests
 
 - mission-ui: `pnpm --filter @moes-media/mission-ui test` (both projects). With F1 (a) the flow runs this through the
-  `mission-ui` story suite (plan § Phases step 0); the browser comes from the shared cache.
+  `mission-ui` story suite (plan § Phases step 0); the browser comes from the shared cache named by
+  `STORY_BROWSER_CACHE` (default `PLAYWRIGHT_BROWSERS_PATH`).
 - mission-shell: its `unit` and `logic` projects and svelte-check.
 - Expected: every test passes except the tests listed in `token-gaps.md` § Listed tests, each with every field filled
   (data-model.md). No keyboard or accessibility test is listed, and `token-gaps.md` § Blocking is empty.
@@ -24,7 +25,15 @@ give nothing (FR-004). The retired-selector guards (§ 3) cover library tags and
 
 `test/ocelle-registration.test.ts` and `test/retired-selectors.test.ts` in mission-ui, and
 `test/logic/ocelle-registration.test.ts` and `test/logic/retired-selectors.test.ts` in mission-shell, pass and reject
-their planted defects; the state tests call the runtime helper with non-empty expected tag sets;
+their planted defects. The retired names appear only in each package's `test/support/retired-names.ts` and the
+planted fixtures the guard excludes by name (`contracts/registration.md` § Guards):
+
+```sh
+grep -rlE "sk-(button|notice)\b" packages/mission-ui/test packages/mission-shell/test
+```
+
+lists only the two `retired-names.ts` modules and the planted fixtures (a spot check for two of the 12 tags). The
+state tests call the runtime helper with non-empty expected tag sets;
 `packages/mission-shell/test/shell/standalone-registration.test.ts` passes with `sk-mission-shell` undefined. eslint
 refuses a root or `browser.js` import of `@ocelle/elements`.
 

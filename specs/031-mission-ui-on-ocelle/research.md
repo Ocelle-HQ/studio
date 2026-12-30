@@ -48,8 +48,8 @@ wrong reason.
 - Project CSS in `packages/mission-ui/src` and `packages/mission-shell/src` holds 734 `var(--sk-…)` uses of 55
   distinct `--sk-*` names. None is defined by Ocelle, and `@spec-kitty/tokens` is gone, so every one resolves to its
   fallback, or the declaration is invalid at computed-value time (spacing, colours and type that project CSS sets fall
-  back to initial values). This was already true on `main` since #8 (nothing loads there at all); this mission makes
-  it visible because the code loads again.
+  back to initial values). This was already true on `main` since #8 (the elements do not load there, R4); this mission
+  makes it visible because the code loads again.
 - 52 of 193 mission-ui test files call `getComputedStyle` (372 calls). 17 files mention `--sk-`; 13 of those resolve a
   token through a probe element, and `sk-projects-screen.a11y.test.ts:330` reads `--sk-surface-page` directly.
 - The stylelint validator accepts only `var(--sk-…)` values (`stylelint.config.mjs:161`), so project CSS cannot use
@@ -76,24 +76,33 @@ inherits the UA default black, also on Ocelle's dark surfaces (`ocelle-card.js:7
   (`story-suites.mjs:42`), but runs only svelte-check and mission-shell's Node `logic` project; mission-shell's
   browser `unit` project is dormant (#69). **No suite runs mission-ui's vitest at all.** A mission-ui phase's tests
   would be selected and never executed, so `tdd-check.sh` cannot produce red/green evidence for this mission.
-- The workspace pins Playwright 1.62.1, which expects Chromium build 1234; the shared browser cache holds build 1243
-  (`/opt/pw-browsers`), and the download host is blocked (#69). With the cached browser passed as
-  `executablePath`, mission-ui's vitest starts and runs in this container: a probe of
-  `test/sk-phase-bar.test.ts` reached the test file and failed on `import "@spec-kitty/elements"` in
-  `sk-shell-nav-item.ts:3`, as expected.
+- The workspace pins Playwright 1.62.1, which expects Chromium build 1234; the shared browser cache holds build 1243,
+  and the download host is blocked (#69). With the cached browser passed as `executablePath`, mission-ui's vitest
+  starts and runs in this container: a probe of `test/sk-phase-bar.test.ts` reached the test file and failed on
+  `import "@spec-kitty/elements"` in `sk-shell-nav-item.ts:3`, as expected. Lane 032's probe (relayed by the
+  orchestrator, squad round 1 fix pass 2) starts the browser offline through a per-run `PLAYWRIGHT_BROWSERS_PATH`
+  directory that links build 1234 to the cached build 1243; warm cost is about 25 s for mission-ui's `unit` project
+  and about 10.5 s for `perf`.
+- On `main` (lane 032's probe, relayed by the orchestrator; corrects the earlier "no test file loads"): 121 of the 183
+  mission-ui `unit` files and 6 of the 9 `perf` files fail to load on a bare `@spec-kitty/*` import (they reach
+  `src/index.ts` or an element module), while 62 `unit` files (919 tests) and 3 `perf` files load and pass. The suite
+  as a whole still exits 2 (a missing package is never counted as red).
 - `tdd-check.sh` needs, per phase: red commits with assertion failures (exit 1), final tests failing on base, and the
-  whole selected suite passing at HEAD. Every mission-ui test imports `src/index.ts`, which imports every element, so
-  on base no test file loads (exit 2, a bare package: never counted as red), and no phase can be green while any
-  `@spec-kitty` import remains anywhere in `src`.
+  whole selected suite passing at HEAD. While any `@spec-kitty` import remains anywhere in `src`, the files that reach
+  it do not load, so the suite exits 2 and no phase can be green.
 
 - Story tooling (squad round 1): `red.sh` records one red per label (`phase` or `fix-N`) and replaces an earlier line
   with the same label; a red commit may change only `test_pathspec` files, which in mission-ui are `**/*.test.ts`
   only; `scaffold.sh` records one scaffold per phase. `gates/markdown-lint.selftest.ts` matches `test_pathspec`, but
-  `story-suites.mjs` `runnerOf` maps no suite to it, so changing it makes a run unusable (plan O-1).
+  `story-suites.mjs` `runnerOf` maps no suite to it today, so changing it makes a run unusable; closed by 032's D-2
+  (a story suite runs the gate self-tests when `gates/**` changes; plan § Phases step 0, O-1 decided (a)).
   `scripts/*.test.mjs` are run by the `node` suite.
 - On `main`, 032's suites cannot run green while mission-ui imports `@spec-kitty/*` (gates/dormant.json
   `unit-tests`), and shared inputs select every suite (`story-suites.mjs:38`). The interface 031 needs is pinned in
   plan § Phases step 0.
+- mission-shell's browser `unit` project cannot start on `main`: mission-shell resolves svelte 5.57.1 while
+  vite-plugin-svelte resolves 5.60.2 (issue #203, relayed by the orchestrator). #203 is a separate change that lands
+  on `main` before 031's phase 3; 031 does not fix it.
 
 **Decision:** **Fork F1** (evidence runner) and **Fork F2** (phase shape) in the plan. The recommended options are a
 prerequisite story-suite change (F1 a) and the phase shape of plan § Phases (F2 a).

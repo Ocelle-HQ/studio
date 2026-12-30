@@ -37,10 +37,20 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
   `elements/sk-mission-shell/shell-parts.ts`, `ui/ConnectionBanner.svelte`), and it rejects one planted-defect fixture
   per rule (`test/fixtures/registration/`: a tag rendered without its import, an import without a use, a root import, a
   retired tag).
+- **Retired names, one module.** The 12 retired tags and 9 class-family prefixes are exported only by
+  `packages/mission-ui/test/support/retired-names.ts` and its mission-shell copy
+  `packages/mission-shell/test/support/retired-names.ts`. The static guard, the retired-selector guard and both runtime
+  helpers import them from there and write no retired name literally.
 - **Retired-selector guard (spec US2 scenario 1, SC-008).** `packages/mission-ui/test/retired-selectors.test.ts` and
-  `packages/mission-shell/test/logic/retired-selectors.test.ts` read their package's test sources and fail on any
-  retired library tag or class selector, with the same exclusion lists, so an absence assertion on a retired tag cannot
-  pass vacuously; each such assertion is re-pointed to the Ocelle tag with the same meaning.
+  `packages/mission-shell/test/logic/retired-selectors.test.ts` read every `*.ts` file under their package's `test/`
+  directory (raw source through `import.meta.glob`; JSON and `.svelte` fixtures are not read) and fail on any retired
+  library tag or class selector, so an absence assertion on a retired tag cannot pass vacuously; each such assertion is
+  re-pointed to the Ocelle tag with the same meaning. Excluded by name, and nothing else: `test/support/retired-names.ts`,
+  `test/fixtures/registration/retired-tag.ts` (mission-ui; the shell's retired-tag fixture is a `.svelte` file) and
+  `test/fixtures/retired-selectors/absence-assertion.ts` (the guard's own planted fixture, which it reads explicitly and
+  must reject). The #201 list allows only the `sk-breadcrumbs*` family, only in `sk-work-package-screen.a11y.test.ts`,
+  `sk-work-package-screen.events-4.test.ts` and `sk-pipeline-screen.test.ts`. An excluded path that matches no file
+  fails the guard, and it asserts a minimum number of files read.
 - **Runtime helper: registration only (FR-014).** `packages/mission-ui/test/support/ocelle-registered.ts` takes a
   rendered element and the expected `ocelle-*` tag set of its view state; it fails, naming the tag, when the expected
   set is empty, when the set found in the light and shadow trees differs from it, when a found tag's
