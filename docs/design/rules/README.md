@@ -25,11 +25,41 @@ screens and is not part of Studio. Use the restart button to reset the example d
 | [RUL-11 · Nothing waits](RUL-11.png) | The empty state. |
 | [RUL-12 · Kiblet offline](RUL-12.png) | The server does not answer. |
 
+## The map, for later
+
+[Interactive prototype of the map](Ocelle-Studio-Rules-Map.html)
+
+A fourth tab, "Map", shows all rules and what they were made from. "Kibbles" are everything fed into Kiblet: decision
+records, corrections, scan findings, notes and rules. The bubble design was chosen on 30 December 2026. It needs
+the links Kiblet will keep in a later step, so it is not part of the first version.
+
+| Screen | What to review |
+| --- | --- |
+| [MAP-01 · Everything](MAP-01.png) | One bubble per project, with its number of rules. Bigger means more kibbles. |
+| [MAP-02 · One project](MAP-02.png) | Opened: one bubble per kind of work, and kibbles without a rule in a dashed one. |
+| [MAP-03 · Rules up close](MAP-03.png) | Few enough to read: cards with the text of each rule. |
+| [MAP-04 · One rule](MAP-04.png) | A rule with what it was made from and the rule it clashes with. |
+| [MAP-05 · Find something](MAP-05.png) | Search makes the other bubbles paler and moves nothing. |
+| [MAP-06 · A lot of data](MAP-06.png) | 894 rules and 51,467 kibbles. The smallest projects share one bubble. |
+| [MAP-07 · Not linked to a rule](MAP-07.png) | The kibbles behind the dashed bubble. |
+
+What the map must keep, also with real data:
+
+- At most twelve things at once. Everything else is one level deeper.
+- No text is cut, overlaps other text or breaks inside a word.
+- Lines are always visible, not only under the pointer. No line runs over a name or over another bubble. Grey means
+  made from the same kibbles, thicker means more. Red and dashed means a clash.
+- A grey line without a free path is left out. Pointing at a bubble, or moving to it with the keyboard, names what it
+  shares, so nothing is known from a line alone. A clash is always drawn.
+- The soft colours only tell bubbles apart. Gold and red mean waiting and clash, and the words say it too.
+- Below 720 pixels the bubbles stand in a grid without lines.
+
 ## Where the prototype is not the design
 
 - **The password field.** RUL-01 and RUL-05 draw it inside the page. Principle II of the
-  [constitution](../../../.specify/memory/constitution.md) says credentials never reach a webview. The screens show
-  the moment and the words, not where the field lives. That is an open decision.
+  [constitution](../../../.specify/memory/constitution.md) says credentials never reach a webview. The operator decided
+  on 30 December 2026 that the password is typed in a small separate window of the desktop app, outside the webview.
+  The screens show the moment and the words.
 - **Tabs, facts, tiles and modal frame** are drawn by hand here. In Studio use `ocelle-tabs`, `ocelle-facts`,
   `ocelle-action-row` with `layout="card"` and `ocelle-dialog`. The larger gold tile may be a gap in the library.
 - **Not drawn:** earlier versions of a rule, reports about changed decision records, managing projects and keys,
@@ -43,6 +73,6 @@ prototype's script or CSS, and do not treat these images as visual regression ba
 
 ## Source and redistribution
 
-The prototype embeds Studio's [vendored Ocelle build](../../../vendor/ocelle/VENDOR.json), including Schibsted
-Grotesk, Lit and Ocelle elements, plus Lucide icons. The licences and notices are in its `licences` template. The
-PNGs show the twelve screens at 1360 × 1020.
+Both prototypes embed Studio's [vendored Ocelle build](../../../vendor/ocelle/VENDOR.json), including Schibsted
+Grotesk, Lit and Ocelle elements, plus Lucide icons. The licences and notices are in their `licences` template. The
+PNGs show the screens at 1360 × 1020.
