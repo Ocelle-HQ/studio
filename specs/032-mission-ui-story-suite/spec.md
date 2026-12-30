@@ -39,16 +39,22 @@ lands on `main` before 031 phase 1, and 031 itself changes no tooling. **F1 = a 
 FR-005** (and changes what its FR-008 selects); no reader should take those requirements as still binding once this
 mission lands.
 
-Facts this spec builds on (031 research § R4, spec 014 § Measured; not re-measured here, the plan re-measures them):
+Facts this spec builds on (031 research § R4, spec 014 § Measured, and the plan's own measurement of 2026-12-30,
+plan § Measured):
 
 - The workspace pins Playwright 1.62.1, which asks for Chromium build 1234. The shared browser cache in the cloud
   containers holds build 1243, and the browser download host is blocked. With the cached browser passed to the
   launcher explicitly, mission-ui's vitest starts offline and reaches its test files.
-- Every mission-ui test imports `src/index.ts`, which imports every element, several of which import `@spec-kitty/*`
-  packages that are not installed. Until 031 removes those imports, no mission-ui test file loads. 12 of mission-shell's
-  17 `unit` files fail the same way (stale `@spec-kitty/elements` import).
-- mission-ui has 193 test files, 9 of them `*.perf.test.ts` with wall-clock ceilings; its `perf` project runs one file
-  at a time and `pnpm test` never runs it together with `unit`.
+- Many mission-ui test files import, directly or through `src/index.ts`, elements that import `@spec-kitty/*`
+  packages that are not installed. Measured on `main`: 121 of the 183 `unit` files and 6 of the 9 `perf` files fail
+  to load on a missing `@spec-kitty/*` package; the other 62 `unit` and 3 `perf` files load and pass. So the
+  mission-ui suite is 2 on `main` until 031 removes those imports, although some files pass.
+- mission-shell's browser `unit` project does not start on `main` at all: `packages/mission-shell` pins `svelte`
+  5.57.1 while the root resolves 5.60.2 for the vite svelte plugin. That mismatch is issue #203, a separate change
+  outside this mission and outside 031 (operator decision, see below). Behind it, 12 of mission-shell's 17 `unit`
+  files import the stale `@spec-kitty/elements` package (031 research).
+- mission-ui has 192 test files (183 in `unit`, 9 `*.perf.test.ts` in `perf`) with wall-clock ceilings in `perf`; its
+  `perf` project runs one file at a time and `pnpm test` never runs it together with `unit`.
 
 Mission 030 (`claude/030-tool-vocabulary`) is in its phase 4, which touches mission-shell and mission-ui contract files;
 mission 029 waits for 030. The operator decided how this mission's selection treats such phases (R1 = b, FR-012, decided
@@ -57,6 +63,30 @@ the phase changes a test file or test helper of its package, and a source-only p
 not selected, with the reason. The operator also decided that a shared input alone never selects a browser project
 (shared inputs = option i, raised on lane 031 as PLAN-ARCHITECTURE-1-001, FR-012, decided by human:MOES-Media, relayed
 by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck); the non-browser suites keep spec 014 FR-008's shared-input rule.
+
+At the plan squad (round 1) the operator amended this approved spec (2026-12-30, decided by human:MOES-Media, relayed
+by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck):
+
+- **D-1, transition flag.** The selection carries one committed, tracked transition-flag line, off when this mission
+  lands, which 031's phase 1 flips on. With the flag off, R1 = b and shared inputs = (i) apply as above. With it on, any
+  change under `packages/mission-ui/**` (source included) or `vendor/ocelle/**` selects the mission-ui suite, and any
+  change under `packages/mission-shell/**` selects mission-shell's browser `unit` project. A change to shared inputs
+  only never selects a browser project, before or after the flip. The operator accepts that 031 changes this one
+  tooling line. #203 (the svelte alignment) is a precondition of the flip: it lands on `main` before 031's phase 1.
+- **Plan fork PLAN-ARCHITECTURE-1-006 = (a).** The mission-shell suite keeps owning `packages/mission-ui/**` and
+  `vendor/ocelle/**` (spec 014 FR-008), test paths included, so a mission-ui change also selects mission-shell's
+  svelte-check and `logic`; with the flag on it also selects mission-shell's browser `unit` project, because
+  mission-shell mounts mission-ui elements.
+- **Plan fork PLAN-DOCS-HYGIENE-1-002 = (a).** The Context facts, US4 and SC-002 state the measured facts: on `main` the
+  mission-ui suite exits 2, every file that fails to load is 2 with `missing-package` and never 0 or 1, and files that
+  load may pass.
+- **D-2, gate self-tests.** When a phase changes `gates/**`, the node suite also runs the gate self-tests, so such a
+  phase gets honest red and green evidence. This changes spec 014 FR-008's uncovered list (FR-008 below).
+- **#203.** The svelte 5.57.1 vs 5.60.2 mismatch is issue #203, in neither 031's nor this mission's scope. Until it
+  lands, mission-shell's `unit` project is 2 for that cause wherever it is selected.
+
+Requirements this amendment changed: FR-004, FR-006, FR-008, FR-012, FR-013, FR-014, SC-002, SC-003, SC-006, US4, US5
+and US6, the Context facts and the Assumptions (the plan's fix record lists each change).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -142,23 +172,26 @@ non-executable browser, and at the real cache; expect 2, 2 and a normal result.
 
 ### User Story 4 - Tests that cannot load before 031 are unusable, never red and never green (Priority: P1)
 
-Until 031 removes the `@spec-kitty/*` imports, mission-ui's tests and 12 mission-shell `unit` tests fail to load
-because a package is not installed. The suites classify that as unusable (2) without installing those packages and
-without any stand-in, stub, alias or mock for them.
+Until 031 removes the `@spec-kitty/*` imports, most of mission-ui's test files (121 of 183 `unit`, 6 of 9 `perf`) and
+12 mission-shell `unit` tests fail to load because a package is not installed. The suites classify each such file as
+unusable (2) without installing those packages and without any stand-in, stub, alias or mock for them; a file that
+loads may pass, and the suite is still 2.
 
 **Why this priority**: 031 phase 1 relies on this classification (its runner-setup exemption), and a missing package
 read as red would fake test-first evidence (spec 014 US2).
 
 **Independent Test**: the standing test is a fixture whose browser test imports an absent bare package: exit 2. In
 addition, once, the mission-ui suite is run on the real tree at this mission's base commit and the result (exit 2,
-missing package named) is recorded as evidence under this feature's `reviews/`, with that commit named. It is not a
-standing test: the real tree stops failing this way when 031 removes the `@spec-kitty/*` imports.
+missing package named, per-file exits) is recorded as evidence under this feature's `reviews/`, with that commit
+named. It is not a standing test: the real tree stops failing this way when 031 removes the `@spec-kitty/*` imports.
 
 **Acceptance Scenarios**:
 
 1. **Given** the real tree at this mission's base commit, **When** the mission-ui suite runs in a fresh worktree,
-   **Then** it exits 2, the log names `@spec-kitty/…` as the missing package, and no file is reported as 0 or 1; this
-   run is recorded once as evidence, with the commit named.
+   **Then** it exits 2, every file that fails to load is 2 with the signal `missing-package` naming `@spec-kitty/…`
+   and is never reported as 0 or 1, and files that load may be 0 or 1 by their tests; this run is recorded once as
+   evidence, with the commit named. *Plan fork PLAN-DOCS-HYGIENE-1-002 = (a), 2026-12-30, decided by
+   human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.*
 2. **Given** a browser test file that imports a bare package that is not installed, directly or through a source
    module, **When** the suite runs, **Then** that file is 2 with the signal for a missing package, also when vitest
    reports it as a failed assertion message or a failed file rather than an import error.
@@ -177,15 +210,19 @@ pay nothing for them.
 
 **Why this priority**: keeps the browser cost off unrelated phases and keeps uncovered tests an error.
 
-**Independent Test**: `story-suites.mjs` on fixture ranges: a mission-ui test change, a mission-ui test helper change,
-a mission-shell `unit` test change, a mission-shell test helper change outside `test/logic/`, a mission-ui source-only
+**Independent Test**: `story-suites.mjs` on fixture ranges, with the transition flag off (scenarios 1-8 and 12) and
+on (scenarios 9-11): a mission-ui test change, a mission-ui test helper change, a mission-shell `unit` test change, a
+mission-shell test helper change outside `test/logic/`, a mission-ui source-only change, a `vendor/ocelle` source-only
 change, a mission-shell source-only change, a shared-input-only change, a shared input with a mission-ui test change, a
-Node-only change; check the printed selection and the log.
+Node-only change, a `gates/**` change; check the printed selection and the log.
 
 **Acceptance Scenarios**:
 
 1. **Given** a range that changes `packages/mission-ui/test/**/*.test.ts`, **When** the selection runs, **Then** it
-   selects the mission-ui suite and the file is not uncovered.
+   selects the mission-ui suite and the file is not uncovered; because the mission-shell suite owns
+   `packages/mission-ui/**` (spec 014 FR-008, plan fork PLAN-ARCHITECTURE-1-006 = (a)), it also selects the
+   mission-shell suite's svelte-check and `logic`, and, with the transition flag off, not mission-shell's `unit`
+   project.
 2. **Given** a range that changes a mission-ui test helper (`packages/mission-ui/test/**`, not a `*.test.ts`),
    **When** the selection runs, **Then** it counts as a test file and selects the mission-ui suite.
 3. **Given** a range that changes only Node tooling that is not a shared input (for example
@@ -195,10 +232,12 @@ Node-only change; check the printed selection and the log.
    `cargo`, and mission-shell's svelte-check and `logic`), no browser project (mission-ui `unit`, mission-ui `perf`,
    mission-shell `unit`) is selected, and the log states "browser projects not selected (shared input only)"; the run
    is never reported as a silent pass (FR-012).
-5. **Given** a range that changes mission-ui source (for example `packages/mission-ui/src/**`) but no mission-ui test
-   file or test helper, **When** the selection runs, **Then** the mission-ui browser projects
-   (`unit`, `perf`) are not selected, and the log states "browser projects not selected" for mission-ui with the
-   reason (source-only change, FR-012); the run is never reported as a silent pass. The same holds for a range that
+5. **Given** the transition flag off and a range that changes mission-ui source (for example
+   `packages/mission-ui/src/**`, or `vendor/ocelle/**`) but no mission-ui test file or test helper, **When** the
+   selection runs, **Then** the mission-ui browser projects (`unit`, `perf`) are not selected, and the log states
+   "browser projects not selected" for mission-ui with the reason (source-only change, FR-012), and, as the
+   mission-shell suite owns those paths, the same line for mission-shell; the run is never reported as a silent
+   pass. The same holds for a range that
    changes mission-shell source but no mission-shell test file or test helper: the mission-shell `unit` project is
    not selected and the log says so with the reason, while the rest of the mission-shell suite is selected as spec
    014 FR-008 maps those paths. A shared input changed in the same range does not select the browser projects
@@ -212,6 +251,19 @@ Node-only change; check the printed selection and the log.
 8. **Given** a range that changes a shared input and a mission-ui test file, **When** the selection runs, **Then**
    the mission-ui browser projects are selected because of the test file, and the mission-shell `unit` project is not
    selected unless a mission-shell test file or test helper outside `test/logic/` also changes (FR-012).
+9. **Given** the transition flag on and a range that changes mission-ui source or `vendor/ocelle/**` but no test
+   file, **When** the selection runs, **Then** it selects the mission-ui suite (`unit`, `perf`) and the mission-shell
+   suite with its `unit` project (mission-shell owns those paths and mounts mission-ui elements), and logs no
+   `source-only` line (FR-012).
+10. **Given** the transition flag on and a range that changes mission-shell source but no test file, **When** the
+    selection runs, **Then** it selects the mission-shell suite with its `unit` project and not the mission-ui suite
+    (FR-012).
+11. **Given** the transition flag on and a range whose only relevant change is a shared input, **When** the selection
+    runs, **Then** the result is as in scenario 4: every non-browser suite, no browser project, and the log line
+    "browser projects not selected (shared input only)" (FR-012).
+12. **Given** a range that changes a file under `gates/**` (for example `gates/no-io.selftest.ts` or a gate fixture),
+    **When** the selection runs and the runner runs, **Then** the node suite is selected and also runs the gate
+    self-tests, which are mapped on the exit contract, and a changed gate self-test file is not uncovered (FR-008).
 
 ---
 
@@ -220,18 +272,25 @@ Node-only change; check the printed selection and the log.
 The operator can see what the browser suites cost per worktree and per `tdd-check`, cold and warm, against a stated
 budget, so a slow check is a known figure, not a surprise.
 
-**Why this priority**: #69 bullet 4; `tdd-check` runs the selection in up to four worktrees.
+**Why this priority**: #69 bullet 4; `tdd-check` runs the selection in N + 3 worktrees for a phase with N red
+commits (each red commit, base, scaffold and HEAD).
 
 **Independent Test**: measurement records committed under this feature's `reviews/`, with the environment named.
 
 **Acceptance Scenarios**:
 
-1. **Given** a fresh worktree, **When** the mission-ui suite runs, **Then** the wall time of browser start, `unit`
-   and `perf` is measured and recorded separately, cold (first run in the container) and warm.
+1. **Given** a fresh worktree, **When** the mission-ui suite runs, **Then** the wall time of browser start, vite's
+   dependency pre-bundling, `unit` and `perf` is measured and recorded separately, cold and warm. Cold is the first
+   run in a fresh container; warm is a later fresh worktree in the same container. Both start with an empty
+   `node_modules/.vite`, as every flow worktree does; a run in a checkout with a filled vite cache is not a warm
+   figure.
 2. **Given** a fresh worktree, **When** the mission-shell suite runs with its `unit` project selected, **Then** the
-   wall time of the whole suite and of its browser start and `unit` project is measured and recorded, cold and warm.
-3. **Given** a full `tdd-check` of a fixture mission-ui phase, **When** it completes, **Then** its total wall time
-   is recorded against the budget of SC-004.
+   wall time of the whole suite and of its browser start and `unit` project is measured and recorded, cold and warm
+   as in scenario 1.
+3. **Given** a full `tdd-check` of a throwaway mission-ui phase range against the real `packages/mission-ui`, **When**
+   it completes, **Then** its total wall time, the number of worktrees and the wall time and loaded-file count of each
+   worktree are recorded against the budget of SC-004; while the real tree cannot load every file, the figures are
+   recorded as lower bounds.
 
 ---
 
@@ -344,8 +403,9 @@ relatively, one accepted case per browser project and one per refused case.
   mission-shell test file is left uncovered by vitest. *Supersedes spec 014 FR-002 (operator, 031 F1 = a).*
 - **FR-004**: Browser suites MUST start Chromium from the shared browser cache with no network access, no browser
   download or install step, and without requiring the build Playwright pins. The cache location MUST come from the
-  environment (a variable the plan names, with the container's standard variable as its default) and MUST NOT be
-  written as an absolute path into any committed file. The packages' `vitest.config.ts` files and the meaning of
+  environment (a variable the plan names, with the container's standard variable `PLAYWRIGHT_BROWSERS_PATH` as its
+  only default; with neither set the suite is 2) and MUST NOT be written as an absolute path into any committed file,
+  log or result. The packages' `vitest.config.ts` files and the meaning of
   `pnpm test` MUST NOT change (spec 014 FR-015); the runner supplies the browser to its own runs.
 - **FR-005**: A browser that cannot be found, is not executable, fails to launch, or disconnects MUST make the suite
   2, with a log line naming the cause. The log MUST record the build Playwright pins and the build launched, as build
@@ -354,17 +414,25 @@ relatively, one accepted case per browser project and one per refused case.
 - **FR-006**: A test file that fails to load because a bare package is not installed MUST be 2 in the browser
   suites, whether vitest reports it as an import error, a failed file, an assertion message, an unhandled error or a
   dependency-optimisation error. It MUST NEVER be 1 or 0. The standing proof is a fixture with an absent bare
-  package; in addition, the mission-ui suite run on the real tree at this mission's base commit (2, naming
-  `@spec-kitty/…`) is recorded once as evidence with that commit named, not kept as a standing test.
+  package; in addition, the mission-ui suite run on the real tree at this mission's base commit (suite 2, every file
+  that fails to load 2 naming `@spec-kitty/…`, files that load as their tests give) is recorded once as evidence with
+  that commit named, not kept as a standing test.
 - **FR-007**: Nothing in the repository or the runner MAY install, stub, alias, map or mock `@spec-kitty/*` packages
   or stand in for them in any other way.
 - **FR-008**: Selection (`story-suites.mjs`, spec 014 FR-008) MUST map mission-ui test files and test helpers
   (`packages/mission-ui/test/**`) to the mission-ui browser projects and mission-shell test files and test helpers
   outside `test/logic/` (`packages/mission-shell/test/**` not under `test/logic/`) to the mission-shell `unit` project;
   `test_pathspec` MUST count `packages/mission-ui/test/**` and those mission-shell test helpers as test files. Which
-  mapped paths a phase actually selects is FR-012's rule. The "Not covered, so exit 2" list of spec 014 FR-008 MUST drop
-  mission-ui `*.test.ts`; `apps/storybook` `*.spec.ts` and `gates/**/*.selftest.ts` stay uncovered. The drift test that
-  holds the mission-shell owned set to the manifests MUST cover the new mapping.
+  mapped paths a phase actually selects is FR-012's rule. The mission-shell suite keeps owning `packages/mission-ui/**`
+  and `vendor/ocelle/**`, test paths included (spec 014 FR-008; plan fork PLAN-ARCHITECTURE-1-006 = (a)), so a
+  mission-ui path also selects mission-shell's svelte-check and `logic`. When a phase changes a path under `gates/**`,
+  the node suite MUST also run the gate self-tests (the files `gates/vitest.config.ts` includes, today
+  `gates/*.selftest.ts`), mapped on the exit contract like the other vitest tools; a phase with no `gates/**` change
+  does not run them, and the log says so. *Operator decision D-2, 2026-12-30, decided by human:MOES-Media, relayed by
+  orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.* The "Not covered, so exit 2" list of spec 014 FR-008 MUST drop
+  mission-ui `*.test.ts` and the gate self-tests that config includes; `apps/storybook` `*.spec.ts` and any other
+  `gates/**/*.selftest.ts` stay uncovered. The drift test that holds the mission-shell owned set to the manifests MUST
+  cover the new mapping.
 - **FR-009**: Concurrent browser runs on one machine MUST NOT share mutable state (debug ports, browser profile
   directories, vite cache, attachment directories) that could make one run's result depend on another's. `perf`
   ceilings MUST NOT be raised, scaled or skipped, and no run MAY be retried (spec 014 FR-010, constitution VIII).
@@ -388,17 +456,31 @@ relatively, one accepted case per browser project and one per refused case.
   input only)", never a silent pass. The non-browser suites keep spec 014 FR-008's rule: a shared input selects them all
   (US5 scenarios 4 and 8). *Operator answer on shared inputs (lane 031, PLAN-ARCHITECTURE-1-001) = option (i),
   2026-12-30, decided by human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.*
-- **FR-013**: The browser suites' cost MUST be measured per worktree, cold and warm: for mission-ui, browser start,
-  `unit` and `perf` separately; for the mission-shell suite with `unit` selected, the whole suite and its browser start
-  and `unit` project; and per `tdd-check` of a fixture mission-ui phase, and recorded in this feature's
-  `reviews/phase-N/measurements.md` with the environment named.
+  The rule above holds while the selection's transition flag is off. The flag MUST be one committed, tracked line in
+  the tooling, off when this mission lands; 031's phase 1 flips it on, and #203 landing on `main` is a precondition of
+  the flip. With the flag on, any change under `packages/mission-ui/**` (source included) or `vendor/ocelle/**` MUST
+  select the mission-ui suite, and any change under a path the mission-shell suite owns (`packages/mission-shell/**`,
+  and, as it keeps owning them, `packages/mission-ui/**` and `vendor/ocelle/**`) MUST select mission-shell's `unit`
+  project; no `source-only` line remains for those paths. With the flag on or off, a phase whose only relevant change
+  is a shared input MUST NOT select a browser project and MUST log "browser projects not selected (shared input only)"
+  (US5 scenarios 9-11). *Operator decision D-1, 2026-12-30, decided by human:MOES-Media, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck.*
+- **FR-013**: The browser suites' cost MUST be measured per worktree, cold and warm (US6 scenario 1: both in fresh
+  worktrees with an empty `node_modules/.vite`; cold is the first run in a fresh container): for mission-ui, browser
+  start, vite's dependency pre-bundling, `unit` and `perf` separately; for the mission-shell suite with `unit` selected,
+  the whole suite and its browser start and `unit` project; and per `tdd-check` of a throwaway mission-ui phase range
+  against the real `packages/mission-ui`, with the number of worktrees and each worktree's wall time and loaded-file
+  count. Each figure names the tree it ran on and, while files fail to load, is recorded as a lower bound. The records
+  go in this feature's `reviews/phase-N/measurements.md` with the environment named.
 - **FR-014**: Spec 014's artefacts MUST be amended so no superseded requirement reads as binding: FR-002, FR-005,
-  FR-008's covered list, open question 1 and the appendix in `spec.md` get a note pointing here; `contracts/
-  exit-mapping.md`, `contracts/story-suites.md` and `data-model.md` are updated (or superseded by this feature's
-  contracts with a pointer). The `story-test.sh` header, the story-config prose and `docs/development-workflow.md`'s
-  known-limitation bullet about the dormant browser `unit` project and uncovered mission-ui tests MUST describe the
-  new suites and FR-012's selection rule (source-only and shared-input-only phases do not select the browser
-  projects and log why).
+  FR-008's covered list and its "Not covered" list (FR-008 above), open question 1 and the appendix in `spec.md` get a
+  note pointing here; `contracts/exit-mapping.md`, `contracts/story-suites.md` and `data-model.md` are updated (or
+  superseded by this feature's contracts with a pointer). The `story-test.sh` header, the story-config prose,
+  `docs/development-workflow.md`'s section on the red/green check's suites and selection (five suites, mission-shell's
+  `unit`, the gate self-tests, a shared input running every non-browser suite) and its known-limitation bullet about
+  the dormant browser `unit` project and uncovered mission-ui tests MUST describe the new suites and FR-012's selection
+  rule (source-only and shared-input-only phases do not select the browser projects and log why; the transition flag
+  and who flips it).
 - **FR-015**: Every change under `tooling/speckit` MUST reach its synced copies in `.specify/` and `.claude/skills`,
   and the sync check MUST stay green. The tooling's own tests live in `tooling/speckit/test`, written first.
 - **FR-016**: The CI `unit-tests` gate, `.github/workflows/ci.yml` and `gates/dormant.json` MUST NOT change
@@ -464,9 +546,10 @@ relatively, one accepted case per browser project and one per refused case.
 - **SC-001**: In fixtures, a red commit of a failing browser test is recorded by `red.sh` with exit 1, and the matching
   phase passes `tdd-check`, for each of: mission-ui `unit`, mission-ui `perf`, mission-shell `unit`.
 - **SC-002**: A standing fixture whose browser test imports an absent bare package gives 2 with the missing package
-  named; the mission-ui suite run on the real tree at this mission's base commit, in a fresh worktree, exits 2 naming
-  the missing `@spec-kitty/…` package with no file 0 or 1, and is recorded once as evidence with that commit named
-  (not a standing test); no stand-in exists (FR-007, checked by a test that searches the repository and the runner).
+  named; the mission-ui suite run on the real tree at this mission's base commit, in a fresh worktree, exits 2, every
+  file that fails to load is 2 naming the missing `@spec-kitty/…` package and none of those is 0 or 1 (files that load
+  may pass), and is recorded once as evidence with that commit named (not a standing test); no stand-in exists
+  (FR-007, checked by a test that searches the repository and the runner).
 - **SC-003**: Every new exit mapping has a tooling test that proves it: browser not found, not executable, launch
   failure, disconnect mid-run, pinned/launched build mismatch that launches (counts normally, both builds logged), zero
   tests per browser project, file-level error (`beforeAll`), missing bare package (as import error, as failed file, as
@@ -476,11 +559,16 @@ relatively, one accepted case per browser project and one per refused case.
   source-plus-test cases (selected), the mission-shell test helper case (mission-shell `unit` selected), the
   shared-input-only case (every non-browser suite selected, no browser project selected, the log states "browser
   projects not selected (shared input only)") and the shared-input-plus-mission-ui-test case (mission-ui browser
-  projects selected, mission-shell `unit` not). FR-018 has a fixture for the accepted case in each of mission-ui `unit`,
-  mission-ui `perf` and mission-shell `unit` (with svelte-check's TS2307 counted for the mission-shell case), and one
-  for each refused case: a bare package, an error from a source file, no candidate at HEAD, a candidate at base, no
-  scaffold, a file not red on an assertion on the scaffold, an unhandled error in the same run, and a browser-start
-  failure in the same run.
+  projects selected, mission-shell `unit` not), the transition-flag cases of US5 scenarios 9-11, and the gate
+  self-test case of US5 scenario 12 (red and green). Each runner check on the flow's browser variables has a test
+  that it gives 2 with a cause: an unknown browser tool, a required mission-ui suite without both of its tools, a
+  browser tool whose suite is not required, a required browser package named in neither variable in a flow run, and
+  the browser variables set together with the node-files filter. FR-018 has a fixture for the accepted case in each of
+  mission-ui `unit`, mission-ui `perf` and mission-shell `unit` (with svelte-check's TS2307 counted for the
+  mission-shell case), and one for each refused case: a bare package, an error from a source file, no candidate at
+  HEAD, a candidate at base, no scaffold, a file not red on an assertion on the scaffold, an unhandled error in the
+  same run, and a browser-start failure in the same run. A refused-case fixture may be a recorded run result judged by
+  the base rule rather than a real-browser run.
 - **SC-004**: Passes when the cost is measured and recorded per FR-013 and every figure above a budget is reported to
   the operator at the phase gate, not hidden. Meeting a budget is not the pass condition. Budgets (targets): a browser
   suite's run in one warm worktree, including browser start, under 120 s for mission-ui (`unit` and `perf` together)
@@ -494,7 +582,8 @@ relatively, one accepted case per browser project and one per refused case.
   error from a source file, and a child-process error (an `ERR_MODULE_NOT_FOUND` raised in a process the `node` test
   spawns, not in the test file's own process). Each refused case needs one fixture overall, not one per error source;
   each fixture names its error source, and the refused fixtures together use every error source at least once, so
-  each tool of US7 scenario 5 has at least one refused fixture.
+  each tool of US7 scenario 5 has at least one refused fixture. A refused-case fixture may be a recorded run result
+  judged by the base rule rather than a whole `tdd-check` run.
 - **SC-007**: No path yields 0 or 1 for a browser project that did not run or a browser that did not start.
 
 ## Assumptions
@@ -504,7 +593,7 @@ relatively, one accepted case per browser project and one per refused case.
   is 2, not a pass.
 - The pnpm store already holds Playwright, `@vitest/browser-playwright` and vitest, so the offline install of spec
   014 FR-006 provides them.
-- mission-ui and mission-shell tests stay unloadable on `main` until 031's phases land; this mission does not change
-  that and does not need it changed.
+- Most mission-ui test files stay unloadable on `main` until 031's phases land, and mission-shell's `unit` project
+  cannot start until #203 lands; this mission does not change that and does not need it changed.
 - Out of scope: storybook and visual tests, the dormant `typecheck`, `storybook-build` and `visual` gates, the CI
   `unit-tests` gate, #151, #152, #160, #137, #123.
