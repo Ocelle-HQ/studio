@@ -190,7 +190,7 @@ twice at the final head (SC-003, FR-016).
 - [X] T023 [US2] Write `specs/028-hygiene-leg-cpu/reviews/phase-2/tdd-exempt.md` with frontmatter `kind: no-behaviour`
   and a reason (tests move between files and share setup; no behaviour changes; T026 proves the inventory is
   unchanged), per plan D7. No red commit in this phase.
-- [ ] T024 [US2] Shorten the critical path per plan D9 step 3 and the SC-002 target, working on the slowest entries
+- [X] T024 [US2] Shorten the critical path per plan D9 step 3 and the SC-002 target, working on the slowest entries
   of `evidence/phase-2-before.json` in `tooling/speckit/test/` and `scripts/hygiene/`: first share setup that tests of
   one file repeat, then split a file above the target into files of similar length; a directory suite is shortened by
   shared setup or by moving tests to a file under `tooling/speckit/test/` or a top-level `scripts/*.test.mjs`. Every
@@ -200,7 +200,7 @@ twice at the final head (SC-003, FR-016).
   `for (const folder of [` line directly after it), unchanged and adjacent; every test of
   `scripts/hygiene/crate-names.test.mjs`, and any test whose text relies on a path-scoped exemption (`EXCLUDED`,
   `ALLOW_LIST`, `RULE_EXCEPTIONS`), stays in its file (FR-014, plan D9).
-- [ ] T025 [US2] Register every new test file exactly once (FR-013): `tooling/speckit/test/` and top-level `scripts/`
+- [X] T025 [US2] Register every new test file exactly once (FR-013): `tooling/speckit/test/` and top-level `scripts/`
   files in `package.json`'s `test:scripts` list, any file inside a directory suite in its `index.js`; no change to
   `test:story-flow`, the hygiene `ciCommand` or concurrency flags. `sync-check.mjs`, `entry-points.test.mjs` and
   `story-test-lists.test.mjs` pass.
