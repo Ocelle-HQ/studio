@@ -44,6 +44,7 @@ decided for memory only (D6). #191 still names secure storage and MUST follow th
 
 Terms:
 
+- **Studio app**: the desktop app, the dashboard and their shared core. Not the tools and agents used to build Studio.
 - **Kiblet**: the server, reached at one address that the person enters.
 - **Owner interface**: what Kiblet publishes in `openapi/owner.yaml` for apps of its owner. Not its database, its files,
   its commands, or the interface for agents.
@@ -57,6 +58,8 @@ Terms:
 - **Ended sign-in**: a sign-in secret after its end. Kiblet accepts it only as `earlier` at the next sign-in (K4).
 - **Fresh proof**: the password sent again. It lasts 10 minutes and belongs to one sign-in.
 - **Password window**: the window of O1.
+- **Certificate rule**: what decides if the certificate of a Kiblet is accepted: the certificate that the person chose
+  as a file for it, or, without a file, what the operating system trusts (D9).
 - **Web proxy**: a proxy that is set on the person's computer for outgoing traffic. A proxy that the owner of a server
   puts in front of Kiblet is something else: it is part of that server.
 
@@ -90,8 +93,8 @@ at `102fb373` (branch `feat/kiblet-approval`, not merged then).
 ## Decision points (operator round)
 
 The operator answered every point on 2026-12-30. The operator's id is in `approvals.md`, written at the gate that
-accepts the answers. D16 to D20 came from spec check 1. "Accepted cost" is a cost that the operator was told and
-accepted.
+accepts the answers. D16 to D20 came from spec check 1, D21 to D23 from its fixes. "Accepted cost" is a cost that the
+operator was told and accepted.
 
 | # | Decision point | Options | Recommendation | Decision | Date |
 |---|---|---|---|---|---|
@@ -103,7 +106,7 @@ accepted.
 | D6 | Where the sign-in secret is kept | (a) In the secure storage of the operating system; without one, in memory only. (b) As (a), but without secure storage Studio does not connect. (c) Only in memory, on every computer. | (c): nothing is left on the computer after Studio ends. | (c) only in memory, on every computer. Never in the secure storage of the system and never in a file. The person signs in again after each start of Studio. Accepted cost: after a restart the ended sign-in is gone too, so a program that keeps guessing passwords could block the sign-in (K4). | 2026-12-30 |
 | D7 | What disconnecting removes | (a) The sign-in is ended at Kiblet, and Studio forgets every sign-in, also the ended one (K4). If Kiblet does not answer, Studio forgets it anyway and says that it may work at Kiblet until its end. (b) As (a), but the ended sign-in is kept for the next connection; one whose end Kiblet did not confirm is forgotten. | (a): "disconnect" then leaves nothing behind. | (a). Accepted cost: a program that keeps guessing passwords could block the next sign-in (K4). | 2026-12-30 |
 | D8 | Connection to a Kiblet on this computer | (a) Only HTTPS with a checked certificate, as for every other address. (b) Also plain HTTP, only to the literal address `127.0.0.1`, after a warning each time the password window opens. (c) Also plain HTTP to a loopback address, as triage 029 recommended. | (a): K5 and K6 speak against (b) and (c). People who use Studio run agents on this computer, and an agent that gets the password can approve its own rules. | (a) only HTTPS with a checked certificate, also on this computer. Accepted cost: the certificate comes first, also to try Kiblet; it is renewed after 365 days with Kiblet's steps; those steps were tried only on Linux (K8). | 2026-12-30 |
-| D9 | Which certificates are accepted | (a) Those that the operating system trusts, and one certificate that the person chose as a file for this Kiblet. (b) Only those that the operating system trusts. (c) If the person chose a certificate file for this Kiblet, only that certificate; without a file, what the operating system trusts. Never "trust it anyway" in any option. | (c): K8 needs a file. With (a), a certificate from any authority that this computer trusts would still pass. | (c). After a renewal the person chooses the new file. Never "trust it anyway". | 2026-12-30 |
+| D9 | Which certificates are accepted | (a) Those that the operating system trusts, and one certificate that the person chose as a file for this Kiblet. (b) Only those that the operating system trusts. (c) If the person chose a certificate file for this Kiblet, only that certificate; without a file, what the operating system trusts. Never "trust it anyway" in any option. | (c): K8 needs a file. With (a), a certificate from any authority that this computer trusts would still pass. | (c), read as D23 says. After a renewal the person chooses the new file. Never "trust it anyway". | 2026-12-30 |
 | D10 | Web proxy set on the computer | (a) Never used for Kiblet. (b) Not for this computer; for another server only as a tunnel through which the certificate of Kiblet is still checked. This does not help against a web proxy that reads the traffic with an authority that this computer trusts, unless a certificate file is chosen. | (a): simplest. With D8 (a) it adds little protection (K7). Its cost: a server that is reachable only through a web proxy cannot be used. | (a) never through a web proxy; Studio always connects directly | 2026-12-30 |
 | D11 | How much goes into the constitution | (a) The main limits only, with a pointer to this decision record: who, through what, over which kind of connection, on whose act, where the password is typed. The rest stays here: the closed list, the allowed addresses, certificates, redirects, what the password window shows, memory, disconnecting, repeats, the web proxy and O2. (b) Everything. | (a): as in 021, and O2 is limited to the first version. | (a) the main limits only, with a pointer to this decision record, which is binding | 2026-12-30 |
 | D12 | Principles IV and V for the password window | (a) Principle V is about web screens and does not reach a window without a webview. Of principle IV, keyboard use, visible focus and accessible names apply; stories and visual baselines need web content, so something else replaces them. (b) An exception to principle V with a sunset. | (a): the window can never use Ocelle elements, so a sunset would be empty. | (a). Keyboard use, visible focus and readable (accessible) names stay required. Pictures and a manual check on Linux, macOS and Windows replace the Storybook stories and the visual baselines. | 2026-12-30 |
@@ -115,12 +118,16 @@ accepted.
 | D18 | Approve and release for a public project in one press | (a) Allowed if the screen showed that the project is public. (b) Always a second yes. | (a): Kiblet has this case (K13). | (a) one press may do both, only for a rule of exactly one public project, and only if the screen said before the press that the project is public. All other rules need a separate yes for public projects. | 2026-12-30 |
 | D19 | Plain HTTP to another computer in a private network | (a) Refused. (b) Allowed. | (a): the password would travel in readable form. | (a) refused in a private network too | 2026-12-30 |
 | D20 | One typing for a new sign-in and the fresh proof | (a) Allowed if the password window shows what is approved. (b) The person types the password twice. | (a): the person acts once for one item. | (a) only if the password window shows the rule and the action. The password is used for both steps directly after each other and then forgotten. | 2026-12-30 |
+| D21 | Reach of the Kiblet rule | (a) Only the Studio app. (b) Everything in this repository, also the tools and agents used to build Studio. | (a): the rule is about what the app does for the person. | (a) only the Studio app: the desktop app, the dashboard and their shared core. The tools and agents used to build Studio are not bound; a coding agent that builds Studio may get its rules from a Kiblet with its own agent key. The settled text stays verbatim; this is how it is read. | 2026-12-30 |
+| D22 | Where the certificate file is chosen | (a) In the file window of the operating system, outside the page. (b) In the page. | (a): with (b), harmful code in the page could suggest a false address together with a false file. | (a). The password window then shows the address and which certificate rule is used: the chosen certificate, or what the computer trusts. | 2026-12-30 |
+| D23 | File of the person's own certificate authority | (a) Not accepted: exactly the chosen certificate counts. (b) Accepted: certificates that a chosen authority issued count too. | (a): one certificate for one Kiblet. | (a) exactly the chosen certificate counts, not certificates issued by a chosen authority. Accepted cost: the person chooses the new file after each renewal. | 2026-12-30 |
 
 ### Settled text (D15)
 
 Draft A, chosen by the operator, verbatim. It goes into principle II directly after the sentence that ends "and
 credentials never reach a webview." and before "A change that moves a responsibility". The last sentence of principle II
-("The read rules above ...", from mission 021) stays last. No existing sentence changes.
+("The read rules above ...", from mission 021) stays last. No existing sentence changes. The text binds only the Studio
+app (D21).
 
 > Only the Kiblet adapter in `studio-core` talks to Kiblet, only through Kiblet's published owner interface and only over HTTPS with a checked certificate. It changes a rule or a question there only after an explicit act of the person for exactly that one item, never by itself and never for an agent. The Kiblet password is typed only in a window of the desktop host that holds no webview. The decision record in `specs/029-constitution-kiblet-boundary/spec.md` lists the allowed actions and hosts and is binding.
 
@@ -294,9 +301,12 @@ desktop app, then for the dashboard.
 | Kiblet's address answers with a redirect | not followed (FR-014) |
 | The chosen certificate has ended | the check fails and nothing secret is sent; the person chooses the new file (D9) |
 | A certificate file is chosen, and the server shows another certificate that the operating system trusts | refused: only the chosen certificate counts (D9) |
+| The chosen file is that of a certificate authority, and the server shows a certificate which that authority issued | refused: exactly the chosen certificate counts (D23) |
+| The page names a certificate file or suggests one | refused: the file is chosen only in the file window of the operating system (D22) |
 | A web proxy is set on the computer | not used; Studio connects directly or not at all (D10) |
 | The password window is a second Tauri window that shows a web page | refused: it holds a webview (T3; FR-007) |
 | Studio makes a key for an agent, or makes a project public | refused: not in the closed list (D17) |
+| A coding agent that builds Studio gets its rules from a Kiblet with its own agent key | not bound by the Kiblet rule: it is not the Studio app (D21) |
 | Harmful code gets into the webview | not fully prevented: it could reject, stop and leave out while signed in, and approve during the 10 minutes of a fresh proof (D4, D16; FR-019) |
 | An agent under the person's account reads the sign-in secret from Studio's memory | nothing is stored that it could read later (D6), but the text claims no protection of the memory (FR-019) |
 | An agent under the person's account replaces the Studio program or changes its settings | not prevented by any rule here (K9); the text claims no protection against it |
@@ -352,6 +362,8 @@ record.
 - **FR-009**: The text MUST say what the password window shows. Nothing it shows is taken from the webview without the
   Kiblet adapter using exactly the same value.
   - Always: the address of the Kiblet, exactly as the adapter will use it, also when the person entered it in the page.
+  - Always: which certificate rule is used, as the adapter will apply it: the chosen certificate, or what the computer
+    trusts (D22).
   - When it opens for a write: also the action and the item. The action says so if the yes also releases for a public
     project (D18).
   - A stored version or a question is shown as the adapter read it from Kiblet. A version that the person wrote is not
@@ -379,9 +391,12 @@ record.
 - **FR-012**: The text MUST name the allowed addresses: a Kiblet on this computer, and a server of the person's own,
   each at an address that the person entered. No address comes from a rule, a project or a default service.
 - **FR-013**: The text MUST require HTTPS with a checked certificate for every connection, also on this computer (D8)
-  and in a private network (D19). If the person chose a certificate file for this Kiblet, only that certificate
-  counts; without a file, what the operating system trusts (D9). Studio connects directly and never through a web
-  proxy (D10). An address that contains a secret is refused.
+  and in a private network (D19). An address that contains a secret is refused.
+  - If the person chose a certificate file for this Kiblet, exactly that certificate counts, not one that a chosen
+    authority issued (D23). Without a file, what the operating system trusts counts (D9).
+  - The file is chosen only in the file window of the operating system, outside the page (D22). The page neither names
+    nor suggests a file.
+  - Studio connects directly and never through a web proxy (D10).
 - **FR-014**: The text MUST say that no redirect is followed with the password or the sign-in secret, and that a failed
   certificate check ends the connection without a way to continue ("trust it anyway").
 
@@ -416,6 +431,9 @@ record.
   only in a governance-security pull request with the operator's approval. The failing test comes before the edit of
   the constitution (principle VIII).
 
+- **FR-022**: The text MUST say that the Kiblet rule binds only the Studio app, and not the tools and agents used to
+  build Studio (D21). The derived guidance of FR-016 MUST NOT say more.
+
 ### Key Entities
 
 - **Kiblet rule of principle II**: the settled text, sentences T1 to T4.
@@ -429,8 +447,8 @@ record.
 
 - **SC-001**: For all 10 actions and both hosts (20 cells), a reviewer points to the sentence or sentences named in the
   last column of "Actions and hosts", and they allow or refuse the action as the cell says.
-- **SC-002**: The text answers all 36 edge cases, among them the four refusals of #188, without a guess.
-- **SC-003**: All 20 decision points carry the operator's answer with its date. The committed text matches the settled
+- **SC-002**: The text answers all 39 edge cases, among them the four refusals of #188, without a guess.
+- **SC-003**: All 23 decision points carry the operator's answer with its date. The committed text matches the settled
   text character for character, except for line breaks.
 - **SC-004**: The comparison with the mission base shows no changed sentence of principle II and no change in another
   principle.

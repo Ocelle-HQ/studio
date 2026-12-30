@@ -23,7 +23,7 @@ Answers of the operator are of 2026-12-30.
 | SPEC-1-17 | answered | D12 (a), with the parts of principle IV that apply and what replaces the rest; FR-018 |
 | SPEC-1-18 | answered | D13 (a) |
 | SPEC-1-19 | answered | D14 (b), with both missing facts; scope amendment in `approvals.md`; User Story 5, FR-021, SC-006, Out of scope |
-| SPEC-1-20 | answered | D15; "Settled text" holds draft A and the surrounding edits verbatim. See open question 1 |
+| SPEC-1-20 | answered | D15; "Settled text" holds draft A and the surrounding edits verbatim; its reach is D21 |
 | SPEC-1-21 | answered | D16 (a), new; FR-004; User Story 2, scenario 4 |
 | SPEC-1-22 | answered | D17 (a), new; FR-003; User Story 1, scenario 4 |
 | SPEC-1-23 | answered | D18 (a), new; FR-005; two edge cases |
@@ -36,17 +36,15 @@ Answers of the operator are of 2026-12-30.
 | SPEC-1-30 | fixed | five edge cases added |
 | SPEC-1-31 | fixed | no change needed, as the check says |
 
-## Open questions for the operator
+## Questions raised by these fixes
 
-The spec does not answer these.
+The operator answered all three on 2026-12-30.
 
-1. Does the Kiblet rule also bind Studio's own development tooling? The last sentence of principle II limits only "the
-   read rules above" to the product hosts (SPEC-1-20). The settled text does not say it for writing.
-2. Where does the person choose the certificate file (D9), and does the password window show which certificate rule is
-   used? If the choice is made in the page, harmful code in the webview could suggest another address together with
-   another file. The password window shows the address (FR-009), but nothing yet about the certificate.
-3. May the chosen file (D9) hold the person's own certificate authority, so that a certificate issued by it passes? The
-   answer says "only that certificate counts", and the spec repeats it without deciding this case.
+| # | Question | Resolution | Where |
+|---|---|---|---|
+| 1 | Does the Kiblet rule also bind the tools and agents used to build Studio (SPEC-1-20)? | answered: no, only the Studio app | D21; Terms; FR-022; one edge case |
+| 2 | Where does the person choose the certificate file, and does the password window show which certificate rule is used? | answered: in the file window of the operating system; the password window shows the address and the certificate rule | D22; Terms; FR-009, FR-013; one edge case |
+| 3 | May the chosen file be that of the person's own certificate authority? | answered: no, exactly the chosen certificate counts | D23; D9; FR-013; one edge case |
 
 ## Readings to confirm at the gate
 
