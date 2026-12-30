@@ -43,14 +43,22 @@ base (`d4d0650`, main) on 2026-12-30.
 
 ## R4 Where the TypeScript types live and where their tests run
 
-- **Decision**: types and pure functions in `packages/mission-ui/src/contract/settings/`, exported from
-  `@moes-media/mission-ui`. Parity tests in mission-shell's `logic` vitest project.
+- **Decision**: types and pure functions in `packages/mission-ui/src/contract/settings/`, with an `index.ts` that
+  re-exports them. Every Node consumer (the parity test, the shell's settings module, `testing.ts`, the settings
+  fixture host) imports only the side-effect-free deep path `@moes-media/mission-ui/src/contract/settings/index`;
+  the `@moes-media/mission-ui` root also re-exports them for screens. Parity tests in mission-shell's `logic` vitest
+  project.
 - **Rationale**: constitution I says screens take data typed from the published contracts, and the existing contract
   types are in `mission-ui/src/contract/`. The mission-ui vitest projects (`unit`, `perf`) run in browser mode and
   are not run by CI (`.github/workflows/ci.yml` runs only `pnpm --filter @moes-media/mission-shell test:logic` for
-  TypeScript logic). The mission-shell logic project is Node and already imports runtime values from
-  `@moes-media/mission-ui` (for example `test/logic/controller.test.ts`). So tests placed there run in CI with no new
-  job, and do not depend on the dormant browser project (#69).
+  TypeScript logic). The mission-shell logic project is Node, so tests placed there run in CI with no new job and do not depend on the
+  dormant browser project (#69). It does **not** import runtime values from the `@moes-media/mission-ui` root today:
+  every mission-ui import under `test/logic` and `src/core` is `import type`, and a probe that runtime-imports the
+  root fails in the logic project with "Cannot find package '@spec-kitty/elements'" (the root registers elements,
+  through `src/elements/sk-artifact-screen/sk-artifact-screen.ts`, and `@spec-kitty/*` was removed, see
+  `gates/dormant.json`). The same probe importing a deep module passes. So Node code takes the deep path, following
+  the C-002 deep-import precedent of `packages/mission-shell/src/client/port.ts`, and a logic test asserts that the
+  settings module graph reaches no `elements/`, `lit` or `@spec-kitty/*` module.
 - **Alternatives**:
   - a Node project in mission-ui: a new vitest project and a new CI step;
   - types in mission-shell only: screens would import from the shell, which inverts the current direction
@@ -67,8 +75,10 @@ base (`d4d0650`, main) on 2026-12-30.
 
 ## R6 Canonical form
 
-- **Decision**: sorted keys (code point order; all keys are ASCII), compact JSON, absent optionals omitted, no
-  `null`.
+- **Decision**: sorted keys (code point order), compact JSON, absent optionals omitted, no `null`. Known keys are
+  ASCII, but unknown input keys are arbitrary, and the smallest unknown key is reported (contract § Decode order), so
+  TypeScript compares by code point and never with the default `sort()` or `<` (UTF-16 code units); fixtures with
+  keys straddling the surrogate range pin it.
 - **Rationale**: it is independent of struct field order and of JavaScript object insertion order. The workspace
   `serde_json` has `preserve_order` enabled (`Cargo.toml`), so Rust must sort explicitly. Comparing canonical
   strings is a byte comparison and gives simple diffs.

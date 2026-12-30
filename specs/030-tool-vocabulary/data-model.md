@@ -4,13 +4,21 @@ Wire names are camelCase. "opt" means the key may be absent, and absent means "n
 unless a row says so; a `null` given for an optional field is `invalid-value`. Field order in each table is the
 **decode order** (contract § Decode order). Every top-level document has `schemaVersion: 1` first.
 
+`schemaVersion` is valid when it is a JSON number whose numeric value equals 1, so `1`, `1.0` and `1e0` are all
+valid (TypeScript cannot see the lexical form after `JSON.parse`; Rust compares the `f64` value). The canonical form
+always writes the integer `1`. A fixture pins `1.0`.
+
+Tagged unions (`source`, `candidate`, `outcome`) are decoded discriminator first: a missing or unknown
+discriminator (`kind`, `ok`) is `invalid-value` at its pointer, and only then are that variant's keys checked for
+unknown keys and decoded (contract § Decode order).
+
 ## CapabilityDocument (FR-008, FR-009, FR-010, FR-012)
 
 Not a host request (spec-gate answer SPEC-3-01 = A): `ShellHost.capabilities()` answers this document directly.
 
 | Field | Type | Rule |
 |---|---|---|
-| `schemaVersion` | `1` | other → `invalid-value` |
+| `schemaVersion` | `1` | numeric value other than 1 → `invalid-value` |
 | `capabilities` | string[] | each a string (else `invalid-value`); unknown names dropped on decode; duplicates collapse |
 | `hostLabel` | string, opt | display only; no decision function takes it (FR-009) |
 
@@ -36,7 +44,7 @@ Named sets: **desktop** = all eight; **dashboard** = `settings.read`, `tools.obs
 | `availability` | `untested` \| `pending` \| `available` \| `unavailable` \| `incompatible` | |
 | `reason` | `not-found` \| `permission-denied` \| `cannot-execute` \| `crashing` \| `contract-mismatch`, opt | present iff availability ∈ {unavailable, incompatible}; `contract-mismatch` iff `incompatible` |
 | `lastCheckedAt` | RFC 3339 UTC string (`…Z`), opt | absent when `untested` |
-| `location` | absolute location, opt | FR-022 syntax |
+| `location` | absolute location, opt | FR-022 syntax; must be absent when the sending host lacks `tools.edit-path` (result validator, § SettingsResult) |
 | `actions` | string[] of `test`, `browse`, `set-custom-path`, `reset-to-automatic`, `open-setup-guidance`, `open-diagnostics` | unknown → `invalid-value`; duplicate → `invalid-value` |
 
 Tool table (FR-013):
@@ -77,9 +85,14 @@ No request or project identity (the result carries it). Derived `inventoryTotals
 | Field | Type | Rule |
 |---|---|---|
 | `schemaVersion` | `1` | |
-| `application` | object of application fields, each opt | unknown key → `unknown-field`; a key owned by another scope → `invalid-scope` |
-| `device` | object with `tools`, opt: `{ <tool id>: { customLocation } }` | unknown tool id → `unknown-tool` |
-| `project` | `{ projectId, provider?, dashboard? }`, opt | absent when no project is open |
+| `application` | object `{ appearance?: { theme?, density?, reducedMotion? }, startup?: { open? } }`, opt | absent = nothing set; any other key, including a key owned by another scope, → `unknown-field` |
+| `device` | object `{ tools?: { <tool id>: { customLocation? } } }`, opt | unknown tool id → `unknown-tool`; any other key → `unknown-field` |
+| `project` | `{ projectId, provider?, dashboard?: { widgets? } }`, opt | absent when no project is open; any other key, including a location key, → `unknown-field` |
+
+Canonical form: an object all of whose members are optional and that is empty (`application`, `appearance`,
+`startup`, `device`, `device.tools`, a tool entry, `dashboard`) is omitted, because absent and empty both mean
+"nothing set". `project` always keeps `projectId`. Fixtures pin an absent `application` and a snapshot of empty
+objects.
 
 Field ownership:
 
@@ -96,17 +109,22 @@ Field ownership:
 In the snapshot the dotted names nest: `application.appearance.theme`, `device.tools.git.customLocation`,
 `project.dashboard.widgets`. No project field can hold a location (FR-023).
 
-Shell rule (D7, SPEC-3-02): a snapshot result is `malformed-answer` when `project` is present and its `projectId`
-differs from the echoed project identity, or when `project` is present under a binding of none.
+Result rules (the result validator, plan D7, SPEC-3-02): a snapshot result is `malformed-answer` when
+
+- `project` is present and its `projectId` differs from the echoed project identity;
+- `project` is present under a binding of none;
+- the binding is a project and `project` is absent (a host with nothing stored for that project still sends
+  `{ projectId }`);
+- the resolved capabilities lack `tools.edit-path` and the snapshot has a `device` member (FR-030).
 
 ## PreferencesPatch (FR-024, D10)
 
 | Field | Type | Rule |
 |---|---|---|
-| `schemaVersion` | `1` | other or missing → `malformed-patch` |
-| `scope` | `application` \| `device` \| `project` | missing → `malformed-patch`; other string → `invalid-scope` |
-| `projectId` | string, required iff `scope = project` | wrong presence → `invalid-scope` |
-| `set` | object `{ <field path>: value }`, opt | not an object → `malformed-patch` |
+| `schemaVersion` | `1` | other, missing or not a number → `malformed-patch` |
+| `scope` | `application` \| `device` \| `project` | missing or not a string → `malformed-patch`; other string → `invalid-scope` |
+| `projectId` | non-empty string, required iff `scope = project` | under scope `project`: missing, not a string or empty → `invalid-scope`; present under another scope → `invalid-scope` |
+| `set` | object `{ <field path>: value }`, opt | not an object → `malformed-patch`; a value of the wrong JSON type for its field → `invalid-value` |
 | `reset` | string[], opt | not a list of strings → `malformed-patch`; duplicates → `invalid-value` |
 
 The check order is FR-024's: `malformed-patch` (any of its causes, including an unknown top-level key, a field both
@@ -114,14 +132,32 @@ set and reset, and both `set` and `reset` empty or absent), then `invalid-scope`
 `invalid-value`. Within a step, entries are checked in `set` key order (code point), then `reset` order. Ownership is
 by pattern (`tools.<any>.customLocation` is device-owned). Canonical form: always `set` and `reset`.
 
+**PatchDetail** (the `studio-settings-patch` intent detail, and the argument of the apply entry point): a
+PreferencesPatch without `projectId` (`projectId` present → `malformed-patch`). The apply entry point fills
+`projectId` from the envelope when `scope` is `project` (plan D8), so the patch the host receives can never name a
+project other than the envelope's; with no project open the filled patch has no `projectId` and fails
+`invalid-scope`.
+
 ## RequestEnvelope (FR-025, FR-026)
 
 | Field | Type | Rule |
 |---|---|---|
-| `requestId` | non-empty string | |
-| `projectId` | non-empty string, opt | absent = none |
+| `requestId` | non-empty string | empty or not a string → `invalid-value` |
+| `projectId` | non-empty string, opt | absent = none; empty or not a string → `invalid-value` |
 
-Subjects and bindings follow the FR-026 table. The shell builds envelopes; hosts echo them.
+No `schemaVersion`: an envelope is an argument to the host, not a top-level document. Both runtimes decode it
+(hosts 016 and 017 receive it); unknown key → `unknown-field`. Subjects and bindings follow the FR-026 table. The
+shell builds envelopes; hosts echo them. Fixture kind `envelope`.
+
+## Host requests (FR-028)
+
+Arguments to a host member beside the envelope. Like the envelope they carry no `schemaVersion`; the shell builds
+them from the decoded intent detail by dropping its `schemaVersion`. Unknown key → `unknown-field`.
+
+| Type | Fields | Rule | Fixture kind |
+|---|---|---|---|
+| TestToolRequest | `tool`, `candidate`: `{ kind: "automatic" }` \| `{ kind: "custom", location }` | unknown tool → `unknown-tool`; relative location → `invalid-value` | `request:testTool` |
+| BrowseRequest | `tool` | unknown tool → `unknown-tool` | `request:browseExecutable` |
 
 ## SettingsResult<T> (FR-028, FR-029)
 
@@ -137,11 +173,31 @@ Subjects and bindings follow the FR-026 table. The shell builds envelopes; hosts
 | readPreferences | PreferencesSnapshot |
 | applyPreferencesPatch | none (`value` absent) |
 | readToolInventory, rescanTools | ToolInventory |
-| testTool | ToolObservation (its `tool` must equal the request's) |
+| testTool | ToolObservation (its `tool` must equal the TestToolRequest's) |
 | browseExecutable | `{ location }` (absolute) |
 
-Failure codes: `capability-missing`, `not-available`, `host-failed`, `malformed-answer`, `cancelled`, `stale`, and
-the FR-024 codes. Codes the host may send are in D7. The shell's own codes in a host answer are `malformed-answer`.
+Failure codes: `capability-missing`, `not-available`, `host-failed`, `malformed-answer`, `cancelled`, `stale`,
+`not-permitted`, and the FR-024 codes.
+
+Codes a host may send, per entry point (contract § Entry points):
+
+| Entry point | Host may answer |
+|---|---|
+| readPreferences, readToolInventory, rescanTools, testTool | `host-failed`, `not-permitted` |
+| browseExecutable | `host-failed`, `not-permitted`, `cancelled` |
+| applyPreferencesPatch | `host-failed`, `not-permitted`, the FR-024 codes |
+
+Any other failure code in a host answer, including the shell's own codes (`capability-missing`, `not-available`,
+`malformed-answer`, `stale`), is `malformed-answer`. The Rust and TypeScript result types can represent every code
+(FR-002); hosts MUST NOT send codes outside their entry point's list.
+
+**Result validator** (plan D7; both runtimes): `validateResult(entryPoint, capabilities, issued, request, answer)`
+→ outcome. `request` is the TestToolRequest or BrowseRequest for those entry points and absent otherwise. It
+decodes `answer` as a `SettingsResult` of the entry point's `T`, checks the echo, the code list above, the snapshot
+rules, the observation `tool` equality and the `tools.edit-path` location rule (no observation `location` in an
+inventory or test result, no snapshot `device`, when `capabilities` lacks `tools.edit-path`), and returns either the
+host's outcome or `{ ok: false, code: "malformed-answer" }`. `malformed-answer` is a validator outcome, not a decode
+code.
 
 ## Intent payloads (FR-027, D9)
 
@@ -156,12 +212,13 @@ The CustomEvent `detail` is the screen-filled part. Each has `schemaVersion: 1`.
 | `studio-open-setup-guidance` | `{ tool? }` | none | no host request |
 | `studio-open-diagnostics` | `{ tool? }` | none | no host request |
 
-Decode codes: unknown key → `unknown-field`; unknown tool → `unknown-tool`; bad value or relative location →
+The `studio-settings-patch` detail is the PatchDetail above. Decode codes: unknown key → `unknown-field`; unknown tool → `unknown-tool`; bad value or relative location →
 `invalid-value`; the patch detail uses the patch codes (`projectId` present in the detail → `malformed-patch`,
 because the shell fills it).
 
 ## Late-result helper state (FR-026)
 
-Per subject: `{ requestId, binding, settled }`. `issue(subject, binding)` replaces the entry. `accept(subject, result, currentProject)` applies
-the rules (1) to (4) of FR-026 and marks the entry settled on success. A result whose subject has no entry is
-dropped.
+Per subject: `{ requestId, binding, settled }`. Subjects are opaque strings supplied by the caller, so the helper
+spells no settings literal. `issue(subject, binding)` replaces the entry. `accept(subject, result, currentProject)`
+applies the rules (1) to (4) of FR-026 and marks the entry settled whenever it returns true, whatever the outcome
+(a failure outcome settles the request too). A result whose subject has no entry is dropped.

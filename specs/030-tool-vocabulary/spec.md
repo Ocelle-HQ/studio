@@ -194,6 +194,15 @@ and device-scope patches) while a project is open and check that they are kept.
 9. **Given** no project open and a snapshot read issued (project binding none), **When** project P1 opens before the
    answer arrives, **Then** the answer is dropped as `stale`; **given** no project open when it is issued and when it
    answers, **Then** it is accepted (none equals none).
+10. **Given** a host whose declared capabilities do not grant a request (for example a dashboard host asked to test
+    a tool), **When** the request reaches it anyway, **Then** the host refuses it with `not-permitted` and the
+    consumer receives `not-permitted` (FR-030).
+11. **Given** a host whose declared capabilities lack `tools.edit-path`, **When** its snapshot carries a `device`
+    scope or one of its observations carries a location, **Then** the consumer receives `malformed-answer`
+    (FR-030).
+12. **Given** project P2 open and a project-scope patch, **When** it is applied through its guarded entry point,
+    **Then** the patch's project identity is the envelope's (P2), filled by the entry point; a caller cannot stamp
+    the patch with another project (FR-027).
 
 ---
 
@@ -212,9 +221,10 @@ and device-scope patches) while a project is open and check that they are kept.
   running (`running`) or one that finished for some tools only (`partial`).
 - A row whose availability is `unavailable` or `incompatible` but that has no reason, or a reason on an `available`
   row: rejected as `invalid-value` (both runtimes).
-- A project-scope patch with no project identity: rejected as `invalid-scope` by patch validation (FR-024). A
-  project-scope patch, or its answer, stamped with the identity of a project that is not the open one: validation
-  cannot know which project is open, so it is dropped as `stale` by the late-result helper (FR-026).
+- A project-scope patch with no project identity: rejected as `invalid-scope` by patch validation (FR-024). The
+  guarded apply entry point fills a project-scope patch's identity from the request envelope (FR-027), so a patch
+  cannot be stamped with a project other than the envelope's. An answer stamped with the identity of a project that
+  is not the open one is dropped as `stale` by the late-result helper (FR-026).
 - An application- or device-scope patch sent while a project is open: the patch document carries no project
   identity (FR-024), its request is project-independent (FR-026), and it is neither rejected nor dropped because a
   project is open.
@@ -365,7 +375,7 @@ and device-scope patches) while a project is open and check that they are kept.
   executable or a location to run.
 - **FR-024**: A patch MUST name one scope, the project identity when and only when the scope is `project`, a set of
   field values to store and a list of fields to reset. Validation MUST fail with exactly one deterministic error
-  code, checked in this order: `malformed-patch` (not an object, wrong `schemaVersion`, missing scope, a top-level
+  code, checked in this order: `malformed-patch` (not an object, wrong `schemaVersion`, missing or non-string scope, a top-level
   key other than the schema version, scope, project identity, set and reset keys, a `set` that is not an object, a
   `reset` that is not a list of strings, a field both set and reset, empty patch), `invalid-scope` (unknown scope, a
   field owned by another scope, project identity missing or present when it must not be), `unknown-tool` (a
@@ -410,7 +420,8 @@ and device-scope patches) while a project is open and check that they are kept.
   fills, the part the shell fills, the capability it needs, its late-result subject and project binding (FR-026)
   and its failure mapping: `studio-settings-patch` (screen: scope, set, reset; shell: the request envelope, and, only
   when the scope is `project`, the patch's own project identity, set to the same open project as the envelope;
-  needs `settings.write`), `studio-tool-test` (screen: tool id, candidate `automatic` or `custom` with a location;
+  needs `settings.write`; the guarded apply entry point takes the patch without its project identity and fills it
+  from the envelope, so the two cannot differ), `studio-tool-test` (screen: tool id, candidate `automatic` or `custom` with a location;
   shell: the request envelope; needs `tools.test`), `studio-tool-browse` (screen: tool id; shell: the request
   envelope, whose project binding is none; needs `tools.browse`; may answer `cancelled`), `studio-tools-rescan` (no
   screen payload; shell: the request envelope; needs `tools.scan`), `studio-open-setup-guidance` and
@@ -420,7 +431,7 @@ and device-scope patches) while a project is open and check that they are kept.
   existing event or element.
 - **FR-028**: `ShellHost` MUST gain optional members for reading the snapshot, applying a patch, reading the tool
   inventory, testing a tool, browsing for an executable and rescanning, each with a guarded entry point in the
-  shell's host module. Each entry point needs one capability and answers, on success, one value type:
+  shell. Each entry point needs one capability and answers, on success, one value type:
 
   | Entry point | Capability | Success value |
   |---|---|---|
@@ -439,11 +450,21 @@ and device-scope patches) while a project is open and check that they are kept.
 - **FR-029**: Every answer to a host request MUST be a result document carrying the request envelope of FR-025
   (request identity and project identity or none, echoed unchanged) and either a success, with the value FR-028
   names for its entry point, or a failure code from: `capability-missing`, `not-available`, `host-failed`,
-  `malformed-answer`, `cancelled`, `stale`, or a patch validation code of FR-024. `capability-missing` means the
-  resolved capabilities do not grant the entry point; `not-available` means they do but the host lacks the member.
+  `malformed-answer`, `cancelled`, `stale`, `not-permitted`, or a patch validation code of FR-024.
+  `capability-missing` means the resolved capabilities do not grant the entry point; `not-available` means they do
+  but the host lacks the member; `not-permitted` means the host itself refused a request its declared capabilities
+  do not grant (FR-030).
   `stale` is never shown to a user; it is the code under which the late-result helper drops an answer.
 - **FR-030**: When the resolved capabilities do not grant the capability of an intent or of a guarded entry point
   (FR-027, FR-028), the shell's guarded entry point MUST NOT call the host and MUST answer `capability-missing`.
+  The shell's check is advisory: in dashboard mode the shell is browser code, so every host MUST itself refuse any
+  request that its own declared capabilities do not grant, answering `not-permitted` without acting. In particular a
+  host without `settings.write` never stores a patch, a host without `tools.edit-path` never stores a patch that sets
+  or resets a `tools.<tool id>.customLocation` field, and a host without `tools.test`, `tools.browse` or
+  `tools.scan` never starts a test, a browse or a scan. A host whose declared capabilities lack `tools.edit-path`
+  MUST omit the snapshot's `device` scope and the location of every observation it sends; the shell's guarded entry
+  point answers `malformed-answer` for an answer that breaks this rule. Fixtures pin `not-permitted` and both
+  location cases on both runtimes.
 
 **Consumer fit**
 
@@ -507,8 +528,8 @@ Settings destinations, route parsing, sidebar and screens remain mission 029's.
 - The Rust types live in `crates/studio-core` (a module for the settings vocabulary) unless the plan shows a new
   owning crate is better; a new crate would join `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test`.
 - The TypeScript types that screens consume live with the existing contract types in
-  `packages/mission-ui/src/contract/`; the `ShellHost` members and guarded entry points live in
-  `packages/mission-shell/src/core/host.ts`. Whether the TypeScript types are generated from a schema or written by
+  `packages/mission-ui/src/contract/`; the `ShellHost` members are declared in
+  `packages/mission-shell/src/core/host.ts`, and the plan places their guarded entry points in the shell. Whether the TypeScript types are generated from a schema or written by
   hand and pinned by parity tests is a plan decision; either way the fixtures are the single source the tests share.
 - Requirement per tool (FR-013) follows #78 and the design notes: a missing `specify` means file-only reading
   (optional); Mission Status is the required service; Spec Kitty CLI is required; Git is optional for viewing.

@@ -19,30 +19,48 @@ cargo test -p studio-core
 
 The expected result:
 
-- Every fixture under `contracts/studio/settings/fixtures/` passes: canonical form, error code and path, and derived
-  values.
+- Every fixture under `contracts/studio/settings/fixtures/` passes: canonical form, error code and path, derived
+  values, and the result validator's outcome for `result:*` fixtures. The harness rejects unknown fixture keys and
+  a `name` that differs from the file stem, and the enumerated names contain the minimum list.
+- The dashboard check (`dashboard-fixtures-carry-no-paths-or-mutations`, FR-020, SC-004) passes.
 - The two control tests pass, which means the rename and value-change controls were detected (D13).
-- Every FR-016 row and every `SupervisionState` × `DegradedReason` combination maps as the table says.
+- Every FR-016 row and every `SupervisionState` × `DegradedReason` combination maps as the table says. Totality
+  over future variants is a compile-time property: `mission_status_health` names every variant of the three enums
+  with no wildcard arm (plan D14).
 
 ## 2. TypeScript side
 
 ```sh
-pnpm --filter @moes-media/mission-shell exec vitest run --project logic settings-parity host-settings late-results settings-boundary
+pnpm --filter @moes-media/mission-shell exec vitest run --project logic settings-parity host-settings late-results settings-boundary settings-surface
 pnpm --filter @moes-media/mission-shell test:logic
 pnpm --filter @moes-media/mission-shell typecheck
-pnpm --filter @moes-media/mission-ui typecheck
+pnpm exec tsc --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --verbatimModuleSyntax \
+  --isolatedModules --skipLibCheck --target ES2023 --module ESNext --moduleResolution Bundler \
+  packages/mission-ui/src/contract/settings/*.ts
 pnpm lint:no-io
+pnpm lint:data-driven
 pnpm lint
 ```
+
+The mission-shell `typecheck` (svelte-check) also checks the mission-ui settings modules it imports. The scoped
+`tsc` checks the settings modules on their own, with the options of `tsconfig.base.json`. The package-wide
+`pnpm --filter @moes-media/mission-ui typecheck` fails at the base (TS2307 on `@spec-kitty/elements`, dormant gate
+`typecheck`, #9 to #14): report it as not run.
 
 The expected result:
 
 - The same fixtures give the same results as in Rust.
-- The capability fallback is the empty set for an absent, throwing, rejecting or malformed member.
+- The capability fallback is the empty set for an absent, sync-throwing, rejecting or non-decoding member and for
+  each fixture set's expected set; no console method is called and no unhandled rejection is reported.
 - The entry-point order of the contract (§ Entry points) holds.
 - The late-result helper drops every sequence US5 lists.
-- The public entries do not reach the fixtures.
-- Every pre-existing logic test still passes (SC-003).
+- The walker finds that `src/testing.ts` reaches the fixtures through `src/client/settings-fixture.ts` (positive
+  control), and the public entries do not reach them (guard).
+- The mission-ui settings module graph reaches no `elements/`, `lit` or `@spec-kitty/*` module.
+- `src/shell.ts` re-exports exactly the pinned settings names, and no `Shell.svelte` or controller code calls a
+  settings entry point.
+- Every pre-existing logic test still passes (SC-003). SC-003 evidence is "logic tests pass unchanged; browser mount
+  tests not run (#69)": no mount path calls the new members in this mission.
 
 The mission-shell browser project (`unit`) and the mission-ui vitest projects are not run (#69, and not in CI).
 Report them as not run.
