@@ -38,3 +38,8 @@
 - The success criteria count imports, entries, tags and assertions; they are measurable on the repository without
   knowing how the code is written.
 - No clarification was needed: the operator answered the four scoping questions in triage 031 (Q1-Q4).
+- Spec check 1 (`reviews/spec/check-1.md`): FR-004 and SC-007 now cover only what this mission adds, so they agree
+  with FR-025 (SPEC-1-01). The operator's answers to SPEC-1-02, SPEC-1-03 and SPEC-1-04 (all `a`) are recorded in
+  Background and encoded in FR-005, FR-012, FR-021, FR-022, FR-025, SC-002 and the edge cases; the follow-up issues
+  #195 to #198 are cited. The notes SPEC-1-05 to SPEC-1-13 were applied; the phase routing and phase cut are now
+  marked as expectations for the plan.

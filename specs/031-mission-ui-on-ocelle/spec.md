@@ -39,6 +39,18 @@ Storybook to `@ocelle/tokens` here, without renaming any `--sk-*` custom propert
 event name, no #6 rename (Q3); no change to `ci.yml` or `gates/dormant.json`, gate reactivation is a separate
 governance change after landing (Q4).
 
+Operator answers recorded at spec check 1 (`reviews/spec/check-1.md`):
+
+- SPEC-1-02 = a: the exceptions and gaps whose sunset Ocelle at `ca11119` meets but that sit outside #10 to #13 stay
+  unchanged in this mission, each with a follow-up issue: #195 (tabs, E-26), #196 (dialog, E-32), #197
+  (listbox/option, E-33 and E-36), #198 (tooltip, G-12).
+- SPEC-1-03 = a: the `::part()` paint and size exceptions on the swapped Spec Kitty elements (E-18, E-31, E-34 and the
+  part overrides in `header-parts.ts` and `files-parts.ts`) are dropped and retired, and Ocelle's default look is
+  accepted. The mapping record notes each dropped override and its visible effect.
+- SPEC-1-04 = a: every mission-ui test passes at landing, except tests that read computed `--sk-*` token values and
+  break only because `@ocelle/tokens` is loaded before #9. Each such test is listed with its reason and handed to #9;
+  none is skipped or hidden, and no `--sk-*` custom property is re-defined. Every other failure blocks landing.
+
 Terms used below:
 
 - **Library element**: a custom element or class family the design library provides. "Spec Kitty library" means the
@@ -47,7 +59,8 @@ Terms used below:
   properties, slots, CSS parts it documents and events it dispatches are its **public surface**.
 - **Swap**: rendering a library element or class family with its Ocelle counterpart instead.
 - **Manifest difference**: a difference between the Spec Kitty library's documented API for a swapped element and
-  its Ocelle counterpart's entry in `vendor/ocelle/elements/dist/custom-elements.json` (attribute, property, value,
+  its Ocelle counterpart's entry in `vendor/ocelle/elements/custom-elements.json` (exported as
+  `@ocelle/elements/custom-elements.json`; attribute, property, value,
   slot, part, event or default), together with how Studio handles it.
 - **Registration**: defining a custom element with the browser's registry so the tag is upgraded. An unregistered
   tag renders as an inert unknown element without any error.
@@ -106,7 +119,8 @@ tag or class family remains.
    `sk-context-sidebar`, `sk-personal-rail`, `sk-form-input`, `sk-pill-tag`, `sk-status-indicator`, `sk-metric`) and
    no Spec Kitty library class family (`sk-facts*`, `sk-empty-state*`, `sk-progress*`, `sk-data-table*`,
    `sk-event-timeline*`, `sk-breadcrumbs*`, `sk-segmented-choice*`, `sk-workflow-board*`, `sk-workflow-lane*`,
-   `sk-pill-tag*`).
+   `sk-pill-tag*`). The `sk-pill-tag*` class family (E-29) is covered by the `ocelle-pill-tag` element entry, so the
+   mapping record counts 12 elements and 9 class families.
 2. **Given** any Studio element in any view state, **When** it renders, **Then** every `ocelle-*` tag in its rendered
    tree (light and shadow) is registered.
 3. **Given** the Work Package pill in the artifact inspector (today a raw `button.sk-pill-tag`, exception E-29),
@@ -114,7 +128,8 @@ tag or class family remains.
    its one-line ellipsis and the full title available as before.
 4. **Given** the screens that show data (facts, empty states, progress, tables, timelines) and workflow (board,
    lanes, breadcrumbs, segmented choices), **When** they render with the existing fixtures, **Then** they show the
-   same rows, labels, counts, states and order as before the change.
+   same rows, labels, counts, states and order as before the change: the existing per-view-state content
+   assertions keep their expected values, and only the library tag or class selectors they use change.
 
 ---
 
@@ -133,8 +148,8 @@ surface, and run the interaction tests that assert every emitted event and its p
 **Acceptance Scenarios**:
 
 1. **Given** mission-ui's custom-elements manifest at the base commit and at landing, **When** the tags, public
-   attributes and properties, and dispatched event names of the Studio elements are compared, **Then** none was
-   removed or renamed.
+   attributes and properties, documented slots and CSS parts, dispatched event names and, where the manifest records
+   them, event payload types of the Studio elements are compared, **Then** none was removed, renamed or changed.
 2. **Given** a user action that dispatched a Studio event before (for example an action row activation, a filter
    change, a pill activation, a refresh), **When** the same action is taken on the Ocelle-rendered element, **Then**
    the same Studio event is dispatched once, with the same name, payload, `bubbles` and `composed`.
@@ -227,9 +242,10 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 - **A `--sk-*` custom property that Ocelle tokens do not define.** With tests and Storybook loading `@ocelle/tokens`
   (Q2) while project CSS still uses `--sk-*` (#9), a `--sk-*` that neither Ocelle nor project CSS defines resolves to
   its fallback or to nothing. The mission lists every affected `--sk-*` use and every test that reads a computed
-  token value, and handles each honestly: such tests are rewritten to assert behaviour that does not depend on the
-  missing value, or are reported as failing with the reason. No `--sk-*` is re-defined to make a test pass, and no
-  `--sk-*` is renamed (that is #9).
+  token value. A test that reads a computed `--sk-*` token value and fails only because `@ocelle/tokens` is loaded
+  before #9 is listed with its reason and handed to #9; it is not skipped, hidden or weakened (SPEC-1-04). Any other
+  failing test blocks landing. No `--sk-*` is re-defined to make a test pass, and no `--sk-*` is renamed (that is
+  #9).
 - **An Ocelle element dispatches a different event than the Spec Kitty element did.** The Studio element listens to
   Ocelle's event and re-dispatches its own public event once; it never dispatches twice and never leaks a duplicate
   under both names to consumers that listened to the old library event.
@@ -238,7 +254,17 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   the primitive (constitution V).
 - **A test asserts a Spec Kitty library internal** (a `::part()` name, a class, a shadow structure). The two
   manifest-driven part tests move to the Ocelle manifest; any other such test is rewritten against Ocelle's
-  documented surface, never against Ocelle's undocumented internals.
+  documented surface, never against Ocelle's undocumented internals. Where that test is a keyboard or accessibility
+  test, the rewrite keeps the asserted behaviour (focus target, accessible name, role, announcement) and changes only
+  the selector (FR-019).
+- **A `::part()` override targets a swapped Spec Kitty element.** After the swap it matches nothing. It is dropped
+  and its exception retired, not carried onto an Ocelle part (SPEC-1-03); the mapping record notes the visible
+  effect.
+- **Both themes.** Loading `@ocelle/tokens` while project CSS uses `--sk-*` can break one theme only. Each theme is
+  checked in stories and through the visual review lens, because the `visual` gate is dormant until #17.
+- **Narrow width.** The swapped sidebar, rail and page header can lay out differently at narrow width (the 390px
+  layouts of E-16 and E-19). Narrow width is checked in stories and through the visual review lens, for the same
+  reason.
 - **Stylelint allows only `--sk-*` values.** Project CSS added by this mission uses existing tokens and only layout
   properties, and does not style Ocelle internals; anything that would need `--ocelle-*` values waits for #9.
 - **Storybook preview loads tokens and elements globally.** Once preview stops loading `@spec-kitty/elements`, stories
@@ -253,21 +279,25 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 
 **Imports and resolution**
 
-- **FR-001**: No file under `packages/mission-ui/src` MUST import (statically or dynamically) any `@spec-kitty/*`
+- **FR-001**: A file under `packages/mission-ui/src` MUST NOT import (statically or dynamically) any `@spec-kitty/*`
   module. This removes the 17 side-effect imports of `@spec-kitty/elements` and the 10 `@spec-kitty/styles` imports
   listed in the triage record.
-- **FR-002**: No file under `packages/mission-ui/test` MUST import any `@spec-kitty/*` module. The 120 imports of
+- **FR-002**: A file under `packages/mission-ui/test` MUST NOT import any `@spec-kitty/*` module. The 120 imports of
   `@spec-kitty/tokens` (119 test files and `test/support/missions-screen-harness.ts`) load `@ocelle/tokens` instead;
   the two imports of `@spec-kitty/elements/custom-elements.json` (`test/drift-part-selectors.test.ts`,
   `test/wp-part-selectors.test.ts`) read the Ocelle elements manifest instead.
 - **FR-003**: `apps/storybook/.storybook/preview.ts` MUST load `@ocelle/tokens` instead of `@spec-kitty/tokens` and
   MUST NOT import `@spec-kitty/elements`.
 - **FR-004**: The workspace MUST NOT contain any package, path alias, resolver configuration, mock or file that
-  provides a module named `@spec-kitty/*`, and MUST NOT contain a local stand-in element for a primitive Ocelle
-  provides at `ca11119`.
+  provides a module named `@spec-kitty/*`. The mission MUST NOT add a local stand-in element, raw control or
+  hand-built chrome for a primitive Ocelle provides at `ca11119`. The existing local stand-ins outside #10 to #13
+  (`sk-shell-nav-item` for #14; the tablist of E-26, the dialog chrome of E-32, the listbox and options of E-33 and
+  E-36, the compact-mode label bubble of G-12) stay as they are, each with its follow-up issue (FR-022, FR-025).
 - **FR-005**: A bundle that imports mission-ui's entry point MUST build from a clean install of the lockfile, and
-  mission-ui's test suite MUST load every test file. The build and test results are recorded on a named commit
-  (constitution VIII).
+  mission-ui's test suite MUST load every test file and every test MUST pass, except a test that reads a computed
+  `--sk-*` token value and fails only because `@ocelle/tokens` is loaded before #9; each such test is listed with its
+  reason and handed to #9, and none is skipped or hidden (SPEC-1-04). Any other failing test blocks landing. The
+  build and test results are recorded on a named commit (constitution VIII).
 
 **Swaps**
 
@@ -293,7 +323,8 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   left in it.
 - **FR-012**: Project CSS changed by this mission MUST be limited to layout and existing design tokens (constitution
   V), MUST NOT re-implement a primitive Ocelle provides, and MUST NOT target Ocelle elements' internal structure
-  beyond the parts and custom properties their manifest documents.
+  beyond the parts and custom properties their manifest documents. No paint or size override of a swapped Spec Kitty
+  element is carried onto an Ocelle element's parts; Ocelle's default look is accepted (SPEC-1-03).
 
 **Registration**
 
@@ -310,8 +341,8 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   Spec Kitty element's, the Studio element MUST re-dispatch its existing public event exactly once per user action,
   with the same payload, `bubbles` and `composed`.
 - **FR-016**: mission-ui's custom-elements manifest MUST be regenerated, and any typings generated from it for
-  mission-shell updated; the regenerated manifest MUST show no removed or renamed public tag, attribute, property or
-  event compared with the base commit.
+  mission-shell updated; the regenerated manifest MUST show no removed, renamed or changed public tag, attribute,
+  property, documented slot, CSS part, event name or recorded event payload type compared with the base commit.
 
 **Accessibility**
 
@@ -323,7 +354,7 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 
 **Tokens**
 
-- **FR-020**: No `--sk-*` custom property MUST be renamed, added or re-defined by this mission (#9 owns that). The
+- **FR-020**: This mission MUST NOT rename, add or re-define any `--sk-*` custom property (#9 owns that). The
   mission MUST record, in the feature directory, each `--sk-*` use whose value no longer resolves once tests and
   Storybook load `@ocelle/tokens`, and each test that reads a computed token value, with how each is handled.
 
@@ -331,10 +362,18 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 
 - **FR-021**: The feature directory MUST hold a mapping record with an entry for each of the 12 elements and 9 class
   families in scope: its Ocelle counterpart at `ca11119`, every manifest difference (Spec Kitty value, Ocelle value,
-  decision), and a decision for each role #11 or #12 marks "not this mission" or that Ocelle lacks.
-- **FR-022**: Exceptions whose sunset this mission meets MUST be retired or re-worded where they are recorded: E-29
-  (the raw pill button), and E-01 (the filter group's toggle group) to the extent Ocelle's segmented choice covers
-  it; any exception still needed states why.
+  decision), a decision for each role #11 or #12 marks "not this mission" or that Ocelle lacks, and each dropped
+  `::part()` override of that element (FR-022) with its visible effect.
+- **FR-022**: Exceptions and gaps whose sunset this mission's swaps meet MUST be retired or re-worded where they are
+  recorded (`eslint.config.mjs`, `stylelint.config.mjs` and the records they cite). These include E-29 (the raw pill
+  button); E-01 (the filter group's toggle group) to the extent Ocelle's segmented choice covers it; E-02 (workflow
+  board, lane, progress); E-03 (breadcrumbs, empty state, progress) and the Ops loading and empty gap that follows
+  E-03; E-17 (a library element per adopted family); E-27 (facts, empty-state and progress families); and the
+  `::part()` paint and size exceptions on the swapped elements, which are dropped (SPEC-1-03): E-18, E-31, E-34 and
+  the part overrides in `header-parts.ts` and `files-parts.ts`. The plan enumerates the full list from the two lint
+  configurations; any exception still needed states why. Exceptions and gaps outside #10 to #13 whose sunset Ocelle at
+  `ca11119` meets stay unchanged in this mission (SPEC-1-02): E-26 (#195), E-32 (#196), E-33 and E-36 (#197), G-12
+  (#198).
 - **FR-023**: The READMEs of mission-ui and mission-shell MUST describe the new loading of tokens and elements and
   the registration mechanism; the comment in `progress-sheet.ts` that names `@spec-kitty` goes with the file or is
   re-worded.
@@ -347,7 +386,8 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 - **FR-025**: The mission MUST NOT perform the #9 mapping and renames, the monospace drop or the stylelint change; the
   #14 frame rebuild onto `ocelle-app-shell`, `ocelle-top-bar`, `ocelle-nav-item` and `ocelle-drawer`; host token
   loading (#15); visual baselines (#17); the move to npm packages (#50); or #12's optional extras
-  (`ocelle-workflow-canvas`, `ocelle-scroller`, `ocelle-tabs`, `ocelle-code-block`, `ocelle-copy-field`).
+  (`ocelle-workflow-canvas`, `ocelle-scroller`, `ocelle-tabs`, `ocelle-code-block`, `ocelle-copy-field`); or the
+  follow-ups #195 (tabs), #196 (dialog), #197 (listbox and option) and #198 (tooltip).
 - **FR-026**: Behaviour changes MUST start with a failing test committed on its own, then the implementation
   (constitution VIII), phase by phase.
 
@@ -369,21 +409,25 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 - **SC-001**: 0 of the 27 `@spec-kitty` import statements remain under `packages/mission-ui/src`, and 0 `@spec-kitty`
   imports remain in mission-ui's tests (122 today: 120 token imports, 2 manifest imports) and Storybook's preview (2
   today). mission-shell's source has none today and gains none.
-- **SC-002**: A bundle registering mission-ui elements builds from a clean install, and 100% of mission-ui's test
-  files load; the pass and fail counts are recorded on a named commit, and every failure that remains is listed with
-  its reason (none hidden or skipped).
+- **SC-002**: A bundle registering mission-ui elements builds from a clean install, 100% of mission-ui's test files
+  load, and every test passes except tests that read a computed `--sk-*` token value and fail only because
+  `@ocelle/tokens` is loaded before #9; each of those is listed with its reason and handed to #9 (none hidden or
+  skipped). The pass and fail counts are recorded on a named commit; any other failure blocks landing.
 - **SC-003**: 100% of the 12 elements and 9 class families in scope have a mapping record entry, and 100% of their
   recorded differences have a decision.
-- **SC-004**: 0 public tags, attributes, properties or event names of Studio elements are removed or renamed between
-  the base commit's manifest and the landing manifest.
+- **SC-004**: 0 public tags, attributes, properties, documented slots, CSS parts, event names or recorded event
+  payload types of Studio elements are removed, renamed or changed between the base commit's manifest and the landing
+  manifest.
 - **SC-005**: 100% of the `ocelle-*` tags rendered by Studio elements in their view states, and by `ConnectionBanner`
   and `RefreshButton`, are asserted registered by a test.
 - **SC-006**: 0 existing keyboard or accessibility assertions are removed or loosened; every icon-only or compact
   button has an accessible name.
-- **SC-007**: 0 packages, aliases, mocks or stand-ins for `@spec-kitty/*` exist in the workspace, and 0 `--sk-*`
-  custom properties are renamed or re-defined.
-- **SC-008**: Every Studio screen shows the same content, states and actions with the existing fixtures as before,
-  checked per view state by tests and stories.
+- **SC-007**: 0 packages, aliases, mocks or stand-ins for `@spec-kitty/*` exist in the workspace, 0 new local
+  stand-ins for a primitive Ocelle provides at `ca11119` are added, and 0 `--sk-*` custom properties are renamed or
+  re-defined.
+- **SC-008**: Every Studio screen shows the same content, states and actions with the existing fixtures as before:
+  100% of the existing per-view-state content assertions keep their expected values (only library tag or class
+  selectors change). Stories show each view state for review; they are not the evidence.
 
 ## Assumptions
 
@@ -394,10 +438,11 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   constitution V exception is expected for a missing primitive; a role Ocelle lacks gets a recorded decision.
 - The dormant gates stay dormant during and at the end of this mission; red/green evidence comes from the flow's
   recorded test runs on named commits, not from CI gate jobs. Reactivating gates is the separate Q4 change.
-- The look of every screen changes; with the `visual` gate dormant until #17, review relies on stories and the
-  visual review lens. No baseline is updated by this mission.
-- All implementation phases route to the default implementer, because the Lit and Svelte specialists have not
-  landed.
-- The plan cuts the work into phases by import group (element swaps, data display, navigation and workflow, token
-  loading, registration) so each phase shows its own red and green.
+- The look of every screen changes, including where the dropped `::part()` overrides gave the prototype's paint and
+  size (SPEC-1-03, accepted by the operator); with the `visual` gate dormant until #17, review relies on stories and
+  the visual review lens. No baseline is updated by this mission.
+- Expectations for the plan (plan decisions, not requirements): all implementation phases route to the default
+  implementer, because the Lit and Svelte specialists have not landed; the work is cut into phases by import group
+  (element swaps, data display, navigation and workflow, token loading, registration) so each phase shows its own
+  red and green.
 - #9, #14 and #50 follow separately; the imports written here use package names that survive the move to npm (#50).
