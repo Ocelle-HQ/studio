@@ -1,0 +1,13 @@
+{
+  "name": "first-error-unknown-and-bad-field",
+  "document": "envelope",
+  "input": {
+    "requestId": "",
+    "extra": 1
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/extra"
+  }
+}

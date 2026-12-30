@@ -1,0 +1,21 @@
+{
+  "name": "observation-source-bad-kind",
+  "document": "observation",
+  "input": {
+    "tool": "git",
+    "purpose": "version-control",
+    "kind": "cli",
+    "requirement": "optional",
+    "source": {
+      "kind": "manual"
+    },
+    "availability": "available",
+    "lastCheckedAt": "2026-10-01T09:30:00Z",
+    "actions": []
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/source/kind"
+  }
+}

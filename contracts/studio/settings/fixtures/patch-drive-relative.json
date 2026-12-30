@@ -1,0 +1,16 @@
+{
+  "name": "patch-drive-relative",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "device",
+    "set": {
+      "tools.git.customLocation": "C:git"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/set/tools.git.customLocation"
+  }
+}

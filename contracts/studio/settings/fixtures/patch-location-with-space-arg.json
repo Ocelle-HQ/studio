@@ -1,0 +1,22 @@
+{
+  "name": "patch-location-with-space-arg",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "device",
+    "set": {
+      "tools.git.customLocation": "/usr/bin/git --version"
+    }
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "reset": [],
+      "schemaVersion": 1,
+      "scope": "device",
+      "set": {
+        "tools.git.customLocation": "/usr/bin/git --version"
+      }
+    }
+  }
+}

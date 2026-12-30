@@ -1,0 +1,61 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "landing",
+  "round": 1,
+  "base": "d4d06504d6e3bbb146d2767c26196ee2b7ef2790",
+  "head": "397de6b8ea0adacb4b2f51616dcd66a8acdca8ab",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "finding": "ARCH-004",
+      "evidence": "Constitution I and II; spec.md D2, D21, O1, O2, FR-002, FR-007, FR-015, FR-020. git diff --name-only base..head lists only .claude/agents/rust-randy.md, the constitution, three files under tooling/speckit/, the flow diary and run summary, this feature and its triage record: nothing under crates/, apps/, packages/, contracts/, vendor/ or .github/. The amended principle II keeps I/O in adapters and the dependency from host to core: one Kiblet adapter in studio-core, the password in a desktop-host window without a webview, and only intents from screens and shell. The derived texts say the same and stay limited to the Studio app or its hosts. The rule that the dashboard does not use the adapter has no barrier in code yet (ARCH-004)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; plan.md P1 and P2. No contract, Rust struct, generated type, fixture, event, CLI verb, manifest or lockfile changes. A script rebuilt the constitution from the base, the settled text of spec.md and the three approved edits; with white space collapsed it equals the whole file at the head, so the rules for Spec Kitty and Spec Kit and every other principle are unchanged. Its SHA-256 is the digest in the constitution row of approvals.md. In classes.json only the strings of lit, svelte and rust-host differ, each the base string plus an addition; everything else is equal."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "finding": "ARCH-005",
+      "evidence": "plan.md Phasing; tasks.md; the order in the ocelle-land skill, section 4. The guard, the derived texts and the constitution land in one pull request, so main never holds one without the others. origin/main on the remote is still the base, the head contains it, there is no merge commit, and merge-tree of base and head gives the tree of the head: the merge brings in nothing else. Since the phase receipt only reviews/, approvals.md, the run summary and knowledge/speckit-flows/log.md changed. phase-status 1 now exits 2 and verdict.sh 1 reports fresh false, because the diary entry of the retrospective is not a review-only path; the skill puts the retrospective before this receipt, which covers it. For the missions that follow see ARCH-005."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "docs/development-workflow.md; plan.md Project Structure; data-model.md. sync-check.mjs exit 0. Each text of data-model.md is present and pinned. No workspace member, export, generated artifact or pin changes. Outside specs/ and triage/ only the changed guidance, the guard and the run summary name Kiblet, so no other guidance contradicts the rule. README.md:344 and crates/studio-core/src/endpoint.rs:6 say that the core talks to 127.0.0.1 only; both are true until the adapter exists, and issue 189 names both. ARCH-003 of the phase receipt is met: the phase and landing reviews used the rust-host lens, and the diary proposes a fix for the area rule."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII; spec.md FR-021, FR-023, SC-006; docs/ci.md. The guard runs in test:scripts, which the hygiene gate of CI runs. Probes with the real guard on disposable copies: head 13 of 13 pass; a changed line break passes; a sentence added to, removed from or changed in principle II fails G10; an edit of the decision record fails G13; a weakened lens fails G8; a weakened crates/ row and a shortened profile bullet each fail G12; the base texts fail G6, G7, G8, G10 and G12. Limit, shown by a probe: a sentence that lets an agent approve in Kiblet, added under Governance, passes, because FR-021 pins principle II only. redact-sandbox-paths.sh leaves spec.md unchanged, so a redaction cannot move the digest of G13."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; quickstart.md step 7. In a disposable clone of the head with Node v22.24.0: npm run test:scripts exit 0, 1586 pass, 0 fail, 0 skipped; npm run hygiene exit 0, 0 findings; npm run test:terminology exit 0. CI at this head, read through the REST API: 26 of 26 checks completed with success, Gate: all included. None of the other nine open pull requests touches the constitution, the changed guidance, the guard, this feature or the diary. contracts/ and vendor/ are unchanged, so there is no pin drift from this change. Not run here: cargo, the browser suites and tdd-check.sh 1, whose recorded pass is for ce3d33d. Of the Kiblet facts only the parts behind ARCH-005 were compared with openapi/owner.yaml at e4949f5d. The 20 cells and 45 edge cases were read in the phase review, not walked again."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from phase 1 receipt 1, still open: only text and review keep the dashboard from using the Kiblet adapter that will live in the shared studio-core. Nothing is reachable today.",
+      "evidence": "spec.md D2 and FR-015; apps/dashboard/server/Cargo.toml has no dependencies yet. Issue 189 now asks for a check that fails if the dashboard uses the adapter, in its own plan or in that of issue 191.",
+      "remedy": "Nothing in this pull request. The mission that adds the adapter brings the check with it."
+    },
+    {
+      "id": "ARCH-005",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The display of a question's reasons before a yes, which the decision record does not list, is required only in the text of issue 189. Issue 190 builds the question screen and may start before 189, and its list does not name the reasons. The screen could then be built without them. No unsafe write follows, and the record forbids nothing here.",
+      "evidence": "spec.md FR-009 lists title, text, earlier text and decisions of a question. openapi/owner.yaml of Kiblet at e4949f5d, treatRecordAsAccepted: for a record without a file a yes can give agents nothing, and the words of its reason say so. Issue 189 requires reasons, others and appliesToPublicProject; issue 190 names the clash and the public project, not the reasons of a question. reviews/landing/round-1.md L1-01 has the gap in the record.",
+      "remedy": "No file changes in this pull request. Name the reasons of a question in issue 190 too, or in the spec of the mission that builds the question screen."
+    }
+  ]
+}

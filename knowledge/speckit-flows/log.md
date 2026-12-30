@@ -4,6 +4,48 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-30
+
+- 029's spec checks 1 and 2 found issues; check 3, the last one the cap allows, was clean with seven notes. Applying a
+  note would have made the clean check stale with no check left, so the notes went into the fixes of squad round 1.
+  Evidence: 029 `reviews/spec/check-1.md` to `check-3.md`, plan.md P4. Candidate: the spec-check step says that notes
+  of a clean last check go to the squad fix.
+- `review-plan.mjs phase 1` dropped the `rust-host` lens in 029, although the phase rewrote that lens and the Rust
+  profile: no path of the phase is a Rust path. The brief for the review had to name them. Evidence: 029 ARCH-003,
+  phase 1 round 1. Candidate: a change to a lens in `classes.json` or to a profile selects the lens it belongs to.
+- Ticking the task boxes changed the digest of `tasks.md`, so `analysis-status.sh` and `architecture-check.sh
+  execution-status` reported stale during phase 1 with no other change. Evidence: 029 commits c810ae08 to ce3d33d9,
+  phase 1 architecture receipt 1. Candidate: the tasks digest ignores the state of the check boxes.
+- A governance-text phase runs all four suites, cargo and mission-shell included, because `tooling/speckit/` is a shared
+  input of `story-suites.mjs`. In 029 `red.sh` took about 11 minutes and `tdd-check.sh` about 33 in a hosted session.
+  Evidence: 029 commits f8c7fea1 to c810ae08 and ce3d33d9 to 971038e4. Candidate: `classes.json`, the profiles and
+  `architecture-review.md` do not count as a shared input for cargo and mission-shell.
+- `tdd-check.sh` refuses base-red evidence when the red test reaches its missing target through a workspace-package
+  import: `story-test.sh` labels `@moes-media/mission-ui/src/contract/settings/index`, missing on base, as
+  missing-package, not module-not-found, although the plan (D6, T018) requires that import. Evidence: 030 phase 3
+  `tdd-check.json` (fail, "unusable red evidence (exit 2)"), round 1 R1-01, `operator-accepted.md` (8e08cc7e).
+  Candidate: #194.
+- A phase's `tdd-check.sh` run took about 50 minutes in 030 phase 3: it runs the full Rust and TypeScript suites four
+  times, and a shared cargo target left stale `studio-stub` binaries that bake in the paths of deleted worktrees. Two
+  background runs hit their time limits and left `/tmp` worktrees behind. Phase 4 took under a minute. Evidence: 030
+  phase 2 and 3 `evidence.md` (stale-binary note), phase 3 tdd-check runs. Candidate: give `tdd-check.sh` its own
+  cargo target and remove its worktree on exit.
+- Implementers named the wrong base in their evidence: the commit that records `base.sha` rather than the SHA it
+  holds. Evidence: 030 phase 2 R1-02 and R2-02, phase 3 R1-02 (fixed in 07725683). Candidate: the evidence template
+  takes the base from `base.sha`.
+- `scope-check.sh implement <base.sha>` always flags `reviews/phase-N/route.json`, because the routing commit comes
+  after the base the phase records. Each implementer reported it as noise. Evidence: 030 phases 1 to 4 implementer
+  reports. Candidate: scope-check allows the phase's own routing record in the implement role.
+- An operator decision relayed mid-phase (pin ARCH-010/011 with fixtures in phase 3) reached the implementer as a
+  message only, so Architect Andy's phase receipt could not verify it and routed it to the operator as blocking
+  (ARCH-012), costing a gate. Evidence: 030 phase 3 `architecture-1.json`, decision 3816f734. Candidate: record a
+  relayed operator decision that widens a phase's scope (an operator round or a decision record) before the
+  implementer acts on it.
+- A test-only fix for a "test cannot fail" review finding cannot have a red commit: the code is already correct.
+  The fixer replaced it with mutation evidence, and the next round accepted that. Evidence: 030 phase 2 R1-01,
+  `fix-1-mutations.log`, round 2 R2-01. Candidate: the fix procedure names mutation evidence as the accepted proof
+  for a finding about test strength.
+
 ## 2026-12-29
 
 - 027 estimated the pooled hygiene leg's CI time from a serial CI/local ratio (336/282, about 1.19). That predicted

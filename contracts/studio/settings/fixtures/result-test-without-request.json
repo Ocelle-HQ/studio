@@ -1,0 +1,41 @@
+{
+  "name": "result-test-without-request",
+  "document": "result:testTool",
+  "input": {
+    "issued": {
+      "requestId": "r1",
+      "projectId": "project-example-1"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "projectId": "project-example-1",
+      "outcome": {
+        "ok": true,
+        "value": {
+          "tool": "git",
+          "purpose": "version-control",
+          "kind": "cli",
+          "requirement": "optional",
+          "source": {
+            "kind": "automatic",
+            "via": "search-path"
+          },
+          "version": "2.43.0",
+          "availability": "available",
+          "lastCheckedAt": "2026-10-01T09:30:00Z",
+          "actions": [
+            "test",
+            "open-diagnostics"
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "malformed-answer"
+    }
+  }
+}

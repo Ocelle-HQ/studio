@@ -170,3 +170,7 @@ export type {
   TreeNode,
   TreeToggleDetail,
 } from './shell-types.js';
+// The Studio settings vocabulary (contracts/studio/settings/README.md) for screens (constitution I). Node code imports
+// the side-effect-free deep path `@moes-media/mission-ui/src/contract/settings/index` instead: this root registers
+// elements.
+export * from './contract/settings/index.js';

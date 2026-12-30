@@ -1,0 +1,16 @@
+{
+  "name": "invalid-value",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "device",
+    "set": {
+      "tools.git.customLocation": "./git"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/set/tools.git.customLocation"
+  }
+}

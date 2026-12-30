@@ -6,3 +6,5 @@
  */
 export { createFixtureClient } from './client/fixture';
 export type { ChangesEnvelope, ExampleTable, FixtureClientOptions, RouteEntry, Scheduler } from './client/fixture';
+// The settings fixtures and fixture host (mission 030 FR-007, FR-011, plan D12): reached only through this entry.
+export { createSettingsFixtureHost, settingsFixtures } from './client/settings-fixture';
