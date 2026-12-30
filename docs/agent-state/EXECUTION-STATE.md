@@ -699,3 +699,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 030 feature approved 8a5811dc; PR #199 opened (operator merges), /ocelle-land running. Retro (030): tdd-check ~50 min/run, wrong base SHAs in evidence, route.json scope noise. Andy 031 PLAN-ARCH-1-001 (032 suites exit 2 until 031) passed to 032.
 - 2026-12-30: 031 squad r1 forks all (a) recorded 456d01a0 (fork 1 amends FR-019/SC-006/FR-015; fork 7 security scope confirmed). Gap issues #201 (breadcrumbs), #202 (action-row static).
 - 2026-12-30: 032 spec gate: amend+re-gate (A), shared-input rule (i), operator id confirmed. 030 landing on #199 (LAND), announcement posted; CI ecf2bef2 run 52827168567 24/24, Gate: all success, Sonar OK.
+- 2026-12-30: 032 spec approved 49edf5b7 (check 3 clean); plan next.
