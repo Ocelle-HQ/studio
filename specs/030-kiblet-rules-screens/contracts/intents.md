@@ -44,15 +44,16 @@ The host answers by setting `view` and `status` again. There is no reply through
 **What the host must do** (for #189 and #191)
 
 1. Number details, previews and results from one counter (`order`, data-model.md). A detail or preview gets its number
-   when its read starts, a result when it is supplied.
+   when its read starts, a result when it is supplied. When the public flag of a project in a preview changes that was
+   supplied with content, supply `projects` and that preview under a new number in the same `view`, never `projects`
+   alone. A read of this preview that began before the change has a lower number and is ignored; start it again.
 2. After `studio-rule-*` or `studio-question-answer`, report a result for that item, at least once.
-3. If the details, the public preview or the public flag of a project in that preview change before the person gives
-   the proof, not send the answer: report `no-proof` and supply the new data.
+3. If the details or the public preview change before the person gives the proof, also if only a flag of duty 1 does,
+   not send the answer: report `no-proof` and supply the new data.
 4. Compare `shown` before it sends a yes. If it already has a detail or a preview with a greater `order` that differs
    from the one shown, in more than `order` and the order of kinds or files, it sends nothing, reports `no-proof` and
-   supplies the new data. The same holds if the public flag of a project in the preview is not the one it supplied
-   with the preview of that number. The new data are then `projects` and the same preview, read again and so with a new
-   number; the next yes names that number. This holds also when no proof is needed.
+   supplies the new data. The public flags that belong to the number of a preview (duty 1) count as its content. This
+   holds also when no proof is needed.
 5. If an item that is read again is not there any more, supply its detail with the content `gone`.
 6. With the refusal `newer-version`, name the version to look at (`next`) and supply its details, and its public preview
    if it needs one. With `record-changed`, supply the new details of the question. Their `order` may be lower than that

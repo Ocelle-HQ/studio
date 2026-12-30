@@ -17,7 +17,8 @@ Phase 1 has no package and phase 6 adds no story. At the end of phase 5 the same
 It holds a fixed list of spec.md: the acceptance scenarios, each of their states one by one, the FR-029 fixtures, the
 refusals of FR-020, the states of FR-021 and the Edge Cases. Each entry has the ids of the rows that show it, or the
 reason why it has no row: an action, a check (US8), or a condition with the test file that covers it. A state that
-turns out to be missing gets a row here and a story in phase 5.
+turns out to be missing gets a row here and a story in phase 5, but the implementer first stops and tells the
+orchestrator.
 
 ## Phase 2
 

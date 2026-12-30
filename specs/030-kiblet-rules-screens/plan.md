@@ -115,19 +115,20 @@ shown (FR-013), so a host with newer data can tell which state the yes was for.
 
 **D3 What the host supplies.** `view` holds the lists, the details that were read, the public previews and the newest
 result for each item (data-model.md). Results, details and previews carry `order`, a number from one counter of the
-host. A detail or preview takes its number when its read *starts*, a result when it is supplied. The screen needs it for
-three questions: is this result new to me, was this data read after the loss (US3-4), and which state was shown. A read
-that began before the answer therefore never brings an action back, also if it arrives late. Two equal refusals in a row
-are two results.
+host. A detail or preview takes its number when its read *starts*, a result when it is supplied. A changed public flag
+gives a preview a new number too (contracts/intents.md, host duty 1). The screen needs it for three questions: is this
+result new to me, was this data read after the loss (US3-4), and which state was shown. A read that began before the
+answer therefore never brings an action back, also if it arrives late. Two equal refusals in a row are two results.
 
 **D4 Differences are compared in one function.** What was shown and what the person agreed to go on with are
-*snapshots*: the details, the public preview that the yes needs with the public flag of each project in it (`reach`),
-and for a form the chosen project with its public flag. `sameItem(a, b)` compares two snapshots with everything in
-them. It sorts kinds, files and the named hidden fields first and ignores `order` (FR-017). A preview that is missing,
-being read or could not be read is no difference: it blocks the yes by a row of its own, which offers to read it again
-unless it is being read. Any other difference counts, also one the screen does not know. It is used for the item modal,
-the public-projects modal and forms. Each has a test in which only the preview, or only a public flag, changes: a
-private project that becomes public while a modal is open withholds the yes, although the preview stays the same.
+*snapshots*: the details, the public preview that the yes needs with the public flag of each project in it
+(`publicNow`), and for a form the chosen project with its public flag. `sameItem(a, b)` compares two snapshots with
+everything in them. It sorts kinds, files and the named hidden fields first and ignores `order` (FR-017). A preview
+that is missing, being read or could not be read is no difference: it blocks the yes by a row of its own, which offers
+to read it again unless it is being read. Any other difference counts, also one the screen does not know. It is used
+for the item modal, the public-projects modal and forms. Each has a test in which only the preview, or only a public
+flag, changes: a private project that becomes public while a modal is open withholds the yes, although the preview
+stays the same.
 
 **D5 Literal text.** `src/logic/hidden.ts` splits a text into pieces: plain text, hidden character, row of spaces, tabs
 (data-model.md, "Hidden characters"). `exactText()` renders each piece as a Lit text binding, which can never become
