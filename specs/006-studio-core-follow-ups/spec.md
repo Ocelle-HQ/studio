@@ -153,9 +153,10 @@ the service or the machine misbehaves.
    checks it during start, **Then** the check fails within the remaining start budget instead of taking seconds past
    it, and a document whose first character, after any leading whitespace and a UTF-8 byte-order mark are skipped,
    is `{` or `[` is not retried as YAML. A document whose aliases together expand to more content than any document
-   within the 4 MiB size cap could hold, or that has more than 16 `%TAG` directives, is refused as unparseable
-   whatever its own size, while a document whose aliases expand to less (a bundle that shares objects through anchors
-   and aliases) is checked as usual (FR-007).
+   within the 4 MiB size cap could hold, in parser events or in scalar bytes, whose alias would be rebound to a later
+   node through a reused anchor name, or that has more than 16 `%TAG` directives, is refused as unparseable whatever
+   its own size, while a document whose aliases expand to less (a bundle that shares objects, strings included,
+   through anchors and aliases) is checked as usual (FR-007).
 2. **Given** the Linux ownership scan of listening sockets, **When** it runs, **Then** it does not block the async
    runtime's worker threads (other tasks on the same runtime keep making progress while it runs).
 3. **Given** a spawn that fails once with a transient error (text file busy, or resource temporarily unavailable),
@@ -278,16 +279,19 @@ Behaviour:
 - **FR-007**: Parsing a served contract document MUST be bounded by the remaining start budget, and a document whose
   first character, after any leading whitespace and a UTF-8 byte-order mark are skipped, is `{` or `[` MUST NOT be
   retried as YAML. Any other document MUST be refused as unparseable, before its YAML value is built, when it nests
-  deeper than 128 levels, when it contains more than 16 `%TAG` directives, or when the expanded size of its aliases
-  (`*name`), added up over every alias and counting the aliases inside an aliased anchor, exceeds what the densest
-  document within the 4 MiB size cap holds (measured in YAML parser events: 6,291,456), so that the parse a deadline
-  cuts off is bounded as well (operator decisions PLAN-RUST-HOST-1-001 (a), R2-01 (b) and R2-02 (a') of phase 3
-  review round 2; R2-01: operator, 2026-12-29/30, revised from (a) after I16, relayed by orchestrator
+  deeper than 128 levels, when it contains more than 16 `%TAG` directives, when the expanded size of its aliases
+  (`*name`), added up over every alias and counting the aliases inside an aliased anchor, exceeds what a document
+  within the 4 MiB size cap holds, measured in events and scalar bytes (6,291,456 YAML parser events, as many as the
+  densest such document holds, or 4,194,304 bytes of replayed scalar values, keys included, as many as the size cap),
+  or when an anchor takes over, through a reused anchor name, the node an earlier alias resolved to, so that the parse
+  a deadline cuts off is bounded as well (operator decisions PLAN-RUST-HOST-1-001 (a), R2-01 (b) and R2-02 (a') of
+  phase 3 review round 2; R2-01: operator, 2026-12-29/30, revised from (a) after I16, relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, and refined by the operator, 2026-12-30, R2-01 (b) refined after the 2378ae16
-  analysis, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; R2-02: operator, 2026-12-29, relayed by the same
-  session). A bundle that shares objects through anchors and aliases is admitted within that
-  budget; only a document whose aliases expand past it, or that uses more than 16 `%TAG` directives, changes
-  outcome, to a final mismatch.
+  analysis, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, then weighted by scalar bytes after the
+  7d0b7ead analysis (U15 (a)): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; R2-02:
+  operator, 2026-12-29, relayed by the same session). A bundle that shares objects through anchors and aliases is
+  admitted within that budget; only a document whose aliases expand past it or are rebound through a reused anchor
+  name, or that uses more than 16 `%TAG` directives, changes outcome, to a final mismatch.
 - **FR-008**: The Linux listening-socket ownership scan MUST NOT run on an async worker thread.
 - **FR-009**: A spawn that fails with a transient error (text file busy, resource temporarily unavailable) MUST be
   retried exactly once before being reported as "cannot execute".

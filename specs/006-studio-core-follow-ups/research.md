@@ -158,8 +158,10 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
 - **Alias expansion budget and `%TAG` refusal (operator decisions R2-01 (b) and R2-02 (a'), phase 3 review round 2;
   R2-01: operator, 2026-12-29/30, revised from (a) after I16, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck,
   and refined by the operator, 2026-12-30, R2-01 (b) refined after the 2378ae16 analysis, relayed by orchestrator
-  session_01PdRUzLLMTUsYhrGHpfXHck; R2-02: operator, 2026-12-29, relayed by the same session; plan.md § Operator
-  decisions R2-01 and R2-02 holds the full definitions)**. A YAML-led document is refused as `Actual::Unparseable`:
+  session_01PdRUzLLMTUsYhrGHpfXHck, then weighted by scalar bytes with a replay-time binding check after the 7d0b7ead
+  analysis (U15 (a), I23): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; R2-02:
+  operator, 2026-12-29, relayed by the same session; plan.md § Operator decisions R2-01 and R2-02 holds the full
+  definitions)**. A YAML-led document is refused as `Actual::Unparseable`:
   - **by the textual pre-pass** (the same linear scan as the nesting count, before anything else): **more than 16
     `%TAG` directives** (`MAX_TAG_DIRECTIVES`), detail `"more than 16 %TAG directives"`, counted over the whole
     stream: lines that start with `%TAG` at column 0, outside quoted scalars and block-scalar content (at column 0
@@ -168,30 +170,52 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
     only); 16 is several times what YAML 1.2 § 6.8.2 and its examples use (one or two named handles), and costs 120
     comparisons, well under a microsecond. The textual pre-pass reads no anchor or alias;
   - **then by the alias pass**, only on a document the textual pre-pass admits: **alias expansion over the budget**,
-    detail `"alias expansion over 6291456 events"` (`format!("alias expansion over {ALIAS_EXPANSION_CAP} events")`,
-    `ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3`). The pass is one events-only streaming parse of the same bytes with
-    libyaml-rs 0.3.0, set up as `yaml_serde` 0.10.7 sets it up, building no tree and ending at the first document's
-    end. Anchor ids are assigned as `yaml_serde`'s loader assigns them (`id = names.len()` before the insert, so a
-    reused name lets the next new anchor overwrite its slot, analysis I20). An anchor's size is the node events of its
-    node plus the expansion of the aliases inside it, recursively; every alias adds its anchor's size to a running
-    total, and the alias that takes the total over the cap is refused, as is an alias to an anchor still open (a
-    self-reference). At an unknown alias or a libyaml error the pass stops and admits: `yaml_serde` stops loading at
-    the same event, replays only what the pass has counted, and reports its own detail as today (analysis I21). A
+    in events or in scalar bytes, detail `"alias expansion over 6291456 events"`
+    (`format!("alias expansion over {ALIAS_EXPANSION_CAP} events")`, `ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3`) or
+    `"alias expansion over 4194304 bytes"` (`format!("alias expansion over {ALIAS_EXPANSION_BYTE_CAP} bytes")`,
+    `ALIAS_EXPANSION_BYTE_CAP = DOCUMENT_CAP`), and **an alias rebound through a reused anchor name**, detail
+    `"alias expansion through a reused anchor name"`. The pass is one events-only streaming parse of the same bytes
+    with libyaml-rs 0.3.0, set up as `yaml_serde` 0.10.7 sets it up, building no tree and ending at the first
+    document's end. Anchor ids are assigned as `yaml_serde`'s loader assigns them (`id = names.len()` before the
+    insert, so a reused name lets the next new anchor overwrite its slot, analysis I20). Every size and the running
+    total have two components. Each replayed event counts 1 event, and a replayed Scalar event (a key or a value)
+    also counts its `data.scalar.length` in bytes: the parsed value's length, which `yaml_serde` copies into a new
+    `String` at every replay (tags and anchor or alias names count nothing). An anchor's size is the node events of
+    its node and the bytes of the scalars written in it, each counted once, plus both components of the expansion of
+    the aliases inside it, recursively (an alias event itself counts 1 event and 0 bytes). Every alias adds its
+    anchor's size to the total, which counts replayed content only; the alias that takes the events over their cap is
+    refused with the events detail, otherwise one that takes the bytes over theirs with the bytes detail (events are
+    checked first), and an alias to an anchor still open (a self-reference) with the events detail. **Replay-time
+    binding (analysis I23)**: `yaml_serde` resolves an alias's name to an id when it loads it but the id to a node only
+    when it replays it, through the final id-to-node map (`de.rs` L486), so the id-to-node binding that counts is the
+    final one. A later anchor that takes over an id (after a reused name) rebinds every alias already resolved to it:
+    `x: &a 1\ny: &a 2\np: [*a, *a]\nw: &g [1, 2, 3, 4, 5]\n` makes `p` two copies of `w` (analysis P30, and P31
+    at 804 kB aborted on an allocation failure). The pass marks a slot used when an alias resolves to it and refuses
+    at an anchor that overwrites a used slot; aliases after the overwrite count the new node, as above. At an unknown
+    alias or a libyaml error the pass stops and admits: `yaml_serde` stops loading at the same event, replays only what
+    the pass has counted, and reports its own detail as today (analysis I21). A
     merge key's alias counts like any alias. Time: one libyaml scan plus O(1) expected per event; memory:
-    O(distinct anchor names + nesting), never more than `yaml_serde`'s loader keeps. The cap is the most node events
-    a 4 MiB alias-free document can make libyaml produce: a `?` gives 3 events for 2 bytes, lines of 128 compact `?`
-    indicators give 6,275,074 events in 4 MiB, and no denser unit was found, so the cap is 3/2 × `DOCUMENT_CAP`. A
-    bundle that shares objects through aliases (PyYAML's `&id001` / `*id001`, a dereferenced bundle's repeated `$ref`
-    targets) is admitted within the budget; what it refuses is the cost round 2 measured: `yaml_serde` replays the
-    anchor for every alias, so a few aliases to a large anchor grow memory with the square of the document (40 kB
-    reached 4.7 GB in release; 100 kB aborted the host on an allocation failure within a 10 s start budget). The
-    largest admitted R2-01 shape (n = 2,507 items and aliases) took 0.83 s and 0.48 GB in a planner probe, about what
-    an alias-free 4 MiB sequence of one-letter scalars takes (0.67 s, 0.48 GB). The textual span count that the first
-    record of (b) defined under-counted several valid shapes (analysis U11 to U14, I20, I21) and is withdrawn.
+    O(distinct anchor names + nesting), never more than `yaml_serde`'s loader keeps. The event cap is the most node
+    events a 4 MiB alias-free document can make libyaml produce: a `?` gives 3 events for 2 bytes, lines of 128
+    compact `?` indicators give 6,275,074 events in 4 MiB, and no denser unit was found, so the cap is
+    3/2 × `DOCUMENT_CAP`. The byte cap is the size cap itself: a 4 MiB document holds at most about 4 MiB of scalar
+    values of its own (1.5 × that with `\L` or `\P` escapes, 2 bytes to 3), so `yaml_serde` copies at most about as
+    many replayed scalar bytes as the largest alias-free document holds anyway. Without it an event was not a unit of
+    cost: 1,500 aliases to a 1 MiB scalar (1.05 MB) were admitted at 0.02 % of the event cap and built a 1.57 GB
+    value (analysis U15, P33). A bundle that shares objects through aliases (PyYAML's `&id001` / `*id001`, a
+    dereferenced bundle's repeated `$ref` targets) is admitted within the budget; what it refuses is the cost round 2
+    measured: `yaml_serde` replays the anchor for every alias, so a few aliases to a large anchor grow memory with the
+    square of the document (40 kB reached 4.7 GB in release; 100 kB aborted the host on an allocation failure within a
+    10 s start budget). The largest admitted R2-01 shapes took, in a planner probe, 0.57 s and 0.45 GB with one-letter
+    items (n = 2,048, the bytes decide: n² = 4,194,304) and 0.65 s and 0.49 GB with empty items (n = 2,507, the events
+    decide: n(n + 2) = 6,290,063), about what an alias-free 4 MiB sequence of one-letter scalars takes (0.67 s, 0.48
+    GB). The textual span count that the first record of (b) defined under-counted several valid shapes (analysis U11 to
+    U14, I20, I21) and is withdrawn.
 
   Order: the textual refusals win over the budget wherever they occur (between nesting and `%TAG` the first in
-  document order decides); the budget is checked after them. Only a document whose aliases expand past 6,291,456
-  events, or that uses more than 16 `%TAG` directives, changes outcome, to a final mismatch.
+  document order decides); the alias pass is checked after them, and within it the first refusal in event order
+  decides. Only a document whose aliases expand past 6,291,456 events or 4,194,304 scalar bytes or are rebound
+  through a reused anchor name, or that uses more than 16 `%TAG` directives, changes outcome, to a final mismatch.
 - **Deadline**: `check_contract` computes one deadline at entry (`read_timeout`, which `await_ready` already caps at
   the remaining start budget) and applies it to the fetch and to the `spawn_blocking` parse. A parse that outlives it
   is reported as `Actual::Transport(TransportFailure::Timeout)`, exactly as a fetch that outlives it. `await_ready`
@@ -212,10 +236,10 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   makes `yaml_serde` slow: `%TAG` directives (each checked against every earlier one) and aliases (each alias
   materialises a copy of its anchor) grow with the square of the document's size. Review round 1 left them open;
   operator decisions R2-01 (b) and R2-02 (a') close them (the refusals above): a document with more than 16 `%TAG`
-  directives never reaches `yaml_serde`, and one that does makes it replay at most 6,291,456 events of alias
-  content, so the leftover parse is bounded by the larger of the nesting worst case and the largest admitted
-  expansion, each now including the alias pass's own libyaml scan (both measured by the `leftover_parse` example,
-  tasks.md T041-R2).
+  directives never reaches `yaml_serde`, and one that does makes it replay at most 6,291,456 events and 4,194,304 scalar
+  bytes of alias content, so the leftover parse is bounded by the larger of the nesting worst case and the largest
+  admitted expansion, each now including the alias pass's own libyaml scan (both measured by the `leftover_parse`
+  example, tasks.md T041-R2).
 - **Tests (`parse_bound.rs`)**, each on a runtime the test builds and ends with `shutdown_background`, so a leftover
   parse cannot hang the test. Cases 1 to 4 are the red cases of tasks.md T030 and carry the same numbers in R11 and
   the quickstart `parse_bound` row:
@@ -241,24 +265,30 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   shapes of the refinements above, are refused by the pre-pass itself (not by `yaml_serde`'s depth limit), and
   `--- ` then 4 MiB of `[`, and a byte-order mark then 4 MiB of `- `, are refused within budget + 100 ms.
 
-  Plus, from review round 2 (R2-01 (b) refined, R2-02 (a'); tasks.md phase 3, § Review round 2 fixes, T030-R2), all
-  on documents under 1 kB: a bundle sharing small anchors through several aliases (a merge key and PyYAML's `&id001`
-  form among them) is admitted with the digest of its alias-free equivalent; a billion-laughs chain of a few hundred
-  bytes, self-references (`a: &a [1, *a]`, an anchored root with or without `---`, `&k` alone before a mapping), and
-  an alias to a chain of anchors that expands to about 3.8 M events, placed in each node position after definitions
-  that count about 4.5 M events, are refused with `"alias expansion over 6291456 events"`. So are the shapes the
-  textual span count got wrong (analysis U11 to U14, C6): the last anchor written over several lines as a block
-  mapping, as a PyYAML sequence at its key's column, after `? ` or a line-leading `: `, alone on its line (also after a
-  tag or under `-`), with a column-0 flow continuation or a multi-line quoted scalar inside it, or separated by a tab;
-  a reused anchor name whose id a later anchor takes (I20); and an over-budget alias followed by an unknown one (I21).
-  Not refused by the budget: the same definitions alone, an anchor on an implicit key (`&k a: *k`), a `*` in a quoted
-  scalar, a plain scalar, a plain-scalar continuation line, a comment or block-scalar content, an alias in a second
-  document, a reused name without the later anchor, and an unknown alias before the over-budget one; 17 `%TAG`
-  directives are refused with `"more than 16 %TAG directives"`, while 16, and 17 column-0 `%TAG` lines inside a
-  multi-line quoted scalar, are not; and the textual refusals win over the budget. These assert the detail, not wall
-  time, and have no R11 row. None of them can exhaust memory on the red commit: `yaml_serde`'s repetition limit stops
-  the chains after a few thousand alias jumps and its depth limit stops the self-references (planner probe: each
-  fails inside `yaml_serde` within 4 ms).
+  Plus, from review round 2 (R2-01 (b) refined and weighted, R2-02 (a'); tasks.md phase 3, § Review round 2 fixes,
+  T030-R2), all on documents under 1 kB: a bundle sharing small anchors through several aliases (a merge key and
+  PyYAML's `&id001` form among them), and one sharing an object with a 90-byte description four times, are admitted with
+  the digest of their alias-free equivalents; a billion-laughs chain of a few hundred bytes, and a chain over a 64-byte
+  scalar (as a scalar, inside a sequence, or as a mapping key) whose last alias replays about 4.5 MB of scalar bytes in
+  under 400,000 events, are refused with `"alias expansion over 4194304 bytes"`; an alias resolved before a later anchor
+  takes over its id through a reused name (analysis P30, P32) is refused with `"alias expansion through a reused anchor
+  name"`; self-references (`a: &a [1, *a]`, an anchored root with or without `---`, `&k` alone before a mapping), and an
+  alias to a chain of anchors that expands to about 3.8 M events, placed in each node position after definitions that
+  count about 4.5 M events, are refused with `"alias expansion over 6291456 events"`. So are the shapes the textual span
+  count got wrong (analysis U11 to U14, C6): the last anchor written over several lines as a block mapping, as a PyYAML
+  sequence at its key's column, after `? ` or a line-leading `: `, alone on its line (also after a tag or under `-`),
+  with a column-0 flow continuation or a multi-line quoted scalar inside it, or separated by a tab; a reused anchor name
+  whose id a later anchor takes (I20); and an over-budget alias followed by an unknown one (I21). Not refused by the
+  budget: the same definitions alone, the 64-byte chain's definitions alone and with an alias one level lower (within
+  the byte cap), an alias to the first of two anchors with the same name followed by a later anchor, an alias to a
+  reused name with no later anchor, an anchor on an implicit key (`&k a: *k`), a `*` in a quoted scalar, a plain scalar,
+  a plain-scalar continuation line, a comment or block-scalar content, an alias in a second document, a reused name
+  without the later anchor, and an unknown alias before the over-budget one; 17 `%TAG` directives are refused with
+  `"more than 16 %TAG directives"`, while 16, and 17 column-0 `%TAG` lines inside a multi-line quoted scalar, are not;
+  and the textual refusals win over the budget. These assert the detail, not wall time, and have no R11 row. None of
+  them can exhaust memory on the red commit: `yaml_serde`'s repetition limit stops the chains after a few thousand alias
+  jumps and its depth limit stops the self-references (planner probe: each fails inside `yaml_serde` within 4 ms, the
+  64-byte chains with a peak under 6 MB, and the small P30 case parses to a 10-element value).
 
   Plus one unnumbered regression case, added with the green change (tasks.md T035, it passes on the base through the
   YAML retry): a UTF-8 BOM followed by the pinned bundle (JSON) still matches. It has no timing assertion and no R11
