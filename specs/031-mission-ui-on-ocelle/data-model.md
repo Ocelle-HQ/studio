@@ -82,7 +82,9 @@ observable that does not depend on a `--sk-*` value and passes. A contrast failu
 ## Load baseline (`reviews/phase-1/load-baseline.md`)
 
 Every failing mission-ui and mission-shell test at phase 1's head with its first failing assertion, grouped by the
-phase 2 group (G1-G8) expected to turn it green, or by token gap entry.
+phase 2 group (G1-G8) expected to turn it green, or by token gap entry; and, in its own section, every failing test of
+the `node` story suite at the same head with its first failing assertion, or the statement that it has none (G1's red
+adds `scripts/import-boundaries.test.mjs`, so `red.sh` runs the `node` suite there; analysis L13).
 
 ## Group red evidence (`reviews/phase-2/red-G<n>.md`, `reviews/phase-3/red-P3.md`)
 
@@ -91,7 +93,7 @@ phase 2 group (G1-G8) expected to turn it green, or by token gap entry.
 | Group | G1-G8 in phase 2; `P3` for phase 3's one red |
 | Red commit | SHA |
 | Parent commit | SHA of the red commit's parent: for G1 the phase-2 scaffold commit, for G2-G8 the previous group's green commit, for `P3` the phase-2 head |
-| Parent failures | the tests failing at the parent commit, each with its first failing assertion, from the story reporter's per-file results of the same story suites run at that commit, redacted; for G1, `load-baseline.md` (the scaffold adds only a module no test imports before G1's red) |
+| Parent failures | the tests failing at the parent commit, each with its first failing assertion, from the story reporter's per-file results of the same story suites run at that commit, redacted; for G1, `load-baseline.md`, its mission-ui, mission-shell and `node` sections (the scaffold adds only a module no test imports before G1's red); a suite run at G1's red that `load-baseline.md` does not cover takes its parent failures from a run of it at the scaffold commit (analysis L13) |
 | Failing tests | test ids failing at the red commit, from the story reporter's per-file results, redacted, each with its first failing assertion at the red; a test id counts when it is not among the parent failures, or when it is among them and its first failing assertion at the red differs from its first failing assertion at the parent (the entry then also gives the parent's assertion) |
 | Group's tests | the new or changed tests of the group; each must appear among the failing tests, or be declared a regression check; support modules and fixtures in the red commit are listed as support, not as tests |
 
@@ -106,6 +108,13 @@ source text and vitest's failure message (expected and received); a line number 
 A test still failing first on the same assertion as at the parent is not among the failing tests, so a red is never
 satisfied by failures it did not cause; if it is one of the group's tests, the red does not show it and the reviewer
 rejects the group's red (plan § Evidence).
+
+**The shell's registration proofs** (analysis C2 = a): in `red-G8.md` the shell static guard's real-source cases and
+the shell standalone registration test are among the failing tests, never declared regression checks, because G8's
+green is the change that makes mission-shell register what it renders; the full-shell `banners`, `refresh` and `props`
+tests reach mission-ui's registration and cannot stand in for them. Only the static guard's planted-fixture
+rejections and the `refresh: <name> has none` cases are regression checks there. In `red-P3.md` the shell
+retired-selector guard is a regression check and the layering cases are the failing tests.
 
 ## Registration rule
 

@@ -11,8 +11,8 @@
    writes the child tag.
 3. No module imports the root `@ocelle/elements` (every element) or `@ocelle/elements/browser.js`.
 4. A package that renders an `ocelle-*` tag declares `@ocelle/elements` in its own `package.json`
-   (`workspace:*`). mission-ui already does; mission-shell gains it. mission-shell's `core/`, `controller/` and
-   `intents/` never import `@ocelle/elements` or any of its entries (Node logic layering).
+   (`workspace:*`). mission-ui already does; mission-shell gains it (G8's green, with its two Svelte swaps).
+   mission-shell's `core/`, `controller/` and `intents/` never import `@ocelle/elements` or any of its entries (Node logic layering).
 5. `packages/mission-ui/src/index.ts` registers Studio elements only, as today.
 6. Storybook's `preview.ts` imports `@ocelle/tokens/tokens.css` and the mission-ui manifest, and no element. It adds a
    `theme` global (toolbar, default dark) whose decorator sets `data-theme` on the document from the global; it adds
@@ -62,8 +62,8 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
   updated helper call that already fails at the red commit's parent (the previous group's green) counts among the
   failing tests of `red-G<n>.md` only when its first failing assertion at the red differs from its first failing
   assertion at the parent (data-model.md § Group red evidence, analysis I7 = a as corrected by I8 and ARCH-005). At the
-  phase-2 head every check uses `retiredThrough('G7')`. The mission-shell guards and helper (phase 3, after G7 and the
-  shell swaps of G8) always use the full set.
+  phase-2 head every check uses `retiredThrough('G7')`. The mission-shell static guard and helper (added in G8's red,
+  after G7) and retired-selector guard (phase 3) always use the full set.
 - **Retired-selector guard (spec US2 scenario 1, SC-008).** `packages/mission-ui/test/retired-selectors.test.ts` and
   `packages/mission-shell/test/logic/retired-selectors.test.ts` read every `*.ts` file under their package's `test/`
   directory (raw source through `import.meta.glob`; JSON and `.svelte` fixtures are not read) and fail on any retired
@@ -99,12 +99,22 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
     red and are listed in `red-G<n>.md` among the group's tests (a call already failing at the red commit's parent
     counts only when its first failing assertion at the red differs from the one at the parent, analysis I8,
     ARCH-005); no green edits a test. At the phase-2 head every
-    call passes `G7`, and `reviews/phase-2/helper-coverage.md` (T049) checks it.
+    call passes `G7`, and `reviews/phase-2/helper-coverage.md` (T050) checks it.
 - **Shell standalone test (US4).** `packages/mission-shell/test/shell/standalone-registration.test.ts` imports only
   `ConnectionBanner.svelte`, `RefreshButton.svelte` and the shell-local helper
   `packages/mission-shell/test/shell/ocelle-registered.ts` (never `test/shell/helpers.ts`, never anything that reaches
   `@moes-media/mission-ui`), asserts `customElements.get('sk-mission-shell') === undefined` before and after mounting,
   then asserts that the rendered `ocelle-notice` and `ocelle-button` are registered and the D5 announcement observable.
+- **When the shell proofs land (analysis C2 = a).** The shell's full-shell tests (`banners`, `refresh`, `props`) mount
+  `MissionShell.svelte`, which imports `@moes-media/mission-ui` (`MissionShell.svelte:5`), so mission-ui's elements
+  register `ocelle-notice` and `ocelle-button` for them whatever the shell's components import; they cannot prove
+  rules 1 and 4 for mission-shell. The shell static guard and the shell standalone test are those proofs, so they are
+  added, with `test/support/retired-names.ts`, the planted registration fixtures and `test/shell/ocelle-registered.ts`,
+  in G8's red, before G8's green adds the workspace link and the per-element imports: at the red the static guard fails
+  on the `sk-notice` and `sk-button` the two components render, and the standalone test fails because nothing
+  registers the two `ocelle-*` tags without mission-ui; G8's green turns both green. The shell retired-selector guard
+  is added in phase 3's red, where it holds (G8's red reworded every retired name in the shell tests) and is a
+  regression check; phase 3's failing tests are the layering cases.
 - **Lint (active in CI).** `eslint.config.mjs` `no-restricted-imports` refuses `@ocelle/elements` and
   `@ocelle/elements/browser.js` across `packages/*/src` (rule 3, G1), and the shell layering block refuses
   `@ocelle/elements` and `@ocelle/elements/*` in `core/`, `controller/` and `intents/` (rule 4, phase 3). Because the

@@ -105,6 +105,10 @@ Execution architecture receipt 1 and fifth analysis fixes (2026-12-30): II notes
 lands in G8 (ARCH-003 a); no principle changes status. VIII is strengthened, not re-stated: a red is compared with its
 parent commit (I8, ARCH-005), and phase 3's red fails on the new layering cases while its guards are declared
 regression checks.
+Sixth analysis fixes (2026-12-30): no principle changes status. VIII is restored for the shell's self-registration
+(C2 = a): the shell static guard and the standalone registration test move into G8's red, so they fail before G8's
+green adds the per-element imports; phase 3's red keeps the retired-selector guard (a regression check) and the
+failing layering cases. No VIII exception is added.
 
 ## Design decisions
 
@@ -160,8 +164,8 @@ See `research.md` for the evidence and rejected alternatives.
     the G1 retired-selector guard that G1's red adds, because the same red re-points every G1 selector, and it is
     declared a regression check in `red-G1.md` (analysis L11). No check of
     a later group's name fails between G1 and G6. At the phase-2 head every check uses `retiredThrough('G7')`, all 12 tags and 10 prefixes
-    (T049 checks it). The planted retired-tag and absence-assertion fixtures name a G1 tag. The mission-shell guards
-    and helper (phase 3) use the full set.
+    (T050 checks it). The planted retired-tag and absence-assertion fixtures name a G1 tag. The mission-shell static
+    guard and helper (G8's red) and retired-selector guard (phase 3) use the full set.
   - **Runtime helper, FR-014** (registration only, not where it comes from: every Studio element test loads
     `src/index.ts`):
     `packages/mission-ui/test/support/ocelle-registered.ts` takes the expected `ocelle-*` tag set of a view state and
@@ -451,12 +455,12 @@ Analysis fixes (operator decisions relayed by the orchestrator on 2026-12-30; so
 | Finding | Decision | Where |
 |---|---|---|
 | C1 phase-1 Storybook preview changes | (a): kept in phase 1 as an explicit operator-approved exception; T001's reason names them; visual lens now, #17's harness later | Constitution Check VIII, § Evidence phase 1, Complexity Tracking; tasks T001, T005 |
-| I1 stylelint grants vs. their test cases | (a): every stylelint grant (and the eslint E-01 entry) stays until phase 4; only `classOnly` overrides and the R4 allowlist change in phase 2 (narrowed by I4 = a below: only the R4 allowlist) | D11, § Evidence phase 4; tasks T030, T039, T045, T049, T055, T056 |
+| I1 stylelint grants vs. their test cases | (a): every stylelint grant (and the eslint E-01 entry) stays until phase 4; only `classOnly` overrides and the R4 allowlist change in phase 2 (narrowed by I4 = a below: only the R4 allowlist) | D11, § Evidence phase 4; tasks T030, T039, T045, T050, T055, T056 |
 | U1 surface test strength | (a): fails on any difference except the one `value` description | D6; tasks T020; quickstart § 4 |
 | I2 surface baseline commit | (a): fixture extracted at the mission's base commit (`reviews/phase-1/base.sha`) | D6; tasks T014 |
 | U2 `sk-pill-tag` class use | (a): 12 retired tags and 10 retired class prefixes | D2; `contracts/registration.md`; tasks T012 |
 | U3 transition-flag path | (a): stays a step-0 item the orchestrator resolves before phase 1 | § Phases step 0, Project Structure; tasks step 0, T008 |
-| E1, E2, E3, E4 | (a): constrained fields cited; helper per view state in G4 and G5 plus a completeness record; FR-024 and SC-007 checks | tasks T010, T025, T034, T037, T049, T058, T059; quickstart § 6 |
+| E1, E2, E3, E4 | (a): constrained fields cited; helper per view state in G4 and G5 plus a completeness record; FR-024 and SC-007 checks | tasks T010, T025, T034, T037, T050, T058, T059; quickstart § 6 |
 | L1-L5 | wording fixes | spec FR-022, Assumptions; tasks T004, T006; § Evidence phase 3; `contracts/registration.md` |
 
 Second analysis fixes (operator decisions relayed by the orchestrator on 2026-12-30; source: `analysis-report.md` of
@@ -502,11 +506,22 @@ Execution architecture receipt 1 and fifth analysis fixes (operator decisions re
 
 | Finding | Decision | Where |
 |---|---|---|
-| ARCH-001 scaffolds hold test paths | remediate: scaffolds hold only non-test paths (phase 2 `src/logic/ocelle-tone.ts`; phases 3 and 4 none); the support modules, `public-surface.base.json` and the planted fixtures go in the first red commit of their phase (G1's red, the phase-3 red), which `red.sh` admits once lane 032 adds `packages/mission-ui/test/**` to `test_pathspec` (checked at step 0) | § Evidence, Project Structure, § Phases step 0, D6; research § R4; tasks header, step 0, T012-T017, T024, T050-T053 |
+| ARCH-001 scaffolds hold test paths | remediate: scaffolds hold only non-test paths (phase 2 `src/logic/ocelle-tone.ts`; phases 3 and 4 none); the support modules, `public-surface.base.json` and the planted fixtures go in the first red commit of their phase (G1's red, the phase-3 red), which `red.sh` admits once lane 032 adds `packages/mission-ui/test/**` to `test_pathspec` (checked at step 0) | § Evidence, Project Structure, § Phases step 0, D6; research § R4; tasks header, step 0, T012-T017, T024, T047, T051-T053 |
 | ARCH-002 `no-restricted-imports` merge | remediate: one shared constant for the root and `browser.js` paths, spread into the elements, shell boundary and shell layering blocks, plus one earlier block for the remaining files; `scripts/import-boundaries.test.mjs` pins it (G1 red, extended in phase 3) and quickstart § 3 runs it | D2; `contracts/registration.md` § Lint; quickstart § 3; tasks T018, T025, T052, T054 |
-| ARCH-003 shell browser tests red at phase 2's head | (a): the `ConnectionBanner.svelte` and `RefreshButton.svelte` swaps, the mission-shell workspace link (`package.json`, `pnpm-lock.yaml`) and the `banners`, `refresh` and `props` test updates move into phase 2 as the last group G8; phase 3 keeps the shell guards, the standalone registration test and the shell layering lint, its red failing on the new layering cases with the guards and standalone test as regression checks (operator, decision record of receipt 1) | F2 (a) as amended, § Evidence, § Phases, Project Structure, Constitution Check II; data-model.md Load baseline and Group red evidence; research § R5; tasks phase 2, T009, T046-T054 |
+| ARCH-003 shell browser tests red at phase 2's head | (a): the `ConnectionBanner.svelte` and `RefreshButton.svelte` swaps, the mission-shell workspace link (`package.json`, `pnpm-lock.yaml`) and the `banners`, `refresh` and `props` test updates move into phase 2 as the last group G8; phase 3 keeps the shell guards, the standalone registration test and the shell layering lint, its red failing on the new layering cases with the guards and standalone test as regression checks (operator, decision record of receipt 1); amended by the sixth analysis pass's C2 = (a) below | F2 (a) as amended, § Evidence, § Phases, Project Structure, Constitution Check II; data-model.md Load baseline and Group red evidence; research § R5; tasks phase 2, T009, T046-T054 |
 | ARCH-004 = analysis U3 transition-flag path | remediate: the flag is `export const BROWSER_SELECTS_SOURCE = false;` in `tooling/speckit/bin/story-suites.mjs` (032's approved plan D3, no synced copy); T008 names it; the scope-check admission is dropped (the implement role already has `*`); step 0 still checks 032's plan as merged | Constraints, § Phases step 0 and phase 1, Project Structure; tasks step 0, T008 |
 | ARCH-005 = analysis I8 red comparison point | remediate: a test counts at a red when it fails there and not at the red commit's parent, or fails at both with a different first failing assertion; for G1 the parent failures are `load-baseline.md`; the red commit is tests-only, so the difference is the red's | data-model.md § Group red evidence; § Evidence phase 2, D2, Complexity Tracking; `contracts/registration.md`; tasks header, § Checks between G1 and G6, T024, T053 |
+
+Sixth analysis fixes (operator decisions relayed by the orchestrator on 2026-12-30; source: `analysis-report.md` of
+commit `3f28f866`):
+
+| Finding | Decision | Where |
+|---|---|---|
+| C2 shell self-registration without a red | (a): the shell static guard (`test/logic/ocelle-registration.test.ts`, with `test/support/retired-names.ts` and the planted registration fixtures) and the standalone registration test (with the shell-local helper `test/shell/ocelle-registered.ts`) move into G8's red, so they fail before G8's green adds the per-element imports and G8's green turns them green; phase 3's red keeps the shell retired-selector guard (with its absence-assertion fixture) and the layering cases of `scripts/import-boundaries.test.mjs`. G8 and phase 3 renumbered: the former T050's static guard and the former T051 → T047, T047 → T048, T048 → T049, T049 → T050, the former T050's retired-selector guard → T051; T052-T059 unchanged | D2; § Evidence phase 2 (G8) and phase 3; Project Structure; § Phases phase 2 (G8) and phase 3; F2; Constitution Check note; `contracts/registration.md`; data-model.md § Group red evidence; tasks header, phase 2 goal, T046-T053, Dependencies, Parallel examples, Implementation strategy |
+| U6 G8 red under-specified | remediate: G8's red re-points every assertion and name on the two swapped elements: `refresh.test.ts:33-34` to `quiet` and `compact`, `banners.test.ts:60` to the host role, `:62` to the default-slot text, every `sk-notice`/`sk-button` name in the three shell test files (comments and messages included) reworded; the `refresh: <name> has none` cases are regression checks in `red-G8.md` against the positive control at `refresh.test.ts:72-78` | § Evidence phase 2 (G8), § Phases G8; tasks T046, T048, T051 |
+| L13 G1 parent failures and the `node` suite | remediate: T009 also records the `node` suite's failures (or none) at phase 1's head in `load-baseline.md`; a suite `red.sh 2 phase` runs at G1's red that `load-baseline.md` does not cover takes its parent failures from a run at the scaffold commit | § Evidence phase 2; data-model.md § Group red evidence; tasks T009, T024 |
+| L14 G8 lockfile selects every suite | remediate: G8's `pnpm-lock.yaml` change makes `tdd-check.sh 2` run every suite (`node`, `contract`, `cargo`, `mission-shell`, `mission-ui`); a failure outside the D4 list there (for example the cargo flake #62, no retry) is recorded by the reviewer for the operator's phase gate as usual | § Evidence phase 2; tasks phase 2 independent test, T050, Implementation strategy |
+| U4 operator id | recorded by the orchestrator at the tasks gate | (unchanged) |
 
 ## Forks for the operator (decided 2026-12-30: F1 a, F2 a, F3 a)
 
@@ -530,7 +545,9 @@ selected suite green at a phase head)
 - **(a) Recommended: four phases** (§ Phases): 1 load (runner-setup exemption), 2 all mission-ui swaps in one phase
   with a red/green commit pair per import group, 3 mission-shell, 4 records, exceptions, docs and bundle evidence.
   One large review in phase 2, every phase head green except the D4-listed tests. (Amended by ARCH-003 (a): the
-  mission-shell swaps are phase 2's last group G8; phase 3 keeps the shell guards and layering lint.)
+  mission-shell swaps are phase 2's last group G8; phase 3 keeps the shell guards and layering lint. Amended by the
+  sixth analysis pass's C2 (a): the shell static guard and the standalone registration test are in G8's red; phase 3
+  keeps the shell retired-selector guard and the layering lint.)
 - (b) One phase per import group (seven mission-ui phases): smaller reviews, but every intermediate phase head has the
   other groups' tests failing, so each ends by operator acceptance with those failures listed.
 
@@ -583,7 +600,10 @@ linked (G8's workspace link comes with its first use, in G8's green).
     `red.sh` and checked by `tdd-check.sh`. For each group's red, the implementer writes `reviews/phase-2/red-G<n>.md`
     (redacted) listing the failing test ids, taken from the story reporter's per-file results at the red commit, each
     with its first failing assertion at the red, and the failures at the red commit's parent (G1: the scaffold commit,
-    whose failures are those of `load-baseline.md`, since the scaffold adds only a module no test imports yet; G2-G8:
+    whose failures are those of `load-baseline.md`, since the scaffold adds only a module no test imports yet;
+    `load-baseline.md` records the `node` suite beside mission-ui and mission-shell, because G1's red adds
+    `scripts/import-boundaries.test.mjs` and `red.sh` then runs the `node` suite, and a suite it does not cover takes
+    its parent failures from a run at the scaffold commit, analysis L13; G2-G8:
     the previous group's green commit, run with the same story suites). A test id counts when it does not fail at the
     parent, or when it fails there and its first failing assertion at the red differs from its first failing assertion
     at the parent (analysis I7 = a, corrected by I8 and ARCH-005; compared by source text and vitest's message, not by
@@ -593,22 +613,37 @@ linked (G8's workspace link comes with its first use, in G8's green).
     first failures. The reviewer checks that each group's new or changed tests are among them or declared regression
     checks, so a red is never satisfied by failures it did not cause: a test still failing first on the same assertion
     as at the parent does not count (data-model.md § Group red evidence).
-  - **G8** (ARCH-003 a): the mission-shell `banners`, `refresh` and `props` tests re-pointed to the Ocelle notice and
-    button in the red; the workspace link, the two Svelte swaps and the shell's render-time D5 mapping in the green.
-    With the transition flag on, every phase-2 change under `packages/mission-ui/**` selects mission-shell's `unit`
+  - **G8** (ARCH-003 a, analysis C2 = a): the red re-points every assertion and name on the two swapped elements in
+    the mission-shell `banners`, `refresh` and `props` tests to the D5/D7 mapping (`variant="quiet"`,
+    `size="compact"`, the host role instead of `announce`, the default-slot text instead of `message`, every
+    `sk-notice`/`sk-button` name reworded, comments and messages included; the `refresh: <name> has none` cases
+    declared regression checks against the positive control `refresh.test.ts:72-78`, analysis U6), and adds the
+    shell's own registration proofs with their support files and fixtures: the static guard
+    `test/logic/ocelle-registration.test.ts` (with `test/support/retired-names.ts` and the planted fixtures under
+    `test/fixtures/registration/`), which fails on the `sk-notice` and `sk-button` the two components render, and
+    `test/shell/standalone-registration.test.ts` (with the shell-local helper `test/shell/ocelle-registered.ts`),
+    which fails because nothing registers `ocelle-notice` or `ocelle-button` without mission-ui. The full-shell tests
+    alone cannot prove the shell's registration (`MissionShell.svelte:5` imports `@moes-media/mission-ui`, whose
+    elements register both tags from G1 and G2 on), so these two tests are G8's proof that the per-element imports
+    were added. The green adds the workspace link, the two Svelte swaps and the shell's render-time D5 mapping, and
+    turns all of them green. With the transition flag on, every phase-2 change under `packages/mission-ui/**` selects mission-shell's `unit`
     project, and those tests fail from phase 1's head (the unregistered `sk-notice` and `sk-button` take attributes,
     not properties) until G8's green, so G8 is the last group and phase 2's head can be green apart from D4-listed
     tests.
   - `tdd-check.sh` judges the phase; `pnpm manifest:check`, eslint, stylelint and `pnpm test:no-io` are recorded at the
-    phase head.
-- Phase 3 (#203 is on `main` and merged since step 0; the two Svelte swaps landed in G8): no scaffold. One red commit
-  with the shell's logic guards, `test/support/retired-names.ts`, the planted fixtures under
-  `test/fixtures/registration/` and `test/fixtures/retired-selectors/absence-assertion.ts`, the standalone
-  registration test with the shell-local runtime helper `test/shell/ocelle-registered.ts`, and the layering cases of
-  `scripts/import-boundaries.test.mjs`. The layering cases fail at the red; the guards (with their planted-fixture
-  rejections) and the standalone test hold there, because G8 already swapped the components, and are declared
-  regression checks in `reviews/phase-3/red-P3.md` (data-model.md § Group red evidence, group `P3`, parent the
-  phase-2 head). Green: the shell layering extension (D2).
+    phase head. G8's green changes `pnpm-lock.yaml`, a shared input (`story-suites.mjs` `SHARED_FILES`), and
+    `tdd-check.sh` selects once from base to HEAD, so `tdd-check.sh 2` runs every suite (`node`, `contract`, `cargo`,
+    `mission-shell`, `mission-ui`) for each recorded red commit, the base and scaffold runs and HEAD; a failure outside
+    the D4 list in any of them (for example the cargo flake #62; there is no retry) is recorded by the reviewer for the
+    operator's phase gate as usual (analysis L14).
+- Phase 3 (#203 is on `main` and merged since step 0; the two Svelte swaps, the shell static guard and the standalone
+  registration test landed in G8, analysis C2 = a): no scaffold. One red commit with the shell's retired-selector guard
+  `test/logic/retired-selectors.test.ts` and its planted fixture `test/fixtures/retired-selectors/absence-assertion.ts`
+  (`test/support/retired-names.ts` is there since G8's red), and the layering cases of
+  `scripts/import-boundaries.test.mjs`. The layering cases fail at the red; the retired-selector guard (with its
+  planted-fixture rejection) holds there, because G8's red already re-pointed and reworded every retired name in the
+  shell tests, and is declared a regression check in `reviews/phase-3/red-P3.md` (data-model.md § Group red evidence,
+  group `P3`, parent the phase-2 head). Green: the shell layering extension (D2).
 - Phase 4: red commit flipping the retired-entry cases of `scripts/stylelint-exceptions.test.mjs` (run by the `node`
   story suite), stylelint grants and eslint `classOnly` overrides alike, into refusal cases (each fails at the red,
   because phase 2 left every stylelint grant and every `classOnly` override in place, D11); green removes or re-words the entries, re-words the lint messages and updates the
@@ -659,11 +694,13 @@ packages/mission-shell/src/ui/ConnectionBanner.svelte, RefreshButton.svelte   # 
 packages/mission-shell/package.json, pnpm-lock.yaml   # @ocelle/elements workspace link (G8 green)
 packages/mission-shell/test/shell/banners.test.ts   # G2 (Retry query, :202 and :224) and G8 red
 packages/mission-shell/test/shell/{refresh,props}.test.ts   # G8 red
-packages/mission-shell/test/shell/standalone-registration.test.ts   # phase 3 red (new)
-packages/mission-shell/test/shell/ocelle-registered.ts   # shell-local runtime helper (new, phase 3 red commit)
-packages/mission-shell/test/logic/{ocelle-registration,retired-selectors}.test.ts   # phase 3 red (new)
-packages/mission-shell/test/support/retired-names.ts   # D2 retired names, shell copy (new, phase 3 red commit)
-packages/mission-shell/test/fixtures/registration/*, test/fixtures/retired-selectors/absence-assertion.ts   # phase 3 red commit
+packages/mission-shell/test/shell/standalone-registration.test.ts   # G8 red (new, C2 a)
+packages/mission-shell/test/shell/ocelle-registered.ts   # shell-local runtime helper (new, G8 red commit)
+packages/mission-shell/test/logic/ocelle-registration.test.ts   # shell static guard, G8 red (new, C2 a)
+packages/mission-shell/test/support/retired-names.ts   # D2 retired names, shell copy (new, G8 red commit)
+packages/mission-shell/test/fixtures/registration/*   # planted static-guard fixtures (G8 red commit)
+packages/mission-shell/test/logic/retired-selectors.test.ts   # shell retired-selector guard, phase 3 red (new)
+packages/mission-shell/test/fixtures/retired-selectors/absence-assertion.ts   # phase 3 red commit
 apps/storybook/.storybook/preview.ts           # tokens.css and theme global (phase 1)
 apps/storybook/.storybook/preview-head.html    # canvas from Ocelle tokens (phase 1)
 tooling/speckit/bin/story-suites.mjs           # the one flag line `BROWSER_SELECTS_SOURCE` flipped to true in
@@ -760,21 +797,28 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
    - G7 #12: `ocelle-segmented-choice` in `sk-filter-toggle-group`, `ocelle-workflow-board`, `ocelle-workflow-lane`
      with the D13 listed changes and red tests pinning Ocelle's model; the two breadcrumb trails keep their markup
      (#201) and drop `breadcrumbsSheet`; `library-sheets.ts` deleted; lane contrast (D9);
-   - G8 (ARCH-003 a) mission-shell: red re-points `banners.test.ts` (registered `ocelle-notice`, mapped tone, host role
-     per D5), `refresh.test.ts` and `props.test.ts:189` to the Ocelle tags; green adds the `@ocelle/elements`
-     workspace link (`packages/mission-shell/package.json`, `pnpm-lock.yaml`), renders `ocelle-notice` and
-     `ocelle-button` in `ConnectionBanner.svelte` and `RefreshButton.svelte` with per-element imports, and adds the
-     render-time tone and host-role mapping with the PRESENTATION table byte-identical (D5);
+   - G8 (ARCH-003 a, analysis C2 = a) mission-shell: red re-points `banners.test.ts` (registered `ocelle-notice`,
+     mapped tone, host role per D5 instead of `announce`, default-slot text instead of `message`), `refresh.test.ts`
+     (`ocelle-button`, `quiet`, `compact`) and `props.test.ts:189` to the Ocelle tags, rewording every
+     `sk-notice`/`sk-button` name in those files (U6), and adds the shell static guard
+     `test/logic/ocelle-registration.test.ts` (with `test/support/retired-names.ts` and its planted fixtures) and
+     `test/shell/standalone-registration.test.ts` (PLAN-SVELTE-1-003, with the shell-local helper
+     `test/shell/ocelle-registered.ts`; it imports only the two `.svelte` components and the helper, neither
+     `test/shell/helpers.ts` nor anything that reaches `@moes-media/mission-ui`, asserts
+     `customElements.get('sk-mission-shell') === undefined` before and after mounting, then registration and the D5
+     observable), both failing at the red; green adds the `@ocelle/elements` workspace link
+     (`packages/mission-shell/package.json`, `pnpm-lock.yaml`), renders `ocelle-notice` and `ocelle-button` in
+     `ConnectionBanner.svelte` and `RefreshButton.svelte` with per-element imports, and adds the render-time tone and
+     host-role mapping with the PRESENTATION table byte-identical (D5);
    - then `token-gaps.md` completed.
-3. **Phase 3: mission-shell guards and layering** (FR-013, FR-014 for the shell; US4; FR-010's swaps landed in G8,
-   ARCH-003 a). #203 is already on `main` and merged into this branch (step 0 precondition, O-2 decided (a)). No
-   scaffold. One red commit (support modules and fixtures included, ARCH-001), then green: the shell layering lint
-   (D2), with its red in the layering cases of `scripts/import-boundaries.test.mjs`; the logic-project guards; and
-   `packages/mission-shell/test/shell/standalone-registration.test.ts` (PLAN-SVELTE-1-003), which imports only the two
-   `.svelte` components and the shell-local helper `test/shell/ocelle-registered.ts` (neither `test/shell/helpers.ts`
-   nor anything that reaches `@moes-media/mission-ui`), asserts `customElements.get('sk-mission-shell') === undefined`
-   before and after mounting, then asserts registration and the D5 observable. The guards and the standalone test
-   hold at the red and are declared regression checks in `reviews/phase-3/red-P3.md`.
+3. **Phase 3: mission-shell retired-selector guard and layering** (the shell's retired-selector guard, SC-008, and
+   the layering lint of `contracts/registration.md` rule 4; US4; FR-010's swaps and FR-013's shell proofs landed in
+   G8, ARCH-003 a, analysis C2 = a). #203 is already on `main` and merged into this branch (step 0 precondition, O-2
+   decided (a)). No scaffold. One red commit (the retired-selector guard's planted fixture included, ARCH-001), then
+   green: the shell layering lint (D2), with its red in the layering cases of `scripts/import-boundaries.test.mjs`;
+   and the logic-project retired-selector guard `test/logic/retired-selectors.test.ts`, which holds at the red (G8's
+   red reworded every retired name in the shell tests) and is declared a regression check in
+   `reviews/phase-3/red-P3.md`.
 4. **Phase 4: records, exceptions, docs, bundle evidence** (FR-016, FR-020 to FR-023, D10, D11, D12). Red: the
    retired-entry cases of `scripts/stylelint-exceptions.test.mjs` (stylelint grants and eslint `classOnly`
    overrides) flipped to refusals. Green: retire, re-word or keep
@@ -814,5 +858,5 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
 | Fork | Decision |
 |---|---|
 | F1 evidence runner | Decided 2026-12-30 by the operator (relayed by the orchestrator): (a). A separate governance-security prerequisite (#69 widened, lane 032, branch `claude/032-mission-ui-story-suite`) adds the `mission-ui` story suite and mission-shell's `unit` project; it lands on `main` first and this branch merges `main` once the orchestrator confirms. 031 touches no tooling except the one transition-flag line it flips in phase 1 (operator decision, fix pass 2). Interface pinned in § Phases step 0 (squad round 1, PLAN-ARCHITECTURE-1-001 a). |
-| F2 phase shape | Decided 2026-12-30 by the operator (relayed): (a). Four phases: P1 load (runner-setup exemption, load baseline recorded), P2 all mission-ui swaps with a red/green pair per group G1-G7, P3 mission-shell, P4 records, exceptions, manifest, READMEs and bundle evidence. Amended 2026-12-30 by the operator's ARCH-003 (a) on execution receipt 1: the two Svelte swaps, the mission-shell workspace link and their test updates are P2's last group G8; P3 keeps the shell guards, the standalone registration test and the shell layering lint. |
+| F2 phase shape | Decided 2026-12-30 by the operator (relayed): (a). Four phases: P1 load (runner-setup exemption, load baseline recorded), P2 all mission-ui swaps with a red/green pair per group G1-G7, P3 mission-shell, P4 records, exceptions, manifest, READMEs and bundle evidence. Amended 2026-12-30 by the operator's ARCH-003 (a) on execution receipt 1: the two Svelte swaps, the mission-shell workspace link and their test updates are P2's last group G8; P3 keeps the shell guards, the standalone registration test and the shell layering lint. Amended 2026-12-30 by the operator's C2 (a) on the sixth analysis pass (relayed): the shell static guard and the standalone registration test move into G8's red; P3 keeps the shell retired-selector guard and the shell layering lint. |
 | F3 sequencing with #9 | Decided 2026-12-30 by the operator (relayed): (a). Accepted as Q2 and SPEC-1-04 decided; listed token tests go to #9, and P2 and P3 end by operator acceptance where only listed tests remain. #9 is the next mission. The effect on other missions and its judging rule are in the table above. |
