@@ -9,7 +9,9 @@ in_scope: [190]
 out_of_scope: [187, 188, 189, 191]
 semver: minor
 spec_prompt: "Mission per triage 030 for #190 (epic #187): build the Rules screens RUL-02-04 and RUL-06-12 (mosaic with three tabs, one modal per item, add and change forms) as studio- Lit elements on @ocelle/* only, with TypeScript view types and made-up fixtures in the screens' package, data in through properties and one exact studio- intent per action out; no password field, no I/O, and no change under crates/, apps/desktop, apps/dashboard, Cargo files or packages/mission-shell (generated typings included); extend the manifest gate narrowly, test-first with a plant, so studio- events are accepted and sk- stays enforced for existing elements; the plan proposes one isolated way to show and test only these screens (stories, browser tests, axe, visual) that gives usable red/green evidence and never reports a dormant gate as passed; missing library elements become recorded component gaps."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-30T02:56:30Z
 ---
 # Triage 030: The Rules screens, a mosaic with one modal per rule
 
