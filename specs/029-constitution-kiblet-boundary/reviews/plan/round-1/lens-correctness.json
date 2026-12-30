@@ -1,0 +1,101 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:0e3984ad6a2e79dc812fa7b809a75e68de37249c2e830ce6b5f984b7fc66da66",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 2,
+      "title": "The lens text of P2 disagrees with FR-006 and FR-007 and leaves out one place of FR-008",
+      "evidence": [
+        "plan.md P2, lens text: \"every write needs an explicit act of the person for exactly that one item and is never repeated by itself\"",
+        "spec.md FR-006: \"If Kiblet refuses the write only because a sign-in or a fresh proof is missing, nothing was stored. The same act then covers sending the same write after the password\"",
+        "plan.md P2, lens text: \"the password and the sign-in secret stay in memory\"; spec.md FR-007: \"neither keeps it after the request that needs it\"",
+        "spec.md FR-008 lists \"a diagnostic report\"; the list at the end of the lens text does not",
+        "spec.md FR-016 and SC-005: the lens MUST agree with the text; plan.md G8 pins this exact string"
+      ],
+      "claim": "Read as written, the lens refuses the second sending that FR-006 allows after the password was typed, and it reads as if Studio may hold the password in memory like the sign-in secret, which FR-007 refuses. A reviewer of #191 with this lens would report correct code and could pass a kept password. G8 would pin the disagreement, so SC-005 fails with a green guard.",
+      "remedies": [
+        "In plan.md P2 replace \"and is never repeated by itself\" with \"and is never repeated by itself after a lost answer or a server error\", and replace \"the password and the sign-in secret stay in memory and never reach\" with \"the password is not kept after the request that needs it, the sign-in secret is kept only in memory, and neither reaches\"; add \"a diagnostic report\" after \"a fixture\". G8 pins the corrected string."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 2,
+      "title": "P4 d records the refusal of wildcard certificates as a named cost, but the operator was not asked about it",
+      "evidence": [
+        "plan.md P4: \"The operator confirmed a, b and c on 2026-12-30\"; row d: \"\\\"Exactly the name\\\" refuses a wildcard certificate; name this cost.\"",
+        "specs/029-constitution-kiblet-boundary/approvals.md, spec row: only \"three additions for the plan squad (SPEC-3-02, SPEC-3-03, SPEC-3-06) confirmed\"",
+        "reviews/spec/check-3.md SPEC-3-01: \"Reading: say that a wildcard certificate is refused, or that the normal name check of HTTPS counts\", so two answers were open",
+        "spec.md, Decision points: \"\\\"Accepted cost\\\" is a cost that the operator was told and accepted\"; D8 and D9 do not name this one"
+      ],
+      "claim": "SPEC-3-01 left two answers open and marked the point as a reading for the operator. The plan picks one by itself. Without a chosen file, a server of the person with a wildcard certificate that the computer trusts cannot be used. That is a visible limit in a record that binds #191, and later it changes only with the operator's approval (FR-023).",
+      "remedies": [
+        "Keep \"exactly the name\": the operator confirms that a wildcard certificate is refused, and the spec names this as an accepted cost.",
+        "The operator decides that the normal name check of HTTPS counts when no file is chosen, and the Terms entry \"Checked certificate\" says so."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "P4 f and g change readings that the operator confirmed, without saying so, and f leaves out questions",
+      "evidence": [
+        "plan.md P4 f: \"The password window shows every field of the content, for a stored and for a written version\"; reviews/spec/check-2-fixes.md reading 13, confirmed: \"the whole text of the rule or question\"",
+        "plan.md P4 g: the refused parts are \"the user name, the password, the query and the fragment\"; reading 16, confirmed: Studio \"refuses an address that contains a secret\"; spec.md FR-013: \"An address that contains a secret is refused\"",
+        "plan.md P4: the operator confirmed only a, b and c; approvals.md, spec row, says the same",
+        "Kiblet openapi/owner.yaml at e4949f5d, treatRecordAsAccepted: \"After a yes agents get `earlierText` if there is one, and it must be on the screen\"; \"With `decisions` not empty the yes is about those decisions only\""
+      ],
+      "claim": "Both notes are more exact than the confirmed readings. With g every query is refused and a secret in the path passes; with f the window shows more fields than were confirmed. The operator confirmed the readings as a list, so changed ones have to be confirmed too. Note f also names versions only: for a question it stays open whether the earlier text and the decisions, which are what the yes is about, must be in the window.",
+      "remedies": [
+        "In plan.md P4 list f and g as readings that the operator confirms at the plan gate; add to f that for a question the window shows the text that agents get after the yes (`earlierText` if there is one) and the decisions that it covers; in g say that a path is allowed because Studio cannot tell whether it holds a secret, and put the same words into FR-013 and the edge case about the address."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "The `apps/` row of the architecture review still disagrees with T1 and lacks T3 and O2",
+      "evidence": [
+        "tooling/speckit/architecture-review.md:55, `apps/desktop` and `apps/dashboard`: \"The hosts: the only place for fetching, routing and refresh\"",
+        "plan.md P2, Architecture review: only the row `crates/` changes; plan.md G12 checks only that row",
+        "spec.md T1 and FR-002: the adapter in `studio-core` (under `crates/`) sends the requests to Kiblet; T3: the password is typed in a window of the desktop host",
+        "spec.md FR-016: `tooling/speckit/architecture-review.md` MUST agree with the text at the final commit"
+      ],
+      "claim": "After the change, line 55 says that only the hosts fetch, while the changed `crates/` row and T1 put every request to Kiblet into `studio-core`. The host's own new duty, the password window without a webview, is in neither row. The architecture review of #191 reads this table as its boundary rule, so it can report the required place of the adapter and miss a password window that holds a webview.",
+      "remedies": [
+        "In plan.md P2 also change the `apps/` row: say that requests to Kiblet are the exception and come from the Kiblet adapter in `studio-core`, that the desktop host owns the password window, which holds no webview, and that the dashboard does not use the adapter; add the decision record to its governing source; let G12 and data-model.md cover this row."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 1,
+      "title": "The guard file's own description becomes false with G13 and with a second set of decision numbers",
+      "evidence": [
+        "tooling/speckit/test/constitution-ii.test.mjs:4-5: \"the spec is never read at run time, so a later edit of the spec cannot move the pin\"",
+        "plan.md P3, G13: \"the SHA-256 of the decision record `spec.md` equals a literal\", which reads the spec at run time",
+        "constitution-ii.test.mjs, titles of G2 and G3: \"the operator D8 text\", \"the operator D7 scoping sentence\"; in this record D7 is disconnecting and D8 is HTTPS on this computer",
+        "plan.md P3: \"G1 to G5, G9 | as today\"; nothing says that the header and the titles change"
+      ],
+      "claim": "The header would deny what G13 does, and a failing \"D8\" would point a reader to the wrong decision of the record that the same file now pins.",
+      "remedies": [
+        "In plan.md P3 say that the red commit also updates the header (it names 029 and says that G13 reads this spec only to compare its digest) and that the names D7 and D8 in the file are marked as decisions of mission 021."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 1,
+      "title": "The binding record would be pinned with the status \"Draft\"",
+      "evidence": [
+        "spec.md:7: \"**Status**: Draft\"; approvals.md: the spec was approved on 2026-12-30",
+        "plan.md P3: \"G13 pins the record as it is when the red commit is made\"; P4 lists the edits of the squad fix and none is about the status",
+        "spec.md T4 and FR-023: the record is binding and later changes only in a governance-security pull request"
+      ],
+      "claim": "The constitution would point to a binding record that calls itself a draft, and after the red commit this can be corrected only together with the guard.",
+      "remedies": [
+        "Add to plan.md P4 that the squad fix sets the status line of spec.md to \"Approved 2026-12-30; binding when landed\" before G13 pins it."
+      ]
+    }
+  ]
+}
