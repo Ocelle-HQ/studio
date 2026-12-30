@@ -363,7 +363,7 @@ signatures and no behaviour, and does not export them from `testing.ts` or `shel
 `settings-surface`. The negative boundary assertion, the "no mount path references" case and the FR-009
 `hostLabel` case are guards that already pass; they are committed with the red tests but are not part of the red claim.
 
-- [ ] T026 [P] [US2] Add `packages/mission-shell/test/logic/host-settings.test.ts` › capabilities. Cases:
+- [X] T026 [P] [US2] Add `packages/mission-shell/test/logic/host-settings.test.ts` › capabilities. Cases:
   - absent member, sync throw, async rejection, a value that does not decode → the empty set;
   - each fixture set (`desktop`, `dashboard`, `no-capabilities`) → its decoded set;
   - `capabilities-host-label` → its decoded set, which has no `hostLabel` key (FR-009).
@@ -371,7 +371,7 @@ signatures and no behaviour, and does not export them from `testing.ts` or `shel
   Each case spies on every `console` method and asserts that none was called and that no unhandled rejection
   reached the Node setup file (US2 scenarios 1 to 4; FR-010).
   Needs: Phase 3 complete. Paths: A `packages/mission-shell/test/logic/host-settings.test.ts`.
-- [ ] T027 [US5] In `host-settings.test.ts`, add › entry-point order for each of the six entry points, per
+- [X] T027 [US5] In `host-settings.test.ts`, add › entry-point order for each of the six entry points, per
   contract § Entry points:
   - `capability-missing` without calling the host;
   - `not-available` for an absent member;
@@ -392,7 +392,7 @@ signatures and no behaviour, and does not export them from `testing.ts` or `shel
 
   Add › `createSettingsFixtureHost` with each capability set.
   Needs: T026. Paths: M `packages/mission-shell/test/logic/host-settings.test.ts`.
-- [ ] T028 [P] [US5] Add `packages/mission-shell/test/logic/late-results.test.ts`, covering US5 scenarios 1, 2, 5
+- [X] T028 [P] [US5] Add `packages/mission-shell/test/logic/late-results.test.ts`, covering US5 scenarios 1, 2, 5
   and 7 to 9:
   - a late answer after a newer request is dropped;
   - an answer for a project that is no longer open is dropped;
@@ -403,7 +403,7 @@ signatures and no behaviour, and does not export them from `testing.ts` or `shel
 
   Use an injected `nextId`.
   Needs: none. Paths: A `packages/mission-shell/test/logic/late-results.test.ts`.
-- [ ] T029 [P] [US1] Add `packages/mission-shell/test/logic/settings-boundary.test.ts`. It walks imports
+- [X] T029 [P] [US1] Add `packages/mission-shell/test/logic/settings-boundary.test.ts`. It walks imports
   transitively, JSON imports included.
   - Positive control (red): `src/testing.ts` reaches `contracts/studio/settings/fixtures` through
     `src/client/settings-fixture.ts`.
@@ -411,7 +411,7 @@ signatures and no behaviour, and does not export them from `testing.ts` or `shel
     fixtures (FR-007).
 
   Needs: none. Paths: A `packages/mission-shell/test/logic/settings-boundary.test.ts`.
-- [ ] T030 [P] [US2] Add `packages/mission-shell/test/logic/settings-surface.test.ts`.
+- [X] T030 [P] [US2] Add `packages/mission-shell/test/logic/settings-surface.test.ts`.
   - Red: `src/shell.ts`, read as text, re-exports exactly the plan D12 names, and each value imports from its
     module.
   - Guard: the pre-existing `ShellHost` members and `safe*` wrappers keep their signatures, and no `Shell.svelte`,
@@ -421,40 +421,40 @@ signatures and no behaviour, and does not export them from `testing.ts` or `shel
     function can take the host kind label.
 
   Needs: none. Paths: A `packages/mission-shell/test/logic/settings-surface.test.ts`.
-- [ ] T031 [US2] Commit T026 to T030 alone (`test(shell): red settings host surface tests`) and record
+- [X] T031 [US2] Commit T026 to T030 alone (`test(shell): red settings host surface tests`) and record
   `red.sh 4 phase`.
   Needs: T026 to T030. Paths: none.
 
 ### Green: implementation
 
-- [ ] T032 [US2] In `packages/mission-shell/src/core/host.ts`, declare the seven optional members of plan D12, with
+- [X] T032 [US2] In `packages/mission-shell/src/core/host.ts`, declare the seven optional members of plan D12, with
   types from the deep path by `import type` only. Amend the header: the settings members are called only from
   `src/settings/host-settings.ts`. The existing members, wrappers and call sites are unchanged.
   Needs: T031. Paths: M `packages/mission-shell/src/core/host.ts`.
-- [ ] T033 [US5] Implement `packages/mission-shell/src/core/late-results.ts`: `createLateResults({ nextId })` with
+- [X] T033 [US5] Implement `packages/mission-shell/src/core/late-results.ts`: `createLateResults({ nextId })` with
   `issue(subject, binding)` and `accept(subject, result, currentProject)`, per FR-026 and `data-model.md`
   § Late-result helper state. Subjects are opaque strings, so the file spells no settings literal and has no
   runtime mission-ui import. An accepted answer settles its request whatever its outcome.
   Needs: T031. Paths: M `packages/mission-shell/src/core/late-results.ts`.
-- [ ] T034 [US5] Implement `packages/mission-shell/src/settings/host-settings.ts` with the seven `safe*` entry points and
+- [X] T034 [US5] Implement `packages/mission-shell/src/settings/host-settings.ts` with the seven `safe*` entry points and
   the plan D12 signatures. Follow the contract § Entry points order, including plan D8 steps 1 to 5 (operator
   OQ-1). Each entry point guards only the host call, logs nothing, and calls `validateResult` from the deep path.
   Settings literals come from mission-ui's `constants.ts` only (`pnpm lint:data-driven` stays clean). No entry point
   takes or reads the host label (FR-009).
   Needs: T032, T033. Paths: M `packages/mission-shell/src/settings/host-settings.ts`.
-- [ ] T035 [US2] Implement `packages/mission-shell/src/client/settings-fixture.ts`, which imports the named fixtures by
+- [X] T035 [US2] Implement `packages/mission-shell/src/client/settings-fixture.ts`, which imports the named fixtures by
   JSON import, and `createSettingsFixtureHost(options)`, which supplies any capability set and answers from
   fixtures. Export `settingsFixtures` and `createSettingsFixtureHost` from `packages/mission-shell/src/testing.ts`
   only (FR-007, FR-011). Re-export the plan D12 names from `packages/mission-shell/src/shell.ts`. Settings literals
   (capability, tool and code names) come only from mission-ui's `constants.ts`, because `settings-fixture.ts` is
   outside the data-driven allow-list; `pnpm lint:data-driven` stays clean.
   Needs: T034. Paths: M `packages/mission-shell/src/client/settings-fixture.ts`, `packages/mission-shell/src/{testing,shell}.ts`.
-- [ ] T036 [US1] In `eslint.config.mjs`, add `**/settings-fixture` and `**/contracts/studio/**/*.json` to
+- [X] T036 [US1] In `eslint.config.mjs`, add `**/settings-fixture` and `**/contracts/studio/**/*.json` to
   `SHELL_BOUNDARY_PATTERNS`, and add `**/client/settings-fixture.ts` to the boundary block's `ignores` (plan D12).
   Show that a production shell file importing either pattern now fails lint, with a throwaway probe that is not
   committed.
   Needs: T035. Paths: M `eslint.config.mjs`.
-- [ ] T037 [US1] Make the four test files green. Run the phase checks of the Independent test and record each
+- [X] T037 [US1] Make the four test files green. Run the phase checks of the Independent test and record each
   output. Confirm that every pre-existing mission-shell logic test passes unchanged (SC-003 evidence: "logic tests
   pass unchanged; browser mount tests not run (#69)").
   - Record the SC-005 evidence of quickstart § 5 for the four phase 4 test files.
