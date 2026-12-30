@@ -1,0 +1,68 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 2,
+  "phase": 3,
+  "base": "b72633df1c69dc535bcc0f7018bc15e4f8497fb7",
+  "head": "2fc47dd85f2f4c57897389bee9b9aeacc4baf0b0",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. git diff base..head still changes only packages/studio-rules and the feature's own directory. The rule for messages (present(), textOf()) is in the pure step function; which state behind a modal is announced is decided in studio-rules-screen.ts and handed to the parts as a function. No new dependency between modules except lit's keyed in state-parts.ts. No I/O (lint:no-io exit 0)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md, data-model.md; FR-009, FR-010, FR-018. Events, details, types.ts, package.json and custom-elements.json did not change in the fix round. ARCH-001 of round 1 is fixed: approve A, close, open B, the result of A, reject B, the result of B now gives both messages, in the step function and in the browser, and both are announced; closing one leaves the other. ARCH-002 of round 1 is fixed: a mark in the preview text and a field that only Kiblet names each give the warning, also when the preview is otherwise the same as the rule. Not kept: the names of projects that the fix now shows have no warning (ARCH-005)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md phases 3 and 4; round-1-fixes.md. The fix round is red commit 3e67e2e (tests only), its recorded run, then 23fe99d; that commit adds three tests to covered.test.mjs and changes no older one. Phase 4 can start from session.ts and hiddenFields(), which is exported. Until R1-11 is done at the start of phase 4, a yes that carries the statement does not say what other public projects lose (FR-040). It and the other deferred points are only in round-1-fixes.md, not in tasks.md (ARCH-007)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; contracts/story-catalogue.md. One new test file, covered.test.mjs, which the test:browser script finds by its pattern. No new source module, export of the package, story, workspace member, dependency, lockfile entry or pin. manifest:check exit 0; hygiene, which runs sync-check.mjs, exit 0."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. Probes in a disposable clone: with the held-back messages dropped again 8 logic tests fail; with the warning of the preview switched off 2 tests of covered.test.mjs fail; unchanged, all pass. The test 'each part that the comparison counts as a change is visible' changes one part at a time and has named exceptions, but it looks only for changed words, so it does not see a missing warning (ARCH-005), and it changes the public flag only of webshop, not of the rule's own project (ARCH-006)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone of the head, Node 22.24.0, pnpm 11.18.0, Chromium 159.0.8154.112, 4 cores: pnpm --filter @ocelle/studio-rules check exit 0 with 303 logic and 285 browser tests, none skipped; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check, test:terminology and hygiene exit 0. Limits: the tdd-check of this round was still running, so its result is not judged here and the times are not comparable; CI pins Node 22.22.2; only Chromium ran; test:story-flow, test:scripts, the Cargo suites and the gate-proof legs were not run."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-005",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The modal now names the projects of a public preview, but gives no warning when such a name has a hidden character. The name has its mark, 'Approve' is offered, and that yes covers these projects. FR-009 asks for the warning before the text for every name from Kiblet, projects included. The names came on the screen with the fix of R1-05.",
+      "evidence": "packages/studio-rules/src/elements/studio-rules-screen/proposal-parts.ts: whose() shows the names with exactText(); hiddenFields(there) in elsewhere() reads only variant.rule, so variant.projects is never checked. Browser probes: a preview for docs-site and a second public project with U+200B in its name, and one with a private project with U+202E in its name, showed the mark, no warning, and the actions Approve and Reject.",
+      "remedy": "Count the names in variant.projects for the field 'project' of the warning of that part, and show the warning before the names, not after them. Do it so that the public-projects modal of phase 4 can use it. Start with a failing case in covered.test.mjs for a public and for a private project."
+    },
+    {
+      "id": "ARCH-006",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "If the rule's own project is no longer public in view.projects while the details still say that it is, the modal says so only until the person goes on. After that it says 'The project is public, so everyone can read the rule there' and offers a yes with the statement. The error is on the careful side: it claims more readers than there are.",
+      "evidence": "proposal-parts.ts: whose() returns nothing when the only project of the preview is the rule's own, without looking at publicNow. Browser probe: the flag of docs-site goes from true to false, then 'Go on with the new state'; nothing on the screen tells that it is private now.",
+      "remedy": "Take the short way in whose() only if publicNow of that project is not false, and add this case to the test. It fits in the fix of ARCH-005."
+    },
+    {
+      "id": "ARCH-007",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The deferred points of round 1 have no task. R1-11 changes data-model.md and what a yes says about public loss, the rest of R1-12 are missing tests, and ARCH-003 and ARCH-004 of round 1 wait for phases 4 and 5.",
+      "evidence": "reviews/phase-3/round-1-fixes.md names them as deferred; tasks.md did not change in the fix round, and T039 to T056 do not name them. ARCH-003 is still open: 42 of 117 stories, and 285 browser tests now instead of 250.",
+      "remedy": "Take each into the work of its phase by name when the phase starts, R1-11 and the first cut of plan D10 before the other work of phase 4."
+    }
+  ]
+}
