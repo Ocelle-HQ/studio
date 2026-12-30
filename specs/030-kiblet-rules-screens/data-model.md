@@ -154,8 +154,10 @@ result takes it when it is supplied. It is used as follows:
 - After `lost`, a detail (also `gone`) counts only if its `order` is greater than that of the loss. A read that began
   before the answer has a lower number, so it brings no action back, however late it arrives.
 - A yes to a rule carries the `order` of the detail and of the preview that were shown (contracts/intents.md).
+- After `newer-version` and `record-changed` the order alone does not decide: the details that the host supplies with
+  the refusal were read before it and have a lower number (row 5 of the answer table).
 - When the screen appears for the first time, results that are there are taken as they are: `sent` and `proof` are "on
-  its way"; `refused`, `lost`, `no-proof` and `fields` give the message of US3-8; `stored` gives none.
+  its way"; `stored` gives no message; all others give the message of US3-8. `not-checked` then counts as `lost`.
 
 ## Session (the screen's own state)
 
@@ -165,13 +167,19 @@ interface Session {
   modal: Modal | null;
   shown: Snapshot | null;       // what the last render showed; actions take their facts from here
   agreed: Snapshot | null;      // the state the person goes on with; null until the first details are there
-  standing: Record<Subject, Result>;   // settled results that still decide (below)
-  waitingFor: Record<Subject, { action; sentAt: number; about: string }>;   // about: the text for the message
+  standing: Record<Subject, Sent & { result: Result }>;   // settled results that still decide (below)
+  waitingFor: Record<Subject, Sent>;
   handled: Record<Subject, number>;
   drafts: Record<string, Draft>;     // by rule, or 'new'
   messages: Message[];          // above the tabs, and the short message
   later: Message[];             // held back while another modal is open or no tabs are shown
   opener: FocusTarget | null;
+}
+interface Sent {
+  action; sentAt: number;
+  about: string;                // the text for the message
+  state: Snapshot | null;       // `agreed` when it was sent; null if the screen appeared later
+  signedOut: boolean;           // `status` was `signed-out` at some time since then
 }
 interface Snapshot {
   detail: Detail | null;        // item: its details; form: those it started from; null for a new rule
@@ -188,36 +196,69 @@ type Modal =
 
 `sameItem(shown, agreed)` compares two snapshots (plan D4). `agreed` takes over a detail or preview without a question
 only when it had none with content: the first arrival is not a change. `reading` and `unread` never replace content in
-`agreed`. So if a preview is read again and comes back different, that is a change. In a form the chosen project is
-taken from `view.projects`; when the person chooses another one, `agreed.project` becomes that one as it is shown then.
-If its public flag changes later, that is a change, also for a new rule. `publicStatement` is always made from the
-snapshot.
+`agreed`.
+
+A preview without content (missing, `reading` or `unread`) is never a difference; row 14 deals with it. If it comes back
+with other content than `agreed` has, that is a change; with the same content it is none. "Go on with the new state"
+puts what is shown into `agreed`. If the shown preview has no content then, `agreed` keeps the old one, but only if it
+is of the same version. Tests, each for P and U: a preview that had content is `reading`, then `unread` (row 14, with
+"Read it again"), then the same (row 15) or different (row 11, then row 15). For P also: the details change while the
+preview is `unread` (row 11, then row 14).
+
+In a form the chosen project is taken from `view.projects`; when the person chooses another one, `agreed.project`
+becomes that one as it is shown then. If its public flag changes later, that is a change, also for a new rule.
+`publicStatement` is always made from the snapshot.
+
+Closing a modal drops `agreed`. If a modal opens for a subject with an answer on its way or a result that still decides,
+`agreed` begins with the `state` of that answer. So a change that came while it was closed is shown as a change.
+
+While `newer-version` or `record-changed` decides, `agreed` takes nothing over by itself, and details are a difference
+also if `agreed` has none. This is so in a public-projects modal after an approval, and if the screen appeared later. So
+a new version always goes through row 11 first.
 
 ### When a settled result stops deciding
 
 | Result | Decides until |
 |---|---|
 | `lost` | a detail with a greater `order` is there; for a form, `stored` or `not-stored` arrives. `not-checked` ends nothing |
-| `signed-out` | `status` changes from `signed-out` to `ready` |
-| `newer-version`, `record-changed` | the person goes on with a state whose `order` is greater than that of the refusal |
+| `signed-out`, in row 2 | the new sign-in (below) |
+| `newer-version`, `record-changed` | the person goes on with the new state, the next answer or save is sent, or a detail `gone` with a greater `order` is there |
 | `answered`, `question-answered` | a detail with a greater `order` is there |
 | `rule-ended` | the person writes it as a new rule or closes the modal |
 | `replaced-not-in-force`, `reach`, `separate-yes` | the person goes on with a changed state, or the next answer or save is sent |
-| `no-proof`, `wait`, `something-else`, `not-stored` | the next answer or save is sent, or the modal that showed it is closed |
+| `no-proof`, `wait`, `something-else`, `not-stored`, and the sentence of `signed-out` after row 2 | the next answer or save is sent, or the modal that showed it is closed |
 | `fields` | for each field, until it is edited; the rest until the next save |
 
 A detail "is there" when its `content` is neither `reading` nor `unread`. After each of these ends the answers can come
-back, if the rows below allow it. A test for `signed-out`,
-`newer-version` and `record-changed` reaches row 15 again.
+back, if the rows below allow it. When a draft is dropped, the results of its form stop deciding.
+
+*The new sign-in* has happened as soon as `status` is `ready` and was `signed-out` at some time since the answer was
+sent (`signedOut`). What came between does not matter: `signed-out`, `offline`, `ready` ends it too. If the result is
+there when the screen appears for the first time, `ready` alone is enough.
+
+Tests that reach row 15 again: `signed-out` with `status` going `signed-out`, `ready`; the same with `offline` in
+between; the same when the result arrives only after the new sign-in; `newer-version` and `record-changed`, each with
+details that have a lower `order` than the refusal, and with details that were read after it. Each of these runs with
+the modal open and with the result arriving after closing.
 
 ### An item that gets a newer version
 
 A newer version has another `id`. When `newer-version` arrives for the open item, the modal moves to `next`: `kind` and
-`id` change, `rule`, `agreed` and the refusal stay. The host supplies the details of `next` with the refusal. They
-differ from `agreed`, so row 11 shows the new state. If they are not there, row 5 offers "Read it again", which asks for
-`next`. The screen sends no intent by itself. A form does the same and keeps the draft; "going on" sets the draft's
-`seenVersion`. Without this refusal a modal never moves to another version: the item no longer waits (row 8). The
-public-projects modal becomes the item modal of `next`.
+`id` change, `rule` and `agreed` stay. From then on "the item" and its details are those of `next`. The host supplies
+them with the refusal. They differ from `agreed`, so row 5 is over, whatever their `order` is, and row 11 shows the new
+state. If they are not there, row 5 offers "Read it again", which asks for `next`. The screen sends no intent by itself.
+A form does the same and keeps the draft; "going on" sets the draft's `seenVersion`. Without this refusal a modal never
+moves to another version: the item no longer waits (row 8). The public-projects modal becomes the item modal of `next`.
+
+For an item, the refusal is kept in `standing` for `next` instead of the old version, also if it arrives after closing.
+If an answer for `next` is on its way or a result decides there already, that one stays and the refusal is dropped. As
+long as the refusal decides, everything that would open the old version opens `next`: the message and a tile that is
+still there. The intent then names `next`. `agreed` begins with the state that was answered, so row 11 shows the new
+version as a change, as in an open modal. A form is opened again from its message, with its draft, and sends no intent.
+
+Tests: the refusal arrives after closing, and the old version is `gone`, answered, or still in the list; in each case
+the message opens `next` and leads over row 11 to row 15. The same for a form, and for a public-projects modal without
+details. An answer to `next` that was lost before the refusal arrives stays in row 4.
 
 ### Which answers a modal offers
 
@@ -227,10 +268,10 @@ waiting rule, R an approved rule, Q a question, U the public-projects modal, F a
 | # | For | State | Shown | Offered |
 |---|---|---|---|---|
 | 1 | all | An answer is on its way or needs a proof | "on its way", or "Studio asks for your password in its own window" | closing |
-| 2 | all | `status` is `signed-out`, or that result still decides | "Your sign-in to Kiblet has ended"; after an answer: nothing was stored | "Sign in again", closing |
+| 2 | all | `status` is `signed-out`, or that result still decides here | "Your sign-in to Kiblet has ended"; after an answer: nothing was stored | "Sign in again", closing |
 | 3 | all | `status` is `offline` | Kiblet does not answer | closing |
 | 4 | all | A loss still decides | Studio does not know if it arrived; after `not-checked` also that it could not check | "Read it again", closing (F: "Check if it was saved") |
-| 5 | all | `newer-version` or `record-changed` still decides, and no detail with a greater `order` is there | the sentence for it | "Read it again", closing |
+| 5 | all | `newer-version` or `record-changed` still decides, and no details that answer it are there (below) | the sentence for it | "Read it again", closing |
 | 6 | P R U F | `rule-ended` still decides | the sentence for it | "Write it as a new rule", closing |
 | 7 | P Q R U | P: the details show an answer. All: `answered` or `question-answered` still decides | who, when, how | closing |
 | 8 | P R Q U | The item no longer waits ("Details") | that; after a loss also that Studio cannot tell how it was answered | closing |
@@ -242,6 +283,8 @@ waiting rule, R an approved rule, Q a question, U the public-projects modal, F a
 | 14 | P U | The yes needs a preview that is missing or being read | that | "Read it again", P "Reject", closing |
 | 15 | all | Otherwise | the item | all actions |
 
+- Row 5: details answer the refusal if they are there and have a greater `order` than it, or have content that differs
+  from `agreed`: another version, or another `seen` of a question. `gone` counts only with a greater `order`.
 - An approved rule has an `answer` in its details. That is not row 7: a test with such a rule reaches row 15.
 - U has no details of its own after an approval; rows 9 and 10 then do not apply. For a new rule in F they do not
   either.
@@ -258,7 +301,9 @@ or the preview is missing.
 | Result | Allowed of the row's actions | Offered in addition, in rows 13 to 15 |
 |---|---|---|
 | `no-proof`: nothing was sent to the agents (US3-3) | all | none |
+| `signed-out`, after row 2: nothing was stored | all | none |
 | `wait`, `something-else`, `not-stored` | all | none |
+| `newer-version`, `record-changed`, after row 5 | all | none |
 | `replaced-not-in-force` | all but "Approve" and "Change the text"; F: all but saving | "Write it as a new rule" |
 | `reach` | all but "Approve" | none; "Change the text" opens where it counts |
 | `separate-yes` | all but "Approve"; F: all but "Save and approve" | "Approve without the public project" (F: "Save …"), not in row 13; it needs no preview |

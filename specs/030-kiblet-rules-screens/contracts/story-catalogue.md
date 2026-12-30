@@ -10,8 +10,8 @@ marks are exact, the exact form of the others is in `src/defaults/words.ts`.
 |---|---|---|
 | 2 | 1 | 1 |
 | 3 | 41 | 42 |
-| 4 | 32 | 74 |
-| 5 | 27 | 101 |
+| 4 | 33 | 75 |
+| 5 | 33 | 108 |
 
 Phase 1 has no package and phase 6 adds no story; it checks that each state of the spec has its row. A state that turns
 out to be missing gets a row here and a story in the same phase.
@@ -75,6 +75,7 @@ out to be missing gets a row here and a story in the same phase.
 | `waiting-proof` | row 1, US3-3 | Studio asks for the password in its own window |
 | `waiting-lost` | row 4 | Studio does not know if the answer arrived |
 | `waiting-no-proof` | US3-3 | nothing was sent to the agents |
+| `waiting-signed-in-again` | US3-8, US7-6 | nothing was stored, "Approve" |
 | `refused-newer-version-waiting` | row 5 | a newer version exists, "Read it again" |
 | `refused-newer-version` | row 11, US3-5 | the newer version, "Go on with the new state" |
 | `refused-rule-ended` | row 6 | "Write it as a new rule" |
@@ -114,6 +115,7 @@ out to be missing gets a row here and a story in the same phase.
 | `question` | US6-1, RUL-10 | a yes does not make a rule |
 | `question-earlier-text` | US6-3 | agents get the earlier text |
 | `question-changed` | US6-4 | "Go on with the new state" |
+| `question-record-changed` | FR-020 | the record changed, "Go on with the new state" |
 | `question-answered` | FR-020 | the question was answered, by whom |
 | `question-lost-gone` | row 8, US3-4 | Studio cannot tell how it was answered |
 | `form-new` | US5-1, RUL-09 | "Save and approve" |
@@ -132,7 +134,12 @@ out to be missing gets a row here and a story in the same phase.
 | `form-changed` | US5-10 | "Go on with the new state" |
 | `form-project-became-public` | US5-10 | the project is public now, "Go on with the new state" |
 | `form-on-its-way` | US5-11 | the save is on its way |
+| `form-proof` | row 1, US5-11 | Studio asks for the password in its own window |
+| `form-no-proof` | US5-12 | nothing was sent to the agents, "Save and approve" |
+| `form-offline` | row 3, US7-4 | Kiblet does not answer, what was written |
+| `form-signed-out` | row 2, US7-6 | "Your sign-in to Kiblet has ended", nothing was stored, what was written |
 | `form-refused` | US5-12 | the sentence, "Save and approve" |
+| `form-separate-yes` | FR-015 | "Save without the public project" |
 | `form-lost` | US5-13 | "Check if it was saved" |
 | `form-not-stored` | US5-13 | it was not saved, "Save and approve" |
 | `form-not-checked` | US5-13 | it could not be checked |

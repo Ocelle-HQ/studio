@@ -23,6 +23,8 @@ the screen when the person acted.
 - `rule: null` means a new rule. `seenVersion: null` means that no version was in force on the screen.
 - `content` is the complete rule: `{ text, reason, priority, project: string | null, kinds, paths, source, links }`.
   `project: null` means all projects. `source` and `links` are those of the version that is changed, unchanged.
+- After the refusal `newer-version`, `kind` and `id` of `studio-rules-open-item` are those of `next`, also when the item
+  is opened from its message (data-model.md, "An item that gets a newer version").
 - `seen` is the identifier of the state of the record that was shown.
 - `shown` is `{ detail: number | null, preview: number | null }`: the `order` of the details and of the public preview
   that were on the screen (data-model.md, "Order"). `detail` is `null` for a new rule and in a public-projects modal
@@ -47,7 +49,9 @@ The host answers by setting `view` and `status` again. There is no reply through
    from the one shown, in more than `order` and the order of kinds or files, it sends nothing, reports `no-proof` and
    supplies the new data. This holds also when no proof is needed.
 5. If an item that is read again is not there any more, supply its detail with the content `gone`.
-6. With the refusal `newer-version`, name the version to look at (`next`) and supply its details. With `record-changed`,
-   supply the new details of the question.
-7. With a result `signed-out`, set `status` to `signed-out` too, and to `ready` after the new sign-in.
+6. With the refusal `newer-version`, name the version to look at (`next`) and supply its details, and its public preview
+   if it needs one. With `record-changed`, supply the new details of the question. Their `order` may be lower than that
+   of the refusal, because they were read before it.
+7. With a result `signed-out`, set `status` to `signed-out` too, and to `ready` after the new sign-in. Other values may
+   come in between, such as `offline`.
 8. Keep the element in the page while a form is open or an answer is on its way; drafts live in the element.

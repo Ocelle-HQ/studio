@@ -39,7 +39,7 @@ known limit (research R7).
 **Constraints**: no file of FR-032 changes; only library elements for controls; project CSS is layout, plus the one
 exception of D5; no password field; the interface words of FR-026.
 
-**Scale/Scope**: one public element, about 13 source modules, 101 stories, 12 intents, 6 phases.
+**Scale/Scope**: one public element, about 13 source modules, 108 stories, 12 intents, 6 phases.
 
 ## Constitution Check
 
@@ -123,8 +123,10 @@ are two results.
 **D4 Differences are compared in one function.** What was shown and what the person agreed to go on with are
 *snapshots*: the details, the public preview that the yes needs, and for a form the chosen project with its public flag.
 `sameItem(a, b)` compares two snapshots with everything in them. It sorts kinds, files and the named hidden fields first
-and ignores `order` (FR-017). Any other difference counts, also one the screen does not know. It is used for the item
-modal, the public-projects modal and forms. Each has a test in which only the preview, or only the public flag, changes.
+and ignores `order` (FR-017). A preview that is missing, being read or could not be read is no difference: it blocks the
+yes by a row of its own, which offers to read it again. Any other difference counts, also one the screen does not know.
+It is used for the item modal, the public-projects modal and forms. Each has a test in which only the preview, or only
+the public flag, changes.
 
 **D5 Literal text.** `src/logic/hidden.ts` splits a text into pieces: plain text, hidden character, row of spaces, tabs
 (data-model.md, "Hidden characters"). `exactText()` renders each piece as a Lit text binding, which can never become
