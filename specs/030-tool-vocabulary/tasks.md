@@ -57,7 +57,7 @@ restate a rule unless they narrow it.
 
 ### Data and documentation (no red commit: `tdd-exempt` kind `no-behaviour`)
 
-- [ ] T001 [US1] Publish the contract document. Copy `specs/030-tool-vocabulary/contracts/settings-vocabulary.md`
+- [X] T001 [US1] Publish the contract document. Copy `specs/030-tool-vocabulary/contracts/settings-vocabulary.md`
   to `contracts/studio/settings/README.md` and fold in the data-model tables, so the published document stands on
   its own (plan D1):
   - the tool table: `data-model.md` ToolObservation.tool, .purpose, .kind and .requirement;
@@ -71,7 +71,7 @@ restate a rule unless they narrow it.
   "(patch name)" and "(when absent)" are dropped from the headers and said once in the sentence above the table. Adjust its relative links for the new location and say
   that this file is the authority from now on. Use repository-relative paths only (constitution VII).
   Needs: none. Paths: A `contracts/studio/settings/README.md`.
-- [ ] T002 [P] [US2] Write the capability fixtures of contract § Minimum fixture names, group "Capabilities", under
+- [X] T002 [P] [US2] Write the capability fixtures of contract § Minimum fixture names, group "Capabilities", under
   `contracts/studio/settings/fixtures/`:
   - `desktop` (all eight names);
   - `dashboard` (`settings.read`, `tools.observe`, `diagnostics.read`; tag `dashboard`);
@@ -86,7 +86,7 @@ restate a rule unless they narrow it.
   Fields per `data-model.md` CapabilityDocument.schemaVersion, .capabilities and .hostLabel. Use the contract
   § Fixture format and the contract § Canonical form for `expect.canonical`.
   Needs: none. Paths: A `contracts/studio/settings/fixtures/{desktop,dashboard,no-capabilities,capabilities-*}.json`.
-- [ ] T003 [P] [US3] Write the inventory and observation fixtures of groups "Inventory" and "Observation", including
+- [X] T003 [P] [US3] Write the inventory and observation fixtures of groups "Inventory" and "Observation", including
   `totals` with `expect.derived.totals` (FR-018). Every valid inventory and observation fixture carries
   `expect.derived.impact`, and `expect.derived.offer` for `desktop`, `dashboard` and `no-capabilities` (plan D11).
   - `totals` has at least one row in each total: available, attention and untested (FR-004, amended by the
@@ -103,7 +103,7 @@ restate a rule unless they narrow it.
   - Synthetic locations and times only (research R10).
 
   Needs: none. Paths: A `contracts/studio/settings/fixtures/{inventory-*,observation-*,degraded,optional-only,totals}.json`.
-- [ ] T004 [P] [US4] Write the snapshot and patch fixtures of groups "Snapshot" and "Patch".
+- [X] T004 [P] [US4] Write the snapshot and patch fixtures of groups "Snapshot" and "Patch".
   - Fields per `data-model.md` PreferencesSnapshot (every field) and PreferencesPatch.schemaVersion, .scope,
     .projectId, .set and .reset.
   - The FR-024 pins of the spec are there: `malformed-patch`, `invalid-scope`, `unknown-tool`, `unknown-field` and
@@ -112,7 +112,7 @@ restate a rule unless they narrow it.
   - `snapshot-dashboard` carries tag `dashboard` and has no `device` member.
 
   Needs: none. Paths: A `contracts/studio/settings/fixtures/{snapshot-*,patch-*,invalid-scope,unknown-tool,malformed-patch,unknown-field,invalid-value}.json`.
-- [ ] T005 [P] [US5] Write the envelope, request, result and intent fixtures of groups "Envelope and requests",
+- [X] T005 [P] [US5] Write the envelope, request, result and intent fixtures of groups "Envelope and requests",
   "Result" and "Intents".
   - Fields per `data-model.md` RequestEnvelope.requestId and .projectId; TestToolRequest.tool and .candidate;
     BrowseRequest.tool; SettingsResult.schemaVersion, .requestId, .projectId and .outcome; and § Intent payloads.
@@ -130,10 +130,10 @@ restate a rule unless they narrow it.
     `intent-open-setup-guidance` included.
 
   Needs: none. Paths: A `contracts/studio/settings/fixtures/{envelope-*,request-*,result-*,intent-*}.json`.
-- [ ] T006 [P] [US1] Write the six "First error (multi-defect)" fixtures, each with its expected `code` and `path`
+- [X] T006 [P] [US1] Write the six "First error (multi-defect)" fixtures, each with its expected `code` and `path`
   per contract § Decode order and errors.
   Needs: none. Paths: A `contracts/studio/settings/fixtures/first-error-*.json`.
-- [ ] T007 [US1] Check the set. Every file parses as strict JSON, has the contract § Fixture format keys only, and
+- [X] T007 [US1] Check the set. Every file parses as strict JSON, has the contract § Fixture format keys only, and
   has a `name` equal to its stem. Together the stems cover the minimum list, and the valid inventory fixtures
   together hold a row of each of the five availabilities (FR-004). Then run `pnpm contract:check` and
   `npm run hygiene` (both must pass), and record the outputs in the phase evidence. Write

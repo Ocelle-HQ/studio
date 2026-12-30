@@ -1,0 +1,22 @@
+{
+  "name": "patch-theme",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "application",
+    "set": {
+      "appearance.theme": "dark"
+    }
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "reset": [],
+      "schemaVersion": 1,
+      "scope": "application",
+      "set": {
+        "appearance.theme": "dark"
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "invalid-scope",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "project",
+    "projectId": "project-example-1",
+    "set": {
+      "tools.git.customLocation": "/usr/bin/git"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-scope",
+    "path": "/set/tools.git.customLocation"
+  }
+}
