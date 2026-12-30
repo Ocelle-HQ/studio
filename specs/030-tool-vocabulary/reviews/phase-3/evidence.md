@@ -2,7 +2,7 @@
 
 All paths here are relative to the repository root. Command output is quoted after `tooling/speckit/bin/redact-sandbox-paths.sh`.
 
-- Base: `94f34080` (`base.sha`).
+- Base: `670fa481` (`base.sha`).
 - Contract pin (operator decision, below): `98cd22ff` `test(settings): pin the phase 2 decode choices and canonical
   escaping by fixtures`. It adds eleven fixtures and updates the README and `settings_parity.rs`.
   `studio_core::settings` does not change.
