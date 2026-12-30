@@ -708,3 +708,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 031 plan approved 388abfb6 (O-2 #203 before P1). 032 forks 1a 2a recorded f6e5f05c. 006 spec/plan/tasks re-approved e7f77b3/13c8b36/b4a809d (choices 1-4). 033 triage approved 988ee9db. PR #199 awaiting operator merge.
 - 2026-12-30: 028 Sonar OK at a3578197 (NOSONAR x8 kept by operator); T030 relayed run 52833982313 (273494/171797 ms; Gate: all success). 033 op approved 71ef4bde. 032 r2 forks A a B a C a 69a4473e. 031 tasks C1 a (approved Storybook exception in P1), fix pass now.
 - 2026-12-30: 028 ARCH-006 overruled 95e8d6a7 (review fixes touched phase 1 equivalence tooling, disclosed); ARCH-005 to retro; round 5 next.
+- 2026-12-30: 032 spec check 4 authorised d488e0d8 (beyond cap). 031 tasks fix pass 2 (I4 a; C1 ends at #17 visual harness). 006 phase 4 approved r3 60288651; completion -> feature gate; N-01 follow-up.
