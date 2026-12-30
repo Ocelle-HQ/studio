@@ -7,7 +7,8 @@
 #      tool that could not start, a suite whose root is absent, an uncovered test file, an empty selection), or a
 #      variable combination the runner refuses (below). Unusable outranks failed; the worst suite decides (2 > 1 > 0).
 # Suites (ids as specs/014 data-model.md "Suite"):
-#   node      every tracked *.test.mjs outside scripts/contract/; root: at least one such file
+#   node      every tracked *.test.mjs outside scripts/contract/ and packages/studio-rules/; root: at least one such
+#             file
 #   contract  scripts/contract/*.test.mjs, the contract checker's tests, split out so other phases do not pay for them
 #             (plan D7); root: at least one such file
 #             Both run their files in parallel (up to nproc), each file as its own `node --test` with its own output,
@@ -23,6 +24,10 @@
 #             file). Each file's result entry lists every reason it is 2 (signals) and those records (module_errors);
 #             a "Cannot find module '<path>' imported from <importer>" line that no record of the file matches gets
 #             the signal `other`. tdd-check's FR-018 rule reads them; the runner's exit stays 2.
+#   studio-rules  every tracked packages/studio-rules/**/*.test.mjs, run and classified as in node, in a suite of its
+#             own because its tests need a Chromium (specs/030 plan D17, contracts/story-suite.md); root: the package.
+#             The hook is told the suite of each file (STORY_HOOK_SUITE). In this suite only, it does not log a miss of
+#             bufferutil or fsevents by Playwright's or Vite's own bundle, which try them and do without.
 #   cargo     cargo test --workspace --locked --offline --no-run --message-format=json (the build), then, when it
 #             built, cargo test --workspace --locked --offline --no-fail-fast; root: Cargo.toml. CARGO_TARGET_DIR
 #             defaults to the main checkout's target/ (STORY_CARGO_TARGET_DIR overrides it) so worktrees do not build
@@ -69,20 +74,21 @@
 #   STORY_TEST_ONLY         (hand runs) restricts the run set; exit 2 when it drops a required suite; logged. The flow
 #                           clears it, so it never narrows a red.sh or tdd-check run (FR-009)
 #   STORY_TEST_RESULT       a file the runner writes the run result to (data-model.md "Run result file"):
-#                           {"suites":{"<id>":{"exit":N}}}, node and contract adding files ({exit, signals,
-#                           module_errors[{specifier, importer, resolved, own_process}]} per file), mission-shell adding
-#                           tools.svelte_check {exit, files, outside, and problems when it has any} and tools.logic
-#                           {exit, unhandled, files, outside}; files maps a worktree-relative path to {exit, signals,
-#                           and module_errors[{specifier, importer, candidates}] when it has any}, and a file outside
-#                           the worktree is an `outside` entry with "file": null. cargo adds, after a failed build, build_errors[] ({code, files, targets}, or
-#                           {code: null, bin_exe, package, files, targets} for rustc's CARGO_BIN_EXE_<name> error),
-#                           after a successful one test_targets[] and failed_binaries[] ({package, src}), and always
-#                           unattributed (errors without a code or primary span, and failures nothing explains) and
-#                           orphan_tests[]. No absolute path is written: a path outside the worktree is null.
-#   STORY_TEST_NODE_FILES   (tests of this runner only) space- or comma-separated files that the node and contract
-#                           suites run instead of all of theirs; needs STORY_TEST_ONLY, and is exit 2 together with
-#                           any flow variable (STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY,
-#                           STORY_TEST_OVERLAY)
+#                           {"suites":{"<id>":{"exit":N}}}, node, contract and studio-rules adding files ({exit,
+#                           signals, module_errors[{specifier, importer, resolved, own_process}]} per file),
+#                           mission-shell adding tools.svelte_check {exit, files, outside, and problems when it has any}
+#                           and tools.logic {exit, unhandled, files, outside}; files maps a worktree-relative path to
+#                           {exit, signals, and module_errors[{specifier, importer, candidates}] when it has any}, and a
+#                           file outside the worktree is an `outside` entry with "file": null. cargo adds, after a
+#                           failed build, build_errors[] ({code, files, targets}, or {code: null, bin_exe, package,
+#                           files, targets} for rustc's CARGO_BIN_EXE_<name> error), after a successful one
+#                           test_targets[] and failed_binaries[] ({package, src}), and always unattributed (errors
+#                           without a code or primary span, and failures nothing explains) and orphan_tests[]. No
+#                           absolute path is written: a path outside the worktree is null.
+#   STORY_TEST_NODE_FILES   (tests of this runner only) space- or comma-separated files that the node, contract
+#                           and studio-rules suites run instead of all of theirs; needs STORY_TEST_ONLY, and
+#                           is exit 2 together with any flow variable (STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED,
+#                           STORY_TEST_SVELTE_ONLY, STORY_TEST_OVERLAY)
 # The caller's NODE_OPTIONS and NODE_PATH never reach a suite: the runner sets the hook itself.
 set -uo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -90,9 +96,9 @@ worst=0
 bump() { (( $1 > worst )) && worst=$1; return 0; }
 log() { printf 'story-test: %s\n' "$*"; }
 unusable() { log "unusable: $*"; exit 2; }
-unset NODE_OPTIONS NODE_PATH NODE_TEST_CONTEXT STORY_MISSING_LOG STORY_MODULE_LOG STORY_TEST_FILE STORY_VITEST_UNHANDLED
+unset NODE_OPTIONS NODE_PATH NODE_TEST_CONTEXT STORY_MISSING_LOG STORY_MODULE_LOG STORY_TEST_FILE STORY_HOOK_SUITE STORY_VITEST_UNHANDLED
 
-KNOWN=(node contract cargo mission-shell)
+KNOWN=(node contract cargo mission-shell studio-rules)
 list() { tr ', ' '\n\n' <<< "${1:-}" | sed '/^$/d'; }
 in_list() { local x; for x in "${@:2}"; do [[ "$x" == "$1" ]] && return 0; done; return 1; }
 for var in STORY_TEST_REQUIRED STORY_TEST_SUITES STORY_TEST_ONLY; do
@@ -110,9 +116,11 @@ if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then
 fi
 
 mapfile -t all_tests < <(git ls-files -- '*.test.mjs')
-node_files=(); contract_files=()
+node_files=(); contract_files=(); rules_files=()
 for f in "${all_tests[@]}"; do
-  if [[ "$f" == scripts/contract/*.test.mjs && "$f" != scripts/contract/*/* ]]; then contract_files+=("$f"); else node_files+=("$f"); fi
+  if [[ "$f" == scripts/contract/*.test.mjs && "$f" != scripts/contract/*/* ]]; then contract_files+=("$f")
+  elif [[ "$f" == packages/studio-rules/* ]]; then rules_files+=("$f")
+  else node_files+=("$f"); fi
 done
 
 # Changed test files that no selected suite runs (the flow's selection, plan D4): the run gives no evidence for them.
@@ -131,9 +139,10 @@ if [[ -n "${STORY_TEST_REQUIRED+x}" ]]; then
   run_set=("${required[@]}")
 else
   if [[ -f Cargo.toml ]]; then run_set+=(cargo); else log "hand run: left out cargo (no Cargo.toml)"; fi
-  if (( ${#node_files[@]} )); then run_set+=(node); else log "hand run: left out node (no tracked *.test.mjs outside scripts/contract/)"; fi
+  if (( ${#node_files[@]} )); then run_set+=(node); else log "hand run: left out node (no tracked *.test.mjs outside scripts/contract/ and packages/studio-rules/)"; fi
   if (( ${#contract_files[@]} )); then run_set+=(contract); else log "hand run: left out contract (no tracked scripts/contract/*.test.mjs)"; fi
   if [[ -d packages/mission-shell ]]; then run_set+=(mission-shell); else log "hand run: left out mission-shell (no packages/mission-shell)"; fi
+  if [[ -d packages/studio-rules ]]; then run_set+=(studio-rules); else log "hand run: left out studio-rules (no packages/studio-rules)"; fi
 fi
 added=()
 if [[ -n "${STORY_TEST_SUITES:-}" ]]; then
@@ -163,10 +172,12 @@ if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then
   mapfile -t wanted < <(list "$STORY_TEST_NODE_FILES")
   for w in "${wanted[@]}"; do
     { runs node && in_list "$w" "${node_files[@]}"; } || { runs contract && in_list "$w" "${contract_files[@]}"; } \
+      || { runs studio-rules && in_list "$w" "${rules_files[@]}"; } \
       || unusable "STORY_TEST_NODE_FILES names $w, which is no tracked test file of a suite in the run set"
   done
   keep=(); for f in "${node_files[@]}"; do in_list "$f" "${wanted[@]}" && keep+=("$f"); done; node_files=("${keep[@]}")
   keep=(); for f in "${contract_files[@]}"; do in_list "$f" "${wanted[@]}" && keep+=("$f"); done; contract_files=("${keep[@]}")
+  keep=(); for f in "${rules_files[@]}"; do in_list "$f" "${wanted[@]}" && keep+=("$f"); done; rules_files=("${keep[@]}")
   log "override STORY_TEST_NODE_FILES honoured (${#wanted[@]} files)"
 fi
 
@@ -181,10 +192,10 @@ trap 'rm -rf "$work"' EXIT
 result_suites=()
 record() { printf '%s' "$2" > "$work/result-$1.json"; result_suites+=("$1"); }
 
-# One test file, in the background: probe, then node --test with its own hook logs. Writes <i>.out, <i>.code, and
-# <i>.missing and <i>.modules (the hook's records, D6 and D14) or <i>.skipped (the probe's list).
+# One test file of a suite, in the background: probe, then node --test with its own hook logs. Writes <i>.out,
+# <i>.code, and <i>.missing and <i>.modules (the hook's records, D6 and D14) or <i>.skipped (the probe's list).
 run_one() {
-  local i="$1" f="$2" probe
+  local suite="$1" i="$1-$2" f="$3" probe
   probe=$(node "$here/missing-deps.mjs" "$f" 2>/dev/null | tr '\n' ' ')
   if [[ -n "$probe" ]]; then
     printf '%s' "${probe% }" > "$work/$i.skipped"
@@ -192,7 +203,7 @@ run_one() {
     return
   fi
   : > "$work/$i.missing"; : > "$work/$i.modules"
-  STORY_MISSING_LOG="$work/$i.missing" STORY_MODULE_LOG="$work/$i.modules" STORY_TEST_FILE="$f" NODE_OPTIONS="--import=$hook_url" \
+  STORY_HOOK_SUITE="$suite" STORY_MISSING_LOG="$work/$i.missing" STORY_MODULE_LOG="$work/$i.modules" STORY_TEST_FILE="$f" NODE_OPTIONS="--import=$hook_url" \
     node --test --test-reporter=tap "$f" > "$work/$i.out" 2>&1
   echo "$?" > "$work/$i.code"
 }
@@ -336,7 +347,7 @@ node_suite() {
   local -a files=("$@")
   for i in "${!files[@]}"; do
     [[ -f "${files[$i]}" ]] || continue
-    run_one "$suite-$i" "${files[$i]}" &
+    run_one "$suite" "$i" "${files[$i]}" &
     running=$((running + 1))
     if (( running >= jobs )); then wait -n; running=$((running - 1)); fi
   done
@@ -350,6 +361,7 @@ node_suite() {
 
 if runs node; then node_suite node "${node_files[@]}"; fi
 if runs contract; then node_suite contract "${contract_files[@]}"; fi
+if runs studio-rules; then node_suite studio-rules "${rules_files[@]}"; fi
 
 # ---- cargo (plan D12, contracts/exit-mapping.md cargo row) ----
 # The mapping of cargo's machine output: argv is the worktree, the directory with cargo-build.json (the --no-run

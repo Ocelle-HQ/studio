@@ -2,15 +2,18 @@
 #
 # test_command   Runs the tests from the repository root of a worktree. Exit 0 means pass, 1 means an assertion failed;
 #                anything else (2: a compile, load or tool error, a missing package, zero tests, an uncovered test
-#                file, an empty selection) is unusable evidence. story-test.sh normalises four suites to that contract:
-#                node (every *.test.mjs outside scripts/contract/), contract (scripts/contract/*.test.mjs), cargo
-#                (cargo test --workspace) and mission-shell (svelte-check and the vitest `logic` project, as CI's "Gate:
-#                mission-shell"; the browser `unit` project stays dormant, #69). red.sh and tdd-check.sh select the
-#                suites from the paths the phase changed (story-suites.mjs) and run only those; a changed shared input
-#                (lockfile, root manifest, toolchain, tsconfig.base.json, contracts/**, the story tooling) runs all
-#                four. The selection covers the phase's own tests; CI is the regression gate. The runner comes from the
-#                main checkout's committed tooling: the flow sets STORY_TOOLING to its tooling/speckit/bin, and a hand
-#                run with the variable unset uses the worktree's own copy.
+#                file, an empty selection) is unusable evidence. story-test.sh normalises five suites to that contract:
+#                node (every *.test.mjs outside scripts/contract/ and packages/studio-rules/), contract
+#                (scripts/contract/*.test.mjs), cargo (cargo test --workspace), mission-shell (svelte-check and the
+#                vitest `logic` project, as CI's "Gate: mission-shell"; the browser `unit` project stays dormant, #69)
+#                and studio-rules (packages/studio-rules/**/*.test.mjs; needs a Chromium). red.sh and tdd-check.sh
+#                select the suites from the paths the phase changed (story-suites.mjs) and run only those; a changed
+#                shared input (lockfile, root manifest, toolchain, tsconfig.base.json, contracts/**, the story tooling)
+#                runs the first four, and studio-rules too when its package is built from that input (pnpm-lock.yaml,
+#                pnpm-workspace.yaml, tsconfig.base.json, .nvmrc). The selection covers the phase's own tests; CI is
+#                the regression gate. The runner comes from the main checkout's committed tooling: the flow sets
+#                STORY_TOOLING to its tooling/speckit/bin, and a hand run with the variable unset uses the worktree's
+#                own copy.
 # setup_command  Run once in each fresh worktree before test_command, from the same tooling (STORY_TOOLING):
 #                story-setup.sh installs the Node dependencies offline from the shared pnpm store (frozen lockfile,
 #                no lifecycle scripts, no pnpm version other than the main checkout's). In tdd-check's runs of the

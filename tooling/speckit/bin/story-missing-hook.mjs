@@ -1,8 +1,8 @@
-// Missing-package and missing-module hook for the story runner's node and contract suites (plan D6 and D14, FR-007,
-// FR-018). story-test.sh preloads it into every test file with NODE_OPTIONS=--import=<this file>, so the test file's
-// process and every node child it starts (children inherit NODE_OPTIONS) load it. It registers a synchronous resolve
-// hook (module.registerHooks, which sees both `import` and `require`) that rethrows every failure, so the program
-// behaves exactly as without the hook, and writes two per-file logs:
+// Missing-package and missing-module hook for the story runner's node, contract and studio-rules suites (plan D6 and
+// D14, FR-007, FR-018). story-test.sh preloads it into every test file with NODE_OPTIONS=--import=<this file>,
+// so the test file's process and every node child it starts (children inherit NODE_OPTIONS) load it. It
+// registers a synchronous resolve hook (module.registerHooks, which sees both `import` and `require`) that rethrows
+// every failure, so the program behaves exactly as without the hook, and writes two per-file logs:
 // - STORY_MISSING_LOG: when resolving a bare specifier (not starting with `.`, `/`, `node:`, `file:` or `data:`) fails
 //   with ERR_MODULE_NOT_FOUND or MODULE_NOT_FOUND, one JSON record {"package":"<name>","in_node_modules":<bool>}
 //   (data-model.md "Missing-package log"): in_node_modules is true when the importer has a node_modules path segment;
@@ -10,6 +10,9 @@
 //   a child's script, worktree source: also a caught optional import or a child whose stderr is discarded), and one
 //   with in_node_modules true (a library's own import, such as ws trying bufferutil) only when the file exits
 //   non-zero (operator decision R1-02 option a, phase 1 review round 1).
+//   One exception (specs/030 contracts/story-suite.md): a miss of bufferutil or fsevents is not logged when the runner
+//   started the file for the suite studio-rules (STORY_HOOK_SUITE, which the runner clears and sets itself) and the
+//   importer, by its real path, is Playwright's or Vite's own bundle. Both tools try these helpers and do without.
 // - STORY_MODULE_LOG (D14): when resolving a relative or path specifier (`./`, `../`, `/`, `file:`) fails with ESM's
 //   ERR_MODULE_NOT_FOUND, one JSON record {"specifier","importer","resolved","own_process"}: the specifier as
 //   written, the importer's and the resolved file's paths (absolute, or null when not a file; the log is the
@@ -48,6 +51,16 @@ const filePath = (url) => {
   }
 };
 
+// The exception for the suite studio-rules (above).
+const OPTIONAL_HELPERS = new Set(['bufferutil', 'fsevents']);
+const OPTIONAL_IMPORTERS = /[\\/]node_modules[\\/](?:playwright-core[\\/]lib|vite[\\/]dist[\\/]node)[\\/]/;
+const rulesSuite = process.env.STORY_HOOK_SUITE === 'studio-rules';
+const isOptionalHelper = (specifier, parentURL) => {
+  if (!rulesSuite || !OPTIONAL_HELPERS.has(packageOf(specifier))) return false;
+  const importer = filePath(parentURL);
+  return importer !== null && OPTIONAL_IMPORTERS.test(real(importer));
+};
+
 // Whether this process's entry is the test file (computed once, at load: a test may change its working directory).
 const testFile = process.env.STORY_TEST_FILE;
 const ownProcess = Boolean(testFile && process.argv[1]) && real(resolvePath(process.argv[1])) === real(resolvePath(testFile));
@@ -79,7 +92,7 @@ if (log || moduleLog) {
         try {
           return nextResolve(specifier, context);
         } catch (err) {
-          if (log && NOT_FOUND.has(err?.code) && isBare(specifier)) {
+          if (log && NOT_FOUND.has(err?.code) && isBare(specifier) && !isOptionalHelper(specifier, context?.parentURL)) {
             append(log, JSON.stringify({ package: packageOf(specifier), in_node_modules: inNodeModules(context?.parentURL) }));
           }
           if (moduleLog && err?.code === 'ERR_MODULE_NOT_FOUND' && isRelativeOrPath(specifier)) {

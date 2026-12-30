@@ -143,9 +143,9 @@ it comes after step 7's last merge of `origin/main`, step 8's redaction, the §3
    the `base` (that exact `origin/main`), the `head`, the `file` and the `decisions`. `{"applicable":false}`: skip
    to 3. `reused: true`: the committed receipt is current, no call. Otherwise delegate `mode=architecture-landing`
    with its `round` and `decisions` to `architect-andy`; scope `architecture`. Andy reviews the integrated candidate
-   against Studio's units (`crates/`, the `apps/` hosts, `packages/mission-ui`, `packages/mission-shell`,
-   `contracts/`, `vendor/ocelle`) and commits the receipt alone. Then `$B/architecture-check.sh landing-status` must
-   exit 0. **Blocking findings:**
+   against Studio's units (`crates/`, the `apps/` hosts, the Lit and Svelte packages in `packages/`, `contracts/`,
+   `vendor/ocelle`; the table is in `tooling/speckit/architecture-review.md`) and commits the receipt alone. Then
+   `$B/architecture-check.sh landing-status` must exit 0. **Blocking findings:**
    - exit 4: ask the operator per operator-routed finding (`overrule` / `remediate`) and record the answers with
      `$B/record-gate.sh architecture landing <K> <ARCH-id>=<overrule|remediate>[,…] [note]`; then `landing-status`
      again;

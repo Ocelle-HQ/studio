@@ -78,12 +78,12 @@ phase-review lens is a checklist that the one `reviewer-renata` call applies. Ea
 **area**, with path patterns in `area_paths` of `classes.json`; `review-plan.mjs areas <base-sha>` suggests areas
 from the changed paths, and the approved areas become squad lenses.
 
-The **stack lenses** are `rust-host` (Rust crates and hosts), `lit` (`packages/mission-ui/**`) and `svelte`
-(`packages/mission-shell/**`), listed in `stack_lenses`. The `lit` and `svelte` texts contain the whole `frontend`
-text plus their stack's additions. `frontend` covers the other frontend paths (other packages, including packages
-added later, Storybook, the lint configuration); its patterns exclude the two packages, so a change there gets `lit`
-or `svelte` instead, in triage suggestions, squad lenses and phase reviews alike. A class that requires `frontend`
-counts any one of `frontend`, `lit` or `svelte` among the areas.
+The **stack lenses** are `rust-host` (Rust crates and hosts), `lit` (`packages/mission-ui/**` and
+`packages/studio-rules/**`) and `svelte` (`packages/mission-shell/**`), listed in `stack_lenses`. The `lit` and `svelte`
+texts contain the whole `frontend` text plus their stack's additions. `frontend` covers the other frontend paths (other
+packages, including packages added later, Storybook, the lint configuration); its patterns exclude these three packages,
+so a change there gets `lit` or `svelte` instead, in triage suggestions, squad lenses and phase reviews alike. A class
+that requires `frontend` counts any one of `frontend`, `lit` or `svelte` among the areas.
 
 The lenses of one phase review come from `node tooling/speckit/bin/review-plan.mjs phase <N>`, never from the
 orchestrator:
@@ -96,7 +96,7 @@ orchestrator:
   mission-ui-only phase of a feature with the areas `frontend` and `lit` gets `lit` and not `frontend`.
 
 The review procedure always applies these lenses; a `lenses=` input only adds to them, and `/ocelle-run` and
-`/ocelle-land` pass none. Stack lenses follow the paths, not the routed profile: a mission-ui phase that
+`/ocelle-land` pass none. Stack lenses follow the paths, not the routed profile: a mission-ui or studio-rules phase that
 `implementer-ivan` implements still gets the `lit` lens. Lenses never depend on `routing.json`, and routing never
 depends on lenses.
 
@@ -294,19 +294,31 @@ accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and t
 ### The red/green check: suites, selection and dependencies
 
 `red.sh` and `tdd-check.sh` run `story-test.sh` in clean worktrees, with the runner and setup of the main
-checkout's committed tooling. It has four suites: `node` (every `*.test.mjs` outside `scripts/contract/`),
-`contract` (`scripts/contract/*.test.mjs`), `cargo` (`cargo test --workspace`) and `mission-shell` (svelte-check
-and the vitest `logic` project, as CI's "Gate: mission-shell"). Exit 0 is a pass, 1 an assertion failure, and 2 a
+checkout's committed tooling. It has five suites: `node` (every `*.test.mjs` outside `scripts/contract/` and
+`packages/studio-rules/`), `contract` (`scripts/contract/*.test.mjs`), `cargo` (`cargo test --workspace`),
+`mission-shell` (svelte-check and the vitest `logic` project, as CI's "Gate: mission-shell") and `studio-rules`
+(every `packages/studio-rules/**/*.test.mjs`, run as in `node`). Exit 0 is a pass, 1 an assertion failure, and 2 a
 run that gave no evidence: a compile or tool error, a missing package or module, zero tests, a test file no suite
 runs, or an empty selection.
 
-- **Selection.** The suites come from the paths the phase changed (`tooling/speckit/bin/story-suites.mjs`, the one
-  place the mapping lives). A suite runs when it owns a changed path; a changed shared input (the lockfile, a root
-  manifest or toolchain file, `tsconfig.base.json`, `contracts/**`, the story tooling) runs all four. `tdd-check`
-  selects once from base to HEAD and uses that selection in every worktree; `red.sh` selects from base to the red
-  commit, and `tdd-check` re-runs each red commit with its own selection. **The selection covers the phase's own
-  tests, not regressions in suites the phase did not select: CI is the regression gate.** Cargo therefore runs only
-  when a phase selects it.
+- **Selection.** The suites come from the paths the phase changed (`tooling/speckit/bin/story-suites.mjs`, the one place
+  the mapping lives). A suite runs when it owns a changed path; a changed shared input (the lockfile, a root manifest or
+  toolchain file, `tsconfig.base.json`, `contracts/**`, the story tooling) runs the first four, and some of them
+  `studio-rules` too (next item). `tdd-check` selects once from base to HEAD and uses that selection in every worktree;
+  `red.sh` selects from base to the red commit, and `tdd-check` re-runs each red commit with its own selection. **The
+  selection covers the phase's own tests, not regressions in suites the phase did not select: CI is the regression
+  gate.** Cargo therefore runs only when a phase selects it.
+- **The suite `studio-rules` needs a Chromium.** So it runs only for a change of `packages/studio-rules/**`,
+  `vendor/ocelle/**`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.base.json` or `.nvmrc`. The root
+  `package.json`, `.npmrc`, `contracts/**`, the story tooling and the Cargo files do not select it. Without a browser
+  its browser tests fail and say why; they are not skipped. A hand run in a checkout without the package leaves the
+  suite out and names it.
+- **One exception for optional helpers, in `studio-rules` only.** A missing package in a failing file normally makes
+  the run unusable (2). Playwright and Vite try `bufferutil` and `fsevents` and do without them, so a failing browser
+  test would never be usable red. In this suite a miss of these two packages is not counted when the importing file, by
+  its real path, is in `node_modules/playwright-core/lib/` or `node_modules/vite/dist/node/`. Every other package,
+  importer and suite keeps the rule. The runner tells the hook the suite in `STORY_HOOK_SUITE` and clears a value set
+  by the caller.
 - **A new dependency lands before the red commit.** Worktrees install offline from the shared pnpm store, with no
   lifecycle scripts. Red commits run with no overlay, and a red commit holds test files only, so a phase that adds a
   package commits the manifest and lockfile change before its red commit, normally in the scaffold commit. The runs
@@ -327,15 +339,15 @@ runs, or an empty selection.
   `final_tests_on_base_exit` and records `final_tests_on_base_counted` and `final_tests_on_base_reason`. Red
   commits, the scaffold and HEAD are judged by their raw exit.
 - **Node or TypeScript final tests that import a module the phase adds** (FR-018). An overlaid test that imports a
-  relative module the scaffold adds cannot load it on base: the file gives 2 there. `tdd-check` counts that base run
-  as red (1) only when every file that gave 2 failed on that import alone, the specifier is relative (`./`, `../`) or
-  a path, and the phase has a scaffold commit on which the same file is red. For the `node` and `contract` suites the
-  error must be Node's ESM `ERR_MODULE_NOT_FOUND` raised in the test file's own process (not in a child it starts) for
-  an import in an overlaid test file, and the file Node names must be absent at base and present at HEAD. For the
-  vitest `logic` project and svelte-check's TS2307, the importer must be the overlaid test file itself, and one of the
-  specifier's TypeScript candidates (as written; `.js` to `.ts` or `.tsx`, `.mjs` to `.mts`, `.cjs` to `.cts`;
-  extensionless to `.ts`, `.tsx` or `/index.ts`) must exist at HEAD and none at base; any unhandled error in the
-  vitest run keeps `logic` at 2, and svelte-check also counts a file that is red on the scaffold only at runtime. A bare
+  relative module the scaffold adds cannot load it on base: the file gives 2 there. `tdd-check` counts that base run as
+  red (1) only when every file that gave 2 failed on that import alone, the specifier is relative (`./`, `../`) or a
+  path, and the phase has a scaffold commit on which the same file is red. For the `node`, `contract` and `studio-rules`
+  suites the error must be Node's ESM `ERR_MODULE_NOT_FOUND` raised in the test file's own process (not in a child it
+  starts) for an import in an overlaid test file, and the file Node names must be absent at base and present at HEAD.
+  For the vitest `logic` project and svelte-check's TS2307, the importer must be the overlaid test file itself, and one
+  of the specifier's TypeScript candidates (as written; `.js` to `.ts` or `.tsx`, `.mjs` to `.mts`, `.cjs` to `.cts`;
+  extensionless to `.ts`, `.tsx` or `/index.ts`) must exist at HEAD and none at base; any unhandled error in the vitest
+  run keeps `logic` at 2, and svelte-check also counts a file that is red on the scaffold only at runtime. A bare
   package, an error raised in a source file or a child process, a module missing at HEAD too, a CommonJS
   `MODULE_NOT_FOUND`, no scaffold, or any other signal keeps the run at 2. Each unusable suite (and each mission-shell
   tool) is judged by its own rule, this one or FR-016, and the reason records every rule that accepted one. Only the
@@ -355,10 +367,10 @@ design-evidence layer, phase-evidence layer and execution contract are not porte
 answers whether the current feature has Andy, and fails closed when that cannot be decided. An op found to have
 architectural impact is re-triaged as a mission (`triage-tara`, FR-018).
 
-**What he judges.** Six topics (boundaries, compatibility, sequencing, graph and inventory, enforcement,
-integration) against Studio's units and governing sources: the Rust core in `crates/`, the `apps/` hosts
-(`apps/desktop`, `apps/dashboard`) and `apps/storybook`, the Lit screens in `packages/mission-ui`, the Svelte shell in
-`packages/mission-shell`, the vendored contract in `contracts/` with the types generated on both sides, and the
+**What he judges.** Six topics (boundaries, compatibility, sequencing, graph and inventory, enforcement, integration)
+against Studio's units and governing sources: the Rust core in `crates/`, the `apps/` hosts (`apps/desktop`,
+`apps/dashboard`) and `apps/storybook`, the Lit screens in `packages/mission-ui` and `packages/studio-rules`, the Svelte
+shell in `packages/mission-shell`, the vendored contract in `contracts/` with the types generated on both sides, and the
 vendored elements in `vendor/ocelle`. The governing sources are the constitution, `docs/`, `contracts/` and the
 feature's spec and plan; Studio has no ADR directory.
 

@@ -637,6 +637,7 @@ function d3Layout() {
     'crates/fx/src/lib.rs': 'pub fn one() -> u32 {\n    1\n}\n',
     'scripts/contract/c.test.mjs': D3_PASSING,
     'scripts/fx.test.mjs': D3_PASSING,
+    'packages/studio-rules/fx.test.mjs': D3_PASSING,
     'src/conf.mjs': 'export function parse(text) {\n  void text;\n  return null;\n}\n',
   };
 }

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Suite selection for the story flow (specs/014 plan D4, contracts/story-suites.md, data-model.md "Selection"; FR-008).
 // The one place the path-to-suite mapping lives. A suite is selected when it owns a changed path; a changed shared
-// input selects every suite. A suite whose tests merely read a changed path it does not own is not selected: the
-// selection covers the phase's own tests, and CI is the regression gate for the rest (PLAN-FRESH-1-004 b).
+// input selects every suite, except studio-rules, which only the shared inputs its package is built from select. A
+// suite whose tests merely read a changed path it does not own is not selected: the selection covers the phase's own
+// tests, and CI is the regression gate for the rest (PLAN-FRESH-1-004 b).
 // It also holds FR-016's rule for Rust compile-red on base (compileRed), FR-018's rule for a missing relative module on
-// base (moduleRed: Node, vitest `logic` and svelte-check TS2307) and the combination of the per-suite rules
-// (countBase), which tdd-check.sh applies to the final-tests-on-base run (plan D12, D14, O5 a).
+// base (moduleRed: Node (node, contract, studio-rules), vitest `logic` and svelte-check TS2307) and the
+// combination of the per-suite rules (countBase), which tdd-check.sh applies to the final-tests-on-base run (plan
+// D12, D14, O5 a).
 //
 //   node story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]
 //
@@ -21,7 +23,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GIT_LOCATIONS } from './route-implementer.mjs';
 
-export const SUITES = ['node', 'contract', 'cargo', 'mission-shell'];
+export const SUITES = ['node', 'contract', 'cargo', 'mission-shell', 'studio-rules'];
 
 // Shared inputs: every root input outside a suite's owned set that a suite's own build or run reads.
 const SHARED_FILES = new Set([
@@ -40,6 +42,13 @@ const SHARED_DIRS = ['contracts/', 'tooling/speckit/', '.specify/extensions/stor
 // The mission-shell suite owns packages/mission-shell and the directories of its transitive `workspace:` dependencies
 // (a drift test in tooling/speckit/test/story-suites.test.mjs holds this list to the manifests).
 export const MISSION_SHELL_DIRS = ['packages/mission-shell', 'packages/mission-ui', 'vendor/ocelle'];
+
+// The studio-rules suite owns packages/studio-rules and the vendored library it is built from. Its tests need a
+// Chromium, so of the shared inputs only those its package is built from select it (specs/030 plan D17,
+// contracts/story-suite.md).
+const STUDIO_RULES = 'packages/studio-rules';
+const STUDIO_RULES_DIRS = [STUDIO_RULES, 'vendor/ocelle'];
+const STUDIO_RULES_SHARED = new Set(['pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json', '.nvmrc']);
 
 const IGNORED_DIRS = ['knowledge/speckit-flows/runs/'];
 const CARGO_DIRS = [/^crates\//, /^apps\/[^/]+\/src-tauri\//, /^apps\/dashboard\/server\//];
@@ -83,22 +92,25 @@ function pathspecRegExp(spec) {
   return new RegExp(magic && star !== '.*' ? `^${re}$` : `^${re}(?:/.*)?$`);
 }
 
-// The suites that own a path (a set; a *.test.mjs file inside mission-shell's directories is owned by both).
+// The suites that own a path (a set; a *.test.mjs file inside mission-shell's directories is owned by both, one inside
+// packages/studio-rules by studio-rules and never by node).
 function owners(path) {
   const out = new Set();
   if (path.startsWith('scripts/contract/')) {
     out.add(/^scripts\/contract\/[^/]+\.test\.mjs$/.test(path) || !path.endsWith('.test.mjs') ? 'contract' : 'node');
-  } else if (path.endsWith('.test.mjs') || path.startsWith('scripts/') || path.startsWith('tooling/speckit/test/') || path.startsWith('gates/plants/')) {
+  } else if (!under(path, STUDIO_RULES) && (path.endsWith('.test.mjs') || path.startsWith('scripts/') || path.startsWith('tooling/speckit/test/') || path.startsWith('gates/plants/'))) {
     out.add('node');
   }
   if (CARGO_DIRS.some((re) => re.test(path))) out.add('cargo');
   if (MISSION_SHELL_DIRS.some((d) => under(path, d))) out.add('mission-shell');
+  if (STUDIO_RULES_DIRS.some((d) => under(path, d))) out.add('studio-rules');
   return out;
 }
 
 // The suite that runs a test file, or null when no suite runs it (it is then uncovered when changed).
 function runnerOf(path) {
   if (/^scripts\/contract\/[^/]+\.test\.mjs$/.test(path)) return 'contract';
+  if (under(path, STUDIO_RULES)) return path.endsWith('.test.mjs') ? 'studio-rules' : null;
   if (path.endsWith('.test.mjs') || path.startsWith('tooling/speckit/test/')) return 'node';
   if (path.startsWith('gates/plants/') && !path.endsWith('.selftest.ts')) return 'node';
   if (/^(crates\/[^/]+|apps\/[^/]+\/src-tauri|apps\/dashboard\/server)\/tests\//.test(path)) return 'cargo';
@@ -126,7 +138,9 @@ export function select(paths, { testPathspec = [], deleted = [] } = {}) {
     if (IGNORED_DIRS.some((d) => under(path, d))) continue;
     if (SHARED_FILES.has(path) || SHARED_DIRS.some((d) => under(path, d))) {
       shared.push(path);
-      for (const s of SUITES) chosen.add(s);
+      for (const s of SUITES) {
+        if (s !== 'studio-rules' || STUDIO_RULES_SHARED.has(path)) chosen.add(s);
+      }
     }
     for (const s of owners(path)) chosen.add(s);
     if (gone.has(path) || !isTest(path)) continue;
@@ -319,22 +333,23 @@ function candidatesWhy(f, m, exists) {
 /**
  * FR-018's rule for the final-tests-on-base run (plan D14): a missing relative module the phase adds, imported by an
  * overlaid test, counts as red when the scaffold run gives the same file an assertion red.
- * @param {object|null} base the base run's result file (per-file `node`/`contract` entries, mission-shell `tools`)
+ * @param {object|null} base the base run's result file (per-file `node`/`contract`/`studio-rules` entries,
+ *   mission-shell `tools`)
  * @param {object|null} scaffold the scaffold run's result file, or null when the phase has no scaffold.sha
  * @param {string[]} overlaid the overlaid paths (STORY_TEST_OVERLAY)
  * @param {(commit: 'base'|'head'|'scaffold', path: string) => boolean} existsAt whether a worktree-relative file exists
  *   in that commit's tree (tdd-check.sh backs it with git cat-file on the base, HEAD and scaffold commits)
  * @returns {Record<string, {accepted: boolean, reason: string}>} one verdict per suite or tool that gave 2, under
- *   countBase's keys: `node`, `contract`, `mission-shell.logic`, `mission-shell.svelte_check`
+ *   countBase's keys: `node`, `contract`, `studio-rules`, `mission-shell.logic`, `mission-shell.svelte_check`
  */
 export function moduleRed(base, scaffold, overlaid, existsAt) {
   const over = new Set(list(overlaid));
   const exists = (commit, p) => isRel(p) && typeof existsAt === 'function' && existsAt(commit, p) === true;
   const suites = base?.suites && typeof base.suites === 'object' ? base.suites : {};
   const out = {};
-  // Node (`node`, `contract`): the error in the test file's own process, for an import in an overlaid test file;
-  // the resolved file absent at base and present at HEAD; that file exit 1 on the scaffold.
-  for (const id of ['node', 'contract']) {
+  // Node (`node`, `contract`, `studio-rules`): the error in the test file's own process, for an import in an overlaid
+  // test file; the resolved file absent at base and present at HEAD; that file exit 1 on the scaffold.
+  for (const id of ['node', 'contract', 'studio-rules']) {
     const s = suites[id];
     if (s?.exit !== 2) continue;
     const sc = scaffold?.suites?.[id];

@@ -46,18 +46,18 @@ packages and no browser; `sync-check.mjs` finds the installed copies equal.
 
 ### Red
 
-- [ ] T001 [P] [US8] Selection tests: what selects `studio-rules` and what does not, the `node` suite leaves its files out, the missing-module rule is the one of `node`, a changed test of the package is not "uncovered". Needs: none. Paths: M `tooling/speckit/test/story-suites.test.mjs`.
-- [ ] T002 [P] [US8] Exit tests: each row of the table "Tests" of contracts/story-suite.md, with both importers, other importers, another package, the `node` suite, a variable set by the caller; a hand run without the package names the suite as left out; the suite with the package but no test file gives 2. Needs: none. Paths: M `tooling/speckit/test/story-test-exit.test.mjs`.
-- [ ] T003 [P] [US8] The first row with the real Vite, for `test:story-flow`. Needs: none. Paths: M `tooling/speckit/test/story-test-fixtures.test.mjs`.
-- [ ] T004 [P] [US8] A phase that changes only `packages/studio-rules` gets the `lit` lens and not `frontend`; the lenses for mission-ui, mission-shell and another package stay as they are. Needs: none. Paths: M `tooling/speckit/test/review-plan-phase.test.mjs`.
+- [X] T001 [P] [US8] Selection tests: what selects `studio-rules` and what does not, the `node` suite leaves its files out, the missing-module rule is the one of `node`, a changed test of the package is not "uncovered". Needs: none. Paths: M `tooling/speckit/test/story-suites.test.mjs`.
+- [X] T002 [P] [US8] Exit tests: each row of the table "Tests" of contracts/story-suite.md, with both importers, other importers, another package, the `node` suite, a variable set by the caller; a hand run without the package names the suite as left out; the suite with the package but no test file gives 2. Needs: none. Paths: M `tooling/speckit/test/story-test-exit.test.mjs`.
+- [X] T003 [P] [US8] The first row with the real Vite, for `test:story-flow`. Needs: none. Paths: M `tooling/speckit/test/story-test-fixtures.test.mjs`.
+- [X] T004 [P] [US8] A phase that changes only `packages/studio-rules` gets the `lit` lens and not `frontend`; the lenses for mission-ui, mission-shell and another package stay as they are. Needs: none. Paths: M `tooling/speckit/test/review-plan-phase.test.mjs`.
 
 ### Green
 
-- [ ] T005 [US8] The suite in the selection. Needs: T001. Paths: M `tooling/speckit/bin/story-suites.mjs`.
-- [ ] T006 [US8] The suite in the runner, and the exception in the hook: only for this suite, only `bufferutil` and `fsevents`, only from the two bundles by real path. Needs: T002, T003, T005. Paths: M `tooling/speckit/bin/story-test.sh`, M `tooling/speckit/bin/story-missing-hook.mjs`.
-- [ ] T007 [US8] The `lit` lens covers the package, `frontend` leaves it out; the texts that name the packages. Needs: T004. Paths: M `tooling/speckit/governance/classes.json`, M `tooling/speckit/architecture-review.md`, M `tooling/speckit/extensions/squad/commands/speckit.squad.lens.md`, M `.claude/agents/triage-tara.md`, M `.claude/skills/ocelle-land/SKILL.md`.
-- [ ] T008 [US8] The comments of the story extension, then the installed copies with `install.sh`; `sync-check.mjs` and the hygiene gate pass. Needs: T005 to T007. Paths: M `tooling/speckit/extensions/story/story-config.yml`, M `tooling/speckit/extensions/story/scripts/tdd-check.sh`, M `.specify/extensions/story/story-config.yml`, M `.specify/extensions/story/scripts/tdd-check.sh`, M `.specify/extensions/squad/commands/speckit.squad.lens.md`, M `.specify/extensions/squad/.specify-dev/agent-commands/claude/speckit-squad-lens/SKILL.md`.
-- [ ] T009 [US8] The workflow document: five suites, what selects the new one, its need for a Chromium, the exception, the lenses and units. Needs: T005 to T007. Paths: M `docs/development-workflow.md`.
+- [X] T005 [US8] The suite in the selection. Needs: T001. Paths: M `tooling/speckit/bin/story-suites.mjs`.
+- [X] T006 [US8] The suite in the runner, and the exception in the hook: only for this suite, only `bufferutil` and `fsevents`, only from the two bundles by real path. Needs: T002, T003, T005. Paths: M `tooling/speckit/bin/story-test.sh`, M `tooling/speckit/bin/story-missing-hook.mjs`.
+- [X] T007 [US8] The `lit` lens covers the package, `frontend` leaves it out; the texts that name the packages. Needs: T004. Paths: M `tooling/speckit/governance/classes.json`, M `tooling/speckit/architecture-review.md`, M `tooling/speckit/extensions/squad/commands/speckit.squad.lens.md`, M `.claude/agents/triage-tara.md`, M `.claude/skills/ocelle-land/SKILL.md`.
+- [X] T008 [US8] The comments of the story extension, then the installed copies with `install.sh`; `sync-check.mjs` and the hygiene gate pass. Needs: T005 to T007. Paths: M `tooling/speckit/extensions/story/story-config.yml`, M `tooling/speckit/extensions/story/scripts/tdd-check.sh`, M `.specify/extensions/story/story-config.yml`, M `.specify/extensions/story/scripts/tdd-check.sh`, M `.specify/extensions/squad/commands/speckit.squad.lens.md`, M `.specify/extensions/squad/.specify-dev/agent-commands/claude/speckit-squad-lens/SKILL.md`.
+- [X] T009 [US8] The workflow document: five suites, what selects the new one, its need for a Chromium, the exception, the lenses and units. Needs: T005 to T007. Paths: M `docs/development-workflow.md`.
 
 ---
 
