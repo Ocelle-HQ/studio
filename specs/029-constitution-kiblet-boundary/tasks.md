@@ -60,7 +60,7 @@ derived guidance says the same, and the guard pins the full text of principle II
 
 ### Green: orchestrator
 
-- [ ] T007 [US1] [US2] [US3] [US4] **(orchestrator)** Prepare the edit of plan.md P1 in
+- [X] T007 [US1] [US2] [US3] [US4] **(orchestrator)** Prepare the edit of plan.md P1 in
   `.specify/memory/constitution.md`: the settled text at its place in principle II, the parenthesis in "What this
   replaces", version `1.2.0` and Last Amended as the date of the commit. Show the whole diff to the operator and ask
   `approve` / `reject`. Record the answer with
@@ -69,7 +69,7 @@ derived guidance says the same, and the guard pins the full text of principle II
   - `approve`: check that the file still has this digest, then commit it alone as `docs(constitution): add the limits for
     Kiblet to principle II (#188)`, signed off. If the date changed since, show it again.
   - `reject`: undo the edit, commit nothing and stop. Another wording changes D15, so it goes back to the spec.
-- [ ] T008 [US4] [US5] **(orchestrator)** Run the guard, `pnpm test:scripts` and `npm run hygiene` (all pass, 0
+- [X] T008 [US4] [US5] **(orchestrator)** Run the guard, `pnpm test:scripts` and `npm run hygiene` (all pass, 0
   findings), then quickstart.md steps 2, 5 and 6. Tick T007 and T008 in
   `specs/029-constitution-kiblet-boundary/tasks.md` and commit (`docs(tasks): …`, signed off).
 
