@@ -675,3 +675,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 006 U18 operator: nesting + %TAG moved onto libyaml event pass (b); textual quote/indent tracking dropped; staircase change accepted.
 - 2026-12-30: 006 U19 operator: token-only libyaml scan first, refuses at first TAG-DIRECTIVE (465 s quadratic case closed).
 - 2026-12-30: 006 spec d40430d/plan e39a2f3/tasks 632475e re-approved (final R2 YAML design). 028 phase 1 approved r3 (70c02ada); SC-002 = <=30 s slowest file (ef8cd2bf); ci-perf lens for phase 2 + landing; race filed #192. Triage 029 (#77 #78) lane started: session_01PdRUzJJBBjADkyYfjk57fz, branch claude/029-shell-settings-tools. Next free triage number: 030.
+- 2026-12-30: 029 triage Q1=A (#73 first), Q2=c (current sk-mission-shell frame; frame clauses move to #14). Started lane 030 for #73 (cross-runtime contract), branch claude/030-tool-vocabulary. Next free triage number: 031.
