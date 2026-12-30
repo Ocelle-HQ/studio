@@ -680,9 +680,13 @@ relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the U19 bullet below).
     When `yaml_parser_scan` fails (a scanner error), the scan stops. "Stop" means: the scan refuses nothing and the
     events pass runs.
   - **The token that marks the second document's content.** The scan stops at the first DOCUMENT-START token that
-    comes after any token other than STREAM-START and VERSION-DIRECTIVE. That token is exactly the `---` of the second
-    document. libyaml's parser processes directives only in `yaml_parser_parse_document_start`, and only for an
-    explicit document. That document's directives must be followed by its `---`, or libyaml stops with "did not find
+    comes after any token other than STREAM-START and VERSION-DIRECTIVE. That token is the `---` of the second document,
+    except in a stream that starts with a `...` marker: the DOCUMENT-END token sets `opened`, so the scan stops at the
+    first document's `---`. That case is safe: libyaml opens an implicit document on the `...` and fails at once with
+    "did not find expected node content", so it processes no directive (measured on `...\n---\na: 1\n` + n `%TAG`
+    lines + `---\nb: 1\n` at 48 B, 64 KiB and 256 KiB: the scan stops after 3 tokens and `digest_of` gives
+    `"not YAML (did not find expected node content, while parsing a block node)"`). libyaml's
+    parser processes directives only in `yaml_parser_parse_document_start`, and only for an explicit document. That document's directives must be followed by its `---`, or libyaml stops with "did not find
     expected <document start>" (also after a `...`). The first document is either explicit, with nothing but
     directives before its `---`, or implicit: its first token is content, and it carries no directive. So the
     second document's directives come after the first document's content or `---` and before the second `---`: the
@@ -761,8 +765,8 @@ relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the U19 bullet below).
         budget's detail (`laughs()` + `...` + `tag()` + `---\nb: 1\n`, T030-R2 function 3). The same holds behind a
         depth refusal that the token count does not reach (depth from the parser's own start events);
       - a column-0 directive that libyaml's parser would reject as misplaced now gives `"%TAG directive"`, not
-        libyaml's error. An example is a directive inside a multi-line flow collection, `[a,\n%TAG …\n]\n` (planner
-        probe).
+        libyaml's error. An example is a directive inside a multi-line flow collection in a YAML-led document,
+        `k: [a,\n%TAG …\n]\n` (planner probe; a document whose first byte is `[` goes to `serde_json` only).
     - *Unchanged*:
       - a directive in a third document;
       - `\u{FEFF}%TAG …`;
