@@ -172,6 +172,15 @@ test('in a tile the words of a mark are in brackets, without a tag', async () =>
   });
 });
 
+test('in a tile too a right-to-left text that begins with a hidden character stays right-to-left', async () => {
+  await sample('\u200B\u05D0\u05D1\u05D2', async (page) => {
+    const direction = await page.evaluate(() =>
+      getComputedStyle(document.querySelector('gallery-exact-sample').shadowRoot.querySelector('[data-line="brackets"] [data-exact]')).direction,
+    );
+    assert.equal(direction, 'rtl', 'the English words of the mark do not count for the direction');
+  });
+});
+
 test('line breaks are kept, and a long word wraps', async () => {
   await sample(`one\ntwo ${'x'.repeat(400)}`, async (page) => {
     const places = await placesOnLine(page);
@@ -231,12 +240,67 @@ test('a selection in the middle of the text gives only that part', async () => {
   }, CLIPBOARD);
 });
 
-test('a selection beside the text is copied by the browser itself', async () => {
+/** The kinds of data on the clipboard. The browser's own copy has HTML too; the listener puts only text there. */
+const kindsCopied = (page) => page.evaluate(async () => (await navigator.clipboard.read()).flatMap((item) => [...item.types]).sort());
+
+test('a selection beside the text is copied by the browser itself, one in the text by the listener', async () => {
   await sample('ab\u200Bcd', async (page) => {
     await select(page, '[data-before]', '[data-before]');
     assert.equal((await copy(page)).trim(), 'before');
+    assert.deepEqual(await kindsCopied(page), ['text/html', 'text/plain']);
+    await select(page, '[data-text]', '[data-text]');
+    await copy(page);
+    assert.deepEqual(await kindsCopied(page), ['text/plain']);
   }, CLIPBOARD);
 });
+
+test('two blocks are two lines, and the white space of a template is copied as the one space that is shown', async () => {
+  await sample('a\u200Bb', async (page) => {
+    await page.evaluate(() => {
+      const root = document.querySelector('gallery-exact-sample').shadowRoot;
+      const last = root.querySelector('[data-line="brackets"]');
+      getSelection().setBaseAndExtent(root.querySelector('[data-before]'), 0, last, last.childNodes.length);
+    });
+    assert.equal(escaped(await copy(page)), escaped('before a\u200Bb after\na\u200Bb'));
+  }, CLIPBOARD);
+});
+
+test('a selection that ends outside of the element is copied by the browser: nothing outside is lost', async () => {
+  await sample('ab\u200Bcd', async (page) => {
+    await page.evaluate(() => {
+      const outside = document.createElement('p');
+      outside.textContent = 'outside of the element';
+      document.querySelector('[data-story]').append(outside);
+      const text = document.querySelector('gallery-exact-sample').shadowRoot.querySelector('[data-text]');
+      // From the inside to the outside: only then does the event reach the listener.
+      getSelection().setBaseAndExtent(text, 0, outside, 1);
+    });
+    assert.match(await copy(page), /ab.*cd.*outside of the element$/s);
+  }, CLIPBOARD);
+});
+
+// Engines differ in how a selection inside a shadow root is read. Each of these stands in for one of them.
+for (const [what, standIn] of [
+  [
+    'an engine that takes the shadow roots as separate arguments',
+    () => {
+      const native = window.Selection.prototype.getComposedRanges;
+      window.Selection.prototype.getComposedRanges = function (...roots) {
+        if (roots.some((root) => !(root instanceof window.ShadowRoot))) throw new TypeError('made up: an argument is no shadow root');
+        return native.call(this, { shadowRoots: roots });
+      };
+    },
+  ],
+  ['an engine without getComposedRanges', () => delete window.Selection.prototype.getComposedRanges],
+]) {
+  test(`copying gives the text without marks in ${what}`, async () => {
+    await sample(EVERYTHING, async (page) => {
+      await page.evaluate(standIn);
+      await select(page, '[data-text]', '[data-text]');
+      assert.equal(escaped(await copy(page)), escaped(EVERYTHING));
+    }, CLIPBOARD);
+  });
+}
 
 for (const [label, text] of [
   ['Several lines', 'a\u200Bb\u00A0\u00A0c\nd     e\tf\u202Eg'],

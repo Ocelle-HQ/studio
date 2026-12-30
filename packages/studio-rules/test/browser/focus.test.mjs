@@ -1,0 +1,292 @@
+// Where the focus goes (plan D16, FR-034): each row of the two tables in data-model.md that phase 3 shows. The rows of a
+// modal that closes run with and without reduced motion. The focus is never on `body` at the end.
+/* global document */
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { startGallery, supply } from '../support/gallery.mjs';
+import { detail, five, preview, proposal, publicVersion, read, result, version, view } from '../support/data.mjs';
+import { atRest, focusTab, focused, openScreen, openTile, press, selectedTab, theOne } from '../support/screen.mjs';
+
+let gallery;
+before(async () => {
+  gallery = await startGallery();
+});
+after(() => gallery?.close());
+
+const [, first, second, third] = five();
+const plain = version();
+
+/** The mosaic with three rules; the second one is open. */
+const openSecond = (use, options = {}, details = [detail(second, 5)]) => {
+  const data = view({ proposals: read([first, second, third]), details });
+  return openScreen(gallery, { view: data }, async (page) => {
+    await openTile(page, second.text);
+    return use(page, data);
+  }, options);
+};
+
+const assertStart = async (page, where, words) => {
+  const now = await focused(page);
+  assert.deepEqual([now.start, now.inDialog], [true, where === 'modal'], `a start line of the ${where}; it is on ${JSON.stringify(now)}`);
+  assert.ok(now.name.includes(words), `the start line names "${words}": ${now.name}`);
+};
+const assertTile = async (page, { text }) => {
+  const now = await focused(page);
+  assert.ok(now.tag === 'ocelle-action-row' && now.name.includes(text), `the tile "${text}"; it is on ${JSON.stringify(now)}`);
+};
+const assertTab = async (page, words) => {
+  const now = await focused(page);
+  assert.ok(now.tag === 'ocelle-tab' && now.name.startsWith(words), `the tab "${words}"; it is on ${JSON.stringify(now)}`);
+  assert.ok((await selectedTab(page)).startsWith(words), 'that tab is the selected one');
+};
+const stored = (of, action = 'approve') => result(of, action, 9, { is: 'stored', version: null });
+
+// ---- a modal closes ----
+
+for (const reducedMotion of ['reduce', 'no-preference']) {
+  const how = reducedMotion === 'reduce' ? 'with reduced motion' : 'with motion';
+
+  test(`Escape and the close button: the tile that opened it, ${how}`, async () => {
+    await openSecond(async (page) => {
+      await page.keyboard.press('Escape');
+      await atRest(page);
+      await assertTile(page, second);
+      await openTile(page, second.text);
+      await press(page, 'Close');
+      await assertTile(page, second);
+    }, { reducedMotion });
+  });
+
+  test(`Escape when that tile is gone: the one that took its place, ${how}`, async () => {
+    await openSecond(async (page, data) => {
+      await supply(page, { view: { ...data, proposals: read([first, third]) } });
+      await page.keyboard.press('Escape');
+      await atRest(page);
+      await assertTile(page, third);
+    }, { reducedMotion });
+  });
+
+  for (const [what, left, check] of [
+    ['its tile is still there', [first, second, third], (page) => assertTile(page, second)],
+    ['its tile is gone: the one that took its place', [first, third], (page) => assertTile(page, third)],
+    ['it was the last one: the last that is left', [first], (page) => assertTile(page, first)],
+    ['no tile is left: the selected tab', [], (page) => assertTab(page, 'Waiting for you')],
+  ]) {
+    test(`a stored answer closes the modal, ${what}, ${how}`, async () => {
+      await openSecond(async (page, data) => {
+        await press(page, 'Approve');
+        await supply(page, { view: { ...data, proposals: read(left), results: [stored(second)] } });
+        await check(page);
+      }, { reducedMotion });
+    });
+  }
+}
+
+test('a stored answer, and the tile goes away a moment later: the focus is not lost with it', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Approve');
+    await supply(page, { view: { ...data, results: [stored(second)] } });
+    await assertTile(page, second);
+    await supply(page, { view: { ...data, proposals: read([first, third]), results: [stored(second)] } });
+    await assertTile(page, third);
+  });
+});
+
+test('a stored answer, and the tile goes away while the modal still closes', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Approve');
+    await page.evaluate(async ([one, two]) => {
+      const screen = document.querySelector('studio-rules-screen');
+      screen.view = one;
+      await screen.updateComplete;
+      screen.view = two;
+    }, [{ ...data, results: [stored(second)] }, { ...data, proposals: read([first, third]), results: [stored(second)] }]);
+    await atRest(page);
+    await assertTile(page, third);
+  }, { reducedMotion: 'no-preference' });
+});
+
+test('a modal that is closed while Kiblet does not answer: the start line of that state', async () => {
+  await openSecond(async (page) => {
+    await supply(page, { status: 'offline' });
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await assertStart(page, 'screen', 'Studio cannot reach your Kiblet');
+  });
+});
+
+// ---- nothing closes ----
+
+test('opening: the start line of the modal, which names the project and who proposed the rule', async () => {
+  await openSecond((page) => assertStart(page, 'modal', 'Claude Code on webshop'));
+});
+
+test('an answer is sent, and its result comes: the start line', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Approve');
+    await assertStart(page, 'modal', 'Claude Code');
+    await supply(page, { view: { ...data, results: [result(second, 'approve', 9, { is: 'signed-out' })] } });
+    await theOne(page, 'button', 'Sign in again');
+    await assertStart(page, 'modal', 'Claude Code');
+  });
+});
+
+for (const [what, change] of [
+  ['the details changed', (data) => ({ view: { ...data, details: [detail({ ...second, reason: 'Another one.' }, 9)] } })],
+  ['a text is missing', (data) => ({ view: { ...data, details: [detail(second, 9, { ends: [{ id: 'v-x-1', version: null, waiting: null }] })] } })],
+  ['the details could not be read', (data) => ({ view: { ...data, details: [detail(second, 9, 'unread')] } })],
+  ['it no longer waits', (data) => ({ view: { ...data, details: [detail(second, 9, 'gone')] } })],
+  ['Kiblet does not answer', () => ({ status: 'offline' })],
+  ['the sign-in has ended', () => ({ status: 'signed-out' })],
+]) {
+  test(`another state of the modal: the start line, when the button with the focus goes away: ${what}`, async () => {
+    await openSecond(async (page, data) => {
+      await (await theOne(page, 'button', 'Approve')).focus();
+      await supply(page, change(data));
+      await assertStart(page, 'modal', 'Claude Code');
+    });
+  });
+}
+
+test('a preview that is lost: the start line, when "Approve" goes away', async () => {
+  const own = publicVersion();
+  const data = view({ proposals: read([proposal(own)]), details: [detail(own, 5)], previews: [preview(own, 6)] });
+  await openScreen(gallery, { view: data }, async (page) => {
+    await openTile(page, own.text);
+    await (await theOne(page, 'button', 'Approve')).focus();
+    await supply(page, { view: { ...data, previews: [preview(own, 9, 'unread')] } });
+    await assertStart(page, 'modal', 'docs-site');
+    await press(page, 'Read it again');
+    await assertStart(page, 'modal', 'docs-site');
+  });
+});
+
+test('a control that has the focus and stays keeps it', async () => {
+  await openSecond(async (page, data) => {
+    await (await theOne(page, 'button', 'Close')).focus();
+    await supply(page, { view: { ...data, details: [detail({ ...second, reason: 'Another one.' }, 9)] } });
+    await theOne(page, 'button', 'Go on with the new state');
+    const { tag, inner } = await focused(page);
+    assert.deepEqual([tag, inner], ['ocelle-dialog', 'Close'], 'the close button belongs to the dialog itself');
+  });
+});
+
+test('"Go on with the new state" and "Read it again": the start line', async () => {
+  await openSecond(async (page, data) => {
+    await supply(page, { view: { ...data, details: [detail({ ...second, reason: 'Another one.' }, 9)] } });
+    await press(page, 'Go on with the new state');
+    await assertStart(page, 'modal', 'Claude Code');
+    await supply(page, { view: { ...data, details: [detail(second, 12, 'unread')] } });
+    await press(page, 'Read it again');
+    await assertStart(page, 'modal', 'Claude Code');
+  });
+});
+
+test('"Reject": the start line of the confirmation; Back and Escape: "Reject" again', async () => {
+  await openSecond(async (page) => {
+    for (const leave of [() => press(page, 'Back'), () => page.keyboard.press('Escape')]) {
+      await press(page, 'Reject');
+      await assertStart(page, 'modal', 'You cannot take a rejection back');
+      await leave();
+      await atRest(page);
+      const { tag, name } = await focused(page);
+      assert.deepEqual([tag, name], ['ocelle-button', 'Reject']);
+    }
+  });
+});
+
+test('a changed state during the confirmation: the start line of the rule', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Reject');
+    await supply(page, { view: { ...data, details: [detail({ ...second, reason: 'Another one.' }, 9)] } });
+    await assertStart(page, 'modal', 'Claude Code');
+  });
+});
+
+test('the short message is closed: the selected tab', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Approve');
+    await supply(page, { view: { ...data, proposals: read([first, third]), results: [stored(second)] } });
+    await press(page, 'Close this message');
+    await assertTab(page, 'Waiting for you');
+  });
+});
+
+test('"Try again" above the tabs works: the message goes, and the focus is on the selected tab', async () => {
+  const items = [first, second];
+  await openScreen(gallery, { view: view({ proposals: { state: 'out-of-date', items } }) }, async (page) => {
+    await press(page, 'Try again');
+    await supply(page, { view: view({ proposals: read(items) }) });
+    await assertTab(page, 'Waiting for you');
+  });
+});
+
+for (const [status, words] of [
+  ['offline', 'Studio cannot reach your Kiblet'],
+  ['signed-out', 'Your sign-in to Kiblet has ended'],
+]) {
+  test(`the whole screen becomes "${status}": its start line; back to the rules: the selected tab`, async () => {
+    await openScreen(gallery, { view: view({ proposals: read([first]) }) }, async (page) => {
+      await focusTab(page);
+      await supply(page, { status });
+      await assertStart(page, 'screen', words);
+      await press(page, status === 'offline' ? 'Try again' : 'Sign in again');
+      await supply(page, { status: 'ready' });
+      await assertTab(page, 'Waiting for you');
+    });
+  });
+}
+
+test('the first reading ends in a failure: the start line of that state', async () => {
+  await openScreen(gallery, { status: 'error', view: null }, async (page) => {
+    await (await theOne(page, 'button', 'Try again')).focus();
+    await supply(page, { status: 'loading' });
+    await assertStart(page, 'screen', 'The rules are being read');
+    await supply(page, { status: 'error' });
+    await assertStart(page, 'screen', 'The rules could not be read');
+  });
+});
+
+test('"See approved rules": the selected tab, which is "Approved" now', async () => {
+  await openScreen(gallery, { view: view() }, async (page) => {
+    await press(page, 'See approved rules');
+    await assertTab(page, 'Approved');
+  });
+});
+
+test('the tile with the focus goes away without a modal: the one that took its place', async () => {
+  await openSecond(async (page, data) => {
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await assertTile(page, second);
+    await supply(page, { view: { ...data, proposals: read([first, third]) } });
+    await assertTile(page, third);
+  });
+});
+
+test('a result after closing leaves the focus where it is', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Approve');
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await focusTab(page);
+    await supply(page, { view: { ...data, proposals: read([first, third]), results: [stored(second)] } });
+    await theOne(page, 'button', 'Close this message');
+    await assertTab(page, 'Waiting for you');
+  });
+});
+
+test('new data takes no focus from outside of the screen', async () => {
+  await openScreen(gallery, { view: view({ proposals: read([proposal(plain)]) }) }, async (page) => {
+    await page.evaluate(() => {
+      const outside = document.createElement('button');
+      outside.textContent = 'Outside';
+      document.querySelector('[data-page]').append(outside);
+      outside.focus();
+    });
+    await supply(page, { status: 'offline' });
+    await theOne(page, 'button', 'Check the address');
+    await supply(page, { status: 'ready' });
+    assert.equal((await focused(page)).tag, 'button');
+  });
+});
