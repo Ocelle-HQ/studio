@@ -40,17 +40,17 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.4s using pnpm v11.18.0
+Done in 1.7s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
 story-test: cargo: cargo test --workspace --locked --offline --no-fail-fast
    Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
-   Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
    Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.06s
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
-     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/studio_core-dd7d5d8eb03efb1d)
+   Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.54s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/studio_core-dd7d5d8eb03efb1d)
 
 running 62 tests
 test contract::tests::big_and_small_numbers_use_the_one_formatter ... ok
@@ -58,8 +58,8 @@ test contract::tests::digest_displays_as_64_lowercase_hex ... ok
 test contract::tests::digest_is_standard_sha256 ... ok
 test contract::tests::deeply_nested_input_is_an_error_not_a_crash ... ok
 test contract::tests::garbage_is_a_parse_error ... ok
-test contract::tests::key_order_does_not_matter ... ok
 test contract::tests::nested_arrays_keep_their_order ... ok
+test contract::tests::key_order_does_not_matter ... ok
 test contract::tests::number_rules ... ok
 test contract::tests::json_and_yaml_give_the_same_digest ... ok
 test contract::tests::three_key_object_by_hand ... ok
@@ -85,11 +85,11 @@ test sse::tests::invalid_utf8_is_malformed_but_frames_before_it_are_kept_by_feed
 test contract::tests::a_change_changes_the_digest ... ok
 test sse::tests::retry_unknown_fields_and_comments_are_ignored_and_blank_lines_without_data_dispatch_nothing ... ok
 test sse::tests::stream_target_encodes_and_refuses_before_io ... ok
-test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
-test sse::tests::the_cap_check_comes_before_the_utf8_check ... ok
+test sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large ... ok
 test contract::tests::the_real_bundle_survives_a_yaml_round_trip ... ok
 test supervisor::output::tests::a_short_write_is_kept_whole ... ok
 test supervisor::output::tests::capture_keeps_the_last_childs_ring_until_the_next_child ... ok
+test supervisor::output::tests::keeps_exactly_the_newest_64_kib_after_uneven_chunks ... ok
 test supervisor::policy::tests::a_long_ready_resets_the_index_but_not_the_window ... ok
 test supervisor::policy::tests::a_short_ready_does_not_reset_the_index ... ok
 test supervisor::policy::tests::crashes_301_s_apart_never_give_up ... ok
@@ -103,22 +103,22 @@ test supervisor::ports::tests::a_port_outside_the_exclusion_is_taken_at_once ...
 test supervisor::ports::tests::an_excluded_port_is_retried ... ok
 test supervisor::ports::tests::the_loopback_picker_never_returns_an_excluded_port ... ok
 test supervisor::process::procfs::tests::established_sockets_and_other_addresses_and_ports_are_ignored ... ok
-test sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large ... ok
 test supervisor::process::procfs::tests::listeners_on_the_port_are_found ... ok
 test supervisor::process::procfs::tests::stat_fields_are_counted_from_the_last_parenthesis ... ok
-test supervisor::output::tests::keeps_exactly_the_newest_64_kib_after_uneven_chunks ... ok
+test supervisor::process::procfs::tests::this_process_listener_is_not_owned_by_a_foreign_group ... ok
 test supervisor::tests::a_child_that_has_exited_beats_a_ready_future ... ok
 test supervisor::tests::a_live_child_loses_to_a_ready_future ... ok
 test supervisor::tests::an_exit_the_driver_has_not_delivered_still_beats_a_ready_future ... ok
 test supervisor::tests::an_exited_child_beats_a_match ... ok
-test tests::version_is_the_manifest_version ... ok
-test supervisor::process::procfs::tests::this_process_listener_is_not_owned_by_a_foreign_group ... ok
 test supervisor::tests::the_exit_guard_alone_refuses_a_match_from_an_exited_child ... ok
+test tests::version_is_the_manifest_version ... ok
+test sse::tests::the_cap_check_comes_before_the_utf8_check ... ok
+test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
 test sse::tests::the_cap_counts_from_the_last_event_boundary_and_includes_comments ... ok
 
-test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
 
-     Running tests/config_defaults.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/config_defaults-f6f6f3350994dc53)
+     Running tests/config_defaults.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/config_defaults-f6f6f3350994dc53)
 
 running 2 tests
 test struct_update_syntax_overrides_one_field ... ok
@@ -126,113 +126,113 @@ test new_fills_the_documented_defaults ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests/contract_check.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/contract_check-c6ce94e8a8896582)
+     Running tests/contract_check.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/contract_check-c6ce94e8a8896582)
 
 running 10 tests
 test an_unparseable_pin_is_not_a_match ... ok
 test absent_document_is_a_404_mismatch ... ok
 test pinned_document_matches ... ok
 test modified_document_is_a_mismatch_with_both_digests ... ok
-test the_request_carries_the_check_headers ... ok
 test the_fetch_is_visible_after_a_mismatch ... ok
+test the_request_carries_the_check_headers ... ok
 test unparseable_document_is_reported ... ok
 test same_stub_pinned_to_itself_matches_and_to_another_mismatches ... ok
 test four_mib_is_parsed_and_one_byte_more_is_refused ... ok
 test transport_failures_are_reported ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
 
-     Running tests/discovery.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/discovery-859ecf0458be926a)
+     Running tests/discovery.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/discovery-859ecf0458be926a)
 
 running 19 tests
 test an_injected_discovery_is_used_unchanged ... ok
 test a_binary_name_that_is_not_a_bare_file_name_is_not_found ... ok
-test configured_valid_path_wins_over_env_and_path ... ok
 test configured_relative_path_is_not_found_without_fallback ... ok
-test configured_missing_directory_and_non_executable_are_each_not_found ... ok
-test discovery_process_for_the_service_variable_test ... ok
 test details_do_not_echo_the_path_variable ... ok
-test empty_env_value_counts_as_unset ... ok
+test configured_valid_path_wins_over_env_and_path ... ok
+test discovery_process_for_the_service_variable_test ... ok
+test configured_missing_directory_and_non_executable_are_each_not_found ... ok
 test dangling_symlink_is_not_found_without_fallback ... ok
-test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
-test env_valid_value_is_used_when_nothing_is_configured ... ok
-test env_relative_missing_or_non_executable_is_not_found_without_fallback ... ok
 test nothing_anywhere_is_not_found_on_path ... ok
-test path_skips_a_directory_named_like_the_binary ... ok
+test env_valid_value_is_used_when_nothing_is_configured ... ok
+test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
+test empty_env_value_counts_as_unset ... ok
+test env_relative_missing_or_non_executable_is_not_found_without_fallback ... ok
 test path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins ... ok
 test symlink_to_a_non_executable_file_is_refused ... ok
+test path_skips_a_directory_named_like_the_binary ... ok
 test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
 test symlink_to_an_executable_is_accepted_and_the_link_is_returned ... ok
 test the_studio_service_variable_is_read_and_the_old_one_is_ignored ... ok
 
 test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-     Running tests/endpoint_port_zero.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/endpoint_port_zero-a348bc5f6891074e)
+     Running tests/endpoint_port_zero.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/endpoint_port_zero-a348bc5f6891074e)
 
 running 1 test
 test loopback_refuses_port_zero_and_accepts_one_to_65535 ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/host_exit.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/host_exit-6a60f042c2d26c11)
+     Running tests/host_exit.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/host_exit-6a60f042c2d26c11)
 
 running 1 test
 test a_service_does_not_outlive_a_host_that_exits_without_stop ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
 
-     Running tests/latency.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/latency-e14c1a739a890579)
+     Running tests/latency.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/latency-e14c1a739a890579)
 
 running 1 test
 test change_relay_latency ... ignored, NFR-003 measurement, not a gate
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/owner_scan_blocking.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/owner_scan_blocking-f605d51d06d26f7b)
+     Running tests/owner_scan_blocking.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/owner_scan_blocking-f605d51d06d26f7b)
 
 running 1 test
 test the_ownership_scan_does_not_stall_a_current_thread_runtime ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
 
-     Running tests/packaging.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/packaging-8a38b7bf0d56b827)
+     Running tests/packaging.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/packaging-8a38b7bf0d56b827)
 
 running 6 tests
 test a_missing_fake_is_refused_with_the_build_command ... ok
-test a_fake_older_than_a_file_under_src_or_examples_is_refused ... ok
 test a_fake_newer_than_src_and_examples_is_accepted_even_when_a_test_file_is_newer ... ok
-test the_locator_looks_for_the_example_built_fake_next_to_the_test_executable ... ok
+test a_fake_older_than_a_file_under_src_or_examples_is_refused ... ok
 test the_manifest_declares_the_fake_service_as_an_example_and_the_claim_copies_match ... ok
+test the_locator_looks_for_the_example_built_fake_next_to_the_test_executable ... ok
 test a_supervised_run_leaves_requests_log_and_no_per_launch_log ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
 
-     Running tests/panic_isolation.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/panic_isolation-2e19b7634abfbc7f)
+     Running tests/panic_isolation.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/panic_isolation-2e19b7634abfbc7f)
 
 running 3 tests
-test a_test_that_panics_on_purpose - should panic ... ok
 test its_neighbours_stay_green ... ok
+test a_test_that_panics_on_purpose - should panic ... ok
 test a_panic_in_this_tests_own_task_is_still_caught ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/panic_probe.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/panic_probe-181f3f420667a341)
+     Running tests/panic_probe.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/panic_probe-181f3f420667a341)
 
 running 1 test
 test a_panic_in_a_task_is_counted_and_a_panicked_supervisor_is_reported ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-     Running tests/panic_status.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/panic_status-aecc7f93513c586e)
+     Running tests/panic_status.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/panic_status-aecc7f93513c586e)
 
 running 3 tests
 test the_hint_of_the_terminal_status_is_degraded_service_missing ... ok
-test a_panic_in_the_port_picker_after_starting_ends_in_the_terminal_status_of_the_last_generation ... ok
 test a_panic_in_discovery_before_any_publish_ends_in_the_terminal_status_of_generation_1 ... ok
+test a_panic_in_the_port_picker_after_starting_ends_in_the_terminal_status_of_the_last_generation ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-     Running tests/parse_bound.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/parse_bound-5cdb592468454905)
+     Running tests/parse_bound.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/parse_bound-5cdb592468454905)
 
 running 13 tests
 test a_tag_directive_is_refused_by_the_pre_pass ... ok
@@ -243,15 +243,15 @@ test many_tag_directives_after_a_blank_line_are_refused_before_the_duplicate_che
 test nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_by_the_pre_pass ... ok
 test alias_expansion_over_the_budget_is_refused_by_the_pre_pass ... ok
 test nesting_of_128_after_a_document_marker_or_a_byte_order_mark_is_admitted ... ok
-test replayed_bytes_and_rebound_aliases_are_refused_by_the_pre_pass ... ok
 test case_3_compact_same_line_block_nesting_is_counted_by_the_pre_pass ... ok
 test the_first_refusal_in_stream_order_decides ... ok
+test replayed_bytes_and_rebound_aliases_are_refused_by_the_pre_pass ... ok
 test nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_within_the_budget ... ok
 test case_4_a_matching_parse_that_outlives_the_budget_spends_the_budget ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.63s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.18s
 
-     Running tests/pin_unreadable.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/pin_unreadable-b8c19e1b7c0a5e42)
+     Running tests/pin_unreadable.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/pin_unreadable-b8c19e1b7c0a5e42)
 
 running 5 tests
 test the_facade_reports_an_unreadable_pin_as_pin_unreadable_not_unparseable ... ok
@@ -260,25 +260,25 @@ test the_supervisor_reports_an_unparseable_pin_as_pin_unreadable_not_cannot_exec
 test a_readable_pin_and_an_unparseable_served_contract_stay_unparseable ... ok
 test only_the_placeholder_of_an_unreadable_pin_is_unavailable ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
-     Running tests/readiness_race.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/readiness_race-60959ad1b7321fad)
+     Running tests/readiness_race.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/readiness_race-60959ad1b7321fad)
 
 running 3 tests
 test a_service_that_answers_the_matching_contract_at_once_is_ready ... ok
 test a_child_that_exited_before_the_matching_answer_ends_with_the_exit ... ok
 test a_service_that_is_not_ready_when_the_budget_runs_out_is_a_failed_start ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
 
-     Running tests/reads.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/reads-028885193e9783cc)
+     Running tests/reads.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/reads-028885193e9783cc)
 
 running 14 tests
 test a_closed_port_is_connect_refused ... ok
-test every_read_matches_a_raw_request ... ok
 test a_body_over_16_mib_is_refused_and_exactly_16_mib_is_relayed ... ok
-test forward_refuses_traversal_separator_and_non_ascii_targets ... ok
 test a_read_sends_exactly_host_and_accept ... ok
+test forward_refuses_traversal_separator_and_non_ascii_targets ... ok
+test every_read_matches_a_raw_request ... ok
 test only_loopback_endpoints_exist_and_nothing_connects_for_a_refused_one ... ok
 test query_values_are_encoded_and_unsafe_path_values_send_nothing ... ok
 test harness_smoke ... ok
@@ -289,41 +289,41 @@ test forward_bounds_the_head_and_refuses_foreign_paths ... ok
 test forward_streams_a_body_that_outlives_read_timeout ... ok
 test read_timeout_is_a_total_deadline ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s
 
-     Running tests/retry_drain.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/retry_drain-249566438ed43f06)
+     Running tests/retry_drain.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/retry_drain-249566438ed43f06)
 
 running 1 test
 test a_double_retry_runs_one_discovery_and_a_later_retry_runs_one_more ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-     Running tests/routes_classify.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/routes_classify-e1c9d7f728bab10b)
+     Running tests/routes_classify.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/routes_classify-e1c9d7f728bab10b)
 
 running 8 tests
 test a_target_the_uri_parse_refuses_is_no_match_and_forward_refuses_it ... ok
 test every_edge_case_shape_has_its_listed_result ... ok
-test every_template_filled_with_one_value_classifies_as_its_entry ... ok
-test every_built_read_target_classifies_as_its_operation ... ok
-test the_table_holds_nine_reads_and_one_stream ... ok
 test no_two_templates_match_one_path ... ok
-test the_stream_target_the_client_sends_classifies_as_the_stream ... ok
+test every_template_filled_with_one_value_classifies_as_its_entry ... ok
+test the_table_holds_nine_reads_and_one_stream ... ok
+test every_built_read_target_classifies_as_its_operation ... ok
 test every_target_that_classifies_as_an_operation_is_accepted_by_the_pass_through ... ok
+test the_stream_target_the_client_sends_classifies_as_the_stream ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/spawn_transient.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/spawn_transient-2ed6c47ce57ec2e4)
+     Running tests/spawn_transient.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/spawn_transient-2ed6c47ce57ec2e4)
 
 running 5 tests
-test a_non_transient_error_is_cannot_execute_after_one_attempt ... ok
 test a_second_transient_error_is_cannot_execute_with_no_third_attempt ... ok
+test a_non_transient_error_is_cannot_execute_after_one_attempt ... ok
 test a_busy_executable_is_still_cannot_execute ... ok
-test text_file_busy_once_is_retried_and_the_start_succeeds ... ok
 test resource_unavailable_once_is_retried_and_the_start_succeeds ... ok
+test text_file_busy_once_is_retried_and_the_start_succeeds ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
 
-     Running tests/status_mapping.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/status_mapping-501189b9ecaa1bd5)
+     Running tests/status_mapping.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/status_mapping-501189b9ecaa1bd5)
 
 running 15 tests
 test a_crash_before_the_first_ready_is_still_connecting_and_a_retry_never_goes_back ... ok
@@ -337,14 +337,14 @@ test starting_outside_a_runtime_is_an_error_not_a_panic ... ok
 test retry_runs_discovery_again_and_starts_the_next_generation ... ok
 test the_hint_is_total_over_the_status_space ... ok
 test the_hint_strings_are_exactly_the_port_strings ... ok
-test subscribe_gives_the_current_status_and_then_every_later_one ... ok
 test the_initial_status_and_every_transition_arrive_in_order_once ... ok
+test subscribe_gives_the_current_status_and_then_every_later_one ... ok
 test retry_outside_stopped_changes_nothing ... ok
 test retry_after_giving_up_starts_with_an_empty_crash_window ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
 
-     Running tests/stream.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/stream-84f1a74f4da5d867)
+     Running tests/stream.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/stream-84f1a74f4da5d867)
 
 running 23 tests
 test a_503_at_open_is_unavailable_status_with_the_body ... ok
@@ -371,9 +371,9 @@ test the_five_stream_refusals_are_one_refused_each ... ok
 test terminal_bodies_are_bounded_by_the_deadline_and_the_cap ... ok
 test heartbeats_keep_a_stream_alive_past_the_idle_limit_then_a_stall_is_idle ... ok
 
-test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
 
-     Running tests/stream_generation.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/stream_generation-fc116700f9fcb4a6)
+     Running tests/stream_generation.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/stream_generation-fc116700f9fcb4a6)
 
 running 3 tests
 test a_stream_that_never_connected_reports_the_endpoint_it_was_opened_against ... ok
@@ -382,19 +382,19 @@ test after_a_restart_an_old_stream_is_of_an_older_generation_and_a_new_one_match
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
 
-     Running tests/supervision.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/supervision-937e1cb0f8234ab8)
+     Running tests/supervision.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/supervision-937e1cb0f8234ab8)
 
 running 28 tests
-test a_current_thread_runtime_supervises_too ... ok
 test a_busy_port_is_retried_on_another_port ... ok
+test a_current_thread_runtime_supervises_too ... ok
 test a_connection_reset_during_readiness_keeps_polling ... ok
 test a_crash_after_ready_backs_off_and_restarts ... ok
 test a_held_claim_cannot_be_taken_and_a_released_one_leaves_no_file ... ok
 test a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port ... ok
 test a_dying_host_takes_its_service_with_it ... ok
-test a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop ... ok
-test a_scratch_directory_is_removed_when_its_guard_drops ... ok
 test a_grandchild_that_outlives_its_leader_is_killed_after_the_reap ... ok
+test a_scratch_directory_is_removed_when_its_guard_drops ... ok
+test a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop ... ok
 test a_project_root_that_does_not_exist_is_cannot_execute ... ok
 test a_modified_contract_stops_the_service_with_both_digests ... ok
 test a_socket_that_is_not_the_services_is_not_ready ... ok
@@ -404,56 +404,56 @@ test host_process_for_the_parent_death_test ... ok
 test output_from_both_pipes_is_captured ... ok
 test dropping_the_handle_kills_the_group_without_a_grace_period ... ok
 test ready_launches_with_exact_argv_environment_and_null_stdin ... ok
-test five_crashes_give_up_with_the_last_exit_status ... ok
 test ownership_mismatches_take_no_crash_slot_and_no_backoff ... ok
-test retry_from_stopped_starts_again_with_a_clean_history ... ok
 test stop_during_the_start_ends_the_service ... ok
+test five_crashes_give_up_with_the_last_exit_status ... ok
+test retry_from_stopped_starts_again_with_a_clean_history ... ok
 test stop_ends_a_ready_service_within_the_grace_period ... ok
 test stop_takes_the_whole_process_group ... ok
 test three_exits_before_ready_are_one_start_failure_on_three_ports ... ok
 test the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch ... ok
 test a_start_budget_spent_on_503s_is_a_start_failure ... ok
 
-test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.39s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
 
-     Running tests/test_dirs.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/test_dirs-f47b7ae3b543a4a8)
+     Running tests/test_dirs.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/test_dirs-f47b7ae3b543a4a8)
 
 running 11 tests
 test check_claim_dir_refuses_a_regular_file_by_name ... ok
 test check_claim_dir_creates_a_missing_directory_with_mode_0700 ... ok
-test check_claim_dir_refuses_a_directory_with_a_foreign_owner_by_name ... ok
 test check_claim_dir_refuses_a_group_writable_directory_by_name ... ok
+test check_claim_dir_refuses_a_directory_with_a_foreign_owner_by_name ... ok
 test create_fresh_creates_a_new_directory_with_mode_0700 ... ok
-test check_claim_dir_reuses_a_conforming_directory_unchanged ... ok
 test check_claim_dir_refuses_a_symbolic_link_by_name ... ok
-test scratch_names_for_one_label_differ_and_carry_64_random_bits_but_no_pid ... ok
 test check_claim_dir_refuses_an_other_writable_directory_by_name ... ok
-test create_fresh_refuses_an_existing_directory ... ok
+test check_claim_dir_reuses_a_conforming_directory_unchanged ... ok
+test scratch_names_for_one_label_differ_and_carry_64_random_bits_but_no_pid ... ok
 test scratch_directories_created_back_to_back_are_unpredictable_and_owner_only ... ok
+test create_fresh_refuses_an_existing_directory ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/workspace.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/workspace-fd5442d2d6330809)
+     Running tests/workspace.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/workspace-fd5442d2d6330809)
 
 running 2 tests
-test workspace_members_are_exactly_the_expected_packages ... ok
 test workspace_members_live_at_the_expected_paths ... ok
+test workspace_members_are_exactly_the_expected_packages ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/studio_dashboard-6fcf059c3d225767)
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/studio_desktop-eeea98b7d6dcdd4b)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/studio_dashboard-6fcf059c3d225767)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/studio_stub-2ae458051adc54c3)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/studio_desktop-eeea98b7d6dcdd4b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/studio_stub-2ae458051adc54c3)
 
 running 2 tests
 test tests::accept_error_reports_are_rate_limited ... ok
@@ -461,13 +461,13 @@ test tests::accept_errors_are_retried_or_fatal_by_kind ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/studio_stub-c34a037705eca2a1)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/studio_stub-c34a037705eca2a1)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/binary.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/binary-844bb2a7dcad92b1)
+     Running tests/binary.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/binary-844bb2a7dcad92b1)
 
 running 9 tests
 test announces_loopback_and_serves_a_read ... ok
@@ -480,9 +480,9 @@ test the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_rea
 test separate_processes_stream_identical_bytes ... ok
 test sigterm_right_after_listening_is_a_clean_exit ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.78s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.53s
 
-     Running tests/events.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/events-d30ba3d542f02278)
+     Running tests/events.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/events-d30ba3d542f02278)
 
 running 9 tests
 test a_selected_stream_refusal_is_problem_json_with_its_status ... ok
@@ -495,23 +495,23 @@ test last_event_id_resumes_exactly_like_stream_cursor ... ok
 test resuming_after_an_id_skips_that_item_and_every_item_before_it ... ok
 test the_stream_is_byte_identical_across_ten_runs ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
 
-     Running tests/guard.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/guard-6c9e9d33d24d966a)
+     Running tests/guard.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/guard-6c9e9d33d24d966a)
 
 running 8 tests
 test last_request_redacts_credential_values ... ok
 test last_request_records_the_previous_api_call ... ok
 test repeated_host_or_origin_headers_are_403 ... ok
-test the_bound_host_passes_on_both_loopback_names ... ok
-test origin_must_be_the_stubs_own_when_present ... ok
 test forwarded_and_x_forwarded_headers_are_403 ... ok
-test the_guard_covers_last_request_and_unknown_paths ... ok
+test origin_must_be_the_stubs_own_when_present ... ok
 test a_foreign_or_missing_host_is_403 ... ok
+test the_bound_host_passes_on_both_loopback_names ... ok
+test the_guard_covers_last_request_and_unknown_paths ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
 
-     Running tests/openapi.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/openapi-f9854eac04e45259)
+     Running tests/openapi.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/openapi-f9854eac04e45259)
 
 running 9 tests
 test an_explicit_openapi_file_is_served_instead ... ok
@@ -524,16 +524,16 @@ test an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name ... o
 test without_a_document_the_route_is_a_404_and_is_still_recorded ... ok
 test the_route_sits_under_the_guard_and_is_get_only ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
 
-     Running tests/routes.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/routes-ec073e422ceb57ac)
+     Running tests/routes.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/routes-ec073e422ceb57ac)
 
 running 14 tests
-test a_null_default_example_is_501 ... ok
 test a_refusal_example_carries_its_own_status_as_problem_json ... ok
+test a_null_default_example_is_501 ... ok
 test a_disallowed_status_is_a_schema_mismatch ... ok
-test an_event_example_on_a_read_is_a_schema_mismatch ... ok
 test a_fixture_is_selected_by_name ... ok
+test an_event_example_on_a_read_is_a_schema_mismatch ... ok
 test conflicting_route_templates_are_a_load_error_naming_both ... ok
 test events_serve_an_allowed_stream_refusal_and_reject_anything_else ... ok
 test forbidden_bodies_are_exact ... ok
@@ -544,30 +544,30 @@ test unknown_selection_keys_are_404 ... ok
 test only_get_is_routed_and_unknown_paths_are_404 ... ok
 test every_selectable_example_is_served_on_a_fitting_route ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.51s
 
-     Running tests/select.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/select-d18fc7737cb88a19)
+     Running tests/select.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/select-d18fc7737cb88a19)
 
 running 8 tests
-test an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it ... ok
 test a_fixture_selection_serves_the_fixture ... ok
 test a_refusal_whose_status_is_not_allowed_is_refused ... ok
+test an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it ... ok
 test the_binary_serves_start_up_selections ... ok
 test a_bad_selection_is_a_usage_error_before_listening ... ok
 test an_old_selection_header_alone_has_no_effect ... ok
 test each_stream_refusal_is_served_with_its_own_status_and_no_headers ... ok
 test the_library_refuses_the_same_four_cases ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
 
-     Running tests/supervised.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/supervised-40220f6b14351def)
+     Running tests/supervised.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/supervised-40220f6b14351def)
 
 running 1 test
 test core_supervises_the_real_stub_end_to_end ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
 
-     Running tests/upstream_flags.rs (<tmp>/s/141669514969/scratchpad/006-p4-story-target/debug/deps/upstream_flags-6447527e5b62fcd5)
+     Running tests/upstream_flags.rs (<tmp>/s/141669514969/scratchpad/006-p4r1-tdd-target/debug/deps/upstream_flags-6447527e5b62fcd5)
 
 running 5 tests
 test a_load_error_never_prints_the_directory ... ok
@@ -576,7 +576,7 @@ test a_project_root_without_a_copy_falls_back_to_the_workspace ... ok
 test the_upstream_options_alone_serve_the_workspace_fixtures_and_the_bundle ... ok
 test a_project_copy_wins_over_the_workspace_fixtures ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
 
    Doc-tests studio_core
 
