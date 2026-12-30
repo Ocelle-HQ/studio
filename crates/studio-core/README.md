@@ -49,7 +49,21 @@ one deadline, the remaining start budget, to fetching the served contract and to
 contract whose parse outlives that deadline is reported as `Actual::Transport(TransportFailure::Timeout)`, exactly as a
 fetch that outlives it: the core keeps polling until the budget is spent, and the attempt ends as budget spent (a
 crash under the restart policy), not as a contract mismatch. `Actual::Unparseable` still means that the served document
-could not be parsed, including one nested deeper than 128 levels.
+could not be parsed, including one the parse bound refuses (below).
+
+**A YAML-led served contract can be refused before its value is built.** It is refused as `Actual::Unparseable`, a
+final mismatch, when it nests collections deeper than 128, as the YAML parser reads them (`"nesting deeper than 128"`),
+when it has a `%TAG` directive (`"%TAG directive"`; the parser would copy the directive's prefix into every node that
+uses its handle), when its aliases expand to more than 6,291,456 YAML parser events in total
+(`"alias expansion over 6291456 events"`; each alias counts the events of its anchor's node, including the expansion of
+aliases inside it, and an alias to its own enclosing anchor is refused the same way) or to more than 4,194,304 bytes of
+scalar values, keys included (`"alias expansion over 4194304 bytes"`, counted the same way), or when a reused anchor
+name lets a later anchor take over the node an earlier alias resolved to
+(`"alias expansion through a reused anchor name"`). A `%TAG` directive in the first two documents is checked first and
+decides, unless 129 open collections come before it; otherwise the first of these in document order decides. A contract
+that shares objects through anchors and aliases is admitted within that budget, which is as many events as the densest
+document within the 4 MiB size cap holds and as many scalar bytes as that cap. A JSON-led document (first byte `{` or
+`[`) is parsed as JSON only and is not affected.
 
 ## Handling contract mismatches
 
@@ -81,14 +95,25 @@ parsed. That one is an incompatible or broken service.
   restart the policy makes can leave one more leftover parse, so several can run at once (up to `give_up_at` starts
   before the policy gives up, and more after a `retry()`). Dropping a tokio `Runtime` waits for its blocking threads,
   so a host that drops its runtime right after such a check waits for those parses to finish.
-- **The leftover parse is bounded for nesting, not for every document.** The document is capped at 4 MiB, a JSON-led
-  document fails in `serde_json` at depth 128, and any other document passes a linear nesting pre-pass before
-  `yaml_serde` sees it (Studio #31). The slowest admitted 4 MiB nesting shape measured took 1.68 s in a release build
-  and 7.91 s unoptimised (worst of 5, unloaded; flow nesting held at the pre-pass limit, also behind a document
-  marker). The pre-pass does not bound two other shapes, whose `yaml_serde` time grows with the square of their size:
-  `%TAG` directives (8,000 in 151 kB took 0.13 s in release and 1.47 s unoptimised; about 190,000 fit in 4 MiB, which
-  extrapolates to over a minute in release) and aliases to an anchor (2,000 aliases to a 2,000-item anchor in 10 kB
-  took 0.59 s in release and 3.70 s unoptimised; every alias materialises a copy, 4 million items here, so a document
-  of about 100 kB yields hundreds of millions and can exhaust memory). The start budget still bounds the start
-  itself, not the leftover parse such a document leaves. The figures come from the `leftover_parse` example
+- **The leftover parse is bounded, and slower for some admitted documents.** The document is capped at 4 MiB, a
+  JSON-led document fails in `serde_json` at depth 128, and any other document passes a pre-pass over the YAML parser's
+  own tokens and events before `yaml_serde` sees it (Studio #31). Nesting is bounded by real collection depth, counted
+  on the parser's own events: more than 128 levels are refused (`"nesting deeper than 128"`). A few deep documents the
+  earlier textual count admitted are now refused, such as compact indicators carried onto deeper-indented lines. The
+  pre-pass also refuses any `%TAG` directive (`"%TAG directive"`): the parser copies the directive's prefix into every
+  node that uses its handle, so one directive in a few hundred kilobytes can allocate gigabytes. It is refused at its
+  token, in a first scan that runs before the parser compares any `%TAG` handles, so a stream of hundreds of thousands
+  of directives is refused in milliseconds (318,915 directives in 4 MiB: 0.14 ms in a release build), where the
+  parser's own duplicate check would have taken minutes (465 s at 4 MiB in release). Alias expansion is refused over
+  6,291,456 parser events (`"alias expansion over 6291456 events"`) or over 4,194,304 replayed scalar bytes
+  (`"alias expansion over 4194304 bytes"`), and so is an alias rebound through a reused anchor name
+  (`"alias expansion through a reused anchor name"`). The event cap is as many events as the densest document within
+  the 4 MiB size cap holds, and the byte cap is that size cap, so a bundle that shares objects through aliases is
+  admitted within the budget. The leftover parse is bounded by the largest of the nesting worst case and the largest
+  admitted expansions, each including the parser scans the checks add (a YAML-led document is now scanned three
+  times). The slowest admitted 4 MiB shape measured, content held at flow depth 127, took 6.33 s in a release build and
+  32.0 s unoptimised (worst of 5, unloaded); flow nesting held at 128 took 3.00 s and 26.6 s. The largest admitted
+  alias expansions took 0.64 s in release (7.56 s unoptimised) with a peak of about 0.5 GB, and the densest admitted
+  default-handle tag shape 1.05 s with 0.21 GB. The start budget still bounds the start itself, not the leftover parse
+  such a document leaves. The figures come from the `leftover_parse` example
   (`cargo run -p studio-core --example leftover_parse --frozen`, with `--release` for the release figures).
