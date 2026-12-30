@@ -79,7 +79,9 @@ restate a rule unless they narrow it.
   - `capabilities-unknown-name`;
   - `capabilities-unknown-key`;
   - `capabilities-schema-version-float`;
-  - `capabilities-schema-version-2` (`invalid-value`; spec edge case "wrong `schemaVersion`").
+  - `capabilities-schema-version-2` (`invalid-value`; spec edge case "wrong `schemaVersion`");
+  - `capabilities-host-label` (valid; `expect.canonical` keeps `hostLabel` unchanged, FR-009);
+  - `capabilities-host-label-not-string` (`invalid-value` at `/hostLabel`).
 
   Fields per `data-model.md` CapabilityDocument.schemaVersion, .capabilities and .hostLabel. Use the contract
   § Fixture format and the contract § Canonical form for `expect.canonical`.
@@ -118,7 +120,12 @@ restate a rule unless they narrow it.
     of contract § Fixture format, including:
     - the three snapshot project rules;
     - the `not-permitted` pass-through;
-    - the two FR-030 location rules under `dashboard`.
+    - the FR-030 location rules under `dashboard`: inventory, snapshot `device` and testTool observation;
+    - one accepted outcome per entry point: `result-snapshot-ok`, `result-apply-ok` (outcome `{ "ok": true }`),
+      `result-inventory-ok`, `result-rescan-ok`, `result-test-ok` and `result-browse-ok`;
+    - the value rules (`data-model.md` SettingsResult.outcome and the browseExecutable `T`):
+      `result-apply-with-value`, `result-snapshot-without-value` and `result-browse-relative-location`, each
+      `malformed-answer`.
   - The "Intents" group has one valid and at least one invalid fixture for each of the six intents (plan D9),
     `intent-open-setup-guidance` included.
 
@@ -199,7 +206,9 @@ on a missing module. Every pre-existing test target still passes.
   Needs: T011. Paths: M `crates/studio-core/src/settings/{mod,decode,canonical}.rs`, `crates/studio-core/src/lib.rs` (the scaffold added them).
 - [ ] T013 [P] [US2] Implement `crates/studio-core/src/settings/capabilities.rs`: the capability names, `CapabilitySet`,
   and a decoder that drops unknown names and rejects unknown keys (`data-model.md` CapabilityDocument.capabilities
-  and .hostLabel). No function takes the host label as input (FR-009).
+  and .hostLabel). The decoder returns the decoded document (the `CapabilitySet` plus the optional label, kept by
+  the canonical writer); `CapabilitySet` itself holds the known names only and has no label field, and no function
+  takes the host label as input (FR-009).
   Needs: T012. Paths: M `crates/studio-core/src/settings/capabilities.rs`.
 - [ ] T014 [P] [US3] Implement `crates/studio-core/src/settings/tools.rs`:
   - the tool table (`data-model.md` ToolObservation.tool, .purpose, .kind and .requirement, each checked against
@@ -244,8 +253,10 @@ on a missing module. Every pre-existing test target still passes.
   `cargo clippy --workspace --all-targets --frozen -- -D warnings` and `cargo test -p studio-core`, and record each
   output in the phase evidence. Record the SC-005 evidence of quickstart § 5 for `settings_parity.rs` and
   `settings_health.rs` (the Rust `grep` prints nothing, every read resolves from `CARGO_MANIFEST_DIR`, the offline
-  run passes). Do not change any fixture to make a test pass: a fixture that is wrong per the
-  contract is reported as a finding, not edited.
+  run passes). Run the same static check over `crates/studio-core/src/settings/`: no `std::process`, `std::fs`,
+  `std::net`, `tokio` or `hyper` use (plan D5; `studio-core` depends on `tokio` with the `process` feature, so no
+  gate enforces this), and record its empty output. Do not change any fixture to make a test pass: a fixture that
+  is wrong per the contract is reported as a finding, not edited.
   Needs: T016. Paths: M `crates/studio-core/src/settings/*.rs` (only if the checks require).
 
 **Checkpoint**: the Rust side passes every fixture. Hosts 016 and 017 can build and validate settings documents.
@@ -298,7 +309,9 @@ not part of the red claim. Every pre-existing logic test still passes.
 
 - [ ] T021 [US1] Implement `packages/mission-ui/src/contract/settings/constants.ts`: every settings literal (tool ids,
   capability names, actions, availability, reasons, codes, intent and subject names), exported as constants and
-  `as const` unions. Implement `types.ts`, the types for every `data-model.md` entity. Implement `canonical.ts`: sorted keys
+  `as const` unions. Implement `types.ts`, the types for every `data-model.md` entity; `CapabilitySet` holds the
+known names only, with no label member, and the decoded capability document carries the optional label beside it
+(`data-model.md` CapabilityDocument.hostLabel; FR-009). Implement `canonical.ts`: sorted keys
   compared by code point, never the default `sort()`. All files pure, no I/O.
   Needs: T020. Paths: M `packages/mission-ui/src/contract/settings/{constants,types,canonical}.ts`.
 - [ ] T022 [US1] Implement `packages/mission-ui/src/contract/settings/decode.ts`. It holds the decoders for every fixture
@@ -352,7 +365,8 @@ signatures and no behaviour, and does not export them from `testing.ts` or `shel
 
 - [ ] T026 [P] [US2] Add `packages/mission-shell/test/logic/host-settings.test.ts` › capabilities. Cases:
   - absent member, sync throw, async rejection, a value that does not decode → the empty set;
-  - each fixture set (`desktop`, `dashboard`, `no-capabilities`) → its decoded set.
+  - each fixture set (`desktop`, `dashboard`, `no-capabilities`) → its decoded set;
+  - `capabilities-host-label` → its decoded set, which has no `hostLabel` key (FR-009).
 
   Each case spies on every `console` method and asserts that none was called and that no unhandled rejection
   reached the Node setup file (US2 scenarios 1 to 4; FR-010).

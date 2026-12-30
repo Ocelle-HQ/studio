@@ -71,7 +71,7 @@ fixture stories adopt it later.
 - No change to `contracts/spec-kitty/`, `contracts/fixtures/` or the generated contract files.
 - `cargo fmt --check` and `cargo clippy --workspace --all-targets -D warnings` stay clean.
 
-**Scale/Scope**: 4 tools, 8 capability names, 7 preference fields, 6 intents, 6 entry points, around 95 fixtures.
+**Scale/Scope**: 4 tools, 8 capability names, 7 preference fields, 6 intents, 6 entry points, around 120 fixtures.
 
 ## Constitution Check
 
@@ -177,6 +177,9 @@ The reasoning and the rejected alternatives are in [research.md](research.md); t
     all six; `cancelled` for browse only; the FR-024 codes for apply only. Any other failure code, the shell's own
     codes included, is `malformed-answer`.
   - A testTool observation whose `tool` differs from the request's is `malformed-answer`.
+  - Value rules (data-model § SettingsResult): a `value` on an apply success, a success of any other entry point
+    without `value`, and a browse `location` that is not absolute are `malformed-answer`. Fixtures pin each, and one
+    accepted outcome per entry point (contract § Minimum fixture names, Result; architecture review ARCH-002).
   - Location rule (FR-030; squad fork PLAN-SECURITY-1-003 = a): when `capabilities` lacks `tools.edit-path`, a
     snapshot with a `device` member, or an observation with a `location` (inventory or test result), is
     `malformed-answer`.

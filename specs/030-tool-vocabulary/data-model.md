@@ -20,12 +20,20 @@ Not a host request (spec-gate answer SPEC-3-01 = A): `ShellHost.capabilities()` 
 |---|---|---|
 | `schemaVersion` | `1` | numeric value other than 1 → `invalid-value` |
 | `capabilities` | string[] | each a string (else `invalid-value`); unknown names dropped on decode; duplicates collapse |
-| `hostLabel` | string, opt | display only; no decision function takes it (FR-009) |
+| `hostLabel` | string, opt | display only; not a string (including `null`) → `invalid-value` at `/hostLabel`; no decision function takes it (FR-009) |
 
-The decoded value is a set of the known names: `settings.read`, `settings.write`, `tools.observe`, `tools.scan`,
-`tools.test`, `tools.browse`, `tools.edit-path`, `diagnostics.read`. Its canonical form lists them sorted, without
-duplicates or unknown names. An unknown *key* is `unknown-field`. In the shell, any decode failure gives the empty
-set.
+The decoder returns the decoded document: a **CapabilitySet** and, apart from it, the optional label. The
+CapabilitySet is the set of the known names: `settings.read`, `settings.write`, `tools.observe`, `tools.scan`,
+`tools.test`, `tools.browse`, `tools.edit-path`, `diagnostics.read`. It holds the names only and has no label
+field, in Rust and in TypeScript, so FR-009 holds by type: `safeCapabilities` returns the CapabilitySet alone, and
+every guarded entry point and derived function (`offerAction`, `offeredActions`) takes the CapabilitySet, never the
+document or the label.
+
+Canonical form of a capability document: `schemaVersion`, the names sorted without duplicates or unknown names,
+and `hostLabel` kept as the same string when present (any string, the empty string included, carried unchanged; no
+trimming or normalisation), omitted when absent. Fixtures pin a document with a label and a non-string label
+(contract § Minimum fixture names, Capabilities). An unknown *key* is `unknown-field`. In the shell, any decode
+failure gives the empty set.
 
 Named sets: **desktop** = all eight; **dashboard** = `settings.read`, `tools.observe`, `diagnostics.read`;
 **none** = `[]`.
@@ -166,7 +174,7 @@ them from the decoded intent detail by dropping its `schemaVersion`. Unknown key
 | `schemaVersion` | `1` | |
 | `requestId` | string | must equal the issued one (else `malformed-answer`) |
 | `projectId` | string, opt | must equal the issued binding (else `malformed-answer`) |
-| `outcome` | `{ ok: true, value?: T }` \| `{ ok: false, code }` | `value` per entry point (below); `value` absent exactly for apply |
+| `outcome` | `{ ok: true, value?: T }` \| `{ ok: false, code }` | `value` per entry point (below); `value` absent exactly for apply: a `value` in an apply success, or a success of any other entry point without `value`, is `malformed-answer` |
 
 | Entry point | `T` |
 |---|---|
@@ -174,7 +182,7 @@ them from the decoded intent detail by dropping its `schemaVersion`. Unknown key
 | applyPreferencesPatch | none (`value` absent) |
 | readToolInventory, rescanTools | ToolInventory |
 | testTool | ToolObservation (its `tool` must equal the TestToolRequest's) |
-| browseExecutable | `{ location }` (absolute) |
+| browseExecutable | `{ location }`: the one key `location`, an absolute location (FR-022 syntax); a relative or otherwise invalid location, or any other key, is `malformed-answer` |
 
 Failure codes: `capability-missing`, `not-available`, `host-failed`, `malformed-answer`, `cancelled`, `stale`,
 `not-permitted`, and the FR-024 codes.
@@ -193,7 +201,8 @@ Any other failure code in a host answer, including the shell's own codes (`capab
 
 **Result validator** (plan D7; both runtimes): `validateResult(entryPoint, capabilities, issued, request, answer)`
 → outcome. `request` is the TestToolRequest or BrowseRequest for those entry points and absent otherwise. It
-decodes `answer` as a `SettingsResult` of the entry point's `T`, checks the echo, the code list above, the snapshot
+decodes `answer` as a `SettingsResult` of the entry point's `T` (the `value` presence rule and the browse location
+rule included), checks the echo, the code list above, the snapshot
 rules, the observation `tool` equality and the `tools.edit-path` location rule (no observation `location` in an
 inventory or test result, no snapshot `device`, when `capabilities` lacks `tools.edit-path`), and returns either the
 host's outcome or `{ ok: false, code: "malformed-answer" }`. `malformed-answer` is a validator outcome, not a decode
