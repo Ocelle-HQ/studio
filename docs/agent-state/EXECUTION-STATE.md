@@ -716,3 +716,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: Actions lock = org spending limit, resets 1 January (operator). 006 landing local done (merge main 52477f33, record 032a0dc6); review L1-01 waits CI; PR #91 body/title updated; L1-05 filed #207; retro write.
 - 2026-12-30: 006 retro a9efbf01; final head a9efbf0106260cc4d1cd88c2348b5b41d50ab2f1 waits CI (1 January) for landing round 2.
 - 2026-12-30: 032 tasks: fix first (B) — E4, ARCH-001..005, lows; then analysis 3, Andy r2, tasks gate again.
+- 2026-12-30: 031 Andy exec r1: ARCH-003 remediate a9b83b4f (G8 Svelte swaps into P2); tasks fix for ARCH-001..005/I8 then receipt 2 and tasks gate.
