@@ -723,3 +723,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 006 Sonar: operator chose NOSONAR in code for S7488 (owner_scan_blocking.rs:86) and .sonarcloud.properties cpd exclusion for examples/support/** (keeps D3). Phase-4 operator round, fix, review, then CI/Sonar relay.
 - 2026-12-30: 031 analysis C2 critical (VIII, G8 shell registration without red): operator chose (a) move T050/T051 into G8 red; tasks fix (C2, U6, L13, L14), analysis, Andy r2, tasks gate.
 - 2026-12-30: 031 tasks approved b3300ba3 (C1 exception, #201 #202); impl waits 032+033 on main. 028 feature approved 5f6ca83f; /ocelle-land on #193. 032 draft PR #208 opened; cold-vite hang: operator (a) timeout→exit 2 task in phase 2.
+- 2026-12-30: Operator merged #199 (030) as 650f6fc8. Squash record approved (operator). 029 resumes (T000 main merge confirmed). 028 and 006 told to merge main before final candidate. Posted 028 LAND comment 8238443439.
