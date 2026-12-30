@@ -90,8 +90,16 @@ phase 2 group (G1-G7) expected to turn it green, or by token gap entry.
 |---|---|
 | Group | G1-G7 |
 | Red commit | SHA |
-| Failing tests | test ids failing at the red commit that are not in `load-baseline.md`, from the story reporter's per-file results, redacted |
+| Failing tests | test ids failing at the red commit, from the story reporter's per-file results, redacted, each with its first failing assertion at the red; a test id counts when it is not in `load-baseline.md`, or when it is in `load-baseline.md` and its first failing assertion at the red differs from the one `load-baseline.md` records (the entry then also gives that recorded assertion) |
 | Group's tests | the new or changed tests of the group; each must appear among the failing tests, or be declared a regression check |
+
+**Baseline tests at a group's red** (analysis I7 = a): a test that already fails in `load-baseline.md` counts as
+failing at the group's red only when its first failing assertion at the red differs from the one `load-baseline.md`
+records, that is, when the red re-pointed, added or changed the assertion that now fails first. Assertions are compared
+by their source text and vitest's failure message (expected and received); a line number that moved alone is not a
+difference. A baseline test still failing first on its recorded assertion is not among the failing tests, so a red is
+never satisfied by baseline failures alone; if it is one of the group's tests, the red does not show it and the
+reviewer rejects the group's red (plan § Evidence).
 
 ## Registration rule
 

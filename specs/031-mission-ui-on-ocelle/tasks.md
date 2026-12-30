@@ -22,11 +22,18 @@ preview), L6 (T045, T053), L7 (T039, T056, quickstart § 6) and L8 (`contracts/o
 allowance, T013; fork PLAN-A11Y-1-004 a), U5 (retired names per group and expected sets updated by each group's red:
 T012, T013, T015, T018, T019, T023, T027, T031, T034, T037, T040, T043, T046), I6 (phase 4's head, Implementation
 strategy) and L9 (spec Background); U3 stays open (step 0) and U4 is recorded by the orchestrator at the tasks gate.
+The fourth pass (report of commit `33199fa7`) resolves I7 = (a) (a test already failing in `load-baseline.md` counts
+as failing at a group's red when its first failing assertion at the red differs from the recorded one: data-model.md
+§ Group red evidence, T024, § Checks between G1 and G6), L10 (`sk-breadcrumbs` sits in G7 unswapped because of #201,
+T012), L11 (the G1 retired-selector guard is a regression check in `red-G1.md`, T019, T024) and L12 (helper expected
+sets include nested Studio elements' shadow trees, § Checks between G1 and G6); U3 stays open (step 0) and U4 is
+recorded by the orchestrator at the tasks gate.
 
 **Tests**: required (constitution VIII, FR-026). Phase 1 is the one `runner-setup` exemption (plan § Evidence). Phases
 2, 3 and 4 start each behaviour change with a tests-only red commit. In phase 2 each group G1-G7 has its own red/green
 pair; `red.sh 2 phase` is run after every group's red commit and keeps only the last, so each group also writes
-`reviews/phase-2/red-G<n>.md` (data-model.md Group red evidence). A red commit changes only `**/*.test.ts` files (and
+`reviews/phase-2/red-G<n>.md` (data-model.md Group red evidence; a test already failing in `load-baseline.md` counts
+only when its first failing assertion at the red differs from the recorded one, I7 = a). A red commit changes only `**/*.test.ts` files (and
 `*.test.mjs` in phase 4); support modules and fixtures go in the phase's scaffold commit (`scaffold.sh N`), before the
 red. A red run must fail by assertion (exit 1); a missing package (exit 2) never counts as red. The phase-1
 Storybook preview changes (T005) are not covered by any red test in this mission: they are an operator-approved
@@ -197,10 +204,15 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
 retired-selector guard and every runtime-helper call check only `retiredThrough(<group>)`, the retired names of the
 groups swapped so far. G1's red adds them at `G1`. Each later group's red (T027, T031, T034, T037, T040, T043) advances
 both guards and every existing helper call to its own group, adds a helper call (with that group) to each view state
-that renders its first `ocelle-*` tag in this group, and updates the expected set of every existing helper call in
-the view states its swap touches, adding the tags its green renders. The advanced static guard and the updated helper
-calls fail at that red and are listed in `red-G<n>.md` among the group's tests; the advanced retired-selector guard
-holds at the red (the same red re-points the group's selectors) and is declared a regression check. No green edits a
+that renders its first `ocelle-*` tag in this group, and updates the expected set of every existing helper call whose
+rendered subtree gains or loses an `ocelle-*` tag through its green. A call's expected set covers the light tree and
+every shadow tree under the element it is called on, nested Studio elements' shadow trees included, so a call on an
+ancestor (the shell, a screen hosting nested Studio elements) is updated when the swapped tag renders only inside a
+nested element (L12). The advanced static guard and the updated helper calls fail at that red and are listed in
+`red-G<n>.md` among the group's failing tests; one that already fails in `load-baseline.md` counts when its first
+failing assertion at the red differs from the recorded one (data-model.md § Group red evidence, I7 = a). The advanced
+retired-selector guard holds at the red (the same red re-points the group's selectors) and is declared a regression
+check; so is the G1 retired-selector guard that G1's red adds (T019), declared in `red-G1.md` (L11). No green edits a
 test. At the phase-2 head every check uses `G7` (T046).
 
 ### Scaffold (one commit, `scaffold.sh 2`, no test file)
@@ -214,8 +226,10 @@ test. At the phase-2 head every check uses `G7` (T046).
   `sk-form-input`; G2 `sk-button`, `sk-pill-tag` tag and prefix; G3 `sk-page-header`, `sk-section-header`, `sk-card`;
   G4 `sk-context-sidebar`, `sk-personal-rail`; G5 `sk-action-row`; G6 prefixes `sk-facts`, `sk-empty-state`,
   `sk-progress`, `sk-data-table`, `sk-event-timeline`; G7 prefixes `sk-segmented-choice`, `sk-workflow-board`,
-  `sk-workflow-lane`, `sk-breadcrumbs`) and export `retiredThrough(group)`, the names of that group and every earlier
-  one (`retiredThrough('G7')` = all 12 tags and 10 prefixes) (analysis U5).
+  `sk-workflow-lane`, plus `sk-breadcrumbs`) and export `retiredThrough(group)`, the names of that group and every
+  earlier one (`retiredThrough('G7')` = all 12 tags and 10 prefixes) (analysis U5). No group swaps `sk-breadcrumbs`:
+  gap #201 keeps both trails, so the prefix sits in G7 only so that it enters the checks last, and only the #201
+  allowances apply to it; G7 makes no breadcrumb swap (analysis L10).
   Needs: T011. Paths: A `packages/mission-ui/test/support/retired-names.ts`.
 - [ ] T013 [US2] Add `packages/mission-ui/test/support/ocelle-registered.ts`, the runtime helper of
   `contracts/registration.md` (FR-014): given a rendered element, the expected `ocelle-*` tag set of a view state and
@@ -264,7 +278,8 @@ test. At the phase-2 head every check uses `G7` (T046).
   `test/support/retired-names.ts`, `test/fixtures/registration/retired-tag.ts` and
   `test/fixtures/retired-selectors/absence-assertion.ts`, allows `sk-breadcrumbs*` only in the three #201 test files;
   fails on any retired name of `retiredThrough('G1')` (advanced by each later group's red, U5); fails if an excluded path matches no file; asserts a minimum file count; rejects its
-  planted fixture read explicitly.
+  planted fixture read explicitly. It is added in G1's red commit but holds there, because T023 re-points every G1
+  selector in the same commit: T024 declares it a regression check in `red-G1.md` (analysis L11).
   Needs: T017. Paths: A `packages/mission-ui/test/retired-selectors.test.ts`.
 - [ ] T020 [P] [US3] Red: add `packages/mission-ui/test/public-surface.test.ts` (FR-016, SC-004, D6): compares the live
   `custom-elements.json` surface with `public-surface.base.json` and fails on any difference: a tag, attribute,
@@ -297,9 +312,13 @@ test. At the phase-2 head every check uses `G7` (T046).
   Needs: T017. Paths: M the `*.test.ts` files under `packages/mission-ui/test/` of the elements using these four tags.
 - [ ] T024 [US2] Commit T018-T023 alone (`test(mission-ui): G1 red …`, signed off); run
   `.specify/extensions/story/scripts/red.sh 2 phase`; write `specs/031-mission-ui-on-ocelle/reviews/phase-2/red-G1.md`
-  (data-model.md Group red evidence: `Group red evidence.Group`, `.Red commit`, `.Failing tests` not in
-  `load-baseline.md`, from the story reporter's per-file results, redacted; `.Group's tests`, each among the failing or
-  declared a regression check) and commit it alone.
+  (data-model.md Group red evidence: `Group red evidence.Group`, `.Red commit`, `.Failing tests` from the story
+  reporter's per-file results, redacted, each with its first failing assertion at the red: a test id not in
+  `load-baseline.md`, or one in `load-baseline.md` whose first failing assertion at the red differs from the one
+  `load-baseline.md` records (I7 = a; compared by source text and vitest's message, not line number alone; the entry
+  also gives the recorded assertion), while a baseline test still failing first on its recorded assertion is left out;
+  `.Group's tests`, each among the failing or declared a regression check, the T019 retired-selector guard declared a
+  regression check, L11) and commit it alone. T029, T032, T035, T038, T041 and T044 apply the same rule.
   Needs: T018-T023. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-2/red-G1.md`.
 - [ ] T025 [US2] Green: implement `src/logic/ocelle-tone.ts` (D5); swap `sk-notice` → `ocelle-notice` (host role, text
   in the default slot), `sk-metric` → `ocelle-metric` (`layout="row"`, drop the pipeline `::part(value|label|metric)`

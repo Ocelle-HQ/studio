@@ -49,13 +49,19 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
   and `sk-pill-tag` (tag and class prefix); G3 `sk-page-header`, `sk-section-header`, `sk-card`; G4
   `sk-context-sidebar`, `sk-personal-rail`; G5 `sk-action-row`; G6 the prefixes `sk-facts`, `sk-empty-state`,
   `sk-progress`, `sk-data-table`, `sk-event-timeline`; G7 the prefixes `sk-segmented-choice`, `sk-workflow-board`,
-  `sk-workflow-lane`, `sk-breadcrumbs`. `retiredThrough(group)` returns the tags and prefixes of that group and every
+  `sk-workflow-lane`, plus `sk-breadcrumbs`. No group swaps `sk-breadcrumbs`: gap #201 keeps both trails, so the
+  prefix is placed in G7 only so that it enters the checks last, and from then on only the #201 allowances apply to
+  it; G7 makes no breadcrumb swap (analysis L10). `retiredThrough(group)` returns the tags and prefixes of that group and every
   earlier one; `retiredThrough('G7')` is all 12 tags and 10 prefixes. A mission-ui guard or helper call checks the
   names of the groups swapped so far, so a check of a later group's name never fails before that group's green; each
   group's red advances every existing check to its own group. The advanced static guard and helper calls fail at the
   red, because the group's names still render, and pass at its green; the advanced retired-selector guard already
   holds at the red, because that red re-points the group's selectors, and is declared a regression check in
-  `red-G<n>.md`. At the phase-2 head every check uses
+  `red-G<n>.md`. The same holds for the retired-selector guard G1's red adds at `G1`: that red re-points every G1
+  selector, so the guard passes at G1's red and is declared a regression check in `red-G1.md` (analysis L11). An
+  updated helper call that already fails in `load-baseline.md` counts among the failing tests of `red-G<n>.md` when its
+  first failing assertion at the red differs from the recorded one (data-model.md § Group red evidence, analysis
+  I7 = a). At the phase-2 head every check uses
   `retiredThrough('G7')`. The mission-shell guards and helper (phase 3, after G7) always use the full set.
 - **Retired-selector guard (spec US2 scenario 1, SC-008).** `packages/mission-ui/test/retired-selectors.test.ts` and
   `packages/mission-shell/test/logic/retired-selectors.test.ts` read every `*.ts` file under their package's `test/`
@@ -71,7 +77,8 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
 - **Runtime helper: registration only (FR-014).** `packages/mission-ui/test/support/ocelle-registered.ts` takes a
   rendered element, the expected `ocelle-*` tag set of its view state and the group whose swaps the call covers
   (its retired names are `retiredThrough(<group>)`); it fails, naming the tag, when the expected set is empty, when
-  the set found in the light and shadow trees differs from it, when a found tag's `customElements.get(tag)` is
+  the set found under that element, in its light tree and every shadow tree below it (nested Studio elements' shadow
+  trees included, analysis L12), differs from it, when a found tag's `customElements.get(tag)` is
   undefined, or when a retired library tag or class of `retiredThrough(<group>)` is present. Because every mission-ui
   test loads `src/index.ts`, it proves that the tag is registered, not which module registered it (that is the static
   guard's job). Each Studio element's view-state test calls it once per state, from the first group whose swap renders
@@ -83,10 +90,14 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
     the helper was called on (the shell renders both screens). Nothing else is allowed: an `sk-breadcrumbs*` class
     anywhere else, or any other retired tag or class inside the trail (the WP crumb is an `ocelle-button` from G2),
     still fails.
-  - **Mid-phase expected sets** (analysis U5): a later group's green adds `ocelle-*` tags to states an earlier group
-    already checks, so each group's red updates, in every view state its swap touches, the expected set of each
-    existing helper call (adding the tags its green will render) and advances its group. Those updated calls fail at
-    that red and are listed in `red-G<n>.md` among the group's tests; no green edits a test. At the phase-2 head every
+  - **Mid-phase expected sets** (analysis U5, L12): a later group's green adds `ocelle-*` tags to states an earlier
+    group already checks, so each group's red updates the expected set, and advances the group, of every existing
+    helper call whose rendered subtree, nested Studio elements' shadow trees included, gains or loses an `ocelle-*` tag
+    through that green. A call on an ancestor (the shell, a screen hosting nested Studio elements) is updated when a
+    nested element's shadow tree changes, even if the swapped tag renders only there. Those updated calls fail at that
+    red and are listed in `red-G<n>.md` among the group's tests (a call already failing in `load-baseline.md` counts
+    when its first failing assertion at the red differs from the recorded one, analysis I7 = a); no green edits a
+    test. At the phase-2 head every
     call passes `G7`, and `reviews/phase-2/helper-coverage.md` (T046) checks it.
 - **Shell standalone test (US4).** `packages/mission-shell/test/shell/standalone-registration.test.ts` imports only
   `ConnectionBanner.svelte`, `RefreshButton.svelte` and the shell-local helper

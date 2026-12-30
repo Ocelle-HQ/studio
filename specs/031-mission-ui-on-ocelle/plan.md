@@ -98,6 +98,8 @@ preview changes. Second analysis fixes (2026-12-30): VIII states that exception'
 visual harness pins the preview).
 Third analysis fixes (2026-12-30): no Constitution Check change (I5 applies the existing #201 exception to the
 runtime helper; U5 keeps each group's checks red at its red and green at its green).
+Fourth analysis fixes (2026-12-30): no Constitution Check change (I7 = a makes the VIII red evidence recordable for
+changed tests already failing at phase 1's head, still never satisfied by baseline failures alone).
 
 ## Design decisions
 
@@ -142,30 +144,38 @@ See `research.md` for the evidence and rejected alternatives.
     **Retired names per group** (analysis U5): the module groups the names by the phase-2 group that swaps them (G1
     notice, metric, status indicator, form input; G2 button and pill tag, tag and class prefix; G3 page header, section
     header, card; G4 context sidebar, personal rail; G5 action row; G6 the facts, empty-state, progress, data-table and
-    event-timeline prefixes; G7 the segmented-choice, workflow-board, workflow-lane and breadcrumbs prefixes) and
+    event-timeline prefixes; G7 the segmented-choice, workflow-board and workflow-lane prefixes). The `sk-breadcrumbs`
+    prefix is the one name no group swaps: gap #201 keeps both trails, so it is placed in G7 to enter the checks last,
+    and from then on only the #201 allowances apply to it; G7 makes no breadcrumb swap (analysis L10). The module
     exports `retiredThrough(group)`, the names of that group and every earlier one. In mission-ui both guards and every
     runtime-helper call check `retiredThrough(<group>)` for the groups swapped so far: G1's red adds them at `G1`, and
     each later group's red advances every existing check to its own group. The advanced static guard and helper calls
     fail at that red (the group's names still render) and pass at its green; the advanced retired-selector guard holds
-    at the red, which re-points the group's selectors, and is declared a regression check in `red-G<n>.md`. No check of
+    at the red, which re-points the group's selectors, and is declared a regression check in `red-G<n>.md`; so does
+    the G1 retired-selector guard that G1's red adds, because the same red re-points every G1 selector, and it is
+    declared a regression check in `red-G1.md` (analysis L11). No check of
     a later group's name fails between G1 and G6. At the phase-2 head every check uses `retiredThrough('G7')`, all 12 tags and 10 prefixes
     (T046 checks it). The planted retired-tag and absence-assertion fixtures name a G1 tag. The mission-shell guards
     and helper (phase 3) use the full set.
   - **Runtime helper, FR-014** (registration only, not where it comes from: every Studio element test loads
     `src/index.ts`):
     `packages/mission-ui/test/support/ocelle-registered.ts` takes the expected `ocelle-*` tag set of a view state and
-    the group the call covers, asserts the set is non-empty and equal to the set rendered in the light and shadow
-    trees, that each is registered, and that no retired library tag or class of `retiredThrough(<group>)` appears. The
+    the group the call covers, asserts the set is non-empty and equal to the set rendered under the element it was
+    called on, in its light tree and every shadow tree below it, nested Studio elements' shadow trees included
+    (analysis L12), that each is registered, and that no retired library tag or class of `retiredThrough(<group>)` appears. The
     existing state tests call it per view state, from the first group whose swap renders an `ocelle-*` tag in that
     state. **#201 allowance** (fork PLAN-A11Y-1-004 a, analysis I5 = a), the same as the two guards': the helper does
     not report an `sk-breadcrumbs*` class on the breadcrumb trail's `nav` (`nav.sk-breadcrumbs`) or its descendants
     when that `nav` is in the shadow root of `sk-work-package-screen` (`header-parts.ts`) or `sk-pipeline-screen`
     (`pipeline-parts.ts`), whatever element the helper was called on; an `sk-breadcrumbs*` class anywhere else, and
     any other retired tag or class inside the trail, still fails, so the WP and pipeline view-state calls pass with
-    both trails kept once their group reaches `G7` (the group that adds the `sk-breadcrumbs` prefix). **Mid-phase expected sets** (analysis U5): when a group's swap adds `ocelle-*` tags to a
-    view state an earlier group already checks, that group's red updates the call's expected set (and advances its
-    group); the updated call fails at the red, is listed in `red-G<n>.md` among the group's tests, and passes at the
-    green. No green edits a test.
+    both trails kept once their group reaches `G7` (the group whose names include the unswapped `sk-breadcrumbs`
+    prefix, analysis L10). **Mid-phase expected sets** (analysis U5, L12): a group's red updates the expected set (and
+    advances the group) of every existing helper call whose rendered subtree, nested Studio elements' shadow trees
+    included, gains or loses an `ocelle-*` tag through that group's green, so a call on an ancestor (the shell, a
+    screen hosting nested Studio elements) is updated too; the updated call fails at the red, is listed in
+    `red-G<n>.md` among the group's failing tests (by the baseline rule of § Evidence when it already fails in
+    `load-baseline.md`, analysis I7 = a), and passes at the green. No green edits a test.
   - **Lint, active in CI**: `eslint.config.mjs` gains `no-restricted-imports` for `@ocelle/elements` and
     `@ocelle/elements/browser.js` across `packages/*/src`, and the shell layering block (`eslint.config.mjs:481-497`)
     extends to `@ocelle/elements` and `@ocelle/elements/*` for `core/`, `controller/` and `intents/`.
@@ -455,6 +465,18 @@ commit `6bc4e781`):
 | U3 transition-flag path | no change now; re-checked against 032's approved plan at step 0 | (unchanged) |
 | U4 operator id | recorded by the orchestrator at the tasks gate | (unchanged) |
 
+Fourth analysis fixes (operator decisions relayed by the orchestrator on 2026-12-30; source: `analysis-report.md` of
+commit `33199fa7`):
+
+| Finding | Decision | Where |
+|---|---|---|
+| I7 group red evidence vs. baseline tests | (a): a test that already fails in `load-baseline.md` also counts as failing at a group's red when its first failing assertion at the red differs from the one `load-baseline.md` records (compared by source text and vitest's message, not line number alone); a baseline test still failing first on its recorded assertion does not count | data-model.md § Group red evidence; § Evidence phase 2, D2 mid-phase expected sets, Complexity Tracking; `contracts/registration.md`; tasks header, § Checks between G1 and G6, T024 |
+| L10 `sk-breadcrumbs` in G7 | placed in G7 because #201 keeps it unswapped, so it enters the checks last and only the #201 allowances apply to it; G7 makes no breadcrumb swap | D2; `contracts/registration.md` § Retired names; tasks T012 |
+| L11 G1 retired-selector guard | holds at G1's red (the same red re-points every G1 selector) and is declared a regression check in `red-G1.md` | D2; `contracts/registration.md`; tasks § Checks between G1 and G6, T019, T024 |
+| L12 helper scope | the expected set covers the light tree and every shadow tree under the called element, nested Studio elements' included; a group's red updates every call whose rendered subtree gains or loses an `ocelle-*` tag, ancestor calls included | D2; `contracts/registration.md` § Runtime helper; tasks § Checks between G1 and G6 |
+| U3 transition-flag path | no change now; re-checked against 032's approved plan at step 0 | (unchanged) |
+| U4 operator id | recorded by the orchestrator at the tasks gate | (unchanged) |
+
 ## Forks for the operator (decided 2026-12-30: F1 a, F2 a, F3 a)
 
 **F1 - How is this mission's test evidence produced?** (research § R4)
@@ -519,9 +541,14 @@ not test files); `scaffold.sh` records at most one scaffold commit per phase, be
     under `test/fixtures/registration/` and `test/fixtures/retired-selectors/absence-assertion.ts`, and `src/logic/ocelle-tone.ts` with its signature and no behaviour.
   - **Per-group red/green pairs G1-G7** (§ Phases), each red changing only test files. They are history for the
     reviewer: only the last `phase` red is recorded by `red.sh` and checked by `tdd-check.sh`. For each group's red, the
-    implementer writes `reviews/phase-2/red-G<n>.md` (redacted) listing the failing test ids that are not in
-    `load-baseline.md`, taken from the story reporter's per-file results at the red commit; the reviewer checks that
-    each group's new or changed tests are among them, so a red is not satisfied by baseline failures alone.
+    implementer writes `reviews/phase-2/red-G<n>.md` (redacted) listing the failing test ids, taken from the story
+    reporter's per-file results at the red commit, each with its first failing assertion at the red. A test id counts
+    when it is not in `load-baseline.md`, or when it is in `load-baseline.md` and its first failing assertion at the red
+    differs from the one `load-baseline.md` records (analysis I7 = a: the red re-pointed, added or changed the assertion
+    that now fails first; compared by source text and vitest's message, not by line number alone), in which case the
+    entry also gives the recorded assertion. The reviewer checks that each group's new or changed tests are among them
+    or declared regression checks, so a red is not satisfied by baseline failures alone: a baseline test still failing
+    first on its recorded assertion does not count (data-model.md § Group red evidence).
   - `tdd-check.sh` judges the phase; `pnpm manifest:check`, eslint, stylelint and `pnpm test:no-io` are recorded at the
     phase head.
 - Phase 3 (#203 is on `main` and merged since step 0): scaffold commit with `packages/mission-shell/package.json` and
@@ -716,7 +743,7 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
 | Phase 1 runner-setup exemption | 121 of 183 `unit` and 6 of 9 `perf` files cannot load before the imports go and the suite exits 2 (R4); phase 1 changes no assertion, so it has none that could fail first. | Starting with swaps: their red commits would fail on import (exit 2), which the flow never counts as red. |
 | Storybook preview changes inside the phase-1 exemption (analysis C1 = a) | The theme global (dark default) and the canvas painted from Ocelle tokens replace a canvas that no longer resolves once `--sk-*` tokens are gone, and let every story be reviewed in both themes (forks PLAN-VISUAL-1-001/-002 a). No test in this mission can fail first for them: Storybook's only harness is the dormant `visual` gate (#17). Operator-approved: judged with the `visual` lens; sunset: the exception lasts until #17's visual harness pins the preview (analysis U4); `tdd-exempt.md` names them and that end condition. | Moving them to a later phase with a red test (for example a test of the exported decorator and the paint rule): the operator chose to keep them in phase 1 as an exception (C1 a). |
 | One large phase 2 (F2 a) | `tdd-check.sh` needs the whole suite green at a phase head; that is only true once every group is swapped. | One phase per group (F2 b): every intermediate head red, each needing an operator acceptance. |
-| Per-group red evidence files | `red.sh` records one `phase` red, and baseline failures make any red exit 1. | Trusting the last recorded red alone: six groups' reds unchecked, and the one checked could pass on baseline failures. |
+| Per-group red evidence files | `red.sh` records one `phase` red, and baseline failures make any red exit 1; a baseline test counts at a group's red only when its first failing assertion differs from the recorded one (analysis I7 = a). | Trusting the last recorded red alone: six groups' reds unchecked, and the one checked could pass on baseline failures. |
 | Prerequisite suite change (F1 a) | Without a suite that runs mission-ui's vitest, the flow cannot verify any red or green of this mission. | Hand-run logs (F1 b): evidence not re-run by `tdd-check.sh`; folding it in (F1 c): wrong class. |
 | Two recorded gaps (#201, #202) | Ocelle at `ca11119` has no activatable or inert non-link crumb and no static action row. | A literal swap: loses keyboard stops, adds controls inside controls (FR-017, FR-019). |
 | Listed failures in other missions until #9 (F3 a with F1 a) | `story-suites.mjs:38-42`: shared inputs select every suite, and once the transition flag is on, `packages/mission-ui/**` and `vendor/ocelle/**` select `mission-ui` (step 0), so after 031 lands every phase of another mission that touches a shared input, mission-ui, mission-shell or `vendor/ocelle` sees the D4-listed tests fail until #9. **Judging rule**: such a phase's reviewer checks that the failing set equals the listed set in `token-gaps.md` at a named commit (no more, no other test); if so the failures are not that phase's, and the phase ends by operator acceptance; any other failure blocks as usual. Recorded in the `token-gaps.md` hand-off. | Scoping the cost to 031: false, the suites are shared. |
