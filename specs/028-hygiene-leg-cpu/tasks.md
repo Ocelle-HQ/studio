@@ -187,7 +187,7 @@ twice at the final head (SC-003, FR-016).
 **Independent test**: quickstart.md "Phase 2" steps 3 to 5 and "Mission (CI)" pass; `evidence/leg.json` `sc007` and
 `sc003` filled.
 
-- [ ] T023 [US2] Write `specs/028-hygiene-leg-cpu/reviews/phase-2/tdd-exempt.md` with frontmatter `kind: no-behaviour`
+- [X] T023 [US2] Write `specs/028-hygiene-leg-cpu/reviews/phase-2/tdd-exempt.md` with frontmatter `kind: no-behaviour`
   and a reason (tests move between files and share setup; no behaviour changes; T026 proves the inventory is
   unchanged), per plan D7. No red commit in this phase.
 - [ ] T024 [US2] Shorten the critical path per plan D9 step 3 and the SC-002 target, working on the slowest entries
