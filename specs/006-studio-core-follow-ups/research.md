@@ -155,20 +155,32 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
      `? ` is an implicit single-pair mapping (`[a: b]`, `["a":b]`, `[? a]`), one level more;
   4. the block indicators before the outermost flow collection still count on the lines it continues on;
   5. a block sequence at column 0 under a column-0 key (`a:` then `- x`) is one level inside that mapping.
-- **Alias expansion budget and `%TAG` refusal (operator decisions R2-01 (b) and R2-02 (a'), phase 3 review round 2;
+- **Alias expansion budget and `%TAG` refusal (operator decisions R2-01 (b) and R2-02, phase 3 review round 2;
   R2-01: operator, 2026-12-29/30, revised from (a) after I16, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck,
   and refined by the operator, 2026-12-30, R2-01 (b) refined after the 2378ae16 analysis, relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, then weighted by scalar bytes with a replay-time binding check after the 7d0b7ead
   analysis (U15 (a), I23): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; R2-02:
-  operator, 2026-12-29, relayed by the same session; plan.md § Operator decisions R2-01 and R2-02 holds the full
-  definitions)**. A YAML-led document is refused as `Actual::Unparseable`:
-  - **by the textual pre-pass** (the same linear scan as the nesting count, before anything else): **more than 16
-    `%TAG` directives** (`MAX_TAG_DIRECTIVES`), detail `"more than 16 %TAG directives"`, counted over the whole
-    stream: lines that start with `%TAG` at column 0, outside quoted scalars and block-scalar content (at column 0
-    only the quoted-scalar exclusion decides, analysis C4). `%YAML` and reserved directives are not counted. Each
-    `%TAG` is checked against every earlier one (8,000 took 0.13 s and 64,000 in 1.27 MB 12.9 s in release, CPU
-    only); 16 is several times what YAML 1.2 § 6.8.2 and its examples use (one or two named handles), and costs 120
-    comparisons, well under a microsecond. The textual pre-pass reads no anchor or alias;
+  operator, 2026-12-29, relayed by the same session, changed to refusing every `%TAG` directive after the 97b9f6a7
+  analysis (U16 (a)): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; plan.md §
+  Operator decisions R2-01 and R2-02 holds the full definitions)**. A YAML-led document is refused as
+  `Actual::Unparseable`:
+  - **by the textual pre-pass** (the same linear scan as the nesting count, before anything else): **a `%TAG`
+    directive**, detail `"%TAG directive"`, at the first one anywhere in the stream (a later document included:
+    `yaml_serde` loads the whole second document, tags included, before refusing it as "more than one document"): a
+    line that starts with `%TAG` at column 0, outside quoted scalars and block-scalar content. At column 0 only the
+    quoted-scalar exclusion decides (analysis C4): after a top-level block-scalar header libyaml ends the scalar at a
+    column-0 `%TAG` and reads a directive, so that line is refused. `%YAML` and reserved directives are not refused by
+    the pre-pass (libyaml-rs stops at a reserved one with "found unknown directive name"). **Why every directive
+    (U16)**: libyaml copies the `%TAG` prefix into every node that uses its handle (`malloc(prefix_len + suffix_len +
+    1)` and a `memcpy`, libyaml-rs `src/parser.rs` L500-524), and `yaml_serde`'s loader keeps every copy, one `Tag`
+    box per event (`src/libyaml/parser.rs` L119, L158-162). The prefix is written once, so the copies grow as prefix
+    length × tagged nodes with no alias: one directive with a 256 KiB prefix and 8,000 nodes `- !e!x 1` (334 kB)
+    parsed with a 2.05 GB peak, and at 4 MiB `yaml_serde` aborted on an allocation failure while the alias pass's own
+    libyaml scan ran past 60 s (analysis P36b, P36c). One directive is the hazard, so a limit on their count (the
+    first record's 16) bounded nothing. Without `%TAG` only the default prefixes `!` and `!!` (`tag:yaml.org,2002:`,
+    18 bytes) remain, and a verbatim `!<…>` tag spells its text in the document, so a tag copy is at most 18 bytes
+    longer than the text it comes from. Tags themselves are not refused. The textual pre-pass reads no anchor or
+    alias;
   - **then by the alias pass**, only on a document the textual pre-pass admits: **alias expansion over the budget**,
     in events or in scalar bytes, detail `"alias expansion over 6291456 events"`
     (`format!("alias expansion over {ALIAS_EXPANSION_CAP} events")`, `ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3`) or
@@ -185,7 +197,10 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
     the aliases inside it, recursively (an alias event itself counts 1 event and 0 bytes). Every alias adds its
     anchor's size to the total, which counts replayed content only; the alias that takes the events over their cap is
     refused with the events detail, otherwise one that takes the bytes over theirs with the bytes detail (events are
-    checked first), and an alias to an anchor still open (a self-reference) with the events detail. **Replay-time
+    checked first), and an alias to an anchor still open with the events detail: a self-reference, or, only after a
+    reused name, an alias whose id a later anchor may still take over (`x: &a 1\ny: &a [*a, &g 5]\n` parses in
+    `yaml_serde` as `y` = `[5, 5]`); either way the document is refused, since that later anchor would meet a used
+    slot, so the pass refuses at the alias with one detail (analysis I25). **Replay-time
     binding (analysis I23)**: `yaml_serde` resolves an alias's name to an id when it loads it but the id to a node only
     when it replays it, through the final id-to-node map (`de.rs` L486), so the id-to-node binding that counts is the
     final one. A later anchor that takes over an id (after a reused name) rebinds every alias already resolved to it:
@@ -215,7 +230,7 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   Order: the textual refusals win over the budget wherever they occur (between nesting and `%TAG` the first in
   document order decides); the alias pass is checked after them, and within it the first refusal in event order
   decides. Only a document whose aliases expand past 6,291,456 events or 4,194,304 scalar bytes or are rebound
-  through a reused anchor name, or that uses more than 16 `%TAG` directives, changes outcome, to a final mismatch.
+  through a reused anchor name, or that has a `%TAG` directive, changes outcome, to a final mismatch.
 - **Deadline**: `check_contract` computes one deadline at entry (`read_timeout`, which `await_ready` already caps at
   the remaining start budget) and applies it to the fetch and to the `spawn_blocking` parse. A parse that outlives it
   is reported as `Actual::Transport(TransportFailure::Timeout)`, exactly as a fetch that outlives it. `await_ready`
@@ -233,13 +248,13 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   admits) is measured over the staircase, flow nesting held at 128, 128 compact levels per line, the same behind a
   document marker and after a byte-order mark, implicit pairs in flow sequences, and duplicate keys holding flow
   nesting; R11 records it and the crate README's "Known limits" section states it. Nesting is not the only thing that
-  makes `yaml_serde` slow: `%TAG` directives (each checked against every earlier one) and aliases (each alias
-  materialises a copy of its anchor) grow with the square of the document's size. Review round 1 left them open;
-  operator decisions R2-01 (b) and R2-02 (a') close them (the refusals above): a document with more than 16 `%TAG`
-  directives never reaches `yaml_serde`, and one that does makes it replay at most 6,291,456 events and 4,194,304 scalar
-  bytes of alias content, so the leftover parse is bounded by the larger of the nesting worst case and the largest
-  admitted expansion, each now including the alias pass's own libyaml scan (both measured by the `leftover_parse`
-  example, tasks.md T041-R2).
+  makes `yaml_serde` slow: `%TAG` directives (each checked against every earlier one, and each prefix copied into
+  every node that uses its handle, analysis U16) and aliases (each alias materialises a copy of its anchor) grow
+  faster than the document's size. Review round 1 left them open; operator decisions R2-01 (b) and R2-02 (U16 (a))
+  close them (the refusals above): a document with a `%TAG` directive never reaches libyaml, and one that reaches
+  `yaml_serde` makes it replay at most 6,291,456 events and 4,194,304 scalar bytes of alias content, so the leftover
+  parse is bounded by the larger of the nesting worst case and the largest admitted expansion, each now including
+  the alias pass's own libyaml scan (both measured by the `leftover_parse` example, tasks.md T041-R2).
 - **Tests (`parse_bound.rs`)**, each on a runtime the test builds and ends with `shutdown_background`, so a leftover
   parse cannot hang the test. Cases 1 to 4 are the red cases of tasks.md T030 and carry the same numbers in R11 and
   the quickstart `parse_bound` row:
@@ -265,14 +280,15 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   shapes of the refinements above, are refused by the pre-pass itself (not by `yaml_serde`'s depth limit), and
   `--- ` then 4 MiB of `[`, and a byte-order mark then 4 MiB of `- `, are refused within budget + 100 ms.
 
-  Plus, from review round 2 (R2-01 (b) refined and weighted, R2-02 (a'); tasks.md phase 3, § Review round 2 fixes,
-  T030-R2), all on documents under 1 kB: a bundle sharing small anchors through several aliases (a merge key and
+  Plus, from review round 2 (R2-01 (b) refined and weighted, R2-02 (U16 (a)); tasks.md phase 3, § Review round 2
+  fixes, T030-R2), all on documents under 1 kB: a bundle sharing small anchors through several aliases (a merge key and
   PyYAML's `&id001` form among them), and one sharing an object with a 90-byte description four times, are admitted with
   the digest of their alias-free equivalents; a billion-laughs chain of a few hundred bytes, and a chain over a 64-byte
   scalar (as a scalar, inside a sequence, or as a mapping key) whose last alias replays about 4.5 MB of scalar bytes in
   under 400,000 events, are refused with `"alias expansion over 4194304 bytes"`; an alias resolved before a later anchor
   takes over its id through a reused name (analysis P30, P32) is refused with `"alias expansion through a reused anchor
-  name"`; self-references (`a: &a [1, *a]`, an anchored root with or without `---`, `&k` alone before a mapping), and an
+  name"`; self-references (`a: &a [1, *a]`, an anchored root with or without `---`, `&k` alone before a mapping), an
+  alias to an open anchor after a reused name (`x: &a 1\ny: &a [*a, &g 5]\n`, analysis I25), and an
   alias to a chain of anchors that expands to about 3.8 M events, placed in each node position after definitions that
   count about 4.5 M events, are refused with `"alias expansion over 6291456 events"`. So are the shapes the textual span
   count got wrong (analysis U11 to U14, C6): the last anchor written over several lines as a block mapping, as a PyYAML
@@ -283,8 +299,10 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   the byte cap), an alias to the first of two anchors with the same name followed by a later anchor, an alias to a
   reused name with no later anchor, an anchor on an implicit key (`&k a: *k`), a `*` in a quoted scalar, a plain scalar,
   a plain-scalar continuation line, a comment or block-scalar content, an alias in a second document, a reused name
-  without the later anchor, and an unknown alias before the over-budget one; 17 `%TAG` directives are refused with
-  `"more than 16 %TAG directives"`, while 16, and 17 column-0 `%TAG` lines inside a multi-line quoted scalar, are not;
+  without the later anchor, and an unknown alias before the over-budget one; one `%TAG` directive is refused with
+  `"%TAG directive"` (used or not, after `%YAML 1.2`, in a second document, after a top-level block-scalar header, and
+  a 256-byte prefix used by 64 nodes), while `%YAML 1.2` alone, a `!!str` tag, and `%TAG` text in a column-0 line of a
+  multi-line quoted scalar, an indented block scalar or a comment are not;
   and the textual refusals win over the budget. These assert the detail, not wall time, and have no R11 row. None of
   them can exhaust memory on the red commit: `yaml_serde`'s repetition limit stops the chains after a few thousand alias
   jumps and its depth limit stops the self-references (planner probe: each fails inside `yaml_serde` within 4 ms, the
