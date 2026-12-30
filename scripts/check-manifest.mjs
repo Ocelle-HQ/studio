@@ -1,5 +1,5 @@
-// manifest gate (FR-011): regenerate the custom-elements manifest to a temp dir, require byte
-// equality with the committed file, then assert the screen contract on the manifest and on the
+// manifest gate (FR-011): for each package of scripts/manifest-rules.mjs, regenerate the custom-elements manifest to a
+// temp dir, require byte equality with the committed file, then assert the screen contract on the manifest and on the
 // element source (every dispatchEvent is `new CustomEvent('<string literal>', ...)`).
 // Known limitations (a source scan cannot be complete; recorded after the final fix round):
 //  - Events dispatched by code outside packages/*/src, or from .d.ts files, are not seen.
@@ -18,35 +18,23 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { isScreen } from './manifest-screen.mjs';
+import { PACKAGES, dispatchProblems, driftProblems, eventNames, manifestProblems } from './manifest-rules.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const pkg = 'packages/mission-ui';
-const committedPath = join(root, pkg, 'custom-elements.json');
 const failures = [];
 
-function regenerate() {
+function regenerate(pkg) {
   const dir = mkdtempSync(join(tmpdir(), 'cem-'));
   try {
     execFileSync(
       'pnpm',
-      ['--filter', '@moes-media/mission-ui', 'exec', 'cem', 'analyze', '--config', 'custom-elements-manifest.config.mjs', '--outdir', relative(join(root, pkg), dir)],
+      ['--filter', pkg.name, 'exec', 'cem', 'analyze', '--config', 'custom-elements-manifest.config.mjs', '--outdir', relative(join(root, pkg.dir), dir)],
       { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] },
     );
     return readFileSync(join(dir, 'custom-elements.json'), 'utf8');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-}
-
-function eventNames(manifestText) {
-  const names = new Set();
-  for (const mod of JSON.parse(manifestText).modules ?? []) {
-    for (const decl of mod.declarations ?? []) {
-      for (const ev of decl.events ?? []) names.add(ev.name);
-    }
-  }
-  return names;
 }
 
 function listedFiles() {
@@ -109,41 +97,23 @@ function scanSource(file) {
   return names;
 }
 
-const committed = readFileSync(committedPath, 'utf8');
-const fresh = regenerate();
-
-if (fresh !== committed) {
-  const before = eventNames(committed);
-  const after = eventNames(fresh);
-  for (const n of after) if (!before.has(n)) failures.push(`manifest drift: event '${n}' is in source but not in the committed manifest`);
-  for (const n of before) if (!after.has(n)) failures.push(`manifest drift: event '${n}' is in the committed manifest but not in source`);
-  failures.push('manifest drift: committed custom-elements.json differs from regenerated output (run pnpm manifest:generate)');
+const declared = new Map();
+for (const pkg of PACKAGES) {
+  const committed = readFileSync(join(root, pkg.dir, 'custom-elements.json'), 'utf8');
+  const fresh = regenerate(pkg);
+  const manifest = JSON.parse(fresh);
+  failures.push(...driftProblems(pkg, committed, fresh));
+  failures.push(...manifestProblems(pkg, manifest, (path) => readFileSync(join(root, pkg.dir, path), 'utf8')));
+  declared.set(pkg.dir, eventNames(manifest));
 }
 
-const manifest = JSON.parse(fresh);
-for (const mod of manifest.modules ?? []) {
-  for (const decl of mod.declarations ?? []) {
-    if (decl.customElement !== true) continue;
-    const source = readFileSync(join(root, pkg, mod.path), 'utf8');
-    if (isScreen(mod.path, source) && !(decl.members ?? []).some((m) => m.kind === 'field' && m.name === 'status')) {
-      failures.push(`${decl.name}: screen-contract element must declare a 'status' property`);
-    }
-    for (const ev of decl.events ?? []) {
-      if (!/^sk-/.test(ev.name)) failures.push(`${decl.name}: event '${ev.name}' must start with 'sk-'`);
-    }
-  }
-}
-
-const declared = eventNames(fresh);
 for (const file of listedFiles()) {
   if (!SOURCE_EXT.test(file)) continue;
   if (!file.endsWith('.ts')) {
     failures.push(`${file}: element packages are TypeScript only (.ts); other source extensions are not analysed`);
     continue;
   }
-  for (const { name, at } of scanSource(file)) {
-    if (!declared.has(name)) failures.push(`${at}: event '${name}' is dispatched in source but not declared in the manifest`);
-  }
+  failures.push(...dispatchProblems(scanSource(file).map((sent) => ({ file, ...sent })), declared));
 }
 
 if (failures.length > 0) {

@@ -365,8 +365,10 @@ test('node suite: the same test with the real Vite is still exit 2, naming the o
 // A scratch repository with the mission-shell layout: the repository's root manifests, lockfile and workspace file,
 // every lockfile importer's package.json (so the frozen offline install of story-setup.sh links the real
 // svelte-check and vitest from the store), mission-shell's own tsconfig, svelte and vitest configs and setup files,
-// and a small source tree with one passing logic test. Output and result text are matched after defanging, so a
-// failure here never prints a phrase the runner that runs this file reads as a missing package or a module error.
+// and a small source tree with one passing logic test. packages/studio-rules has one passing test: its package.json
+// alone would make a hand run select that suite without a file to run, which is exit 2. Output and result text are
+// matched after defanging, so a failure here never prints a phrase the runner that runs this file reads as a missing
+// package or a module error.
 const MS = 'packages/mission-shell';
 const SVELTE_ONLY_LINE = 'covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)';
 const defang = (text) => text.replace(/Cannot find|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|SyntaxError|SKIPPED/g, (m) => DEFANG[m]);
@@ -384,6 +386,7 @@ function msLayout() {
   return {
     ...files,
     '.gitignore': 'node_modules/\n',
+    'packages/studio-rules/fx.test.mjs': "import { test } from 'node:test';\ntest('passes', () => {});\n",
     [`${MS}/src/core/math.ts`]: 'export function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport function clamp(x: number, lo: number, hi: number): number {\n  void lo;\n  void hi;\n  return x;\n}\n',
     [`${MS}/src/Hello.svelte`]: '<script lang="ts">\n  let { name }: { name: string } = $props();\n</script>\n\n<p>{name}</p>\n',
     [`${MS}/test/logic/add.test.ts`]: "import { expect, it } from 'vitest';\nimport { add } from '../../src/core/math';\n\nit('adds', () => {\n  expect(add(1, 2)).toBe(3);\n});\n",
@@ -612,7 +615,7 @@ test('flow (US1-8): a red commit changing a helper under test/ with a non-unreso
 });
 
 // ---- D3: base and scaffold runs install with HEAD's dependencies and test with the run commit's manifests ----
-// A fixture main checkout with every suite's root (a shared input such as pnpm-lock.yaml selects all four suites,
+// A fixture main checkout with every suite's root (a shared input such as pnpm-lock.yaml selects all five suites,
 // and a selected suite whose root is absent is exit 2): the mission-shell layout, passing node and contract tests, a
 // one-crate cargo workspace, and src/conf.mjs, whose parse() returns null until the phase implements it with `yaml`.
 // At the base commit `yaml` is no root dependency; the phase adds it (root package.json and lockfile importer).
@@ -637,7 +640,6 @@ function d3Layout() {
     'crates/fx/src/lib.rs': 'pub fn one() -> u32 {\n    1\n}\n',
     'scripts/contract/c.test.mjs': D3_PASSING,
     'scripts/fx.test.mjs': D3_PASSING,
-    'packages/studio-rules/fx.test.mjs': D3_PASSING,
     'src/conf.mjs': 'export function parse(text) {\n  void text;\n  return null;\n}\n',
   };
 }

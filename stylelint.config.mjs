@@ -1100,6 +1100,15 @@ const EXCEPTIONS = [
     values: { 'line-height': ['1.5', '1.3'] },
     pinned: ['line-height'],
   },
+  {
+    // E-47 (specs/030 plan D5; sunset: a literal-text style in the Ocelle library): the text of a rule keeps its spaces
+    // and line breaks, and a long word wraps. Exactly these two values, in this one file.
+    id: 'E-47',
+    files: ['studio-rules-screen/exact-text.ts'],
+    properties: ['white-space', 'overflow-wrap'],
+    values: { 'white-space': ['pre-wrap'], 'overflow-wrap': ['anywhere'] },
+    pinned: ['white-space', 'overflow-wrap'],
+  },
 ];
 
 const LENGTH_UNITS = ['px', 'em', 'ch', 'vw', 'vh'];

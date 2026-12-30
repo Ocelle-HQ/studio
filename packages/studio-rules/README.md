@@ -1,0 +1,35 @@
+# @ocelle/studio-rules
+
+The Rules screens as one Lit element, `studio-rules-screen`, built on `@ocelle/elements`. The package is being built
+(`specs/030-kiblet-rules-screens/`): today it shows the state "The rules are being read". The repository README applies;
+this note covers the package itself.
+
+- **Data in, intents out.** The host sets the properties `status` and `view` (types: `src/types.ts`) and listens to
+  `studio-*` events. The element does no I/O and keeps nothing: no network, no storage.
+- **One registration.** `src/index.ts` defines the element; no other module registers one.
+- **Literal text.** Text from Kiblet is shown by `exactText()` (`exact-text.ts`) and nothing else. Hidden characters, long
+  rows of spaces and tabs get a mark in words; copying gives the characters of the text, without the marks. Text for a
+  place without elements, such as an accessible name, goes through `plainText()` (`src/logic/hidden.ts`). A character that
+  is hidden is written as an escape in a source file.
+- **Words.** Every word on the screen that is not data is in `src/defaults/words.ts`.
+- **Logic without a browser.** `src/logic/` uses only TypeScript that Node can strip, so its tests import it directly.
+  Imports name the file with `.ts`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm --filter @ocelle/studio-rules gallery` | shows the stories in a browser, with a list of the events that the element sends |
+| `pnpm --filter @ocelle/studio-rules check` | types, the logic tests and the browser tests |
+| `pnpm --filter @ocelle/studio-rules manifest:generate` | writes `custom-elements.json` again; the root `pnpm manifest:generate` does it too |
+
+The browser tests need a Chromium: Playwright's own, or the one that `STUDIO_CHROMIUM` names. Without a browser they
+fail; they do not skip.
+
+## Add a story
+
+1. Add a named export to a `*.stories.ts` file: `args` for the element, and `steps` if something is pressed or filled in
+   first. The export `ScreenReading` is the story `screen-reading`.
+2. Take its data from `fixtures.ts`. All data is made up.
+3. Add the row to the list in `test/browser/every-story.test.mjs`. The test compares the list and the gallery in both
+   directions, and checks each story in light and dark, for its words, for accessibility and at 1280, 900 and 390 pixels.

@@ -1,6 +1,7 @@
 // The packages whose element manifest the gate checks, and the rules of that check that need no TypeScript
 // (specs/030-kiblet-rules-screens/contracts/manifest-check.md). scripts/check-manifest.mjs makes the manifests again and
 // scans the sources. Plain Node, no dependencies.
+import { isScreen } from './manifest-screen.mjs';
 
 /** @typedef {{ dir: string, name: string, prefix: string }} ManifestPackage */
 
@@ -16,8 +17,8 @@ export const PACKAGES = Object.freeze([
  * @returns {Set<string>}
  */
 export function eventNames(manifest) {
-  void manifest;
-  return new Set();
+  const declarations = (manifest.modules ?? []).flatMap((mod) => mod.declarations ?? []);
+  return new Set(declarations.flatMap((declaration) => declaration.events ?? []).map((event) => event.name));
 }
 
 /**
@@ -28,8 +29,15 @@ export function eventNames(manifest) {
  * @returns {string[]} the problems
  */
 export function driftProblems(pkg, committed, fresh) {
-  void [pkg, committed, fresh];
-  return [];
+  if (committed === fresh) return [];
+  const before = eventNames(JSON.parse(committed));
+  const after = eventNames(JSON.parse(fresh));
+  const file = `${pkg.dir}/custom-elements.json`;
+  return [
+    ...[...after].filter((name) => !before.has(name)).map((name) => `manifest drift: event '${name}' is in source but not in the committed manifest`),
+    ...[...before].filter((name) => !after.has(name)).map((name) => `manifest drift: event '${name}' is in the committed manifest but not in source`),
+    `manifest drift: ${file} differs from the regenerated output (run pnpm manifest:generate)`,
+  ];
 }
 
 /**
@@ -40,8 +48,18 @@ export function driftProblems(pkg, committed, fresh) {
  * @returns {string[]} the problems
  */
 export function manifestProblems(pkg, manifest, sourceOf) {
-  void [pkg, manifest, sourceOf];
-  return [];
+  const problems = [];
+  for (const mod of manifest.modules ?? []) {
+    for (const declaration of mod.declarations ?? []) {
+      if (declaration.customElement !== true) continue;
+      const hasStatus = (declaration.members ?? []).some((member) => member.kind === 'field' && member.name === 'status');
+      if (isScreen(mod.path, sourceOf(mod.path)) && !hasStatus) problems.push(`${declaration.name}: screen-contract element must declare a 'status' property`);
+      for (const { name } of declaration.events ?? []) {
+        if (!name.startsWith(pkg.prefix) || name === pkg.prefix) problems.push(`${declaration.name}: event '${name}' must start with '${pkg.prefix}'`);
+      }
+    }
+  }
+  return problems;
 }
 
 /**
@@ -52,6 +70,10 @@ export function manifestProblems(pkg, manifest, sourceOf) {
  * @returns {string[]} the problems
  */
 export function dispatchProblems(dispatches, declared) {
-  void [dispatches, declared];
-  return [];
+  return dispatches
+    .filter(({ file, name }) => {
+      const own = PACKAGES.find(({ dir }) => file.startsWith(`${dir}/`)) ?? PACKAGES[0];
+      return !declared.get(own.dir)?.has(name);
+    })
+    .map(({ name, at }) => `${at}: event '${name}' is dispatched in source but not declared in the manifest`);
 }

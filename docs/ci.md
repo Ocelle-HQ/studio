@@ -23,7 +23,7 @@ credential, so every gate that only needed the install is active again:
 | `stylelint` | `pnpm lint:styles` | frozen install |
 | `no-io` | `pnpm lint:no-io && pnpm test:no-io` | frozen install |
 | `data-driven` | `pnpm lint:data-driven && pnpm test:data-driven` | frozen install |
-| `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest and the shell's element typings) | frozen install |
+| `manifest` | `pnpm manifest:check` (the custom-elements manifests of mission-ui and studio-rules, each with its own event prefix, and the shell's element typings) | frozen install |
 | `vendor` | `pnpm vendor:check`: rebuilds `@ocelle/*` from the commit `VENDOR.json` records with upstream's toolchain and compares with `vendor/ocelle/` (below) | Node and pnpm; the script fetches and verifies Node 26.13.0 and pnpm 12.16.1 |
 | `supply-chain` | `node scripts/supply-chain/check.mjs --online`: lists every security age exception in the job summary and as a warning, re-checks each against api.osv.dev and its registry, and checks that every crate in `Cargo.lock` is at least 14 days old (index.crates.io) unless an entry covers it ("Supply chain", below) | Node only (built-ins); api.osv.dev, registry.npmjs.org and index.crates.io, no credential |
 
@@ -155,8 +155,8 @@ tag). Operator decision 2026-12-21 (#8): vendor their **built** output, exactly 
 them for the npm packages.
 
 - **Where.** `vendor/ocelle/{tokens,styles,elements}/`, each the unpacked `pnpm pack` tarball with the published
-  layout, and workspace packages (`pnpm-workspace.yaml`). `packages/mission-ui` and `apps/storybook` depend on them as
-  `workspace:*`; the lockfile links them, and the hygiene lockfile rule refuses `@ocelle/*` from any registry.
+  layout, and workspace packages (`pnpm-workspace.yaml`). `packages/mission-ui`, `packages/studio-rules` and
+  `apps/storybook` depend on them as `workspace:*`; the lockfile links them, and the hygiene lockfile rule refuses `@ocelle/*` from any registry.
 - **Provenance.** `vendor/ocelle/VENDOR.json`: the upstream repository and commit (`ca11119`), the build toolchain
   (upstream's own `engines`: Node 26.13.0 from nodejs.org, checked against `SHASUMS256.txt`; pnpm 12.16.1 and its
   `@pnpm/exe.<platform>` binary, checked against the registry's sha512; both at least 14 days old), the commands, each
@@ -180,10 +180,11 @@ them for the npm packages.
   cold check takes about 15 s locally (fresh home, empty pnpm store). Its plant edits a vendored file and its hash in
   `VENDOR.json` together, which the offline integrity check accepts by construction; the rebuild rejects it.
 - **Licences.** Apache-2.0 (ocelle-components, with its NOTICE), OFL-1.1 (Schibsted Grotesk) and BSD-3-Clause (Lit, in
-  the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements` and mission-ui.
-- **lit moves only with the vendored copy.** `@ocelle/elements` pins lit exactly. mission-ui and storybook pin the same
-  version, and Dependabot ignores lit (see "Supply chain"). A lit bump happens only through `pnpm vendor:ocelle`
-  (when upstream's pin moves), or with #50, and the same pull request moves mission-ui's and storybook's pins, so the
+  the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements`, mission-ui and
+  studio-rules.
+- **lit moves only with the vendored copy.** `@ocelle/elements` pins lit exactly. mission-ui, studio-rules and storybook pin
+  the same version, and Dependabot ignores lit (see "Supply chain"). A lit bump happens only through `pnpm vendor:ocelle`
+  (when upstream's pin moves), or with #50, and the same pull request moves the pins of mission-ui, studio-rules and storybook, so the
   bundle never holds two copies.
 - **Hygiene allow-list.** The vendored `elements/README.md` documents an `ocelle-listbox` with folders of a fictional
   user, `ana`, under a home directory. The bytes cannot change, so one allow-list entry exempts exactly those lines of that file
@@ -226,6 +227,9 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 | `data-driven` | 33 s | 55 s (5 plants) | 3 min |
 | `manifest` | 24 s | 31 s (2 plants) | 3 min |
 | `vendor` | 33 s | 52 s (1 plant) | 5 min |
+
+Since specs/030 the `stylelint` leg has 17 plants and the `manifest` leg 7 (the rules of `packages/studio-rules`). Measured
+locally on 2026-12-30, while another suite ran: 127 s and 30 s.
 
 **Hygiene proof leg, before and after specs/027 (FR-011).**
 

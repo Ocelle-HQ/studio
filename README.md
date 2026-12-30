@@ -52,7 +52,7 @@ tarball's sha512 and the sha256 of every file.
   registry's sha512), refuses either if it is younger than 14 days, builds and packs each package, and rewrites
   `vendor/ocelle/` and `VENDOR.json`. `pnpm vendor:ocelle --commit <sha> --check` does the same rebuild and only
   compares it with what is committed.
-- `lit` is installed once, at 3.3.3, for `@ocelle/elements` and `packages/mission-ui` alike.
+- `lit` is installed once, at 3.3.3, for `@ocelle/elements`, `packages/mission-ui` and `packages/studio-rules` alike.
 
 ## Run the workbench
 
@@ -74,6 +74,14 @@ Every screen element in `packages/mission-ui/src/elements/` follows the charter:
   `this.dispatchEvent(new CustomEvent('<string literal>', ...))` so the manifest can see them.
 - No I/O: no fetch, XHR, WebSocket, Tauri API or browser storage. Hosts own fetching, routing and refresh.
 - Every public property and event is declared in `packages/mission-ui/custom-elements.json`.
+
+`packages/studio-rules` follows the same contract, with its own prefix and manifest. The manifest gate has the table
+(`PACKAGES` in `scripts/manifest-rules.mjs`):
+
+| Package | Events | Manifest |
+|---|---|---|
+| `packages/mission-ui` | `sk-*` | `packages/mission-ui/custom-elements.json` |
+| `packages/studio-rules` | `studio-*` | `packages/studio-rules/custom-elements.json` |
 
 ### Elements over CSS
 
@@ -259,6 +267,7 @@ cargo build --workspace --locked
 
 | Path | What it is |
 |---|---|
+| `packages/studio-rules` | `@ocelle/studio-rules`, the Rules screens as one Lit element, with a gallery and tests of its own. No I/O ([its README](packages/studio-rules/README.md)). |
 | `packages/mission-shell` | `@moes-media/mission-shell`, the Svelte 5 shell: the `MissionStatusClient` port, its fixture adapter, the generated element typings, the permanent binding check and, on the `./shell` entry, the mountable shell (`mountShell`, `MissionShell`) that hosts use for routing, layout, refresh and connection banners. No I/O ([its README](packages/mission-shell/README.md)). |
 | `crates/studio-core` | the shared Rust core (the kitty-core mission, `kitty-specs/kitty-core-01M50D10`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Studio core](#studio-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
 | `crates/studio-stub` | `studio-stub`, the loopback HTTP and SSE stand-in for the Mission Status service. `publish = false`. |
@@ -503,9 +512,9 @@ Every gate evaluates whole packages, never only the changed files.
 | `Gate: mission-shell` | `pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic` | the `svelte-check` typecheck of the `typecheck` gate and the Node `logic` vitest project of the `unit-tests` gate, over `packages/mission-shell` only, with the shell's plants from those two gates; active while those workspace-wide gates are dormant |
 | `Gate: vendor` | `pnpm vendor:check` | rebuilds `@ocelle/*` from the commit `vendor/ocelle/VENDOR.json` records, with upstream's own Node and pnpm (checksums and release age verified), and compares the result with `vendor/ocelle/` byte for byte |
 | `Gate: supply-chain` | `node scripts/supply-chain/check.mjs --online` | the security age exceptions in `.github/security-age-exceptions.json`, each listed in the job summary and as a warning, then re-checked against api.osv.dev and its registry (advisory, publish time, necessity; fails closed); and every crate in `Cargo.lock` at least 14 days old by index.crates.io unless a valid entry covers it ([docs/ci.md](docs/ci.md), "Supply chain") |
-| `Gate: stylelint` | `pnpm lint:styles` | layout-only CSS, `--sk-*` tokens, no colour, font or size literals; the operator-approved exceptions E-04 and E-08 to E-16 are scoped to named element files in `stylelint.config.mjs`, token values only (each sunsets on a spec-kitty-design issue) |
+| `Gate: stylelint` | `pnpm lint:styles` | layout-only CSS, `--sk-*` tokens, no colour, font or size literals; the operator-approved exceptions E-04 and E-08 to E-16 are scoped to named element files in `stylelint.config.mjs`, token values only (each sunsets on a spec-kitty-design issue); E-47 allows two `white-space` and `overflow-wrap` values in the one file of `packages/studio-rules` that shows literal text |
 | `Gate: no-io` | `pnpm lint:no-io` and `pnpm test:no-io` | no network, desktop-bridge or browser-storage I/O in `packages/*/src`; the self-test asserts one fixture per rule |
-| `Gate: manifest` | `pnpm manifest:check` | `custom-elements.json` equals a fresh regeneration and declares every property and event |
+| `Gate: manifest` | `pnpm manifest:check` | for each package with a manifest (`packages/mission-ui`, `packages/studio-rules`): `custom-elements.json` equals a fresh regeneration and declares every property and event, and each event has the package's prefix (`sk-`, `studio-`); then the shell's element typings |
 | `Gate: hygiene` | `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`: the two detectors run with node before any pnpm command, as in `.github/workflows/ci.yml` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract, fixture, story, snapshot or record paths, and none at all, reserved domains and noreply included, in the community files (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`), no agent sandbox path, private hostname, further credential shape, former private repository name or bare legacy issue reference ([docs/hygiene.md](docs/hygiene.md)), no committed `.npmrc`, no committed symbolic link but a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`) to a tracked file inside the repository, a lockfile (with no YAML anchor, alias or merge key) that resolves everything from the default registry with integrity and links `@ocelle/*` to `vendor/ocelle/`, vendored files equal to `vendor/ocelle/VENDOR.json`, pinned dependencies and actions, the Dependabot `@playwright/test` ignore (`dependabot-playwright-ignore`), an exact `x.y.z` Rust toolchain channel, the licence field of every first-party `package.json` and `Cargo.toml` (exactly `Apache-2.0`, `licence-field`), safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, the vendored-package integrity check and `vendor:ocelle`, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
 | `Gate: contract` | `pnpm contract:check` and `pnpm test:contract` | the vendored Mission Status contract equals its pin, the generated types and fixtures are fresh, every fixture is a valid and coherent contract document (closed shapes), no event-stream identifier in `packages/*/src` |
 | `Gate: data-driven` | `pnpm lint:data-driven` and `pnpm test:data-driven` | no phase name, status lane or other contract status word (`pending`, `complete`, `draft`, `discarded`) hard-coded in `packages/*/src` outside `src/defaults/`, `src/contract/`, stories, fixtures and `src/story-support/`; the selector list is `SELECTOR_ENTRIES` in `eslint.data-driven.config.mjs` (it reads the phase, lane, review, change-state, staleness, project health, artifact, Drift and Ops vocabularies from the vendored schemas), with a self-test over positive fixtures in `gates/fixtures/data-driven/` and inline `eslint-disable` comments ignored |
@@ -557,6 +566,9 @@ an offline frozen install inside its throwaway worktrees, so run one online inst
 
 ## Add an element
 
+These steps are for `packages/mission-ui`. In `packages/studio-rules` the tag and the events begin with `studio-`, and
+stories and tests work differently: see [its README](packages/studio-rules/README.md).
+
 1. Copy `packages/mission-ui/src/elements/sk-mission-sample/` to a new folder and rename tag, class and files.
 2. Keep the screen contract and elements-over-CSS rules above. The manifest gate requires a `status` property only
    for screens: modules under `packages/*/src/screens/`, or any element whose class JSDoc has a line `@screen`
@@ -570,7 +582,7 @@ an offline frozen install inside its throwaway worktrees, so run one online inst
    `autodocs`, and one test per emitted event asserting its payload.
 5. Add a line under "Unreleased" in `packages/mission-ui/CHANGELOG.md` (and in the root `CHANGELOG.md` for any
    user-visible change).
-6. Run `pnpm manifest:generate` and commit the regenerated `custom-elements.json`.
+6. Run `pnpm manifest:generate`, which writes the manifest of both packages and the shell's typings, and commit what changed.
 7. Run `pnpm visual:update` to create baselines and review the new PNGs.
 8. Run the gates from the table before opening the PR.
 
