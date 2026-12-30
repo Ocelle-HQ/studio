@@ -1,0 +1,137 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "lit",
+  "input_digest": "sha256:739de8840b285a2350f1dac2cd1ebcaf3911e224122a63a30e0efd393948fc1c",
+  "findings": [
+    {
+      "id": "PLAN-LIT-1-001",
+      "severity": 3,
+      "title": "The one copy listener breaks copying out of the form's own fields",
+      "evidence": [
+        "plan.md D5: \"One `copy` listener on the shadow root takes the selected range, removes the marks and puts the rest on the clipboard.\" No exception for form fields is named; research.md R4 probed only text in a dialog and a fact.",
+        "plan.md D6 puts `ocelle-form-input|textarea` in the same shadow root (D1: \"All of it is in one shadow root\"), and `copy` is a composed event that bubbles out of their shadow roots.",
+        "Probe (Chromium 159, vendored elements): a Lit element with `ocelle-form-textarea` holding \"copy me\" and a `copy` listener on its shadow root written as D5 says (getComposedRanges, drop `ocelle-pill-tag`, setData, preventDefault). Click the textarea, Ctrl+A, Ctrl+C. Clipboard: \"\"; the listener copied \"\"."
+      ],
+      "claim": "The document selection does not cover text selected inside a native input or textarea, so the listener replaces the browser's correct copy with an empty string. A person who copies what they wrote in the add or change form gets nothing, and the old clipboard content is lost.",
+      "remedies": [
+        "State in D5 that the listener acts only when the selection holds text rendered by `exactText()` and leaves the event alone when it comes from a form field, and plan a browser test that copies from `ocelle-form-textarea` and `ocelle-form-input`."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-002",
+      "severity": 3,
+      "title": "A mark at the start turns a right-to-left rule into left-to-right",
+      "evidence": [
+        "plan.md D5: each piece is rendered \"inside `<span class=\"exact\" dir=\"auto\">`\" and \"After a hidden character follows a mark: an `ocelle-pill-tag` with its name, such as \\\"zero-width space\\\"\", so the English mark is a text descendant of the `dir=\"auto\"` element.",
+        "spec.md US2-11: \"the text has its own direction\".",
+        "Probe (Chromium 159): `<span dir=\"auto\">` with U+200B and Arabic text computes `direction: rtl`; the same text with `<ocelle-pill-tag>zero-width space</ocelle-pill-tag>` after the U+200B computes `direction: ltr`."
+      ],
+      "claim": "`dir=\"auto\"` takes the first strong character of all descendant text, and that is now the mark's English name. An Arabic or Persian text that begins with a hidden character, exactly the case the person must judge, is laid out with the wrong base direction. The single right-to-left fixture of FR-029 has no mark and would not show it.",
+      "remedies": [
+        "Give every mark its own `dir` attribute (`dir=\"ltr\"`), which `dir=\"auto\"` skips when it looks for the first strong character, and add a fixture and test: right-to-left text whose first character is hidden."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-003",
+      "severity": 3,
+      "title": "`session.shown` cannot hold the preview that the yes covers",
+      "evidence": [
+        "plan.md D2: \"An action takes its facts from `session.shown`, the data of the last render, never from `view`.\" plan.md D4: `sameItem(a, b)` \"compares two details with everything in them, including the preview\".",
+        "data-model.md Session: `shown: Detail | null` and `agreed: Detail | null`. `Detail` is `{ kind, id, order, content }` and `ProposalDetail` has no preview; previews are a separate list, `RulesView.previews: Preview[]` with their own `order`.",
+        "data-model.md § The public statement: `carriesStatement` needs \"the preview is there\"; spec.md FR-017 lists previews among the differences that withhold every answer."
+      ],
+      "claim": "With the types as written, a changed preview makes no difference between `shown` and `agreed` (row 9 of the table), so \"Approve\" stays offered for a public variant the person has not confirmed, and `publicStatement` can only be computed from `view`, which D2 forbids. The public-projects modal (`{ is: 'public' }`) has no stored shown state at all. This is the protection the whole step function exists for.",
+      "remedies": [
+        "In data-model.md make `shown` and `agreed` a snapshot type that holds the detail and the preview (and, for the public modal, the version and its preview), define `sameItem` on it, and plan logic tests where only the preview changes, for the proposal modal and for the public-projects modal."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-004",
+      "severity": 2,
+      "title": "Focus after a result is lost if it is moved before the library dialog has closed",
+      "evidence": [
+        "plan.md D2: `step` returns \"a focus target\" with the next state; no design decision says when the element applies it. data-model.md § Where the focus goes when a modal closes: \"A result, item gone | the tile that took its place\".",
+        "vendor/ocelle/elements/dist/overlay.js: after `open` becomes false the native modal stays open until `#finish()`, which then runs `#returnFocus(ours)` (opener, or `active.blur()` if the opener is gone) and only then dispatches `ocelle-dialog-close`.",
+        "Probe (Chromium 159, tiles keyed with `repeat`): open the dialog from tile A, then in one update remove A, set `open` to false and focus tile B in `updated()`. Focus ends on nothing, with and without reduced motion. With an unkeyed `map` and the order changed to B, A, C, wanted A: focus ends on B. When the dialog is removed from the template instead, both cases are right."
+      ],
+      "claim": "The obvious implementation (render the new state, focus the target) fails: the tiles are still inert behind the modal, and the library then returns or drops focus by itself. FR-034 and SC-001 depend on this order, so it is a design decision and not a detail.",
+      "remedies": [
+        "Add to D6 how a modal is closed and when focus moves (for example: the dialog leaves the template on close, or the target is applied on `ocelle-dialog-close`), and that tiles are rendered with a keyed `repeat` by rule or question."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-005",
+      "severity": 2,
+      "title": "The planned markup and types fail two active lint gates, and the plan says no exception is needed",
+      "evidence": [
+        "plan.md D5: `<span class=\"exact\" dir=\"auto\">`. eslint-rules/index.mjs refuses every `class=` in an element template (\"class= is forbidden in element templates\"). The plan's source list changes `stylelint.config.mjs` but not `eslint.config.mjs`.",
+        "data-model.md line 48 and line 117: `answer: { approved: boolean; by: string; at: string }`. research.md R6: \"D13 chooses other names. No exception is needed.\"",
+        "Probe in a copy of the repository: `npx eslint packages/studio-rules/src` on the planned span reports \"class= is forbidden in element templates\"; `npx eslint -c eslint.data-driven.config.mjs packages/studio-rules/src` on the data model's types reports \"data-driven: S5b.1 type member named like a phase or lane\" twice, and S7 for a read of `answer.approved`.",
+        "gates/dormant.json: \"eslint, stylelint, no-io, data-driven and manifest, are active again\"."
+      ],
+      "claim": "Both gates run in CI. As designed, phase 1 cannot land without a new lint exception the operator was not asked for, or a change of the published view type after the plan gate.",
+      "remedies": [
+        "Select the literal text without a class (for example `<bdi data-exact dir=\"auto\">` with an attribute selector, which E-46 also allows), rename `approved` in `answer`, `Refusal` and `Result` types (for example `yes: boolean`, as the question refusal already has), and correct R6."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-006",
+      "severity": 2,
+      "title": "The library fields change a rule's text before the person touches it",
+      "evidence": [
+        "plan.md D6 uses `ocelle-form-input|select|textarea` for the form and does not say which fields use which; data-model.md § Drafts has the raw `text`, `reason`, `source` and says nothing about normalisation.",
+        "vendor/ocelle/elements/dist/ocelle-form-textarea.js: `normalize(value)` returns `value.replace(/\\r\\n?/g, \"\\n\")` in the `value` setter.",
+        "Probe (Chromium 159): `.value=${'a\\rb'}` on `ocelle-form-textarea` reads back \"a\\nb\"; `.value=${'line1\\nline2'}` on `ocelle-form-input` shows \"line1line2\"."
+      ],
+      "claim": "A lone carriage return is a hidden character (FR-008) and US5-7 demands the mark and warning before saving. In the form it silently becomes a line break, and after any edit the field's value replaces the draft, so the character disappears unannounced. A reason with line breaks loses them in a single-line field. The saved rule then differs from what the person saw without any message.",
+      "remedies": [
+        "Name the element for each form field in D6 (textarea for text and reason), state that the draft keeps the original until the person edits that field, that the form says when editing will remove carriage returns, and add a logic and a browser test for changing only the priority of a rule whose text has a lone carriage return and whose reason has line breaks."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-007",
+      "severity": 2,
+      "title": "The tile's accessible name is the raw rule text, against D5",
+      "evidence": [
+        "plan.md D5: \"Rule texts are never used as a label\", and names use `plainText()`; \"*Tiles* show the text with `exactText()` too.\" D6: tiles are `ocelle-action-row` (`layout=\"card\"`).",
+        "vendor/ocelle/elements/dist/ocelle-action-row.js: the default slot is \"The title: the row's accessible name\"; the plan names no `label` and does not say which slot holds the text.",
+        "Probe (Chromium 159 accessibility tree): a row whose title is \"git\", U+200B, \" push\" and a mark has the button name \"git\\u200b push zero-width space\", with the hidden character in it."
+      ],
+      "claim": "In the one element that opens an item, the rule text is the button's name, up to 280 characters with the raw hidden characters. That contradicts the plan's own rule and leaves the implementer to choose between a wrong name and an undefined one.",
+      "remedies": [
+        "Say in D6 which slot holds the rule text and what names the tile: either the rule text is the name and D5 is corrected (with `label` set to `plainText()` of the shortened text), and test the name in the accessibility tree with a hidden-character fixture.",
+        "Name the tile by something short (\"Rule for <project>, proposed today, 09:12\") and put the rule text in the `description` slot."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-008",
+      "severity": 1,
+      "title": "Exception id E-46 is already used and withdrawn, and its scope proof is not planned",
+      "evidence": [
+        "plan.md D5: \"A new exception, `E-46`\".",
+        "eslint.config.mjs:64: \"Exception E-46 (the generated element typings of the shell, ignored by exact path) was withdrawn on 2026-10-15\"; the same id is in gates/no-io.selftest.ts:160, gates/data-driven.selftest.ts:1201 and packages/mission-shell/README.md:297.",
+        "scripts/stylelint-exceptions.test.mjs header: \"Each exception is proven three ways\"; the plan lists no test for the new exception."
+      ],
+      "claim": "One id then means two exceptions, one of them stated as withdrawn in active self-tests. \"exactly these two with exactly these values … and nowhere else\" stays a claim with no test.",
+      "remedies": [
+        "Use an unused id, and add the exception's allowed, refused and leak cases to a test that runs (the existing file is dormant, so say where)."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-009",
+      "severity": 1,
+      "title": "\"Nothing else is sent\" is not true: library events leave the screen",
+      "evidence": [
+        "contracts/intents.md: \"Nothing else is sent. The list of actions without an intent is in FR-013; each has a test that counts zero events.\" plan.md D1: \"no internal events\".",
+        "vendor/ocelle/elements/dist: `ocelle-form-textarea-change` (detail: the written text), `ocelle-form-select-change`, `ocelle-action-row-activate` and the cancelable `ocelle-dialog-close-request` are dispatched with `bubbles: true, composed: true`, so they pass through the screen's shadow root to the host."
+      ],
+      "claim": "A host receives these too and can even cancel closing. A test that counts only `studio-` events passes while the contract sentence is false; one that counts all events fails.",
+      "remedies": [
+        "Say in the contract that only `studio-` events are part of it and that tests count those, or stop the library events at the shadow root and test that none leaves."
+      ]
+    }
+  ]
+}

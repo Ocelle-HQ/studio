@@ -1,0 +1,85 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "visual",
+  "input_digest": "sha256:739de8840b285a2350f1dac2cd1ebcaf3911e224122a63a30e0efd393948fc1c",
+  "findings": [
+    {
+      "id": "PLAN-VISUAL-1-001",
+      "severity": 3,
+      "title": "Stories have no way to show a modal, a tab, a form or an answer state",
+      "evidence": [
+        "plan.md D7: 'Stories are plain CSF modules (`*.stories.ts`) with typed arguments' and the gallery 'shows one by its address (`?story=...&theme=...`)'",
+        "data-model.md 'Properties of `studio-rules-screen`': the only properties are `status` and `view`; `tab`, `modal` (with its `step`), `agreed`, `waitingFor`, `drafts` and `messages` are in 'Session (the screen's own state)'",
+        "quickstart.md 'By hand' 2 and 3: the stories 'Zero-width space' ('the warning is above the text') and 'Changed while open' ('no answer is offered until ...') presume an open modal and, for the second, a change of `view` after opening",
+        "plan.md D7, `every-story.test.mjs` 'opens every story in light and dark, runs axe, and measures' and 'compares the number of stories it visited with the number of exported stories': no step asserts that the named state is on the page"
+      ],
+      "claim": "With `view` and `status` as the only inputs a story renders the first tab with everything closed. Most states of FR-029 (modals, confirmations, changed while open, on its way, lost, form states, messages after closing, tabs Approved and Questions) are reached only by actions of the person followed by new host data. The design names no mechanism for that, neither a story step nor a ready signal. If a story's step is missing or silently fails, the every-story test runs axe and the width check on the closed mosaic and passes, so SC-005 and SC-006 would be reported for states that were never shown.",
+      "remedies": [
+        "In D7 and data-model.md define how a story reaches its state: an optional ordered list of steps in the story (press a named control, set the next `view` or `status`) that the gallery runs through the public surface, plus a ready or failed signal the tests wait for. Give each story an expected visible marker (for example the dialog title or the state sentence), and make `every-story.test.mjs` assert it before axe and measuring."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-002",
+      "severity": 3,
+      "title": "The width check as planned cannot see a modal that is too wide or scrolls sideways",
+      "evidence": [
+        "plan.md D7: the every-story test 'measures at 1280, 900 and 390 pixels that nothing is wider than the window (FR-028, SC-005, SC-006)'; no measuring method is named",
+        "spec.md Edge Cases: 'the text wraps, the modal scrolls inside, the actions stay reachable, nothing scrolls sideways'; FR-028: 'nothing MUST scroll sideways'",
+        "Probe (Chromium 159, vendored `ocelle-dialog`, window 390): with 900 px wide content in the open dialog, the document's scrollWidth is 390 and the panel is 358 wide, while the dialog's `body` part has scrollWidth 948, clientWidth 356 and overflow-x `auto`",
+        "Probe (same browser, native modal `<dialog>` 900 px wide): the dialog's box is 938 px wide and the document's scrollWidth stays 390"
+      ],
+      "claim": "The modal is where most content of this feature is (facts, long paths, comparisons, public variants). Content that is too wide scrolls inside the dialog's body, so neither the document's width nor the panel's box exceeds the window. A test that takes 'wider than the window' literally stays green while the modal scrolls sideways, which FR-028 forbids. This is the measurement that D11 offers in place of pixel baselines.",
+      "remedies": [
+        "In D7 define the measurement: in every story and width, for the document and for every scroll container in all open shadow roots (including the dialog's `body` part), scrollWidth must not exceed clientWidth, and every visible element's box must be inside the window. Add a self-test with a too-wide row inside an open dialog that must fail."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-003",
+      "severity": 3,
+      "title": "The browser plant 'three columns at every width' does not make the named test fail",
+      "evidence": [
+        "contracts/ci-gate.md 'Plants': 'The mosaic keeps three columns at every width | browser tests | the name of the test \"no story is wider than its window\"'; plan.md D10: 'a story that is wider than the window (browser)'",
+        "plan.md D5: `.exact` needs `overflow-wrap: anywhere`; D6: the mosaic is a CSS grid with `ocelle-action-row` (`layout=\"card\"`) tiles; vendored ocelle-action-row.js header: 'Title and description wrap anywhere when a word does not fit'",
+        "Probe (Chromium 159, vendored tokens and `ocelle-action-row` cards with description and three tags, grid fixed at three columns, first tile spanning two, window 390): scrollWidth is 390 for both `repeat(3, 1fr)` and `repeat(3, minmax(0, 1fr))`, with an ordinary text and with one 322-character word. The tiles shrink to 109 px and become up to 830 px high"
+      ],
+      "claim": "Because the tile's texts may break anywhere, a three-column grid squeezes instead of overflowing. The planted fault stays inside the window, so the planned test passes and the gate's proof fails. It also shows the real gap: the most likely mosaic regression (wrong number of columns, unreadably narrow tiles) is invisible to the check that runs on every story. D11 mentions measuring 'columns, spans, order', but no contract row or named test pins the numbers.",
+      "remedies": [
+        "Give the plant the token of a dedicated layout test, for example 'the mosaic has three, two and one columns at 1280, 900 and 390', which reads the tiles' boxes and also asserts the two-column span and one-column fallback of a high-priority tile. State the expected column count per width in plan D6. If a plant for the width test is wanted too, plant an element with a fixed width instead."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-004",
+      "severity": 3,
+      "title": "Nothing checks that every required state has a story, and the count check accepts zero",
+      "evidence": [
+        "spec.md FR-029: 'Every state named in this spec MUST have a story with made-up data'",
+        "plan.md D7: 'It compares the number of stories it visited with the number of exported stories, so an empty list fails'",
+        "plan.md 'Scale/Scope': 'about 60 stories'; Phases, row 5: 'every fixture and state as a story'. No design artifact lists the states or the stories",
+        "scripts/drift-story-catalogue.test.mjs:1-4 shows the repository's existing answer: the specification's state matrix rows and the stories must agree, with exact counts, and 'An empty parse fails because the counts are asserted'"
+      ],
+      "claim": "Comparing visited with exported stories proves only that the exported ones were visited. If both lists come from the same glob and it matches nothing, 0 equals 0 and the test passes, contrary to what D7 says. If a state has no story, or its story is deleted, nothing fails. SC-005 and SC-006 quantify over 'any story', so a missing story also removes accessibility and width coverage without a trace.",
+      "remedies": [
+        "Add a story catalogue to the design artifacts: one row with an id for each state of FR-018, FR-020, FR-039, the 14 rows of 'Which answers a modal offers', the form states and the ten fixtures of FR-029. Give each story its row id, and test in both directions that rows and stories agree with an explicit expected count above zero. Build each phase's rows in that phase, so the operator's pictures (SC-008) include them, and leave only the completeness check for phase 5."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-005",
+      "severity": 2,
+      "title": "The waiver of pixel baselines has no end condition, and the stories would not enter the visual gate by themselves",
+      "evidence": [
+        "plan.md D11: 'When `visual` returns, the stories are ready for it'; Complexity Tracking row 'No pixel baselines (IV)' names no end and no owner",
+        ".specify/memory/constitution.md, Governance: 'Exceptions are recorded in the pull request with scope, rationale and sunset criteria, and need operator approval'",
+        "apps/storybook/.storybook/main.ts `stories`: only the globs of packages/mission-ui and packages/mission-shell; plan.md 'Source Code' lists no Storybook file",
+        "apps/storybook/tests/visual/stories.visual.spec.ts: the viewport comes from the tags `vw-<n>` and `vh-<n>`, and 'every component needs at least 4 stories'; the plan mentions neither",
+        "gates/dormant.json `visual`: it waits for mission-ui's migration '#9-#14', none of which concerns the Rules screens"
+      ],
+      "claim": "The operator is asked to approve an exception to principle IV without being told when it ends. When the `visual` gate returns with the older screens, it will be green without one Rules story, because Storybook does not load the new package and nothing in the plan or in docs/ci.md says it is missing. The temporary gap becomes permanent and looks like coverage.",
+      "remedies": [
+        "Add a sunset to D11 and to Complexity Tracking: the pull request that re-activates `visual` adds the `packages/studio-rules` stories to Storybook's globs, with width tags and baselines from the pinned image. Record this condition in docs/ci.md under the new gate, with the statement that these screens have no pixel comparison, and replace 'the stories are ready for it' by what is still to do."
+      ]
+    }
+  ]
+}

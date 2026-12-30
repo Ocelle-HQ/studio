@@ -1,0 +1,111 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "a11y",
+  "input_digest": "sha256:739de8840b285a2350f1dac2cd1ebcaf3911e224122a63a30e0efd393948fc1c",
+  "findings": [
+    {
+      "id": "PLAN-A11Y-1-001",
+      "severity": 3,
+      "title": "No focus target is planned when the focused control disappears while the modal or the screen stays",
+      "evidence": [
+        "data-model.md § 'Where the focus goes when a modal closes': the only focus table; all four rows are closings.",
+        "data-model.md § 'Which answers a modal offers', rows 1 to 4 and 9: after a press on 'Approve' only closing (or 'Read it again', 'Go on with the new state') is offered, so the pressed button goes away.",
+        "plan.md D6: 'a confirmation and the public-projects question replace the content of the modal, they do not stack', so the dialog does not open again and its initial-focus step does not run (packages/mission-ui/node_modules/@ocelle/elements/dist/overlay.js, #focusInitial is called only from #show).",
+        "Probe (vendored browser bundle, Chromium 159.0.8154.112, reduced motion): open ocelle-dialog, focus the slotted ocelle-button 'Approve', remove it and add 'on its way': the active element is `body`. Second probe: focus 'Save', then set `disabled` on it and on the textarea: the active element is `body`."
+      ],
+      "claim": "The main path (open, Approve) drops the keyboard and screen-reader position to the document body while a modal is open. The same happens on 'Save and approve', on 'Reject' and 'Stop this rule' (content replaced), on 'Go on with the new state', on 'Read it again', when an answer is withheld under the focus because data changed, when a message above the tabs is closed or settled while the focus is in it, and when the whole screen changes under the focus ('Try again', offline, sign-in ended). US4-3 (the public-projects modal 'gets the focus') and US1-5 (return to the pressed action) name two of these cases; the design gives no target for the others, so the step function and its tests will not cover them.",
+      "remedies": [
+        "Add to data-model.md a second focus table for changes without a closing: each modal step and each row of the answers table, a closed or settled message, and a change of `status`, each with one target (for example the heading or state notice of the new content with tabindex -1, or the first remaining action), and the rule that a focused control is never removed or disabled without that move. State in D2 that each row has a browser test that asserts the active element is not `body`."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-002",
+      "severity": 3,
+      "title": "The focus of FR-034 is lost or overwritten because the plan does not order it after the dialog's own close",
+      "evidence": [
+        "plan.md D2: step() returns '{ session, intent, focus }' and 'The element renders that state'; D6: 'One `ocelle-dialog` is in the page at a time'. Neither says when the focus is applied or whether the dialog is closed or removed from the template.",
+        "packages/mission-ui/node_modules/@ocelle/elements/dist/overlay.js #finish and #returnFocus: after the exit the dialog focuses its opener, or blurs if the opener is gone, and only then sends `ocelle-dialog-close`; disconnectedCallback: 'an open or closing overlay closes silently, with no event and no focus move'.",
+        "Probe (vendored browser bundle, Chromium 159.0.8154.112, reduced motion): (a) set `open = false`, remove the opener tile and focus the next tile at once: the focus call has no effect behind the modal and the active element ends as `body`; (b) the same with the opener kept and 'Add a rule' as the target: the focus ends on the opener; (c) remove the open dialog from the page: the active element is `body`."
+      ],
+      "claim": "FR-034 requires the tile that took the place, the last tile, the selected tab or 'Add a rule'. Applying the `focus` result with the render, as D2 describes, gives none of them when a result closes the modal. Case (b) is a wrong target that looks right in a test that only checks 'not body'.",
+      "remedies": [
+        "Add to D6: the element closes the dialog with `open = false`, keeps it rendered until `ocelle-dialog-close`, and applies the focus target only after that event and after its own update has finished. Name browser tests for each row of the closing table that run once with and once without reduced motion."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-003",
+      "severity": 3,
+      "title": "The plan has no design for announcements, and the library's notice is silent unless told to announce",
+      "evidence": [
+        "spec.md FR-028: 'Results of an action MUST be announced'; FR-018, US1-4, US3-7 to US3-10. In plan.md, data-model.md, research.md and contracts/ the string 'announc' does not occur.",
+        "plan.md D6 lists `ocelle-notice` without `announce`. Probe (vendored browser bundle, Chromium 159.0.8154.112, reduced motion): a notice without `announce` has its region at aria-live='off' and writes nothing.",
+        "packages/mission-ui/node_modules/@ocelle/elements/dist/live.js, header step 3: 'writes nothing if the text is empty or both equal the baseline'. Probe (vendored browser bundle, Chromium 159.0.8154.112, reduced motion): one announcing notice with 'Kiblet refused it.', changed to 'Your answer is on its way.' and 100 ms later back to 'Kiblet refused it.': the region received the sentence once only.",
+        "plan.md D3: 'Two equal refusals in a row are therefore two results.'"
+      ],
+      "claim": "A person who does not see the screen is not told that the answer is on its way, was refused, lost or needs the password, or that the rule changed under them (FR-017 withholds all answers at that moment). If one notice element is updated in place, a quick second refusal with the same sentence stays silent although D3 treats it as a new result. An automated accessibility check reports none of this, and no planned test names it. Changes of the whole screen (reading, offline, sign-in ended) use elements that are not live either.",
+      "remedies": [
+        "Add a decision on announcements: which states use `ocelle-notice announce` inside the open dialog and which above the tabs; that each result gets a notice keyed by its `order`, so an equal refusal is a new insertion; that 'it changed', offline and sign-in ended are announced; and browser tests that read the live region's text for each answer state, for two equal refusals and for a result after closing."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-004",
+      "severity": 2,
+      "title": "A tile's accessible name is undefined, and D5's rule contradicts the element D6 chooses",
+      "evidence": [
+        "plan.md D5: 'Rule texts are never used as a label' and 'Accessible names ... take plain strings', but also 'Tiles show the text with exactText() too'. D6: tiles are `ocelle-action-row` (`layout=\"card\"`), with no word on which slot holds what.",
+        "packages/mission-ui/node_modules/@ocelle/elements/dist/ocelle-action-row.js: '@slot - The title: the row's accessible name'; description and tags 'never join its name'.",
+        "Probe (vendored browser bundle, Chromium 159.0.8154.112, reduced motion): the rule text only in the `description` slot gives a button with the name '' (empty). The text with a zero-width space and its mark in the default slot gives a name that holds the raw hidden character followed by 'zero-width space'."
+      ],
+      "claim": "Followed literally, D5 leaves the tile button without a name; followed the other way, the rule text is its name, which D5 forbids, and it holds raw hidden characters instead of the plainText() form that D5 requires for names (FR-007, FR-028). The implementer has to break one of the two sentences.",
+      "remedies": [
+        "In D5 and D6 state the slots of a tile: the shortened text in the default slot, `label` set to plainText() of the same shortened text, place and date in `description`, tags in `tags`. Change 'Rule texts are never used as a label' to except the tile, and test the computed name for a plain and a hidden-character fixture."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-005",
+      "severity": 2,
+      "title": "Kinds of work have no control in the plan, so their group name, field error and focus are open",
+      "evidence": [
+        "spec.md FR-021: several kinds are chosen from the project's, written freely for all projects, and kinds that do not fit stay 'until the person removes them'. US5-6: 'the message is at that field, the field gets the focus'.",
+        "plan.md D6 names `ocelle-form-input|select|textarea` and `ocelle-segmented-choice|segment` for forms. The vendored manifest describes the segmented choice as 'exactly one pressed', the select as 'closed choices' with one value and `ocelle-listbox` as 'single-select'; there is no checkbox. Only the form-input, form-select and form-textarea have an `error` attribute.",
+        "plan.md D12 records the gaps 'of the spec, plus the literal-text style'; the spec's list has no multiple choice.",
+        "data-model.md FieldProblem: problem 'kinds', 'too-many' and 'path' must be shown at a field."
+      ],
+      "claim": "The nearest element for a multiple choice, an interactive `ocelle-pill-tag`, has no group name, no error and no description of its own. Without a decision the toggles stand without the name of their question, a refusal for 'kinds' is not tied to any control, 'the field gets the focus' has no defined target, and removing a kind that does not fit drops the focus.",
+      "remedies": [
+        "Decide the control in D6: for example toggles (`ocelle-pill-tag interactive` with aria-pressed) in a `role=group` named by its visible label and described by the error text, focus on the first toggle for a problem and on the next toggle after a removal; one value per line in `ocelle-form-textarea` for free kinds and files. Record the missing multiple choice as a component gap and test name, error and focus."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-006",
+      "severity": 2,
+      "title": "The planned axe run does not check target sizes unless the rule is switched on",
+      "evidence": [
+        "plan.md D7: 'opens every story in light and dark, runs axe'; no rule set is named. D9 selects axe-core 4.14.1.",
+        "axe-core 4.14.1, axe.js, rule 'target-size': `enabled: false`, tags 'wcag22aa', 'wcag258'.",
+        "Probe (vendored browser bundle, Chromium 159.0.8154.112, reduced motion): two 12 px buttons 22 px apart: `axe.run()` reports no violation; `axe.run` with runOnly wcag2a, wcag2aa, wcag21aa, wcag22aa reports 'target-size'."
+      ],
+      "claim": "SC-005 ('finds no violation in any story') passes with targets below the 24 px of WCAG 2.2 AA (2.5.8). Results that axe marks 'incomplete' are not mentioned either, so a contrast that it could not decide counts as clean without a trace.",
+      "remedies": [
+        "In D7 name the rule set: axe's defaults plus `target-size` enabled, and print the 'incomplete' results by rule and story. Prove it with a test page that holds a too small target and must fail."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-007",
+      "severity": 2,
+      "title": "Reflow at 320 CSS pixels, the WCAG 2.2 AA width, is neither required nor measured",
+      "evidence": [
+        "spec.md FR-028 and SC-006 and plan.md D7 measure 1280, 900 and 390 pixels; the smallest is 390. The only zoom case is '200 % text zoom' (spec Edge Cases, plan phase 5).",
+        "WCAG 2.2, 1.4.10 Reflow (AA): no loss of content or two-dimensional scrolling at a width of 320 CSS pixels, which is a 1280 pixel window at 400 % zoom.",
+        "Probe (vendored browser bundle, Chromium 159.0.8154.112, reduced motion): an `ocelle-dialog` with long text and three actions at 320 x 256: the footer is 192 px high and ends at 409 px, below the dialog's bottom at 240 px, so the panel itself starts to scroll; at 390 x 800 the footer is always in view."
+      ],
+      "claim": "The layout changes its behaviour below the smallest planned size: the actions leave the view and the modal has two scroll areas. The spec's claim 'the modal scrolls inside, the actions stay reachable' is therefore not tested where a person who zooms to 400 % needs it.",
+      "remedies": [
+        "Add 320 x 256 to D7 and phase 5 for the mosaic, the longest modal and the form: nothing scrolls sideways, and each action can be reached with Tab and is scrolled into view when it has the focus."
+      ]
+    }
+  ]
+}

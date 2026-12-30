@@ -1,0 +1,101 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:739de8840b285a2350f1dac2cd1ebcaf3911e224122a63a30e0efd393948fc1c",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "Direction characters stay active in the page: the mark moves away from its place and the text the person reads is reordered",
+      "evidence": [
+        "plan.md § D5: 'The original character stays in the page before its mark', with isolation only from `dir=\"auto\"` around the text",
+        "data-model.md § Hidden characters: direction characters are `hidden`, shown as 'the character, then a mark with its name'",
+        "spec.md US2-3: 'a named mark at its place'; US2-11: the text 'does not reorder anything around it'; FR-007: 'shown literally'",
+        "Probe (Chromium 159.0.8154.112, one `<span dir=auto>` with `white-space: pre-wrap`, inline-block marks, glyphs sorted by measured x position). Stored `Never run U+202E ylno snigulp detsurt` is displayed as `Never run trusted plugins only[RLO]`: the mark is at the end, not at the character. Stored `safe U+2069 U+202E abc` followed, outside the span, by ` TAIL 123` is displayed as `safe [PDI] 321 LIAT cba[RLO]`: a stray U+2069 ends the isolation and the text outside is reversed.",
+        "Same probe with each raw hidden character alone in its own `display: inline-block` span: `Never run [RLO]ylno snigulp detsurt` and `safe [PDI] [RLO]abc TAIL 123`, both correct"
+      ],
+      "claim": "A proposal can use U+202E, or U+2069 plus U+202E, to make the screen display different words from those agents receive, and to reorder facts outside the text. The warning appears, but its mark points to the wrong place. This is the 'yes to something the person did not see' that US2 calls the worst failure. R4 probed only spaces, a zero-width space, a carriage return and tabs, so the design was not tested with a direction character.",
+      "remedies": [
+        "In D5, put each raw hidden character alone in an atomic inline box (for example `display: inline-block`, a layout property) so that it cannot affect its neighbours, keep it for copying, and add browser tests that measure glyph and mark positions for U+202E, U+2066 and a stray U+2069, with a neighbour outside the text."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "After a refusal the answer table offers Approve although a text the yes touches, or the preview, is missing",
+      "evidence": [
+        "data-model.md § Which answers a modal offers: 'The rows are read from top to bottom; the first that is true decides.'",
+        "Row 10 'The last answer was refused' offers 'the actions of FR-020's table'; rows 11 (unknown state), 12 ('A text that a yes touches is missing') and 13 (preview missing) come after it",
+        "spec.md FR-020 table: 'wait before the next try, all others | the same actions as before'",
+        "spec.md Edge Cases: for a missing text the screen 'offers no action that touches it, except rejecting'; for a missing preview it 'offers no yes that covers public projects'",
+        "data-model.md § Order: on first appearance a `refused` result is taken as it is, and § Session: `agreed` is 'null until the first details are there', so row 9 does not catch this path"
+      ],
+      "claim": "Path: a refusal such as `wait` or `something-else` arrives after the modal was closed; the person opens the item from the message; the first details arrive with `ends[].version: null`. Row 9 is false because these are the first details, row 10 is true and decides, and Approve is offered. Row 12, which exists to stop exactly this, is never reached. plan.md says each row has a test, so tests written from this table would confirm the wrong order.",
+      "remedies": [
+        "Make the refusal supply only the sentence and a restriction: the offered actions are those of FR-020 intersected with what rows 11 to 14 allow. Add tests for a refusal combined with a missing text, a missing preview and an unknown state."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 3,
+      "title": "The approve and give-to-public intents do not say which state the person saw, so the host cannot stop a yes to unseen effects",
+      "evidence": [
+        "contracts/intents.md: `studio-rule-approve` is `{ version, publicStatement }` and `studio-rule-give-to-public` is `{ version }`, while `studio-question-answer` carries `seen`",
+        "plan.md § D2: 'a press in the same moment as a change names what was on the screen'",
+        "data-model.md § Details: `inForce`, `ends`, `clashes` and `partly` belong to the detail, not to the version, and change while `version` stays the same; previews likewise",
+        "contracts/intents.md § What the host must do, item 3 covers only a change 'before the person gives the proof'"
+      ],
+      "claim": "A version's text never changes, but what a yes does with it can: another rule may now be ended, or the public variants may differ. If the host has set new data and the person presses on the old render, the intent holds only the version, which is the same in both states. The host cannot see that the yes was given to the old state and sends it. When no fresh proof is needed, item 3 does not apply either. FR-017 and SC-004 are then met by the screen and defeated at its boundary. #189 and #191 will build on this contract.",
+      "remedies": [
+        "Add the `order` of the shown detail, and of the shown preview where there is one, to approve, give-to-public and save (FR-013 table, FR-022 and intents.md), and require the host to report `no-proof` or a refusal, and send nothing, when it has supplied newer details that differ."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "The CI browser is an unverified executable, and the operator's decision does not say so",
+      "evidence": [
+        "plan.md § D10: `pnpm exec playwright install --only-shell chromium`: 'the revision is fixed by the pinned Playwright version'",
+        "research.md § R5, 'Against' column: 'the archive has no checksum in this repository'. plan.md § Decisions the plan gate asks the operator for, item 1, says only that the gate 'downloads the browser that Playwright pins'",
+        "playwright-core 1.62.1 lib/coreBundle.js, `downloadBrowserWithProgressBar`: the download is compared by size (`content-length`); a search for sha256 or checksum finds no archive verification",
+        "docs/ci.md § Vendored packages and § Locked fetch: other downloaded toolchains are checked against SHASUMS256.txt or a registry sha512; scripts/visual.sh:8 pins its image by digest"
+      ],
+      "claim": "A revision number is not a pin of the bytes. The downloaded program runs in a gate that `all` needs and in its proof leg, so a replaced archive could run code there and report a pass. The impact is limited (`contents: read`, no secret), but it is a new exception to the repository's rule, and the operator is asked to approve it without being told.",
+      "remedies": [
+        "Record the sha256 of the archive or the installed executable for the runner's platform and check it in the install step before the gate, in both jobs, updated with the manual Playwright bump. State the residual in decision 1."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-005",
+      "severity": 2,
+      "title": "The hidden-character rule fails open: anything not in its list is plain and gives no warning",
+      "evidence": [
+        "data-model.md § Hidden characters: `plain` is 'everything else', warning 'no'; `hidden` is a list of groups in words",
+        "spec.md FR-008: 'A character counts as hidden if a screen normally does not show it: joiners, selectors, direction and tag characters, control characters ..., blank signs'",
+        "Probe (Node 22, Unicode property escapes): U+00AD, U+206A and U+1D173 have `Default_Ignorable_Code_Point` and general category Cf, and U+FFF9 has Cf; none clearly belongs to a listed group"
+      ],
+      "claim": "Soft hyphen, deprecated format characters, annotation characters and musical format characters are normally invisible and reach agents, but an implementation of the listed groups shows them as plain text without a mark. The property test of `pieces` only proves that the pieces join to the original, so it passes. Kiblet's own field list is then the only protection, and it cannot give the place.",
+      "remedies": [
+        "Define `hidden` by Unicode properties (`Default_Ignorable_Code_Point`, Cc, Cf, Zl, Zp) plus the named blank signs, minus ordinary emoji sequences and the stated exceptions, and test every code point of those properties."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-006",
+      "severity": 2,
+      "title": "The new stylelint exception E-46 has no planned proof that it stays narrow",
+      "evidence": [
+        "plan.md § D5: E-46 'allows exactly these two with exactly these values in `studio-rules-screen/exact-text.ts` and nowhere else'",
+        "plan.md § Source Code lists `gates/plants/manifest/` and `gates/plants/studio-rules/`, but nothing under `gates/plants/stylelint/`",
+        "gates/plants/stylelint/plant.json proves earlier exceptions with leak plants, for example `plant-stylelint-ops-wrap-leak`",
+        "package.json `test:scripts:dormant` holds `scripts/stylelint-exceptions.test.mjs`; docs/ci.md § Dormant gates says it stays there until a gate runs it"
+      ],
+      "claim": "E-46 loosens an active merge gate. A wrong file pattern or value would let the two properties through elsewhere in the package and every check would stay green, because the exceptions test does not run in CI.",
+      "remedies": [
+        "Plan a leak plant for E-46 in `gates/plants/stylelint/`: the same two declarations in another file of `studio-rules-screen/` and another value in `exact-text.ts` must fail."
+      ]
+    }
+  ]
+}
