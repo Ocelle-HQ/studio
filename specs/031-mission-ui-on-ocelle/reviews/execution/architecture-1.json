@@ -1,0 +1,85 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "head": "1056ee337052c72f0b13ac8f7cf2e8874520ffdc",
+  "input_digest": "sha256:dfec6814234b1c2733499de30ed3e3d7b8697247d734e6771ca4ba7167e35f54",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D2 and contracts/registration.md rules 1-5. Registration stays with the module that renders the tag: vendor/ocelle/elements/package.json exports a per-element entry for each of the 24 tags in scope (probe: none missing), and container modules define their item elements (dist/ocelle-facts.js:22), consistent with rule 2. mission-shell renders library tags only in src/ui/ConnectionBanner.svelte:22 and src/ui/RefreshButton.svelte:12 (grep of packages/mission-shell/src and apps/); its new direct dependency on @ocelle/elements is declared (plan Constitution Check II) and kept out of core/, controller/ and intents/ by T051's layering extension. No host, adapter, crate or contracts/ change (FR-024, T056 boundary diff). The static-row markup (#202) and the moved retry cell stay in existing files (T039, T056). No boundary defect found."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; spec FR-015, FR-016; plan D5, D6. The public surface is pinned by public-surface.base.json extracted at reviews/phase-1/base.sha (T014) and compared exactly (T020), with the one allowed value description. The plan round-1 finding PLAN-ARCHITECTURE-1-003 is resolved in tasks: every ocelle-* event is stopped at Studio shadow roots and at sk-mission-shell (T025, T030, T039, T043) and the audits widen to every composed CustomEvent (T021). Politeness rides the documented host role (vendor/ocelle/elements/dist/ocelle-notice.js:5-16), and the PRESENTATION line stays byte-identical (ConnectionBanner.svelte:9, T051). @ocelle/tokens exports ./tokens.css with --ocelle-color-canvas, --ocelle-color-ink and --ocelle-font-sans (D3). Nothing under contracts/ or crates/ changes."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Plan Phases 0-4, Evidence; tasks.md phases and Dependencies; scaffold.sh:21-24; common.sh:95-98; story-config.yml test_pathspec; lane 032's approved plan (origin/claude/032-mission-ui-story-suite, plan D3 and Interface for 031, tasks.md:130); svelte 5.60.2 set_custom_element_data. Two blocking defects: the phase-2 and phase-3 scaffold commits hold test-pathspec files that scaffold.sh refuses (ARCH-001), and mission-shell browser tests that only phase 3 can turn green fail at the phase-2 head, which the flag-on selection runs (ARCH-003). Analysis I8 concurred as a note (ARCH-005).",
+      "finding": "ARCH-001"
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "pnpm-workspace.yaml lists vendor/ocelle/*; pnpm-lock.yaml links mission-ui to vendor/ocelle/elements, which carries lit 3.3.3 and @ocelle/tokens; mission-shell gains only a workspace link (T047). story-suites.mjs MISSION_SHELL_DIRS already holds vendor/ocelle, so its drift test is unaffected by the new dependency. Storybook already depends on @ocelle/elements and @ocelle/tokens. Lane 032's approved plan matches the step-0 pin on suite ids, commands, exit 2 signals, STORY_BROWSER_CACHE and mission-shell owning packages/mission-ui and vendor/ocelle; it also names the flag that T008 still leaves open (ARCH-004)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "eslint.config.mjs:448, :462 and :481 already set no-restricted-imports for element files, all mission-shell src and the shell layering, and :68-69 and :478 record that a later block replaces the rule. Disposable probe (a scratch config importing the repo config, one extra block for packages/*/src/**/*.{ts,svelte} naming @ocelle/elements and @ocelle/elements/browser.js, eslint --print-config): appended, sk-phase-bar.ts and RefreshButton.svelte lose the story-support and SHELL_BOUNDARY_PATTERNS restrictions; prepended, they lose the new restriction and only src/index.ts keeps it. T025 and T051 do not say how the rule is merged (ARCH-002). The static guards, the retired-selector guards and the surface test have anti-vacuity controls (minimum file counts, named files, planted fixtures).",
+      "finding": "ARCH-002"
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "origin/main (5d2930a8) contains neither lane 032 nor lane 033 (#203), as the tasks expect before phase 1; the suites cannot run on this candidate, so no build or test was run at this stage, and the phase receipts must check the recorded runs. Effects on other lanes are recorded with a judging rule (plan Complexity Tracking, token-gaps.md hand-off, PLAN-ARCHITECTURE-1-007 resolved). Upstream pins are unchanged (vendor/ocelle and contracts/spec-kitty are untouched, FR-024). Lane 032 records that every node-suite flow run needs STORY_BROWSER_CACHE or PLAYWRIGHT_BROWSERS_PATH (its plan, effect on other lanes), which phase 4's red (scripts/stylelint-exceptions.test.mjs, node suite) needs."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The phase-2 scaffold (T012-T015 committed by T017) and the phase-3 scaffold (T047) put test-pathspec files in the scaffold commit, which scaffold.sh refuses. The plan's tooling facts about test paths are stale against lane 032.",
+      "evidence": "scaffold.sh:21-24 exits 1 with tests_touched true when story_test_changes (common.sh:95-98, the test_pathspec) finds any file in the scaffold commit. story-config.yml test_pathspec already holds packages/mission-shell/test/**, so T047's test/support/retired-names.ts, test/shell/ocelle-registered.ts and test/fixtures/** are refused today. Lane 032 adds packages/mission-ui/test/** to test_pathspec (its plan D3; tasks.md:130), and 032 must be on main before phase 1 (tasks.md step 0), so T012-T015 (test/support/*.ts, test/fixtures/**) are refused too. plan.md Evidence (the tooling facts and the phase-2 and phase-3 scaffold lists) still says test/support and test/fixtures are not test files.",
+      "remedy": "Keep only non-test paths in the scaffolds: phase 2 src/logic/ocelle-tone.ts (T016), phase 3 packages/mission-shell/package.json and pnpm-lock.yaml. Move retired-names.ts, the runtime helpers, public-surface.base.json and the planted fixtures into the first red commit of their phase (G1's red, the phase-3 red), which red.sh admits as test paths once 032 has landed (mission-shell's already are). Update plan.md Evidence and Project Structure, contracts/registration.md where it names the scaffold, and tasks T012-T017, T024, T047 and T050."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The no-restricted-imports rule that T025 adds for @ocelle/elements and @ocelle/elements/browser.js across packages/*/src either drops existing import boundaries or does not apply to element and shell files, depending on where the block sits. T051's layering extension has the same exposure.",
+      "evidence": "ESLint flat config replaces a rule's options with those of the last matching block. eslint.config.mjs:448 (elements: no story-support), :462 (shell boundary, SHELL_BOUNDARY_PATTERNS) and :481 (layering) already set no-restricted-imports, and :68-69 records the re-spread pattern for exactly this reason. Disposable probe with eslint --print-config: appended, sk-phase-bar.ts and RefreshButton.svelte carry only the two @ocelle paths (the story-support and boundary patterns are gone); prepended, both carry their old rule and no @ocelle path, and only src/index.ts gets the new rule. Plan D2 and tasks T025 and T051 say only that the rule is added or extended.",
+      "remedy": "State in plan D2 and tasks T025 and T051 that the @ocelle/elements root and browser.js paths go in one shared constant spread into every no-restricted-imports block matching packages/*/src (the elements block, the shell boundary block and the layering block), plus one block for the remaining files, so that no existing pattern is lost. Add a lint check to the G1 green and to quickstart section 3: a root import is refused in an element file, a shell ui file, a shell core file and a plain src file, and an element importing story-support and a shell file importing the fixture adapter are still refused."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "blocking",
+      "route": "operator",
+      "claim": "mission-shell browser tests that only phase 3 can turn green fail at the phase-2 head. Lane 032's flag-on selection runs them in phase 2, and the plan lets a phase end only when the failing tests are the D4-listed ones, so phase 2 can neither pass nor end by the stated acceptance rule.",
+      "evidence": "ConnectionBanner.svelte:22 binds message={copy.body} on sk-notice, and RefreshButton.svelte:12 binds label on sk-button. Once phase 1 removes the side-effect import that registered them, svelte 5.60.2 (src/internal/client/dom/elements/attributes.js:244-254, set_custom_element_data) writes a string on an undefined custom element as an attribute. So banners.test.ts:61 (notice.message) and refresh.test.ts:35 (button.label) fail from the phase-1 head until T051. Lane 032 plan D3 rule 3: with the flag on, a change under packages/mission-ui/** selects mission-shell unit, so phase 2's tdd-check runs them. tasks T009 groups baseline failures only by G1-G7 or by token gap, and T046 requires every baseline failure to be green or listed. plan F3 (a) and tasks Implementation strategy say any failure other than a D4-listed test blocks.",
+      "remedy": "The operator decides the intermediate state (it changes the F2 (a) phase shape or the F3 (a) acceptance rule). Options: (a) move the two Svelte swaps (the T047 dependency, T049's banners and refresh reds, T051's component change) into phase 2 as a last group, so phase 2's head can be green apart from listed tests; (b) keep phase 3, add a phase-3 group to load-baseline.md (T009), and let phase 2 end by operator acceptance only when the failing set equals the D4-listed set plus that recorded phase-3 set at a named commit, with T046 amended to match; (c) another route the operator names."
+    },
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Step 0's open item U3 can now be resolved, and its scope-check bullet is moot.",
+      "evidence": "Lane 032's approved plan (plan D3, Interface for 031) names the flag: one line in tooling/speckit/bin/story-suites.mjs, export const BROWSER_SELECTS_SOURCE = false;, with no synced copy, applying to runs after the commit that flips it. tasks T008 still names no path. scope-check.sh gives the implement role '*', so no admission is needed for that path (tasks step 0, last bullet; plan Phases 1).",
+      "remedy": "At step 0, amend T008 with that path and line, and drop or reword the scope-check admission bullet. Nothing else changes."
+    },
+    {
+      "id": "ARCH-005",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "I concur with analysis I8: from G2 on, comparing with load-baseline.md lets a red be satisfied by earlier groups' moved failures.",
+      "evidence": "analysis-report.md I8 (same input digest as this receipt). load-baseline.md is taken at the phase-1 head, and the intermediate heads after G1-G6 are not green (plan Complexity Tracking), so first failing assertions move before each later red.",
+      "remedy": "Fix as the analysis recommends, before G2, in the same edit as ARCH-001's change to plan Evidence and T024. The next execution receipt checks it."
+    }
+  ]
+}
