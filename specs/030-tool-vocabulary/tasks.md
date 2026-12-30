@@ -282,7 +282,7 @@ with the exported names and no behaviour, and records it with `scaffold.sh 3`. T
 assertions, not on a missing module. The module-graph assertion of T019 passes against the scaffold; it is a guard,
 not part of the red claim. Every pre-existing logic test still passes.
 
-- [ ] T018 [P] [US1] Add `packages/mission-shell/test/logic/settings-parity.test.ts`. It mirrors T008 and T009 for
+- [X] T018 [P] [US1] Add `packages/mission-shell/test/logic/settings-parity.test.ts`. It mirrors T008 and T009 for
   TypeScript:
   - the strict harness, the minimum-list assertion and the availability-coverage assertion (FR-004);
   - canonical, code and path comparison, and derived comparison;
@@ -293,7 +293,7 @@ not part of the red claim. Every pre-existing logic test still passes.
   It reads the fixture directory with `node:fs` (tests may do I/O; the no-I/O gate covers `src` only). Failures
   name the file and the pointer.
   Needs: Phase 2 complete. Paths: A `packages/mission-shell/test/logic/settings-parity.test.ts`.
-- [ ] T019 [US4] In the same file:
+- [X] T019 [US4] In the same file:
   - Parse the field ownership table of `contracts/studio/settings/README.md`, found by its exact header cells
     `Scope`, `Field path`, `Type` and `Default` (exact match, no prefix match), and assert each row's scope, field
     path, type and default against an FR-022 list held in the test (plan D1; US4 scenario 4).
@@ -301,33 +301,33 @@ not part of the red claim. Every pre-existing logic test still passes.
     (plan D6; a guard that passes against the scaffold, not part of the red claim).
 
   Needs: T018. Paths: M `packages/mission-shell/test/logic/settings-parity.test.ts`.
-- [ ] T020 [US1] Commit T018 and T019 alone (`test(settings): red TypeScript parity test`) and record
+- [X] T020 [US1] Commit T018 and T019 alone (`test(settings): red TypeScript parity test`) and record
   `red.sh 3 phase`.
   Needs: T018, T019. Paths: none.
 
 ### Green: implementation
 
-- [ ] T021 [US1] Implement `packages/mission-ui/src/contract/settings/constants.ts`: every settings literal (tool ids,
+- [X] T021 [US1] Implement `packages/mission-ui/src/contract/settings/constants.ts`: every settings literal (tool ids,
   capability names, actions, availability, reasons, codes, intent and subject names), exported as constants and
   `as const` unions. Implement `types.ts`, the types for every `data-model.md` entity; `CapabilitySet` holds the
 known names only, with no label member, and the decoded capability document carries the optional label beside it
 (`data-model.md` CapabilityDocument.hostLabel; FR-009). Implement `canonical.ts`: sorted keys
   compared by code point, never the default `sort()`. All files pure, no I/O.
   Needs: T020. Paths: M `packages/mission-ui/src/contract/settings/{constants,types,canonical}.ts`.
-- [ ] T022 [US1] Implement `packages/mission-ui/src/contract/settings/decode.ts`. It holds the decoders for every fixture
+- [X] T022 [US1] Implement `packages/mission-ui/src/contract/settings/decode.ts`. It holds the decoders for every fixture
   kind with the contract § Decode order and errors, citing the same `data-model.md` fields as T012 to T016: the
   capability set, observation and inventory, snapshot, the patch validator, envelope and host requests,
   `decodeIntentPayload`, and `schemaVersion` accepted when its numeric value is 1.
   Needs: T021. Paths: M `packages/mission-ui/src/contract/settings/decode.ts`.
-- [ ] T023 [P] [US3] Implement `packages/mission-ui/src/contract/settings/rules.ts`: `offerAction`, `offeredActions`,
+- [X] T023 [P] [US3] Implement `packages/mission-ui/src/contract/settings/rules.ts`: `offerAction`, `offeredActions`,
   `viewingImpact`, `inventoryTotals` and `isAbsoluteLocation` (FR-017 to FR-019, FR-022). No function takes the
   host label as input (FR-009).
   Needs: T021. Paths: M `packages/mission-ui/src/contract/settings/rules.ts`.
-- [ ] T024 [US5] Implement `packages/mission-ui/src/contract/settings/validate.ts`: `validateResult(entryPoint,
+- [X] T024 [US5] Implement `packages/mission-ui/src/contract/settings/validate.ts`: `validateResult(entryPoint,
   capabilities, issued, request, answer)` with the plan D7 rules, the same as T016. Complete `index.ts` (re-exports
   only). Re-export the settings modules from `packages/mission-ui/src/index.ts` for screens (constitution I).
   Needs: T022, T023. Paths: M `packages/mission-ui/src/contract/settings/{validate,index}.ts`, `packages/mission-ui/src/index.ts`.
-- [ ] T025 [US1] Make the parity test green. Run the phase checks of the Independent test and record each output,
+- [X] T025 [US1] Make the parity test green. Run the phase checks of the Independent test and record each output,
   with the mission-ui package typecheck and the browser projects marked as not run (#69). Do not change any
   fixture to make a test pass.
   - Run the manual compatibility control of quickstart § 4 on both runtimes (US1 scenario 2, FR-006): rename
