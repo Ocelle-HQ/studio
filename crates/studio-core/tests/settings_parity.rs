@@ -26,6 +26,7 @@ use studio_core::settings::validate::{validate_result, EntryPoint, HostRequest};
 
 /// The minimum fixture names of the contract (§ Minimum fixture names). Every fixture of the published set is in it.
 const MINIMUM: &[&str] = &[
+    "capabilities-host-label-escapes",
     "capabilities-host-label-not-string",
     "capabilities-host-label",
     "capabilities-schema-version-2",
@@ -83,6 +84,9 @@ const MINIMUM: &[&str] = &[
     "observation-requirement-mismatch",
     "observation-source-bad-kind",
     "observation-source-foreign-key",
+    "observation-time-empty-fraction",
+    "observation-time-lower-case",
+    "observation-time-shape-only",
     "observation-unavailable-no-reason",
     "observation-unknown-action",
     "observation-untested-with-time",
@@ -90,7 +94,10 @@ const MINIMUM: &[&str] = &[
     "optional-only",
     "patch-drive-relative",
     "patch-empty",
+    "patch-location-empty-tool",
     "patch-location-posix",
+    "patch-location-tool-with-dots-under-application",
+    "patch-location-tool-with-dots",
     "patch-location-unc",
     "patch-location-windows",
     "patch-location-with-space-arg",
@@ -106,6 +113,7 @@ const MINIMUM: &[&str] = &[
     "patch-unknown-keys-astral",
     "patch-unknown-tool-under-project",
     "patch-widgets-duplicate",
+    "patch-widgets-unknown-key",
     "patch-widgets",
     "request-browse-unknown-key",
     "request-browse",
@@ -138,11 +146,14 @@ const MINIMUM: &[&str] = &[
     "result-test-not-permitted",
     "result-test-ok",
     "result-test-tool-mismatch",
+    "result-test-without-request",
     "snapshot-application-absent",
     "snapshot-application-foreign-key",
     "snapshot-dashboard",
     "snapshot-desktop",
+    "snapshot-device-tools-table-order",
     "snapshot-device-unknown-tool",
+    "snapshot-device-unknown-tools-smallest",
     "snapshot-empty-objects",
     "snapshot-no-project",
     "snapshot-project-empty-id",
@@ -339,9 +350,19 @@ fn check_format(f: &Fixture, capability_fixtures: &BTreeSet<String>) -> Result<(
     }
     match expect.get("ok") {
         Some(Value::Bool(true)) => {
-            only_keys(expect, &["ok", "canonical", "derived"], "expect")?;
+            only_keys(
+                expect,
+                &["ok", "canonical", "canonicalString", "derived"],
+                "expect",
+            )?;
             if !expect.contains_key("canonical") {
                 return Err("a valid fixture needs expect.canonical".to_owned());
+            }
+            if expect
+                .get("canonicalString")
+                .is_some_and(|text| !text.is_string())
+            {
+                return Err("expect.canonicalString is not a string".to_owned());
             }
         }
         Some(Value::Bool(false)) => {
@@ -592,6 +613,15 @@ fn check_decoded(f: &Fixture, sets: &BTreeMap<String, CapabilitySet>) -> Result<
             &decoded.canonical,
             &expect["canonical"],
         )?;
+        // The literal bytes, where the fixture pins them (string escaping; contract § Canonical form).
+        if let Some(want) = expect.get("canonicalString").and_then(Value::as_str) {
+            let got = canonical_string(&decoded.canonical);
+            if got != want {
+                return Err(format!(
+                    "the canonical string differs: got {got:?}, expected {want:?}"
+                ));
+            }
+        }
         if let Some(derived) = expect.get("derived").and_then(Value::as_object) {
             for (key, want) in derived {
                 let got = derived_value(key, want, &decoded, sets)?;
@@ -643,9 +673,7 @@ fn check_result(f: &Fixture, sets: &BTreeMap<String, CapabilitySet>) -> Result<(
             decode_browse_request(request)
                 .map_err(|e| format!("input.request does not decode: {e}"))?,
         )),
-        (EntryPoint::TestTool | EntryPoint::BrowseExecutable, None) => {
-            return Err(format!("a {name} fixture needs input.request"))
-        }
+        // No request: the validator gets none (a testTool answer is then `malformed-answer`).
         (_, Some(_)) => return Err(format!("a {name} fixture takes no input.request")),
         (_, None) => None,
     };
@@ -1081,4 +1109,32 @@ fn absolute_location_syntax() {
             "{invalid:?} is not absolute"
         );
     }
+}
+
+/// `expect.canonicalString` is compared byte for byte: one escape spelled differently (`\u001f` as `\u001F`) fails,
+/// naming the file.
+#[test]
+fn canonical_string_pin_is_compared_byte_for_byte() {
+    let harness = Harness::load();
+    let original = fixture(&harness.fixtures, "capabilities-host-label-escapes");
+    assert_eq!(
+        harness.check(original),
+        Ok(()),
+        "the unchanged fixture passes"
+    );
+    let mut copy = original.clone();
+    let pinned = copy.value["expect"]["canonicalString"]
+        .as_str()
+        .expect("the fixture pins a canonical string")
+        .to_owned();
+    assert!(pinned.contains("\\u001f"), "{pinned}");
+    copy.value["expect"]["canonicalString"] = json!(pinned.replace("\\u001f", "\\u001F"));
+    let message = harness
+        .check(&copy)
+        .expect_err("the harness must fail the changed copy");
+    assert!(
+        message.starts_with("capabilities-host-label-escapes.json"),
+        "{message}"
+    );
+    assert!(message.contains("canonical string differs"), "{message}");
 }
