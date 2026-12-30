@@ -258,8 +258,8 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 1. **Given** the mapping record in the feature directory, **When** it is checked against the 12 elements and 9 class
    families in scope, **Then** each has an entry naming its Ocelle counterpart.
 2. **Given** an entry, **When** its differences are read, **Then** each states the Spec Kitty value, the Ocelle value
-   at `ca11119`, and the decision (mapped, re-dispatched, dropped with reason, or recorded as a gap with an issue
-   reference).
+   at `ca11119`, and the decision (mapped, re-dispatched, stopped at the Studio boundary, kept as a non-paint part
+   rule with reason, dropped with reason, or recorded as a gap with an issue reference).
 3. **Given** a role the Ocelle library does not provide at `ca11119`, **When** the record is read, **Then** the role
    has a decision, and if a local stand-in is used it is backed by an operator-approved exception with scope and a
    sunset (constitution V).

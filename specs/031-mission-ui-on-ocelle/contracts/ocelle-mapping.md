@@ -86,15 +86,15 @@ Studio element host or the shell and assert each is a manifest event; their posi
 
 ## Listed changes (plan D13; FR-019, SC-006 as amended)
 
-| Test | Old behaviour | New behaviour (observable) | Effect | Fork |
-|---|---|---|---|---|
-| `sk-filter-toggle-group.test.ts:176-188` | six options, each a tab stop in DOM order | one tab stop (the pressed segment); arrows and Home/End move focus (focused host `localName` and value) | keyboard users reach the group in one Tab and move within it by arrows | PLAN-A11Y-1-001 a |
-| `sk-filter-toggle-group.test.ts:53`, `:82`, `:150`, `:222` | `[role="group"]` with the aria-label in the shadow root | the host's role `toolbar` and its name, read through the accessibility tree | announced as a toolbar instead of a group | PLAN-A11Y-1-001 a |
-| `sk-filter-toggle-group.test.ts:73-78` | a value that matches no option presses nothing | the press is kept | the group always shows one pressed filter (FR-015 record) | PLAN-A11Y-1-001 a |
-| `sk-filter-toggle-group.test.ts:401-413` | the ring is on an `HTMLButtonElement`, outline colour equals `--sk-border-focus` | the focused `ocelle-segment` host shows a ring: `::after` outline style not `none`, non-zero width; no `--sk-*` value compared | ring drawn by Ocelle | PLAN-A11Y-1-001 a |
-| `sk-work-package-board.test.ts:98-117`, `:120-128` | each lane a section labelled by its `h3`; count hidden with a spoken sibling | each lane a group named by label and count; no heading | lane headings leave heading navigation; the group name carries the count | PLAN-A11Y-1-001 a |
-| `sk-work-package-board.test.ts:399-458` | `.sk-workflow-board__scroller` has `role="region"`, `tabindex="0"`, `aria-labelledby` the heading | `ocelle-workflow-board` is a region named from its `label` (the heading text), a tab stop only while overflowing, read through the accessibility tree | same name, Ocelle's region | PLAN-A11Y-1-001 a |
-| `sk-mission-shell.test.ts:266-275` | one complementary landmark at 1280 px; navs ['Global navigation', 'Section navigation'] | no complementary landmark; navs unchanged (the sidebar host is 'Section navigation') | landmark navigation loses the complementary stop | PLAN-A11Y-1-005 a |
+| Test | Old behaviour | New behaviour (observable) | Effect | New red test | Fork |
+|---|---|---|---|---|---|
+| `sk-filter-toggle-group.test.ts:176-188` | six options, each a tab stop in DOM order | one tab stop (the pressed segment); arrows and Home/End move focus (focused host `localName` and value) | keyboard users reach the group in one Tab and move within it by arrows | set by T045 (G7 red, T043) | PLAN-A11Y-1-001 a |
+| `sk-filter-toggle-group.test.ts:53`, `:82`, `:150`, `:222` | `[role="group"]` with the aria-label in the shadow root | the host's role `toolbar` and its name, read through the accessibility tree | announced as a toolbar instead of a group | set by T045 (G7 red, T043) | PLAN-A11Y-1-001 a |
+| `sk-filter-toggle-group.test.ts:73-78` | a value that matches no option presses nothing | the press is kept | the group always shows one pressed filter (FR-015 record) | set by T045 (G7 red, T043) | PLAN-A11Y-1-001 a |
+| `sk-filter-toggle-group.test.ts:401-413` | the ring is on an `HTMLButtonElement`, outline colour equals `--sk-border-focus` | the focused `ocelle-segment` host shows a ring: `::after` outline style not `none`, non-zero width; no `--sk-*` value compared | ring drawn by Ocelle | set by T045 (G7 red, T043) | PLAN-A11Y-1-001 a |
+| `sk-work-package-board.test.ts:98-117`, `:120-128` | each lane a section labelled by its `h3`; count hidden with a spoken sibling | each lane a group named by label and count; no heading | lane headings leave heading navigation; the group name carries the count | set by T045 (G7 red, T043) | PLAN-A11Y-1-001 a |
+| `sk-work-package-board.test.ts:399-458` | `.sk-workflow-board__scroller` has `role="region"`, `tabindex="0"`, `aria-labelledby` the heading | `ocelle-workflow-board` is a region named from its `label` (the heading text), a tab stop only while overflowing, read through the accessibility tree | same name, Ocelle's region | set by T045 (G7 red, T043) | PLAN-A11Y-1-001 a |
+| `sk-mission-shell.test.ts:266-275` | one complementary landmark at 1280 px; navs ['Global navigation', 'Section navigation'] | no complementary landmark; navs unchanged (the sidebar host is 'Section navigation') | landmark navigation loses the complementary stop | set by T036 (G4 red, T034) | PLAN-A11Y-1-005 a |
 
 New red tests pin each new behaviour (G7; G4 for the landmark). No other keyboard or accessibility assertion changes.
 

@@ -14,8 +14,11 @@ description: "Tasks for mission-ui on Ocelle, the first buildable bundle (triage
 
 **Analysis fixes** (operator decisions relayed by the orchestrator, 2026-12-30): the findings of `analysis-report.md`
 are resolved here, in plan.md (§ Analysis fixes), spec.md (L1, L2), `contracts/registration.md` and quickstart.md;
-C1 = (a), an operator-approved exception for the phase-1 Storybook preview changes (T001, T005). I3 is not part of
-this pass.
+C1 = (a), an operator-approved exception for the phase-1 Storybook preview changes (T001, T005). The second analysis
+pass (report of commit `6f28f891`) resolves I4 = (a) (every eslint `classOnly` override stays until T053; T052 flips
+the cases that pin them), I3 (spec US6 scenario 2), U4 (the C1 exception lasts until #17's visual harness pins the
+preview), L6 (T045, T053), L7 (T039, T056, quickstart § 6) and L8 (`contracts/ocelle-mapping.md`); U3 is unchanged
+(step 0).
 
 **Tests**: required (constitution VIII, FR-026). Phase 1 is the one `runner-setup` exemption (plan § Evidence). Phases
 2, 3 and 4 start each behaviour change with a tests-only red commit. In phase 2 each group G1-G7 has its own red/green
@@ -24,16 +27,17 @@ pair; `red.sh 2 phase` is run after every group's red commit and keeps only the 
 `*.test.mjs` in phase 4); support modules and fixtures go in the phase's scaffold commit (`scaffold.sh N`), before the
 red. A red run must fail by assertion (exit 1); a missing package (exit 2) never counts as red. The phase-1
 Storybook preview changes (T005) are not covered by any red test in this mission: they are an operator-approved
-exception (C1 = a, plan § Evidence phase 1), judged by the reviewer with the `visual` lens and pinned later by #17's
-visual harness.
+exception (C1 = a, plan § Evidence phase 1), judged by the reviewer with the `visual` lens; the exception lasts until
+#17's visual harness pins the preview (U4).
 
 **Four phases** (plan § Phases, fork F2 a). Story labels show which user story each task serves; most phases serve
 several stories, because the phase cut follows import groups, not stories (fork F2 a).
 
 **Every green commit that changes a manifest input** runs the root `pnpm manifest:generate` and commits the regenerated
-`packages/mission-ui/custom-elements.json` and `packages/mission-shell/src/generated/elements.d.ts` with it (D6). Every
-green commit that removes the last use of a class family deletes its eslint `classOnly` override in the same commit
-(D11). Every difference found while swapping is added to `contracts/ocelle-mapping.md` in the commit that handles it
+`packages/mission-ui/custom-elements.json` and `packages/mission-shell/src/generated/elements.d.ts` with it (D6). No
+phase-2 green deletes an eslint `classOnly` override, even when it removes the last use of its class family: every
+override stays until T053, like the stylelint grants, so `scripts/stylelint-exceptions.test.mjs` passes at each
+phase-2 head (D11, analysis I1 = a, I4 = a). Every difference found while swapping is added to `contracts/ocelle-mapping.md` in the commit that handles it
 (D1; data-model.md Mapping record entry).
 
 **Never** (FR-004, FR-024, FR-025): a package, alias, resolver, mock or file providing `@spec-kitty/*`; a new local
@@ -79,7 +83,7 @@ Step 0 of plan § Phases. No phase starts until all of these hold, and the orche
 no rendering logic of mission-ui or mission-shell changes (plan § Evidence, phase 1). The Storybook preview's new
 `theme` global, its dark default and the canvas painted from Ocelle tokens (T005) are the one operator-approved
 exception inside this exempt phase (C1 = a): they have no red test here; the reviewer judges them with the `visual`
-lens and #17's visual harness pins them later.
+lens, and the exception lasts until #17's visual harness pins the preview (U4).
 
 **Independent test**: quickstart § 1 gives no output; `pnpm --filter @moes-media/mission-ui test` loads every file
 (no load failure, exit 0 or 1, never 2); mission-shell's `unit`, `logic` and svelte-check run; `pnpm manifest:check`,
@@ -95,7 +99,8 @@ lens and #17's visual harness pins them later.
   decorator that sets `data-theme` on the document; `preview-head.html` paints `html, body` from Ocelle tokens and its
   `data-theme` script defaults to `dark`. It states that these preview changes are new Storybook behaviour that no
   test in this mission pins, carried in this phase as an operator-approved exception (analysis C1 = a, 2026-12-30,
-  plan § Evidence phase 1): the reviewer judges them with the `visual` lens, and #17's visual harness pins them later.
+  plan § Evidence phase 1): the reviewer judges them with the `visual` lens, and the exception lasts until #17's
+  visual harness pins the preview (its end condition, analysis U4).
   It states that the reviewer checks that no assertion and no rendering logic of mission-ui or mission-shell changes.
   Commit it first, alone.
   Needs: none. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-1/tdd-exempt.md`.
@@ -131,7 +136,8 @@ lens and #17's visual harness pins them later.
   `color: var(--ocelle-color-ink)`, `font-family: var(--ocelle-font-sans)` instead of the `--sk-*` names, and make its
   `data-theme` script default to `dark` (D3, fork PLAN-VISUAL-1-001 a). Define and use no `--sk-*` there. The theme
   global, its decorator, the dark default and the canvas paint are the operator-approved exception of C1 = a (plan
-  § Evidence phase 1): no red test pins them in this mission; the reviewer judges them with the `visual` lens.
+  § Evidence phase 1): no red test pins them in this mission; the reviewer judges them with the `visual` lens, and
+  the exception lasts until #17's visual harness pins the preview (U4).
   Needs: T001. Paths: M `apps/storybook/.storybook/preview.ts`, `apps/storybook/.storybook/preview-head.html`.
 - [ ] T006 [US1] Run the root `pnpm manifest:generate`; stage the regenerated
   `packages/mission-ui/custom-elements.json` and `packages/mission-shell/src/generated/elements.d.ts` if they changed,
@@ -318,13 +324,15 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   for exactly the Ocelle tags, attributes and the `@ocelle-pill-tag-activate` listener the artifact screen now uses,
   remove `sk-button`, `sk-notice`, the `tone`/`announce` values and the E-29-only entries no longer used, keep the
   never-list unchanged, and update the pinned lists of `gates/markdown-lint.selftest.ts` (`:386-397`) in the same
-  commit (D11, security-lens review). Delete each eslint `classOnly` override whose last use goes. Change no entry of
-  `stylelint.config.mjs`: the grants of the dropped part rules (E-21, E-29, E-31 and the rest of research § R7) stay
-  until T053, so `scripts/stylelint-exceptions.test.mjs` keeps passing (D11). Update the mapping record rows.
+  commit (D11, security-lens review). Delete no eslint `classOnly` override, even where the last use of its classes
+  goes (E-27's `sk-pill-tag` row included), and keep the E-29 raw pill button entry: they stay until T053. Change no
+  entry of `stylelint.config.mjs`: the grants of the dropped part rules (E-21, E-29, E-31 and the rest of research
+  § R7) stay until T053, so `scripts/stylelint-exceptions.test.mjs` keeps passing (D11, I1 = a, I4 = a). Update the mapping record rows.
   Regenerate the manifest. Commit.
   Needs: T029. Paths: M element and story modules under `packages/mission-ui/src/`, `packages/mission-ui/src/library-sheets.ts`,
-  `eslint.config.mjs`, `gates/markdown-lint.selftest.ts`, `specs/031-mission-ui-on-ocelle/contracts/ocelle-mapping.md`,
-  `packages/mission-ui/custom-elements.json`, `packages/mission-shell/src/generated/elements.d.ts`.
+  `eslint.config.mjs` (R4 allowlist only), `gates/markdown-lint.selftest.ts`,
+  `specs/031-mission-ui-on-ocelle/contracts/ocelle-mapping.md`, `packages/mission-ui/custom-elements.json`,
+  `packages/mission-shell/src/generated/elements.d.ts`.
 
 ### G3: page header, section header, card; contrast
 
@@ -389,12 +397,15 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
 - [ ] T039 [US2] Green: swap `sk-action-row` → `ocelle-action-row` in the shell tree leaves, nav item, projects,
   missions and board with the per-use slot mapping (glyphs only in `icon`; no `trailing-text`); render the static rows
   in Studio non-interactive markup (gap #202; layout-only CSS; a lint exception only if a rule requires one, with sunset
-  #202, D11); move the projects retry button out of the row (`row-parts.ts:178`) to a sibling cell; re-point
+  #202, D11); move the projects retry button out of the row (`row-parts.ts:178`) to a sibling cell. Keep the
+  static-row markup and the retry cell in the elements' existing source files: add no file under
+  `packages/mission-ui/src` (T056's stand-in check admits none, plan D7, analysis L7). Re-point
   listeners and stop `ocelle-action-row-activate` at each Studio shadow root and at `sk-mission-shell` (D6); drop
   `sk-action-row::part(...)` overrides (E-31 (a), D8). Update the mapping record (row, slots, gap #202); regenerate the
   manifest; commit.
   Needs: T038. Paths: M `packages/mission-ui/src/elements/{sk-shell-tree,sk-shell-nav-item,sk-projects-screen,sk-missions-screen,sk-work-package-board,sk-work-package-screen,sk-mission-shell}/*.ts`,
-  `eslint.config.mjs`/`stylelint.config.mjs` (only to add a #202 entry a rule requires; no existing entry changes),
+  `eslint.config.mjs`/`stylelint.config.mjs` (only to add a #202 entry a rule requires; no existing entry changes, no
+  `classOnly` override deleted),
   `specs/031-mission-ui-on-ocelle/contracts/ocelle-mapping.md`,
   `packages/mission-ui/custom-elements.json`, `packages/mission-shell/src/generated/elements.d.ts`.
 
@@ -412,14 +423,16 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
 - [ ] T042 [US2] Green: swap the five families of #11 with per-element imports; record in the mapping record the
   decisions for the #11 "not this mission" roles (inline empty state, Ops G-4 dashed paint, timeline metadata) and the
   dropped `--narrow`/`--compact` variants; delete `progress-sheet.ts` and remove `emptyStateSheet`, `factsSheet`,
-  `eventTimelineSheet`, `dataTableSheet` and their consumers' references (D12); delete each eslint `classOnly` override
-  whose last class use goes (shell-parts progress, projects progress, Drift families, E-17 and E-27 parts, E-02 progress
-  part, E-03 empty-state and progress parts; D11). Extend and prune the R4 allowlist and
+  `eventTimelineSheet`, `dataTableSheet` and their consumers' references (D12). Delete no eslint `classOnly` override,
+  even where this green removes the last use of its classes (shell-parts progress, projects progress, Drift families,
+  E-17 and E-27 parts, E-02 progress part, E-03 empty-state and progress parts): they stay until T053, so the E-17,
+  E-27, Drift and projects `sk-progress` cases of `scripts/stylelint-exceptions.test.mjs` keep passing (D11, I4 = a).
+  Extend and prune the R4 allowlist and
   `gates/markdown-lint.selftest.ts` for the artifact screen's facts, empty state and progress as in T030 (security-lens
   review). Regenerate the manifest; commit.
   Needs: T041. Paths: D `packages/mission-ui/src/progress-sheet.ts`; M `packages/mission-ui/src/library-sheets.ts`,
-  element modules under `packages/mission-ui/src/elements/` using these families, `eslint.config.mjs`,
-  `gates/markdown-lint.selftest.ts`, `specs/031-mission-ui-on-ocelle/contracts/ocelle-mapping.md`,
+  element modules under `packages/mission-ui/src/elements/` using these families, `eslint.config.mjs` (R4 allowlist
+  only), `gates/markdown-lint.selftest.ts`, `specs/031-mission-ui-on-ocelle/contracts/ocelle-mapping.md`,
   `packages/mission-ui/custom-elements.json`, `packages/mission-shell/src/generated/elements.d.ts`.
 
 ### G7 (#12): segmented choice, workflow board and lane; breadcrumbs kept (#201)
@@ -441,18 +454,19 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   Needs: T043. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-2/red-G7.md`.
 - [ ] T045 [US2] Green: `sk-filter-toggle-group` renders `ocelle-segmented-choice joined` with one `ocelle-segment`
   per option and Ocelle's model; drop its row rounding CSS (E-14) and raw segmented buttons (E-01), leaving their
-  grants in `stylelint.config.mjs` (E-14) and `eslint.config.mjs` (E-01) for T053 (D11: of the existing exception
-  entries, only `classOnly` overrides and the R4 allowlist change in phase 2; `scripts/stylelint-exceptions.test.mjs`
-  keeps passing until T052 flips E-14); update its `value` doc comment (FR-015); swap the board and lanes to
+  grants in `stylelint.config.mjs` (E-14) and `eslint.config.mjs` for T053: the whole E-01 block, its raw-button
+  exception and its `classOnly(['sk-segmented-choice'])` row alike, stays until T053 (L6; D11: of the existing
+  exception entries, only the R4 allowlist changes in phase 2; `scripts/stylelint-exceptions.test.mjs` keeps passing
+  until T052 flips its cases); update its `value` doc comment (FR-015); swap the board and lanes to
   `ocelle-workflow-board` (`label` from the heading text) and `ocelle-workflow-lane` (`label`, `count`,
   `count-label`); keep both breadcrumb trails' markup and intercepts (#201), with the WP crumb's button already
   `ocelle-button`, and remove `breadcrumbsSheet`, `segmentedChoiceSheet`, `workflowBoardSheet`, `workflowLaneSheet`;
-  delete `src/library-sheets.ts` (FR-011, D12); delete the remaining `classOnly` overrides whose last use goes (E-02).
+  delete `src/library-sheets.ts` (FR-011, D12); delete no eslint `classOnly` override (E-02's board, lane and progress
+  row and the E-01 row stay until T053, I4 = a, L6).
   Record each D13 row in § Listed changes (data-model.md Listed change fields as in T036) and the segmented-choice,
   board, lane and breadcrumbs rows. Regenerate the manifest; commit.
   Needs: T044. Paths: M `packages/mission-ui/src/elements/{sk-filter-toggle-group,sk-work-package-board,sk-work-package-screen,sk-pipeline-screen}/*.ts`;
-  D `packages/mission-ui/src/library-sheets.ts`; M `eslint.config.mjs` (`classOnly` overrides only),
-  `specs/031-mission-ui-on-ocelle/contracts/ocelle-mapping.md`, `packages/mission-ui/custom-elements.json`,
+  D `packages/mission-ui/src/library-sheets.ts`; M `specs/031-mission-ui-on-ocelle/contracts/ocelle-mapping.md`, `packages/mission-ui/custom-elements.json`,
   `packages/mission-shell/src/generated/elements.d.ts`.
 
 ### Phase-2 close
@@ -463,7 +477,7 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   accessibility test listed (D4); a failing test that cannot fill every field is fixed, not listed. Confirm every
   load-baseline failure is green or listed. Run `pnpm lint`, `pnpm lint:styles`, `pnpm manifest:check`, `pnpm
   lint:no-io && pnpm test:no-io`, `node --test scripts/stylelint-exceptions.test.mjs` (passes unchanged: no stylelint
-  grant changed in phase 2, D11) and quickstart § 3, § 4 and the § 6 `outline` grep. Helper completeness (FR-014,
+  grant and no eslint `classOnly` override changed in phase 2, D11, I1 = a, I4 = a) and quickstart § 3, § 4 and the § 6 `outline` grep. Helper completeness (FR-014,
   SC-005): write `specs/031-mission-ui-on-ocelle/reviews/phase-2/helper-coverage.md` listing, for every Studio element
   tag of the manifest and each of its view states, the test file and test name that calls the runtime helper
   (`test/support/ocelle-registered.ts`) in light and dark, or `no ocelle-* tag rendered` for a state that renders
@@ -536,13 +550,25 @@ are recorded on the phase head (FR-005, D10).
 - [ ] T052 [US6] Red: in `scripts/stylelint-exceptions.test.mjs` flip each case that pins an entry this mission retires
   (research § R7: E-14, E-18 and its extension, E-21, E-22 where it names a swapped element, E-29, E-31 (a)-(d), E-34
   (a)-(d), E-37 detail-parts and panel-parts, E-40 page-badge clause, Ops G-7, Ops G-4, Ops G-6 where it styles the
-  swapped empty state, E-12 metric clause) into a refusal case, after re-reading `stylelint.config.mjs`. Every one of
-  those grants is still in `stylelint.config.mjs` at this point (phase 2 changed none, D11), so each flipped case fails
-  at this red. Commit alone; `red.sh 4 phase`.
+  swapped empty state, E-12 metric clause) into a refusal case, after re-reading `stylelint.config.mjs`. Flip too each
+  ESLint case that pins an override or entry this mission retires (research § R7, analysis I4 = a), after re-reading
+  `eslint.config.mjs`: in `E-17: the class= overrides of the Work Package screen` the granted-prefix rows of
+  `history-parts.ts` (`sk-event-timeline`), `facts-parts.ts` (`sk-facts`), `work-parts.ts` (`sk-facts`,
+  `sk-progress`) and `state-parts.ts` (`sk-empty-state`, `sk-progress`), keeping `header-parts.ts` `sk-breadcrumbs`
+  granted (re-worded with sunset #201) and the `there is no sk-breadcrumbs row for state-parts.ts` case as it is; in
+  `E-26, E-27, E-29` the E-27 granted-prefix rows of `inspector-parts.ts`, `state-parts.ts` and `refusal-parts.ts`,
+  and the E-29 raw pill button case (`E-29: the raw pill button passes in inspector-parts.ts only`); in
+  `Drift ESLint overrides` the class rows of `table`, `detail` and `state`; in the projects screen's `class=` cases
+  the `sk-progress` rows of `row-parts.ts` and `state-parts.ts` (WP06 ruling). Update each case's `ran` count to
+  match. Every one of those grants and overrides is still in `stylelint.config.mjs` or `eslint.config.mjs` at this
+  point (phase 2 changed none, D11), so each flipped case fails at this red. Commit alone; `red.sh 4 phase`.
   Needs: T051. Paths: M `scripts/stylelint-exceptions.test.mjs`.
 - [ ] T053 [US6] Green: retire, re-word or keep the entries of research § R7 in `stylelint.config.mjs` and
   `eslint.config.mjs` that phase 2 left: the stylelint grants research § R7 retires (E-14, E-21, E-29, E-31 and the
-  rest) and the eslint E-01 raw-button entry are all retired here, none earlier (breadcrumb parts of E-03 and E-17
+  rest), the whole eslint E-01 block (raw-button exception and `classOnly(['sk-segmented-choice'])` row, L6), the
+  E-29 raw pill button entry and every eslint `classOnly` override research § R7 retires (E-02, E-03 and E-17 parts,
+  shell-parts progress, projects progress, the Drift families, E-27; I4 = a) are all retired here, none earlier, so
+  T052's flipped cases pass (breadcrumb parts of E-03 and E-17
   re-worded with sunset #201; E-26, E-32, E-33, E-36, G-12, E-16, E-19 (b) kept); re-word the messages at
   `eslint-rules/index.mjs:29`, `:33` and `eslint.config.mjs:524` to name the Ocelle elements, keeping the leading `Raw
   <button>` and `class= is forbidden` text that `eslint.config.mjs:22,29` filter on; record the final list in
@@ -572,8 +598,8 @@ are recorded on the phase head (FR-005, D10).
   not the feature's); SC-007, `git diff -U0 <base>..HEAD -- packages apps | grep -E '^\+.*--sk-[a-z0-9-]+\s*:'` gives
   no output (no `--sk-*` defined or re-defined), and
   `git diff --name-only --diff-filter=AR <base>..HEAD -- packages/mission-ui/src packages/mission-shell/src` lists
-  only `packages/mission-ui/src/logic/ocelle-tone.ts` and the shell's mapping module of T051 (no new stand-in). Any
-  other output blocks. Commit.
+  only `packages/mission-ui/src/logic/ocelle-tone.ts` and the shell's mapping module of T051 (no new stand-in; the
+  #202 static-row markup and the moved retry cell live in existing files, T039, L7). Any other output blocks. Commit.
   Needs: T053, T054, T055. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-4/bundle-evidence.md`.
 
 ---

@@ -88,4 +88,5 @@ git diff --name-only --diff-filter=AR <base>..HEAD -- packages/mission-ui/src pa
 
 Expected: the first two give no output (no change to the FR-024 paths, `contracts/` being the repository root's; no
 `--sk-*` property defined or re-defined); the third lists only `packages/mission-ui/src/logic/ocelle-tone.ts` and the
-shell's tone mapping module, if new (no new local stand-in).
+shell's tone mapping module, if new (no new local stand-in). The #202 static-row markup and the moved projects retry
+cell live in the elements' existing source files (plan D7, tasks T039), so they add nothing to this list.

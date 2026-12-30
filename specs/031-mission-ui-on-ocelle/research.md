@@ -160,14 +160,14 @@ at the plan's base; phase 4 re-reads both registers.
 
 | Id | Register | What it allows | After this mission |
 |---|---|---|---|
-| E-01 | eslint 287-304 | raw `button.sk-segmented-choice__item` in `sk-filter-toggle-group.ts` | retired: `ocelle-segmented-choice` (fork PLAN-A11Y-1-001 a) |
+| E-01 | eslint 287-304 | raw `button.sk-segmented-choice__item` in `sk-filter-toggle-group.ts` | retired: `ocelle-segmented-choice` (fork PLAN-A11Y-1-001 a); the whole block, its `classOnly(['sk-segmented-choice'])` row included, in phase 4 (T053) |
 | E-14 | stylelint 528-538 | per-corner radius and shared inner border on the filter group's segmented buttons (sunset: a joined segmented choice) | retired: `ocelle-segmented-choice joined` |
 | E-02 | eslint 307-310 | workflow board, lane, progress classes in the board | retired |
 | E-03 + Ops/pipeline gaps | eslint 312-325 | breadcrumbs, empty-state, progress classes in missions, ops, pipeline | empty-state and progress retired; `sk-breadcrumbs` kept for the pipeline trail, re-worded with sunset #201 |
 | E-17 | eslint 327-351 | timeline, facts, progress, breadcrumbs, empty-state classes in the WP screen | retired except `sk-breadcrumbs` in `header-parts.ts`, re-worded with sunset #201 |
-| shell-parts progress | eslint 268-286 | `sk-progress` classes in `sk-mission-shell/shell-parts.ts` (operator ruling) | retired with the last class use (G6) |
-| Projects progress | eslint 348-355 | `sk-progress` classes in projects `row-parts.ts`, `state-parts.ts` (WP06 ruling) | retired with the last class use (G6) |
-| Drift families | eslint 431-445 | `sk-data-table` in `table-parts.ts`, `sk-facts` in `detail-parts.ts`, `sk-empty-state`/`sk-progress` in `state-parts.ts` | retired with the last class use (G6) |
+| shell-parts progress | eslint 268-286 | `sk-progress` classes in `sk-mission-shell/shell-parts.ts` (operator ruling) | retired in phase 4 (T053); the last class use goes in G6, the override stays until then (I4 = a) |
+| Projects progress | eslint 348-355 | `sk-progress` classes in projects `row-parts.ts`, `state-parts.ts` (WP06 ruling) | retired in phase 4 (T053); the last class use goes in G6, the override stays until then (I4 = a) |
+| Drift families | eslint 431-445 | `sk-data-table` in `table-parts.ts`, `sk-facts` in `detail-parts.ts`, `sk-empty-state`/`sk-progress` in `state-parts.ts` | retired in phase 4 (T053); the last class use goes in G6, the override stays until then (I4 = a) |
 | E-27 | eslint 376-397 | facts, pill-tag, empty-state, progress classes in the artifact screen | retired |
 | E-29 | eslint 380-386, stylelint 462-473 | raw `button.sk-pill-tag` and its ellipsis | retired: `ocelle-pill-tag interactive` |
 | R4 allowlist | eslint 200-262; `gates/markdown-lint.selftest.ts:386-397` | the artifact screen's reviewed tags, attributes and listeners (`sk-button`, `sk-notice`, E-29 `button`, `tone`, `announce`, `variant`, `class`, `type`) | edited in G2 and G6 green commits: Ocelle names added with reasons, unused names removed, self-test updated; security-lens review (fork PLAN-FRONTEND-1-001 a) |
@@ -190,6 +190,11 @@ at the plan's base; phase 4 re-reads both registers.
 
 Phase 4 re-reads both registers and records the final list in `contracts/ocelle-mapping.md` § Exceptions; an entry
 still needed states why and names a selector that still exists in its file (stylelint scopes by file, so a stale grant
-fails no lint). Each `scripts/stylelint-exceptions.test.mjs` case that pins a retired entry is flipped to a refusal case
-with that retirement. E-26, E-32, E-33, E-36 and G-12 stay (SPEC-1-02; #195-#198). E-16 and E-19 (b) stay; they are
+fails no lint). Every eslint `classOnly` override this table retires (E-01's `sk-segmented-choice` row, E-02, the
+retired parts of E-03 and E-17, shell-parts progress, projects progress, the Drift families, E-27) stays until phase 4
+like the stylelint grants (analysis I1 = a, I4 = a): phase 2 removes the class uses only. Each
+`scripts/stylelint-exceptions.test.mjs` case that pins a retired entry is flipped to a refusal case in phase 4's red
+(T052), before that retirement (T053): the stylelint cases of T052's list and the ESLint cases that pin a retired
+override (the E-17 granted-prefix rows other than `sk-breadcrumbs` in `header-parts.ts`, the E-27 granted-prefix rows,
+the Drift class rows, the projects `sk-progress` rows of the WP06 ruling, and the E-29 raw pill button). E-26, E-32, E-33, E-36 and G-12 stay (SPEC-1-02; #195-#198). E-16 and E-19 (b) stay; they are
 layout and focus rules unrelated to a swapped element, and are checked at narrow width (D9).

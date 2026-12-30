@@ -86,7 +86,7 @@ shell typings. Four phases (§ Phases).
 | V Ocelle design-system conventions | Every primitive in scope is rendered with its Ocelle element; no new stand-in for a primitive Ocelle provides; exceptions whose sunset is met are retired (FR-022, research § R7). Two roles Ocelle lacks keep Studio markup under operator-approved exceptions with design-library issues (#201, #202). Existing stand-ins outside #10-#13 stay with their follow-ups (#195-#198, #14). | Pass |
 | VI Naming | Public `sk-*` element and event names stay (Q3; VI allows the migration to defer them). No Studio element takes the `ocelle-` prefix. | Pass |
 | VII Hygiene | No absolute paths, usernames or real data in fixtures, records or evidence; evidence is redacted before commit. Ocelle files stay byte-identical (vendor-integrity rule). | Pass |
-| VIII Test-first | Every behaviour change starts with a red commit (§ Evidence), with a per-group evidence file so a red cannot be satisfied by the load baseline alone. Phase 1 makes the suite loadable and is the one runner-setup exemption, judged by the reviewer. The Storybook preview's new `theme` global (dark default) and canvas paint in phase 1 have no red test: an operator-approved exception (analysis C1 = a), judged with the `visual` lens and pinned later by #17's visual harness (§ Evidence phase 1, Complexity Tracking). Runnability depends on the step-0 interface (F1 a; O-1 decided (a): a suite runs the gate self-tests), and on #203 landing before phase 1 (O-2 decided (a)). | Pass with F1 (a) and the C1 (a) exception; see Complexity Tracking and § Open questions |
+| VIII Test-first | Every behaviour change starts with a red commit (§ Evidence), with a per-group evidence file so a red cannot be satisfied by the load baseline alone. Phase 1 makes the suite loadable and is the one runner-setup exemption, judged by the reviewer. The Storybook preview's new `theme` global (dark default) and canvas paint in phase 1 have no red test: an operator-approved exception (analysis C1 = a), judged with the `visual` lens; the exception lasts until #17's visual harness pins the preview (its sunset, analysis U4; § Evidence phase 1, Complexity Tracking). Runnability depends on the step-0 interface (F1 a; O-1 decided (a): a suite runs the gate self-tests), and on #203 landing before phase 1 (O-2 decided (a)). | Pass with F1 (a) and the C1 (a) exception; see Complexity Tracking and § Open questions |
 | IX Independent review | Standard review per phase; the G2 and G6 commits that edit the R4 allowlist get a security-lens review (fork PLAN-FRONTEND-1-001 a); the operator decides every acceptance. | Pass |
 | X Commits | DCO, conventional commits, merge not rebase. | Pass |
 
@@ -94,7 +94,8 @@ Post-design re-check (plan squad round 1): IV, V, VIII and IX re-stated for the 
 Fix pass 2: VIII re-stated for O-1 (a), the #203 dependency and O-2.
 Fix pass 3: VIII re-stated for O-2 (a), #203 before phase 1.
 Analysis fixes (2026-12-30): VIII re-stated for C1 (a), the operator-approved exception for the phase-1 Storybook
-preview changes.
+preview changes. Second analysis fixes (2026-12-30): VIII states that exception's end condition (U4: until #17's
+visual harness pins the preview).
 
 ## Design decisions
 
@@ -221,6 +222,9 @@ See `research.md` for the evidence and rejected alternatives.
   - **Static rows** (fork PLAN-FRESH-1-002 a): rows that were not activatable (shell tree folders inside `<summary>`
     and non-routable leaves, projects not-openable, loading and unavailable rows, WP file rows) are rendered in
     Studio's own non-interactive markup, not as `ocelle-action-row`; the folder's `<summary>` stays its only control.
+    That markup, like the moved retry cell, stays in the element's existing source files: no new file under
+    `packages/mission-ui/src` or `packages/mission-shell/src` (the stand-in check of quickstart § 6 admits none,
+    analysis L7).
     Recorded as a gap (ocelle-action-row has no static mode at `ca11119`, #202) under an operator-approved exception
     with sunset #202. The existing tests that pin it (`sk-projects-screen.a11y.test.ts:114-131`,
     `sk-projects-screen.edge.test.ts:191-199`, the shell-tree summary tests) keep their assertions.
@@ -297,19 +301,24 @@ See `research.md` for the evidence and rejected alternatives.
   phase head. The `visual` harness's Inter assertion (`apps/storybook/tests/visual/stories.visual.spec.ts:93-96`) fails
   once preview loads Ocelle tokens, which provide only Schibsted Grotesk; it is handed to #17 with the baseline
   regeneration (fork PLAN-VISUAL-1-003 a) and recorded in the mapping record § Hand-offs.
-- **D11 Exceptions** (FR-022). The full list is research § R7. Each eslint `classOnly` override is deleted in the same
-  green commit that removes the last use of its classes (phase 2); every other entry is retired, re-worded or kept in
-  phase 4, after re-reading both registers for any entry that names a swapped element. Each grant the mission keeps
-  names, in the mapping record § Exceptions, a selector that still exists in its file, so a stale grant shows at review
-  (stylelint scopes by file, so a stale grant fails no lint). The breadcrumb parts of E-03 and E-17 stay, re-worded
-  with sunset #201; static-row markup (#202) gets an entry only if a lint rule requires one, added in the same commit
-  with sunset #202. Phase 2 changes no existing entry of `stylelint.config.mjs`, and of the existing exception entries
-  of `eslint.config.mjs` only the `classOnly` overrides and the R4 allowlist change: the greens drop the CSS and
-  markup (E-14's row rounding, E-01's raw buttons, the part rules of E-21, E-29, E-31 and the rest), and their grants
-  stay until phase 4 (analysis I1). So every
-  case of `scripts/stylelint-exceptions.test.mjs` passes at each phase-2 head, and phase 4's red flips each case that
-  pins a retired entry (E-14 included) to a refusal case, and phase 4's green retires the entries. eslint and
-  stylelint must pass afterwards.
+- **D11 Exceptions** (FR-022). The full list is research § R7. Every entry this mission retires, eslint `classOnly`
+  overrides included, is retired, re-worded or kept in phase 4, after re-reading both registers for any entry that
+  names a swapped element. Each grant the mission keeps names, in the mapping record § Exceptions, a selector that
+  still exists in its file, so a stale grant shows at review (stylelint scopes by file, and an unused `classOnly`
+  prefix reports nothing, so a stale grant fails no lint). The breadcrumb parts of E-03 and E-17 stay, re-worded with
+  sunset #201; static-row markup (#202) gets an entry only if a lint rule requires one, added in the same commit with
+  sunset #202. Phase 2 changes no existing entry of `stylelint.config.mjs`, and of the existing entries of
+  `eslint.config.mjs` only the R4 allowlist: the greens drop the CSS, markup and class uses (E-14's row rounding,
+  E-01's raw buttons, the part rules of E-21, E-29, E-31 and the rest, and the class families of the `classOnly`
+  overrides: shell-parts progress, projects progress, the Drift families, E-02, E-03, E-17, E-27 and the
+  `sk-segmented-choice` row of the E-01 block), and their grants and overrides stay until phase 4 (analysis I1 = a for
+  the stylelint grants, I4 = a for the `classOnly` overrides; the whole E-01 block, its `classOnly` row included, is
+  retired in phase 4, L6). So every case of `scripts/stylelint-exceptions.test.mjs` passes at each phase-2 head.
+  Phase 4's red flips each case that pins a retired entry to a refusal case: the stylelint grants (E-14 included) and
+  the ESLint cases that pin a retired override (the E-17 granted-prefix rows other than `sk-breadcrumbs` in
+  `header-parts.ts`, the E-27 granted-prefix rows, the Drift class rows, the projects `sk-progress` rows of the WP06
+  ruling, and the E-29 raw pill button); each fails at the red because phase 2 left the entry in place. Phase 4's
+  green retires the entries. eslint and stylelint must pass afterwards.
   **R4 allowlist** (fork PLAN-FRONTEND-1-001 a; operator-confirmed scope, security-lens review of these commits): the
   G2 and G6 green commits that swap artifact-screen markup extend `allowTags`, `allowAttributes` and `allowListeners`
   of `sk/markdown-template-attributes` (`eslint.config.mjs:200-262`) with `{ name, reason }` entries for exactly the
@@ -389,13 +398,26 @@ Analysis fixes (operator decisions relayed by the orchestrator on 2026-12-30; so
 | Finding | Decision | Where |
 |---|---|---|
 | C1 phase-1 Storybook preview changes | (a): kept in phase 1 as an explicit operator-approved exception; T001's reason names them; visual lens now, #17's harness later | Constitution Check VIII, § Evidence phase 1, Complexity Tracking; tasks T001, T005 |
-| I1 stylelint grants vs. their test cases | (a): every stylelint grant (and the eslint E-01 entry) stays until phase 4; only `classOnly` overrides and the R4 allowlist change in phase 2 | D11, § Evidence phase 4; tasks T030, T039, T045, T046, T052, T053 |
+| I1 stylelint grants vs. their test cases | (a): every stylelint grant (and the eslint E-01 entry) stays until phase 4; only `classOnly` overrides and the R4 allowlist change in phase 2 (narrowed by I4 = a below: only the R4 allowlist) | D11, § Evidence phase 4; tasks T030, T039, T045, T046, T052, T053 |
 | U1 surface test strength | (a): fails on any difference except the one `value` description | D6; tasks T020; quickstart § 4 |
 | I2 surface baseline commit | (a): fixture extracted at the mission's base commit (`reviews/phase-1/base.sha`) | D6; tasks T014 |
 | U2 `sk-pill-tag` class use | (a): 12 retired tags and 10 retired class prefixes | D2; `contracts/registration.md`; tasks T012 |
 | U3 transition-flag path | (a): stays a step-0 item the orchestrator resolves before phase 1 | § Phases step 0, Project Structure; tasks step 0, T008 |
 | E1, E2, E3, E4 | (a): constrained fields cited; helper per view state in G4 and G5 plus a completeness record; FR-024 and SC-007 checks | tasks T010, T025, T034, T037, T046, T055, T056; quickstart § 6 |
 | L1-L5 | wording fixes | spec FR-022, Assumptions; tasks T004, T006; § Evidence phase 3; `contracts/registration.md` |
+
+Second analysis fixes (operator decisions relayed by the orchestrator on 2026-12-30; source: `analysis-report.md` of
+commit `6f28f891`):
+
+| Finding | Decision | Where |
+|---|---|---|
+| I4 eslint `classOnly` overrides vs. their test cases | (a): every `classOnly` override stays until T053, as I1 = a did for the stylelint grants; phase 2 changes only the R4 allowlist among the existing eslint entries; T052 flips the E-17, E-27, Drift class and projects `sk-progress` cases (and the E-29 raw pill button) | D11, § Evidence phase 4, § Phases phase 2 and 4, Project Structure; research § R7; tasks T030, T039, T042, T045, T046, T052, T053 |
+| I3 decision set | US6 scenario 2 lists the data model's set (`stopped`, `kept` added, as the Edge Cases already describe) | spec US6 scenario 2 |
+| U4 C1 sunset | the phase-1 Storybook preview exception lasts until #17's visual harness pins the preview | Constitution Check VIII, § Evidence phase 1, Complexity Tracking; tasks header, phase 1 goal, T001, T005 |
+| U3 transition-flag path | no change now; re-checked against 032's approved plan at step 0, as planned | (unchanged) |
+| L6 E-01 block | the whole E-01 block, its `sk-segmented-choice` `classOnly` row included, stays until T053 | D11; tasks T045, T053 |
+| L7 stand-in check | static-row markup and the moved retry cell stay in existing source files; the check's allowed list is unchanged | D7; tasks T039, T056; quickstart § 6 |
+| L8 `New red test` column | added to the seeded § Listed changes table | `contracts/ocelle-mapping.md` |
 
 ## Forks for the operator (decided 2026-12-30: F1 a, F2 a, F3 a)
 
@@ -449,8 +471,8 @@ not test files); `scaffold.sh` records at most one scaffold commit per phase, be
   sets `data-theme` on the document (D2, fork PLAN-VISUAL-1-002 a), and `preview-head.html` paints `html, body` from
   Ocelle tokens and defaults its `data-theme` script to `dark` (D3, fork PLAN-VISUAL-1-001 a). No test in this mission
   can fail first for them (Storybook has only the dormant `visual` harness). The operator keeps them in phase 1: the
-  reviewer judges them with the `visual` lens, and #17's visual harness pins them later. `tdd-exempt.md`'s reason names
-  these changes as they are. The full mission-ui and
+  reviewer judges them with the `visual` lens. The exception lasts until #17's visual harness pins the preview (its
+  sunset, analysis U4). `tdd-exempt.md`'s reason names these changes as they are, and that end condition. The full mission-ui and
   mission-shell runs at phase 1's head are recorded (`reviews/phase-1/load-baseline.md`: every failing test with its
   first assertion), and become the baseline phase 2 must turn green.
 - Phase 2:
@@ -471,8 +493,9 @@ not test files); `scaffold.sh` records at most one scaffold commit per phase, be
   `test/fixtures/registration/` and `test/fixtures/retired-selectors/absence-assertion.ts`; red
   commit for `banners.test.ts`, `refresh.test.ts`, `props.test.ts`, the standalone registration test and the shell's
   logic guards; then green.
-- Phase 4: red commit flipping the retired-grant cases of `scripts/stylelint-exceptions.test.mjs` (run by the `node`
-  story suite) into refusal cases (each fails at the red, because phase 2 left every stylelint grant in place, D11); green removes or re-words the entries, re-words the lint messages and updates the
+- Phase 4: red commit flipping the retired-entry cases of `scripts/stylelint-exceptions.test.mjs` (run by the `node`
+  story suite), stylelint grants and eslint `classOnly` overrides alike, into refusal cases (each fails at the red,
+  because phase 2 left every stylelint grant and every `classOnly` override in place, D11); green removes or re-words the entries, re-words the lint messages and updates the
   READMEs and records; D10's runs recorded.
 - Any D4-listed test at a phase head makes `tdd-check.sh` report `fail`; the reviewer records it, and the phase ends
   by the operator's phase gate (F3 a).
@@ -529,13 +552,14 @@ apps/storybook/.storybook/preview-head.html    # canvas from Ocelle tokens (phas
 <032 transition-flag file>                     # the one flag line flipped in phase 1 (path from 032's approved plan;
                                                # unresolved: 032's plan is not approved; the orchestrator resolves it
                                                # at step 0 and has tasks.md T008 amended before phase 1)
-eslint.config.mjs                              # no-restricted-imports (G1), R4 allowlist (G2, G6), classOnly
-                                               # overrides (with their last use), shell layering (phase 3),
-                                               # exceptions and message (phase 4)
+eslint.config.mjs                              # no-restricted-imports (G1), R4 allowlist (G2, G6), shell
+                                               # layering (phase 3), exceptions incl. classOnly overrides and
+                                               # message (phase 4)
 gates/markdown-lint.selftest.ts                # pinned R4 lists (G2, G6)
 stylelint.config.mjs                           # exception retirement (phase 4; phase 2 changes no existing entry)
 eslint-rules/index.mjs                         # lint messages (phase 4)
-scripts/stylelint-exceptions.test.mjs          # retired grants flipped to refusals (phase 4 red)
+scripts/stylelint-exceptions.test.mjs          # retired grants and classOnly overrides flipped to refusals
+                                               # (phase 4 red)
 packages/mission-ui/README.md, packages/mission-shell/README.md   # phase 4
 ```
 
@@ -592,8 +616,8 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
      step 0. Modifies only that one line. The implement role's scope check (`tooling/speckit/bin/scope-check.sh`) may
      need to admit that one path for this phase; that admission is a tooling change outside 031, not made by this plan.
 2. **Phase 2: mission-ui swaps** (FR-006 to FR-009, FR-011 to FR-019 for mission-ui). Scaffold, then one red/green pair
-   per group, in this order. Each green regenerates the manifest and typings when a manifest input changed, and
-   deletes each eslint `classOnly` override whose last class use it removes:
+   per group, in this order. Each green regenerates the manifest and typings when a manifest input changed; it
+   deletes no eslint `classOnly` override, even when it removes the last use of its classes (they go in phase 4, D11):
    - G1 registration and retired-selector guards with their planted defects, `no-restricted-imports` (D2), widened
      event audits (D6), tone mapping and the notice host-role mapping (D5), Studio-owned focus rules (D9); leaf swaps
      `ocelle-notice`, `ocelle-metric` (`layout="row"`), `ocelle-status-indicator` (text beside the dot, D7),
@@ -625,7 +649,8 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
    nor anything that reaches `@moes-media/mission-ui`), asserts `customElements.get('sk-mission-shell') === undefined`
    before and after mounting, then asserts registration and the D5 observable.
 4. **Phase 4: records, exceptions, docs, bundle evidence** (FR-016, FR-020 to FR-023, D10, D11, D12). Red: the
-   retired-grant cases of `scripts/stylelint-exceptions.test.mjs` flipped to refusals. Green: retire, re-word or keep
+   retired-entry cases of `scripts/stylelint-exceptions.test.mjs` (stylelint grants and eslint `classOnly`
+   overrides) flipped to refusals. Green: retire, re-word or keep
    the remaining entries of research § R7 (kept grants name a live selector), re-word the lint messages, update the
    READMEs, finish the mapping record, record D10's runs.
 
@@ -652,7 +677,7 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
 | Item | Why needed | Simpler alternative rejected because |
 |---|---|---|
 | Phase 1 runner-setup exemption | 121 of 183 `unit` and 6 of 9 `perf` files cannot load before the imports go and the suite exits 2 (R4); phase 1 changes no assertion, so it has none that could fail first. | Starting with swaps: their red commits would fail on import (exit 2), which the flow never counts as red. |
-| Storybook preview changes inside the phase-1 exemption (analysis C1 = a) | The theme global (dark default) and the canvas painted from Ocelle tokens replace a canvas that no longer resolves once `--sk-*` tokens are gone, and let every story be reviewed in both themes (forks PLAN-VISUAL-1-001/-002 a). No test in this mission can fail first for them: Storybook's only harness is the dormant `visual` gate (#17). Operator-approved: judged with the `visual` lens, pinned later by #17's visual harness; `tdd-exempt.md` names them. | Moving them to a later phase with a red test (for example a test of the exported decorator and the paint rule): the operator chose to keep them in phase 1 as an exception (C1 a). |
+| Storybook preview changes inside the phase-1 exemption (analysis C1 = a) | The theme global (dark default) and the canvas painted from Ocelle tokens replace a canvas that no longer resolves once `--sk-*` tokens are gone, and let every story be reviewed in both themes (forks PLAN-VISUAL-1-001/-002 a). No test in this mission can fail first for them: Storybook's only harness is the dormant `visual` gate (#17). Operator-approved: judged with the `visual` lens; sunset: the exception lasts until #17's visual harness pins the preview (analysis U4); `tdd-exempt.md` names them and that end condition. | Moving them to a later phase with a red test (for example a test of the exported decorator and the paint rule): the operator chose to keep them in phase 1 as an exception (C1 a). |
 | One large phase 2 (F2 a) | `tdd-check.sh` needs the whole suite green at a phase head; that is only true once every group is swapped. | One phase per group (F2 b): every intermediate head red, each needing an operator acceptance. |
 | Per-group red evidence files | `red.sh` records one `phase` red, and baseline failures make any red exit 1. | Trusting the last recorded red alone: six groups' reds unchecked, and the one checked could pass on baseline failures. |
 | Prerequisite suite change (F1 a) | Without a suite that runs mission-ui's vitest, the flow cannot verify any red or green of this mission. | Hand-run logs (F1 b): evidence not re-run by `tdd-check.sh`; folding it in (F1 c): wrong class. |
