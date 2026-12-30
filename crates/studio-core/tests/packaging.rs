@@ -133,9 +133,11 @@ async fn a_supervised_run_leaves_requests_log_and_no_per_launch_log() {
 
 // ---- The locator's staleness check (FR-013), on a private copy of the crate layout ---------------------------------
 
-/// A scratch crate layout and where the fake would be built for it. Every source starts at [`OLD`].
+/// A scratch crate layout and where the fake would be built for it. Every source starts at [`OLD`]. The layout's
+/// scratch root holds, beside the crate directory, the inputs the fake compiles from outside the crate.
 struct Layout {
     _dir: TempDir,
+    root: PathBuf,
     crate_dir: PathBuf,
     fake: PathBuf,
 }
@@ -153,7 +155,30 @@ const SOURCES: &[&str] = &[
     "examples/support/claims.rs",
     "tests/packaging.rs",
     "tests/common/mod.rs",
+    "src/notes/README.txt",
 ];
+
+/// Inputs of the fake outside the crate, relative to the layout's scratch root (one name holds a space).
+const OUTSIDE: &[&str] = &[
+    "contracts/fixtures/mission-status.openapi.json",
+    "contracts/fixtures/mission-status.routes.json",
+    "contracts/fixtures/with space.json",
+    "studio-stub/src/lib.rs",
+];
+
+/// The crate files the dep-info file lists. `Cargo.toml`, `examples/leftover_parse.rs`, `src/notes/README.txt` and
+/// the `tests/` files are not inputs of the fake, so it does not list them.
+const LISTED: &[&str] = &[
+    "src/lib.rs",
+    "src/supervisor/mod.rs",
+    "examples/studio-fake-service/main.rs",
+    "examples/support/claims.rs",
+];
+
+/// A path as cargo writes it in a dep-info file: a space inside it is written `\ `.
+fn dep_info_path(path: &Path) -> String {
+    path.display().to_string().replace(' ', "\\ ")
+}
 
 fn set_mtime(path: &Path, secs: u64) {
     std::fs::File::options()
@@ -172,11 +197,18 @@ fn layout() -> Layout {
         std::fs::write(&path, "// source\n").expect("write a source");
         set_mtime(&path, OLD);
     }
+    for file in OUTSIDE {
+        let path = dir.path().join(file);
+        std::fs::create_dir_all(path.parent().expect("a parent")).expect("create the layout");
+        std::fs::write(&path, "{}\n").expect("write an input");
+        set_mtime(&path, OLD);
+    }
     let fake = dir
         .path()
         .join("target/debug/examples")
         .join("studio-fake-service");
     Layout {
+        root: dir.path().to_path_buf(),
         _dir: dir,
         crate_dir,
         fake,
@@ -188,6 +220,30 @@ impl Layout {
         std::fs::create_dir_all(self.fake.parent().expect("a parent")).expect("examples dir");
         std::fs::write(&self.fake, "fake").expect("write the fake");
         set_mtime(&self.fake, secs);
+        let line = self.rule_line(&self.inputs());
+        self.write_dep_info(line.as_bytes());
+    }
+
+    /// The dep-info file cargo writes beside the fake.
+    fn dep_info(&self) -> PathBuf {
+        self.fake.with_extension("d")
+    }
+
+    /// The absolute paths of every input the dep-info file lists.
+    fn inputs(&self) -> Vec<PathBuf> {
+        let crate_files = LISTED.iter().map(|file| self.crate_dir.join(file));
+        let outside = OUTSIDE.iter().map(|file| self.root.join(file));
+        crate_files.chain(outside).collect()
+    }
+
+    /// Cargo's one rule line: `<fake>: ` and the inputs separated by single spaces, spaces in a path escaped.
+    fn rule_line(&self, inputs: &[PathBuf]) -> String {
+        let listed: Vec<String> = inputs.iter().map(|path| dep_info_path(path)).collect();
+        format!("{}: {}\n", dep_info_path(&self.fake), listed.join(" "))
+    }
+
+    fn write_dep_info(&self, bytes: &[u8]) {
+        std::fs::write(self.dep_info(), bytes).expect("write the dep-info file");
     }
 
     fn check(&self) -> Result<(), String> {
@@ -233,4 +289,66 @@ fn a_fake_newer_than_src_and_examples_is_accepted_even_when_a_test_file_is_newer
     set_mtime(&layout.crate_dir.join("tests/common/mod.rs"), LATER);
     set_mtime(&layout.crate_dir.join("tests/packaging.rs"), LATER);
     assert_eq!(layout.check(), Ok(()));
+}
+
+#[test]
+fn a_file_the_dep_info_does_not_list_never_makes_the_fake_stale() {
+    let layout = layout();
+    layout.build_fake(BUILT);
+    assert_eq!(layout.check(), Ok(()), "positive control: a fresh fake");
+
+    // R1-01: cargo does not rebuild the fake for a file it does not compile, so such a file is never compared.
+    for unlisted in [
+        "examples/leftover_parse.rs",
+        "src/notes/README.txt",
+        "Cargo.toml",
+    ] {
+        set_mtime(&layout.crate_dir.join(unlisted), LATER);
+        assert_eq!(
+            layout.check(),
+            Ok(()),
+            "{unlisted} at LATER is not compared"
+        );
+    }
+}
+
+#[test]
+fn a_fake_older_than_an_input_outside_the_crate_is_refused() {
+    let layout = layout();
+    layout.build_fake(BUILT);
+    assert_eq!(layout.check(), Ok(()), "positive control: a fresh fake");
+
+    // N-02: the contract fixtures and the stub the fake embeds are inputs it lists.
+    for changed in OUTSIDE {
+        let path = layout.root.join(changed);
+        set_mtime(&path, LATER);
+        assert_refused(layout.check(), &path);
+        set_mtime(&path, OLD);
+    }
+    assert_eq!(layout.check(), Ok(()), "every input back at OLD");
+
+    // A listed file whose time cannot be read (deleted since the build) counts as newer.
+    let gone = layout.root.join("contracts/fixtures/gone.json");
+    let mut inputs = layout.inputs();
+    inputs.push(gone.clone());
+    let line = layout.rule_line(&inputs);
+    layout.write_dep_info(line.as_bytes());
+    assert_refused(layout.check(), &gone);
+}
+
+#[test]
+fn a_missing_or_unreadable_dep_info_is_refused_with_the_build_command() {
+    let layout = layout();
+    layout.build_fake(BUILT);
+    assert_eq!(layout.check(), Ok(()), "positive control: a fresh fake");
+
+    let dep_info = layout.dep_info();
+    std::fs::remove_file(&dep_info).expect("remove the dep-info file");
+    assert_refused(layout.check(), &dep_info);
+
+    let unreadable: [&[u8]; 3] = [b"", b"# a comment line only\n", &[0xff, 0xfe]];
+    for bytes in unreadable {
+        layout.write_dep_info(bytes);
+        assert_refused(layout.check(), &dep_info);
+    }
 }
