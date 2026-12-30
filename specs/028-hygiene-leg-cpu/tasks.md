@@ -149,7 +149,7 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   7 runs each, each run exit 0 with a zero count) and D6's cost bound (`node --test` over the four new test files,
   median of at least 5 runs, ≤ 5 CPU-s); write `specs/028-hygiene-leg-cpu/evidence/cpu.json` per data-model.md
   `cpu.json` (machine, every run, medians, `reduction ≥ 0.40`).
-- [ ] T018 [US1] Run the gates at the phase head and record the local leg in
+- [X] T018 [US1] Run the gates at the phase head and record the local leg in
   `specs/028-hygiene-leg-cpu/evidence/leg.json` (data-model.md `leg.json` `local[]`, label `phase-1-head`):
   `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`, `pnpm test:contract`,
   `node tooling/speckit/bin/sync-check.mjs`, `node scripts/gate-proof.mjs coverage`,
@@ -164,13 +164,13 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
 
 ### Phase 2 baseline at the phase 1 head (plan D9 step 1)
 
-- [ ] T020 [US2] With the code of the phase 1 head unchanged, record
+- [X] T020 [US2] With the code of the phase 1 head unchanged, record
   `node scripts/test-inventory.mjs record --out specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt`
   (data-model.md `test-inventory-phase-1.txt`).
-- [ ] T021 [US2] Measure `pnpm test:scripts` wall time and CPU (5 runs) and the pooled hygiene leg's time and total
+- [X] T021 [US2] Measure `pnpm test:scripts` wall time and CPU (5 runs) and the pooled hygiene leg's time and total
   CPU (at least 7 runs) at the phase 1 head on the machine of T018, and add them to `evidence/leg.json`
   (data-model.md `leg.json.test_scripts[]` and `leg.json.local[]`, label `phase-1-head`, every run).
-- [ ] T022 [US2] Measure each `test:scripts` file's wall time alone (directory suites as a whole and file by file) and
+- [X] T022 [US2] Measure each `test:scripts` file's wall time alone (directory suites as a whole and file by file) and
   write `specs/028-hygiene-leg-cpu/evidence/phase-2-before.json` per data-model.md (`files[]`, `slowest`, no
   `target_s`). The orchestrator brings it to the operator for SC-002 before `base.sh 2`.
 

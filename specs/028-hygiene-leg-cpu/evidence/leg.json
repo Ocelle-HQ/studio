@@ -1,0 +1,129 @@
+{
+  "local": [
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "a0a31364f01a2bbb5d09a477dd6128a73aa2c384",
+      "label": "phase-1-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "runs": [
+        {
+          "leg_s": 168.297,
+          "cpu_s": 557.281,
+          "wall_s": 170.109,
+          "ok": true
+        },
+        {
+          "leg_s": 188.382,
+          "cpu_s": 620.655,
+          "wall_s": 190.456,
+          "ok": true
+        },
+        {
+          "leg_s": 192.734,
+          "cpu_s": 642.212,
+          "wall_s": 194.7,
+          "ok": true
+        },
+        {
+          "leg_s": 181.48,
+          "cpu_s": 593.883,
+          "wall_s": 183.383,
+          "ok": true
+        },
+        {
+          "leg_s": 176.404,
+          "cpu_s": 587.371,
+          "wall_s": 178.397,
+          "ok": true
+        },
+        {
+          "leg_s": 174.302,
+          "cpu_s": 581.493,
+          "wall_s": 176.193,
+          "ok": true
+        },
+        {
+          "leg_s": 160.43,
+          "cpu_s": 525.894,
+          "wall_s": 162.271,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "a0a31364f01a2bbb5d09a477dd6128a73aa2c384",
+      "label": "phase-1-head",
+      "gate": "contract",
+      "command": "node scripts/gate-proof.mjs leg --gate contract",
+      "runs": [
+        {
+          "leg_s": 250.082,
+          "cpu_s": 410.059,
+          "wall_s": 250.109,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "test_scripts": [
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "a0a31364f01a2bbb5d09a477dd6128a73aa2c384",
+      "label": "phase-1-head",
+      "command": "pnpm test:scripts",
+      "runs": [
+        {
+          "wall_s": 100.093,
+          "cpu_s": 198.831,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 101.587,
+          "cpu_s": 205.053,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 103.83,
+          "cpu_s": 203.898,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 97.799,
+          "cpu_s": 196.374,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 101.546,
+          "cpu_s": 202.458,
+          "tests": 1617,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "notes": "cpu_s is user+sys of the command and its waited children (bash time); leg_s is the leg duration gate-proof prints; wall_s the bash time real figure. Every hygiene leg run: clean exit 0, 30 of 30 plants refused (exit 1, pattern matched)."
+}

@@ -1,0 +1,1618 @@
+#62 (FR-010, US4): a cargo test that fails once at HEAD is status fail, head_exit 1, named in check-head.log, with one run per worktree
+--advisory GHSA-bad yields an advisory finding and no expired one 15 days ahead
+--advisory GHSA-bad yields an advisory finding and no expired one 400 days ahead
+--advisory GHSA-bad yields an advisory finding and no expired one at the real date
+--approvals docs/governance/scorecard-approvals.md writes the header and the row there and commits only that file
+--head on any mode other than phase-status is a usage error (exit 2)
+--list-allowed prints the path entry and the rule exception, with their scope and reason
+--no-verify and --no-signoff are blocked
+--now moves the clock (an entry past its expiry fails) and an unparseable --now is a usage error (exit 2)
+--record scans a gate-proof record
+--storybook-static scans the built output and fails closed on a missing directory
+--strict exits 1 on a failing check and still records it
+.claude/skills/speckit-story-fix/SKILL.md: fix accepts profile= only when it equals route.json's profile
+.claude/skills/speckit-story-implement/SKILL.md: implement accepts profile= only when it equals route.json's profile
+.github/ISSUE_TEMPLATE/bug.yml: a form that does not parse is a problem
+.github/ISSUE_TEMPLATE/bug.yml: a form that is not a mapping is a problem
+.github/ISSUE_TEMPLATE/bug.yml: a missing form is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no acceptance field is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no actual field is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no evidence field is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no expected field is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no problem field is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no related field is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no steps field is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no top-level body is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no top-level description is a problem
+.github/ISSUE_TEMPLATE/bug.yml: no top-level name is a problem
+.github/ISSUE_TEMPLATE/epic.yml: a form that does not parse is a problem
+.github/ISSUE_TEMPLATE/epic.yml: a form that is not a mapping is a problem
+.github/ISSUE_TEMPLATE/epic.yml: a missing form is a problem
+.github/ISSUE_TEMPLATE/epic.yml: no acceptance field is a problem
+.github/ISSUE_TEMPLATE/epic.yml: no children field is a problem
+.github/ISSUE_TEMPLATE/epic.yml: no evidence field is a problem
+.github/ISSUE_TEMPLATE/epic.yml: no goal field is a problem
+.github/ISSUE_TEMPLATE/epic.yml: no problem field is a problem
+.github/ISSUE_TEMPLATE/epic.yml: no related field is a problem
+.github/ISSUE_TEMPLATE/epic.yml: no top-level body is a problem
+.github/ISSUE_TEMPLATE/epic.yml: no top-level description is a problem
+.github/ISSUE_TEMPLATE/epic.yml: no top-level name is a problem
+.github/ISSUE_TEMPLATE/feature.yml: a form that does not parse is a problem
+.github/ISSUE_TEMPLATE/feature.yml: a form that is not a mapping is a problem
+.github/ISSUE_TEMPLATE/feature.yml: a missing form is a problem
+.github/ISSUE_TEMPLATE/feature.yml: no acceptance field is a problem
+.github/ISSUE_TEMPLATE/feature.yml: no evidence field is a problem
+.github/ISSUE_TEMPLATE/feature.yml: no problem field is a problem
+.github/ISSUE_TEMPLATE/feature.yml: no proposal field is a problem
+.github/ISSUE_TEMPLATE/feature.yml: no related field is a problem
+.github/ISSUE_TEMPLATE/feature.yml: no top-level body is a problem
+.github/ISSUE_TEMPLATE/feature.yml: no top-level description is a problem
+.github/ISSUE_TEMPLATE/feature.yml: no top-level name is a problem
+.specify/workflows/studio-story/workflow.yml: a route step runs route.sh after base and before implement
+.specify/workflows/studio-story/workflow.yml: implement and fix are given the routed profile
+.specify/workflows/studio-story/workflow.yml: the workflow version is 1.1.0
+/ocelle-land takes the Andy landing receipt after the retrospective and before CI, and checks it at handoff
+/ocelle-run routes Andy: role row, lens fan-out, post-task step, per-round phase step, fold note, independence
+@types/node pin check accepts exact 22.y.z versions
+@types/node pin check refuses other majors, ranges, tags and inexact versions
+Bearer literal is flagged, placeholder passes
+CI roots and placeholder segments pass
+CI runs the guard rails: test:scripts, which a workflow runs, lists this file
+CI signals: read sources count (0 when empty), not-read sources are unknown, pre-fold heads map through the history map (US7 s6-s9, s18)
+CLI: a --feature value ending in several slashes drops the feature directory
+CLI: a --feature value with a long run of slashes inside it is trimmed in linear time
+CLI: a git found first on PATH is not the one run
+CLI: a missing --to is exit 2
+CLI: a range that changes only docs prints the empty selection
+CLI: a test file deleted in the range is not uncovered; one added is
+CLI: an unknown commit is exit 2
+CLI: an unknown option is exit 2
+CLI: prints the selection of a range as one JSON object, dropping the --feature directory and the run summaries
+CLI: the --feature exclusion drops only the feature directory, not a sibling sharing its prefix
+CLI: the injected git is the one run
+CLI: without a git in the fixed locations it refuses with exit 2 and prints no selection
+Cargo requirements: caret default, ~, =, comparators, comma lists, * (R-12)
+Cargo.toml: a """ opener fails closed without the file's text
+Cargo.toml: a """ or ''' string fails closed with its own message
+Cargo.toml: a ''' opener fails closed without the file's text
+Cargo.toml: a [package.license] header fails closed without the file's text
+Cargo.toml: a dotted package.license at the top fails closed without the file's text
+Cargo.toml: a dotted workspace.package.license under [workspace] fails closed
+Cargo.toml: a license key at the top fails closed without the file's text
+Cargo.toml: a license key under [package.metadata] or [workspace.package.metadata] is not the licence
+Cargo.toml: a manifest with neither [package] nor [workspace.package] is missing its licence
+Cargo.toml: a member crate with its own exact Apache-2.0 passes, with another licence fails
+Cargo.toml: a member crate with neither license nor inheritance fails
+Cargo.toml: a member crate with only license-file fails
+Cargo.toml: a member that inherits from a non-Apache workspace fails too
+Cargo.toml: a multi-line string that hides the only license line fails closed
+Cargo.toml: a non-string license value fails
+Cargo.toml: a repeated [package] fails closed without the file's text
+Cargo.toml: a repeated [workspace.package] fails closed
+Cargo.toml: a second license key in [workspace.package] fails closed with its own message
+Cargo.toml: a second license key in one table fails closed without the file's text
+Cargo.toml: a workspace whose [workspace.package] licence is not Apache-2.0 fails
+Cargo.toml: an array of [package] tables fails closed with its own message
+Cargo.toml: an array of [workspace.package] tables fails closed with its own message
+Cargo.toml: an escaped key in a key fails closed with its own message
+Cargo.toml: an escaped key in a table header fails closed with its own message
+Cargo.toml: an inline package table holding license fails closed without the file's text
+Cargo.toml: an inline table other than { workspace = true } is not a string
+Cargo.toml: an unparsed line at the top level fails closed with its own message
+Cargo.toml: an unparsed line in [package] fails closed with its own message
+Cargo.toml: an unparsed table header fails closed with its own message
+Cargo.toml: both forms of workspace inheritance pass, inheritance turned off fails
+Cargo.toml: dotted license.workspace set to anything but true is a finding, not inheritance
+Cargo.toml: inheriting from a workspace licence that is not Apache-2.0 names the inheritance
+D12: CARGO_BIN_EXE_<name> for a bin target cargo metadata shows at HEAD and not at base is accepted (amendment 4)
+D12: CARGO_BIN_EXE_<name> for a bin target cargo metadata shows on base too is refused
+D12: a base exit 2 with no result file stays 2 (fail)
+D12: a compile-red with no scaffold gives fail, the counted 2 and a reason naming the scaffold
+D12: a path outside the worktree in a base result file reaches tdd-check.json as null, never as the path
+D12: a raw base exit of 1 is counted as itself, with no reason (the rule does not apply)
+D12: a refused compile-red (E0308) gives fail, the counted 2 and its reason in the problems
+D12: an accepted compile-red on base with a red scaffold gives pass, the raw exit 2, the counted 1 and the reason
+D12: an orphan test of a package cargo metadata shows only at HEAD is accepted when its binary fails on the scaffold (amendment 5)
+D14: a Node miss whose module no commit of the phase adds (absent at HEAD) gives fail and the counted 2
+D14: an accepted Node relative-module miss on base with a red scaffold gives pass, the raw exit 2, the counted 1 and the reason
+D14: an accepted vitest logic import error (and its TS2307) on base with a red scaffold gives pass and the counted 1
+D14: the same vitest import error next to a non-empty logic.unhandled[] gives fail and the counted 2
+D3: base runs set up with HEAD's lockfile and manifests (a deleted workspace package.json too) and test with the base commit's
+E1 a feature gate row after the approved round keeps units.sh, verdict.sh and phase-status passing
+E2 landing re-runs tdd-check.sh after fold-history.sh: units.sh --require-all passes
+E2 landing re-runs tdd-check.sh at the HEAD holding the gate row: units.sh --require-all passes
+E3 a gate row held by the round's head and removed later is stale, with tdd-check.json at that later HEAD
+E3 a gate row plus a source change after the approved round is stale
+ECOSYSTEM ranges use semver order like SEMVER ranges
+G1: principle II keeps the Spec Kitty sentence word for word
+G2: the sentence right after the Spec Kitty sentence is the operator D8 text
+G3: the last sentence of principle II is the operator D7 scoping sentence
+G4: the other sentences of principle II are unchanged
+G5: principle I is byte-identical to its text at the mission base
+G6: "What this replaces" says II now also allows the Spec Kit reader
+G7: Last Amended is an ISO date no earlier than 2026-12-22
+G8: the rust-host lens is the exact plan.md P2 text
+G9: the constitution still has ten principle headings, I to X
+JSON slash-escaped home paths are flagged
+Node-resolved pnpmfile paths are tracked pnpmfiles; dashed names and undotted names are not
+OP-01: profileParts handles a long adversarial heading line in linear time
+OP-01: profileParts recognises the same heading lines as before the regex rewrite
+OP-34 in the specification is excluded from the built rows (positive control: OP-33 is kept)
+OSV events sort by semver order, introduced "0" lowest, introduced first at one version (R-02)
+OpenAI service-account, admin and legacy keys are reported; the AWS documentation example key passes
+Ops baselines: byte-identical groups are exactly the intended same-look sets
+PNG with an added tEXt chunk fails
+PNG with only critical chunks passes
+PROOF.md shows each gate's slowest run, labelled as contended wall time only when jobs > 1
+R1-02 (a): a level-1 heading with a rule after the end marker fails
+R1-02 (b): a level-3 section after the end marker fails
+R1-02 (c): a rule line directly after the end marker fails
+R1-02 (d): a stack section after the shared contract fails, for a specialist and for implementer-ivan
+R1-02: a heading of another level in the intro fails; sub-headings inside the stack section pass
+R1-02: the router never runs a git from PATH: a failing git first on PATH does not change the routing
+R1-03: a missing git is its own refusal in either mode, never profile_section null or "differs from HEAD"
+R1-03: a profile whose frontmatter name is not its file name fails
+R1-04: a real reviews/phase-N directory inside the feature still records
+R1-04: a route.json that is a symlink outside the feature (existing or dangling) is refused, nothing written
+R1-04: a symlinked reviews/phase-N or reviews directory pointing outside the feature is refused, nothing written there
+R1-04: routing.json names that are not <role>-<name> are reported and never read as a path
+S1 record-gate.sh feature approve after A: same content in both
+S2 record-gate.sh plan approve with a note: same content in both
+S3 three gate rows over three commits, A compared to the last: same content in both
+S3 two gate rows appended in one commit: same content in both
+S4 a gate row plus changes under the feature reviews/ and the knowledge runs dir: same content in both
+S5 a hand-written row with a 40-hex HEAD and a note of 200 four-byte UTF-8 characters (800 bytes): same in both
+S5 boundary: a row with a choice of 24 bytes: same content in both
+S5 boundary: a row with a gate of 40 bytes: same content in both
+S5 boundary: a row with a gate with digits: same content in both
+S5 boundary: a row with a note of 200 ASCII bytes: same content in both
+S5 boundary: a row with a note of one byte: same content in both
+S5 boundary: a row with an operator of 64 characters from letters, digits, dot, underscore and hyphen: same content in both
+S5 boundary: a row with the time 2026-01-01T00:00:00Z (lowest month, day, hour, minute and second): same content in both
+S5 boundary: a row with the time 2026-12-31T23:59:59Z (month 12, day 31, hour 23, minute and second 59): same content in both
+S6 a note of 200 legacy 6-byte sequences (1200 bytes): same content in both
+S7 SHA-256 repository: record-gate.sh feature approve (a 64-hex row): same content in both
+STORY_TEST_NODE_FILES runs only the named files and says so
+STORY_TEST_NODE_FILES together with STORY_TEST_OVERLAY is exit 2, naming both
+STORY_TEST_NODE_FILES together with STORY_TEST_REQUIRED is exit 2, naming both
+STORY_TEST_NODE_FILES together with STORY_TEST_SVELTE_ONLY is exit 2, naming both
+STORY_TEST_NODE_FILES together with STORY_TEST_UNCOVERED is exit 2, naming both
+STORY_TEST_ONLY dropping a required suite is exit 2, naming the suite
+STORY_TEST_ONLY restricts the hand-run default, and the honoured value is logged
+STORY_TEST_SUITES adding cargo with no Cargo.toml is exit 2, naming the suite
+STORY_TEST_SUITES adding contract with no tracked test file is exit 2, naming the suite
+STORY_TEST_SUITES adding mission-shell with no packages/mission-shell is exit 2, naming the suite
+STORY_TEST_SUITES adding node with no tracked test file is exit 2, naming the suite
+SemVer 2.0 precedence orders pre-releases below their release (semver.org example)
+T1 a source file changes: different in both
+T10 approvals.md deleted at B: different in both
+T11 approvals.md mode changed to 100755 with a gate row appended: different in both
+T11 approvals.md replaced by a symlink to a file holding A's rows and a gate row: different in both
+T12 A or B is not a commit: different in both
+T13 S1 compared in reverse (a gate row removed from A to B): different in both
+T14 S1 through sameArchitectureContent without the fifth argument (node only): different
+T15 story_same_code under set -euo pipefail leaves no RETURN trap and no temporary files, and the caller runs on (bash only)
+T16 git rev-parse --show-object-format answers md5: S1 is different in both
+T16 git rev-parse --show-object-format answers nothing: S1 is different in both
+T16 git rev-parse --show-object-format answers sha256 in the SHA-1 fixture: S1 is different in both
+T16 git rev-parse --show-object-format fails: S1 is different in both
+T2 a gate row and a source file change in the same commit: different in both
+T3 op.md of the feature changes: different in both
+T3 plan.md of the feature changes: different in both
+T3 spec.md of the feature changes: different in both
+T3 tasks.md of the feature changes: different in both
+T3 triage.ref of the feature changes: different in both
+T4 an existing row edited and a gate row appended: different in both
+T4 an existing row edited: different in both
+T5 an existing row removed and a gate row appended: different in both
+T5 an existing row removed: different in both
+T6 two rows reordered: different in both
+T7 the header line changed: different in both
+T8 A's approvals.md without a final LF and a valid gate row appended at B: different in both
+T8 appended a 0x1F byte in the note: different in both
+T8 appended a 39-hex HEAD: different in both
+T8 appended a 40-hex HEAD in the SHA-256 fixture of S7: different in both
+T8 appended a 41-hex HEAD: different in both
+T8 appended a 64-hex HEAD in the SHA-1 fixture: different in both
+T8 appended a CR mid-note: different in both
+T8 appended a DEL byte (0x7F) in the note: different in both
+T8 appended a NUL in the note: different in both
+T8 appended a SOH byte (0x01) in the note: different in both
+T8 appended a TAB in the note: different in both
+T8 appended a choice of 25 bytes: different in both
+T8 appended a choice with a digit: different in both
+T8 appended a double space after the first bar: different in both
+T8 appended a gate of 41 bytes: different in both
+T8 appended a gate row followed by free text: different in both
+T8 appended a gate starting with a hyphen: different in both
+T8 appended a gate with a double hyphen: different in both
+T8 appended a leading space: different in both
+T8 appended a missing cell: different in both
+T8 appended a note of 1201 bytes with 200 bytes outside 0x80-0xBF: different in both
+T8 appended a note of 201 ASCII bytes: different in both
+T8 appended a row ending in CR LF: different in both
+T8 appended a row without its final LF: different in both
+T8 appended a time without Z: different in both
+T8 appended a trailing space: different in both
+T8 appended an ESC sequence in the note: different in both
+T8 appended an empty line: different in both
+T8 appended an empty note: different in both
+T8 appended an empty operator: different in both
+T8 appended an extra cell: different in both
+T8 appended an operator cell without human:: different in both
+T8 appended an operator of 65 characters: different in both
+T8 appended an operator with a character outside the set: different in both
+T8 appended an upper-case gate: different in both
+T8 appended an upper-case hex HEAD: different in both
+T8 appended day 00: different in both
+T8 appended day 32: different in both
+T8 appended free text followed by a gate row: different in both
+T8 appended free text: different in both
+T8 appended gate architecture: different in both
+T8 appended hour 24: different in both
+T8 appended minute 60: different in both
+T8 appended month 00: different in both
+T8 appended month 13: different in both
+T8 appended second 60: different in both
+T9 approvals.md absent at A, present at B: different in both
+URLs on private hostnames and RFC 1918 addresses are reported without the value
+US1 s1 (real config): a phase naming only crates and Tauri source paths routes to rust-randy, hashed by its stack section
+US1 s1 (real config): the dashboard server tree and the Rust root files route to rust-randy
+US1 s10: an unbackticked slash word outside a top-level directory is not a phase path
+US1 s11: a path token with a ".." segment is refused, naming the token
+US1 s13: implementer-ivan's general notes section is hashed when the profile has one
+US1 s13: profile_section is the sha256 of the stack section, null for a profile without one, in line and record
+US1 s1: Rust root files and a named Rust directory belong to rust-randy
+US1 s1: a phase naming only Rust paths routes to rust-randy with rule stack:rust-randy
+US1 s2: with lit-lilly and svelte-sven configured, mission-ui goes to lit-lilly and mission-shell to svelte-sven
+US1 s3: paths of two configured specialists route to implementer-ivan with rule mixed
+US1 s4: one specialist's paths plus an unowned docs or tooling path is mixed
+US1 s5: only unowned paths, or no path at all, is unmatched and goes to the default
+US1 s6: a phase that is not in tasks.md is refused with exit 1 and no profile
+US1 s6: no current feature (no feature.json, or one not naming specs/NNN-x or ops/NNN-x) is refused
+US1 s7: a specialist without a routing entry owns nothing: mission-ui or mission-shell only is unmatched, with Rust it is mixed
+US1 s8: without --record nothing is written; --record writes route.json holding exactly the printed line
+US1 s9: an existing record naming another profile is refused in either mode, naming both profiles
+US1 s9: an existing record with the same profile wins: never rewritten, both modes exit 0 with the current hash
+US2 s1: reviewer-renata as the default is refused, named as not an implementer
+US2 s2: a stack entry outside the implementer set is refused even when no phase path matches it
+US2 s3: a chosen profile without an agent file is refused (specialist, and the default as a regression)
+US2 s4: an invalid root-files.json is refused, naming it (a required name missing)
+US2 s4: an invalid root-files.json is refused, naming it (an entry with a slash)
+US2 s4: an invalid root-files.json is refused, naming it (missing)
+US2 s4: an invalid root-files.json is refused, naming it (not JSON)
+US2 s4: an invalid root-files.json is refused, naming it (root_files not an array)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 1: not JSON)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 1: not a JSON object)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 1: the file is missing)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 2: default is an implementer other than implementer-ivan)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 2: default not in implementers)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 2: no default)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 3: a duplicate implementer)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 3: an implementer outside the fixed set)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 3: implementers not an array)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 4: a specialist that is not an object)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 4: specialists not an array)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 5: a specialist not in implementers)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 5: one specialist twice)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 5: the default as a specialist)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 6: a pattern that is not a string)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 6: a pattern with a ".." segment)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 6: a pattern with a leading slash)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 6: an empty pattern)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 6: patterns empty)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 6: patterns missing)
+US2 s4: an invalid routing configuration is refused, naming the problem (rule 7: another top-level key)
+US2 s5: a path matching two configured specialists is refused, naming the path and both specialists
+US3 s1: identical shared contracts in every implementer profile pass
+US3 s2: a one-character drift in a specialist contract fails naming the profile
+US3 s3: an identical amendment of the contract in every implementer profile passes
+US3 s4: a profile without exactly one shared contract section fails naming the profile
+US3 s4: frontmatter keys or tools that differ from implementer-ivan's fail naming the profile
+US3 s4: top-level headings that differ from implementer-ivan's, apart from the stack section, fail
+US3 s5: the committed contract-drift plant fails sync-check naming rust-randy
+US3 s6: check 9 accepts landed implementer profiles named by the flow skills and reports a missing file
+US3: a specialist agent file without its routing entries, or an entry without its file, fails
+US3: implementer-ivan.md carries one marked shared contract and a general notes section outside it
+US4 s11: docs-hygiene is not applied to a crates-only phase for its tasks.md tick and review records
+US4 s1: a Rust-only phase gets rust-host plus the class review lenses
+US4 s2: a mission-ui-only phase gets lit, a mission-shell-only phase gets svelte, neither gets frontend
+US4 s3: a mixed phase gets the stack lens of every stack it touches
+US4 s4: a review whose reviewer is an implementer profile is not accepted
+US4 s5: a mission-ui-only phase gets lit while lit-lilly is not a configured specialist
+US4 s6: a docs-only phase whose diff since base.sha changes a crates file gets rust-host from the diff
+US4 s7: cross-runtime-contract with area lit on a mission-ui phase gets lit and contract, not frontend
+US4 s8: areas suggests frontend for a new package and lit, not frontend, for mission-ui
+US4 s9: approved areas frontend and lit on a mission-ui-only phase give lit and not frontend
+US5 s1, s7 (real profile): rust-randy has implementer-ivan's tools, procedures and shared contract, and check 10 passes on the repository
+US5 s2 (real profile): rust-randy's stack section covers cargo, clippy, the pinned toolchain, tokio tests, the host boundaries and red tests in tests/
+US5 s5 (real config): mission-ui or mission-shell paths are unmatched and go to implementer-ivan; with a Rust path the phase is mixed
+US5 s5, s7 (real config): rust-randy is an implementer and a specialist with the Rust host patterns; lit-lilly and svelte-sven have no entry
+a @playwright/test ignore narrowed by update-types is a finding
+a @playwright/test ignore narrowed by versions is a finding
+a CLI review feedback_path with a home path is flagged in the status files
+a Dependabot file without an npm entry is a finding
+a GIT range or a limit event fails closed as unsupported range
+a Storybook project.json (userSince fingerprint) in the scanned output is flagged
+a bare reference in kitty-specs or .kittify is reported, the same text elsewhere is not
+a bound, stale phase receipt gives J+1
+a caller's NODE_OPTIONS preload does not reach the suites
+a candidate changes nothing: generate writes only the scorecard, measure and check write nothing (US8 s4)
+a canonical edit without reinstall is drift
+a case-insensitive guard folds through upper case, as its regex does
+a changed pnpmfile, root or nested, of any lower-case extension routes to the security area (022 Design 10)
+a clean landing receipt passes landing-status
+a clean, current, committed execution receipt passes and prints its digest
+a clean, current, committed phase receipt passes
+a code commit makes a receipt stale
+a code commit without an approved triage link is blocked once governance has landed
+a committed symbolic link at a record path is reported by the link rule
+a community-file finding withholds the address
+a comparison below the minimum sample says insufficient data; at or above it shows the values, for every aggregate (US7 s2, FR-020, SC-005)
+a compliant workflow passes
+a control that changes no output is reported as not detected, and an unknown rule is a tool error
+a control with a rule disabled in its emitting module fails the check, for a rule of rules.mjs and of another module
+a count that disagrees with the run's test count is a parse error, exit 2
+a crate from another registry is refused without a crates.io lookup, even when every index answers 500 (R2-12)
+a crate whose index read failed is not counted as old: the summary says it could not be verified (R2-08)
+a crate younger than 14 days without an entry fails ("too young"); exactly 14 days old passes
+a decision record added with another file is refused
+a decision record edited later is refused
+a decision record naming a non-blocking id is refused
+a decision record naming an unknown id is refused
+a decision record that binds another digest is refused
+a decision record with the wrong commit subject is refused
+a defective entry is reported on the exceptions file with its id and code; a valid one and the empty file are not
+a deleted test file selects its owner but is never uncovered or svelte_only
+a design-tasks fold whose range adds an architecture receipt exits 2 and leaves HEAD unchanged
+a directory symlink in the vendor tree is a vendor-integrity finding, not a crash (#8)
+a docs-only change and an empty change both give the empty selection
+a duplicate architecture_legacy entry exits 2
+a failing clean run reports a sanitised output excerpt in the problems
+a failing leg prints the lines of the runs that completed before its problems
+a failing test still appears in the list and record exits 1
+a file that is not JSON, has the wrong version, an unknown key or no entries array is malformed
+a file-level defect (malformed) fails --online with exit 1 and still runs the Cargo age check
+a file-level defect grants nothing, even to well-formed entries
+a finding names ecosystem:package@version and the code
+a former private repository is reported as owner/name, inside a URL and by its old name, without the value
+a gate shell script using a changed-files mode is still flagged; the evidence scripts are not
+a hand edit of an installed script is drift
+a height tag is applied with the tagged (or current) width
+a hook key behind a << merge key is checked like a written one
+a job named 'Gate: ...' is rejected outside ci.yml (rule), allowed in no other workflow
+a known-positive sample is found, case-insensitively, with its line number
+a landing fold keeps an execution receipt and its decision record, and execution-status gives the same result
+a leg records one run record per run, clean first then plants by id, with exactly the fields of its shape
+a linked entry whose parent has a defect is not granted
+a listed affected version is not a fix even outside every range
+a listed evidence script is flagged once a gate command names it (review B2)
+a listed legacy feature is not applicable in any mode
+a live record that differs but still supports the entry passes and prints the differing fields (Q6)
+a long adversarial heading line is parsed in linear time and does not match (review OP-02)
+a lost executable bit is drift
+a malformed architecture_legacy entry exits 2
+a malformed followed_up value is rejected with the problem named
+a malformed or duplicate architecture_legacy entry makes current and lenses R exit 1 (fail closed)
+a manifest under a nested vendor directory is first-party and checked
+a manifest under another vendor directory is first-party and checked
+a merge of a main that lacks the feature's receipts keeps a receipt valid
+a merge that does not touch receipts or decision records keeps a receipt valid
+a minimumReleaseAgeExclude that disagrees with the entries is reported on pnpm-workspace.yaml
+a missing Dependabot file (null) is a finding
+a missing exceptions file is malformed (fail closed)
+a missing file is malformed and grants nothing
+a missing render is drift
+a missing, empty or comments-only root workspace keeps exactly its existing finding next to a pnpmfile one (FR-011)
+a multi-row approvals table with the id in every operator cell and in a note passes
+a name glued to a placeholder is still flagged
+a named directory matches a pattern that covers its contents
+a nested tracked workspace file: its hook keys are findings on its path, and one that cannot be parsed fails closed as a finding
+a never-resolving updateComplete rejects within the timeout and names the element
+a non-Apache manifest in a git-ignored node_modules is not listed, an untracked one elsewhere is
+a non-Apache manifest under vendor/ocelle/ is not checked, but one next to it is
+a one-line difference fails and names the tree, the mode and both lines
+a package.json below the root is not a shared input
+a pattern list matches with at least one positive pattern and no "!" exclusion
+a personal address is reported in .kittify records and noreply passes there
+a phase changing mission-shell sources and a Node script selects mission-shell and node only (US3-2)
+a phase changing only mission-ui sources selects mission-shell and not node (US3-9, PLAN-FRESH-1-004 b)
+a phase fold keeps the receipt and decision-record commits by themselves, and the gates give the same results
+a phase fold keeps the red commit and its parent of a three-field (tooling=<tree>) red-commits line and remaps its SHA
+a phase fold keeps the red commit and its parent of a two-field red-commits line and remaps its SHA
+a phase receipt goes stale after a commit editing an existing approvals.md row (CLI)
+a phase receipt series stays gap-free across an operator round
+a phase receipt stays current after a commit holding only a record-gate.sh gate row (CLI)
+a phase without route.json is unattributed and its feature without a landing record is unknown (US7 s3, s14)
+a plant edit fails when its anchor is missing, and on malformed edits
+a planted run that exits 0 or does not match is reported once, in the contract wording only (R1-04)
+a pnpm-workspace.yaml that is not YAML is a finding of the rule, not a fail closed
+a private ledger id is flagged; two-digit finding codes pass
+a proposed (unapproved) record does not unlock code commits
+a quoted token value in a fragment excerpt never reaches the record (fail closed or redacted)
+a range with neither fixed nor last_affected affects every later version
+a record with a valid followed_up list is accepted and reports the list
+a record without followed_up is accepted and reports an empty list
+a red commit whose red test is outside tdd-check's selection fails the check: it is re-run and not red there (US3-5)
+a reference behind an unknown prefix is reported in records; the explicit namespaces and path fragments pass
+a reference form in a governance approvals row is a finding
+a refusal and a check that could not run: both printed, exit 2 (could not verify wins)
+a registered gate id without a real proof entry still fails: no fragment, a non-proof fragment, a phantom id
+a registry publish time other than the recorded one: "publish time mismatch", exit 1
+a registry version or hash mismatch is drift; installed_at is ignored
+a remediate decision gives exit 2
+a render whose body differs from its source is drift
+a request that takes longer than the 30 s per-request timeout is aborted and exits 2
+a revert of a squash-merge SHA is shown as feature-level on the scorecard, a revert of a phase commit is not (US7 s13, FR-018)
+a root-files read error names the file without an absolute path (review R1-03)
+a route.json naming reviewer-renata is refused in either mode
+a routing record whose profile_section is not null or a sha256 hash is invalid input (exit 1)
+a scoped npm package is a valid package name
+a script a gate runs transitively, or from another directory, is still flagged (review B1)
+a skill that is a copy instead of a symlink is drift
+a stale execution receipt after a tasks.md change gives N+1 with exit 0
+a stalled fetch hits the 90 s deadline: every pending request is aborted, queued ones never start, exit 2
+a stalled source hits the 90 s deadline: "supply-chain: deadline (90 s) exceeded", exit 2
+a story without a height tag keeps 800; a story with neither tag gets no override
+a stripped CI root that joins its neighbours into a home path is still a user path
+a symlink pointing at the wrong render is drift
+a test turned into a skip is a difference
+a today-like tree that turns hooks off passes; a hook flag or an rm clean-up next to it is one finding on its script
+a token that normalisation changes is refused; a normal one is returned unchanged
+a token with a ".." segment is refused, naming the token, even under specs (US1 s11)
+a top-level lockfile line of 160000 colons ending in U+2028 is read in linear time
+a top-level lockfile line of 160000 colons ending in U+2029 is read in linear time
+a top-level lockfile line of 160000 colons ending in \r is read in linear time
+a traced gate runs ciCommand byte for byte through bash -c, while prepare and generators keep sh -c without trace settings
+a tracked ESM pnpmfile in a package directory is one finding on its path, whatever it holds
+a tracked manifest that cannot be read as a file fails closed
+a tracked root pnpmfile that lowers the release age is one finding on its path (SC-002)
+a tracked workflow that the YAML parser rejects is one finding of the rule on its path
+a trailing ".." or "." segment is refused before trailing punctuation is stripped (review R1-01)
+a tree that keeps producing new elements stops after maxPasses
+a tree without crates/ scans its packages only (the crates walk is optional)
+a valid cargo advisory entry with a RUSTSEC id and no alias, and its linked entry, pass
+a valid npm advisory entry and its linked entry pass and are granted
+a version equal to a fix, or later and unaffected, is patched
+a version mismatch is drift
+a version the registry does not have: "publish time mismatch", exit 1
+a workflow loop bound that differs from bounds.json is drift
+a young crate with a valid cargo entry passes; the same entry expired, or for another version, does not
+absolute user paths are flagged on all three platforms
+add builds an advisory entry from OSV and the packument, writes it and the exclusion item
+add for cargo with a RUSTSEC id reads the crates index pubtime and leaves pnpm-workspace.yaml untouched
+add keeps the entries sorted and writes one name@a||b item for two versions of a package
+add refuses a version already 14 days old (exit 1) and writes nothing
+add refuses a version that is not patched (exit 1) and writes nothing
+add refuses a withdrawn advisory (exit 1) and writes nothing
+add refuses an advisory that does not list the package (exit 1) and writes nothing
+add refuses an entry that already exists (duplicate), and an unexpected pnpm-workspace.yaml shape, writing nothing
+add refuses an unnecessary entry (an old patched version on the same line) (exit 1) and writes nothing
+add resolves a CVE alias through /v1/query: advisory is the CVE, evidence.osv_id the OSV record id
+add-linked refuses a package that is not a direct dependency of the parent version (exit 1) and writes nothing
+add-linked refuses a parent that is not an advisory entry (exit 1) and writes nothing
+add-linked refuses a version already 14 days old (exit 1) and writes nothing
+add-linked refuses a version outside the parent lockfile closure (exit 1) and writes nothing
+add-linked refuses an unnecessary entry (an old version satisfied the requirement) (exit 1) and writes nothing
+add-linked writes a linked entry with the parent advisory and both exclusion items
+add: a missing --reason or one shorter than 20 characters is a usage error (exit 2)
+added date: R-11 bounds (after today, before the UTC date of published, before the parent)
+added: a real YYYY-MM-DD date (data-model Entry.added)
+advisory mismatch: the advisory is neither the OSV id nor an alias
+advisory: a CVE alias of the evidence is accepted
+advisory: missing, or not a GHSA, CVE or RUSTSEC id (data-model Entry.advisory)
+age override: a --config flag in a composite action (R-13)
+age override: a --config flag in a package.json script (R-13)
+age override: an .npmrc key (R-13)
+age override: an environment variable in a workflow (R-13)
+age override: comments and text outside the scanned places pass (R-13)
+age override: minimumReleaseAge other than 20160, or absent
+agent sandbox, worktree and per-user temp paths are reported without the value
+all.needs holds supply-chain
+amendment candidates: one category in two phases of one profile in its latest window, every finding quoted (US8 s1, s2, s6, s7, FR-022)
+an address outside records, stories, fixtures and snapshots is left alone
+an affected version, or one below every range with no fix behind it, is not a fix
+an age override in a package.json script or minimumReleaseAge other than 20160 is reported
+an age override in pnpm-workspace.yaml is reported, not a fail closed, on the merged hygiene API
+an agent project path under any home prefix is reported; prose naming the folder pattern passes
+an agent scratchpad path is flagged
+an anchored plant edit replaces only the anchor and survives unrelated edits to the file
+an approvals path outside the pattern, with .., or a feature approvals.md is refused and nothing is committed
+an approved area lens whose area_paths match a changed file is kept
+an approved area lens without area_paths is kept on every phase
+an approved, linked record unlocks code commits
+an e-mail address is flagged in every scoped path, once per occurrence, without echoing it
+an e-mail address outside the scoped paths is left alone (the CLI event log carries a noreply actor)
+an edited core skill is drift
+an edited workflow copy or an unknown installed workflow is drift
+an element that never becomes defined rejects within the timeout
+an empty list is valid
+an empty parse fails: no rows and no stories cannot pass as equal
+an empty parse fails: no rows and no stories cannot pass as equal
+an empty parse fails: no rows, no catalogue and no stories cannot pass as equal
+an empty parse fails: no rows, no catalogue, no pairings and no stories cannot pass as equal
+an empty run set is exit 2: STORY_TEST_ONLY naming no suite that is present
+an empty run set is exit 2: a hand run in a repository with no suite
+an empty suite is never an entry and the count equals the run's test count
+an empty, comment-only or missing pnpm-workspace.yaml is an age override (minimumReleaseAge missing)
+an entry-level defect removes only that entry
+an exclusion or an age value behind a << merge key is checked like a written one
+an existing pnpm-written node_modules is refused, never taken as verified
+an expired cargo entry grants nothing: the crate is refused as too young and the entry as expired
+an extra installed file is drift
+an honoured STORY_TEST_SUITES value is logged
+an ignore list without @playwright/test is a finding
+an index error (5xx) or malformed index file cannot be verified: exit 2
+an issue form naming a listed evidence script does not make it a gate script; a workflow naming it does
+an npm entry without an ignore list is a finding
+an offline defect fails --online (exit 1) and the online checks of the other entries still run
+an op is routed the same way as a mission phase
+an ops/ feature is not applicable
+an overrule makes the id non-blocking for receipt K only
+an unbackticked word after "in" or "at" counts only under a top-level root or as a root file
+an unbound, stale phase receipt makes phase-input exit 3
+an undecided operator route gives exit 4
+an unknown argument or a bad --now is refused with exit 2 and writes nothing
+an unknown class exits 2
+an unlisted feature of an Andy class is applicable
+an unreadable classes.json exits 2
+an unreadable route.json is refused, naming the file
+an unrestricted @playwright/test ignore in the npm entry gives no finding (positive control)
+an unsupported requirement fails closed (R-12)
+an untraced gate never probes /bin/bash (OP-02)
+an untraced gate runs ciCommand byte for byte through sh -c and records no refusing stage
+another docs/governance/<name>-approvals.md is accepted
+another file under .github/actions has no comment rule: every line counts (operator Q3 (a))
+another file under .github/actions is scanned on its raw lines and never as YAML (operator Q1 (a))
+any auth line in an .npmrc is rejected, and no root .npmrc may be committed (#8)
+apps/dashboard/server/src/main.rs selects cargo, with nothing uncovered
+apps/dashboard/server/tests/api.rs selects cargo, with nothing uncovered
+apps/desktop/src-tauri/src/main.rs selects cargo, with nothing uncovered
+apps/desktop/src-tauri/tests/ipc.rs selects cargo, with nothing uncovered
+apps/storybook/scripts/build.test.mjs selects node, with nothing uncovered
+apps/storybook/tests/visual/shell.spec.ts is uncovered
+architecture-check.sh phase-status 1 --head <sha> forwards the option
+architecture-check.sh refuses a feature outside specs/ or ops/
+architecture-check.sh resolves the feature from .specify/feature.json
+architecture_legacy pins the landing re-probe result, 021 included, and the comment counts it
+area_paths: lit and svelte own their packages, frontend excludes them and keeps its other patterns
+assemble accepts a fragment with runs and jobs, and refuses one without runs, without jobs or with an unknown run key
+assemble applies the run checks against the real plants, prefixed with the gate
+assemble fails closed on a failing invariant and on a missing gate
+assemble fails closed on a home path planted in a fragment and writes nothing
+assemble merges fragments into a schema-valid, hygiene-clean record
+assemble refuses a hygiene planted run whose refusing stage is past the last stage (R1-02)
+auth token assignment with a real value is flagged, placeholders pass
+backticked tokens count when they contain a slash or are a root file; spaces, schemes and absolute paths do not
+bare issue references are found with their position and number
+baselines map 1:1 to story ids
+bootstrap: before the constitution is on origin/main the triage link is not required
+bug.yml: a first markdown item that does not name SECURITY.md is a problem
+bug.yml: a first markdown item that does not name private vulnerability reporting is a problem
+bug.yml: a security pointer that is not the first item is a problem
+bug.yml: no security pointer is a problem
+build metadata is ignored for precedence
+by default a failing check exits 0 and records status fail
+cargo pins: a dotted key with spaces around the dot is read, not skipped
+cargo pins: a line the reader cannot parse inside a dependency table is a finding
+cargo pins: a patch sub-table (also under a quoted registry url) is a finding
+cargo pins: a quoted dotted key is read, not skipped
+cargo pins: a root-level dotted patch key is a finding
+cargo pins: an array-table header ends the dependency table
+cargo pins: an exact string, an exact inline table and a workspace reference are clean
+cargo pins: an integration walk finds members listed under a commented workspace header
+cargo pins: comments, package fields and a local path crate without a version are not requirements
+cargo pins: dev- and build-dependencies are checked like dependencies, each with a clean control
+cargo pins: dotted-key and sub-table forms are read too
+cargo pins: every entry under a patch table is a finding
+cargo pins: every entry under a replace table is a finding
+cargo pins: non-exact requirements are reported with the dependency name and the manifest path
+cargo pins: the workspace dependency table needs exact pins and cannot defer to itself
+cargo: a build error is exit 2 with its code, primary-span files and test targets; the failure note is no error
+cargo: a doc-test failure alone keeps exit 1 and adds no failed binary
+cargo: a failed build with no compiler message (cargo itself failed) is exit 2 and never reads as attributed
+cargo: a syntax error (no code) counts in unattributed and is no build error
+cargo: an error without a primary span counts in unattributed and is no build error
+cargo: an overlaid test file in no workspace member is exit 2 with the file named, never 0 (amendment 5)
+cargo: another codeless environment-variable error counts in unattributed and is no build error
+cargo: builds with --no-run --message-format=json, then runs with --no-fail-fast, both --workspace --locked --offline
+cargo: every path in the cargo entry is worktree-relative; a path outside the worktree is written as null (C7)
+cargo: one error in a test module reported by two test targets is one error with both targets
+cargo: overlaid test files of workspace members are no orphans
+cargo: rustc's codeless "environment variable `CARGO_BIN_EXE_<name>` not defined at compile time" is recorded with bin_exe and package
+cargo: rustc's codeless "environment variable `CARGO_BIN_EXE_<name>` not defined" is recorded with bin_exe and package
+cargo: the test targets and failed binaries of a run are worktree-relative even with CARGO_TARGET_DIR outside the worktree
+cargo: two failing binaries under --no-fail-fast are both attributed through their Running lines (failed_binaries[])
+cargo: with STORY_TEST_OVERLAY set and cargo metadata failing, the suite is exit 2, saying so
+check.mjs without --online runs validateEntries only: no network, no workspace checks
+checkCargoPins walks the root manifest and every member manifest on disk
+checkPackument accepts a young version only when its name@version is in the excepted set
+checkPackument enforces integrity, age and the public tarball host
+checkPnpmfiles: every path Node resolves for the default pnpmfile names, any case, any directory
+checkPnpmfiles: node_modules, dashed names and names without the leading dot are not tracked pnpmfiles
+checkWorkflow on ci.yml is exactly the gate structure plus the security rules
+checkWorkspaceHookKeys: each top-level key with any value is one finding on the given file
+checkWorkspaceHookKeys: kebab spellings, nested keys and non-object documents give none and never throw
+ci.yml has the job supply-chain, "Gate: supply-chain", timeout 3 min, read-only, no install, the gate step, on every run
+ci.yml: every proof-leg entry sets jobs and deadline_ms, and the leg step passes --jobs and --deadline-ms only when set
+classes.json switches Andy on for the four mission classes and describes the architecture lens and its cost
+clean control: neutral actors pass in meta.json and the event log
+close() clears the deadline and every request timer
+closure refuses the private scope, explicit tarballs, version conflicts and unknown names
+closure walks snapshot dependencies, peer-suffixed root entries included
+code: a legacy number becomes a description, Studio #20 to #22 stay, upstream gets its namespace
+code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
+code: quoted literals (fixture data) and colours stay untouched
+code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
+compare exits 0 on an identical list
+compare exits 1 and names the first missing and the first extra line when a test is deleted or renamed
+compileRed: CARGO_BIN_EXE_<name> for a binary missing at HEAD (only another binary added) is refused, naming the binary
+compileRed: CARGO_BIN_EXE_<name> for a binary of the same name added to another package is refused, naming the binary
+compileRed: CARGO_BIN_EXE_<name> for a binary present on base (not added) is refused, naming the binary
+compileRed: CARGO_BIN_EXE_<name> for a binary the phase adds to the same package is accepted
+compileRed: CARGO_BIN_EXE_<name> for an added binary is refused when no scaffold exists
+compileRed: CARGO_BIN_EXE_<name> next to E0425 is accepted when the binary is added and the binary fails on the scaffold
+compileRed: E0308 next to E0425 is refused
+compileRed: E0412 in an overlaid test whose own binary fails on the scaffold is accepted, with the code and file
+compileRed: E0425 in an overlaid test whose own binary fails on the scaffold is accepted, with the code and file
+compileRed: E0432 in an overlaid test whose own binary fails on the scaffold is accepted, with the code and file
+compileRed: E0433 in an overlaid test whose own binary fails on the scaffold is accepted, with the code and file
+compileRed: E0599 in an overlaid test whose own binary fails on the scaffold is accepted, with the code and file
+compileRed: a base run whose cargo suite did not give 2 is not accepted
+compileRed: a cargo exit 2 with no build error and no orphan test (a test run that failed otherwise) is refused
+compileRed: a codeless error that is no CARGO_BIN_EXE error is refused
+compileRed: a path outside the worktree is never written into the reason (null instead)
+compileRed: a scaffold on which one of the two targets of a module error passes is refused
+compileRed: a scaffold on which only a doc-test fails (cargo 1, no failed binary) is refused
+compileRed: a scaffold on which only a non-overlaid binary fails (#62, US5-10) is refused
+compileRed: a scaffold whose cargo suite gave 0 is refused
+compileRed: a scaffold whose cargo suite gave 0 next to a red Node test (US5-9) is refused
+compileRed: a scaffold whose cargo suite gave 2 is refused
+compileRed: a syntax error (codeless, counted in unattributed) is refused
+compileRed: a type mismatch (E0308) alone is refused
+compileRed: accepted build errors and accepted orphan tests together give both reasons
+compileRed: an error in a test file the phase did not overlay is refused
+compileRed: an error in a test module included by two targets is accepted when both binaries fail on the scaffold
+compileRed: an error in src/ even when the path is overlaid is refused
+compileRed: an error located in src/ is refused
+compileRed: an error with no file is refused
+compileRed: an error without a primary span (unattributed) is refused
+compileRed: an orphan module file (no target root) is accepted when a binary of its package fails on the scaffold
+compileRed: an orphan test is refused when its binary passes on the scaffold, naming the file
+compileRed: an orphan test is refused when its package is not one the phase adds, naming the file
+compileRed: an orphan test is refused when the scaffold cargo suite gave 0, naming the file
+compileRed: an orphan test is refused when there is no scaffold, naming the file
+compileRed: an orphan test of a package the phase adds is accepted when its binary fails on the scaffold, naming the file
+compileRed: another code (E0277) is refused
+compileRed: no scaffold is refused
+composite actions: every uses is SHA-pinned, local actions pass, other action kinds are not judged
+config.yml: a contact link that is not a mapping is a problem
+config.yml: a contact link without about is a problem
+config.yml: a contact link without name is a problem
+config.yml: a contact link without url is a problem
+config.yml: a missing, unparsable or non-mapping config is a problem
+config.yml: a security route on another host or for another repository is a problem
+config.yml: blank issues not switched off is a problem
+config.yml: contact_links that is not a list is a problem
+config.yml: each of the three security routes of this repository is accepted, and only those
+config.yml: no security route is a problem
+control: the same review by reviewer-renata is accepted
+countBase: a cargo compile-red and a Node import error, each accepted by its own rule, count 1 with both reasons
+countBase: a refused cargo verdict stays 2 with the refusal reason
+countBase: a suite that gave 2 with no verdict stays 2
+countBase: an accepted Node import error next to a contract suite no rule accepts stays 2
+countBase: an accepted cargo compile-red alone counts 1 with its reason
+countBase: an accepted cargo compile-red next to a red node suite counts 1
+countBase: an accepted cargo compile-red next to an unaccepted unusable node suite stays 2
+countBase: any outside entry keeps the run at 2, even with every 2 accepted (R1-04)
+countBase: both mission-shell tools accepted by moduleRed count 1; the logic tool refused for an unhandled error keeps it 2
+countBase: cargo and node both accepted by their own rules count 1 with both reasons (O5 a)
+countBase: mission-shell tools count separately, each 2 tool accepted under its own key
+countBase: no result file, no suites, or no suite that gave 2 stays 2 (the raw 2 came from outside the suites)
+countBase: no scaffold stays 2
+coverage fails on a job-id mismatch and on a fragment mismatch
+coverage fails on a missing plant directory
+coverage fails on an extra matrix id and on a gate job without a matrix entry
+coverage fails on duplicate ids
+coverage holds for a split proof matrix and fails on a gap or a duplicate across the split
+coverage holds for matching job ids, matrix, plant dirs and fragments
+coverage refuses a workflow or gate-job default shell or working directory and a gate-job container
+coverage: a gate ciCommand must equal the run of the single gating step
+coverage: all.needs must be exactly the gate jobs plus proof-leg and proof
+coverage: continue-on-error is rejected by presence, at step and job level, literal or expression
+coverage: plants must declare exactly one distinct ciCommand per gate
+coverage: the 'all' aggregation step is pinned to the jq all-success check
+coverage: the gating step may only carry id, name, run and env
+coverage: the gating step must exist exactly once and carry no if: or continue-on-error
+crate-names: allowed forms — (a) a full stop directly after the bare record path is reported
+crate-names: allowed forms — (a) a glued suffix, a .. segment or a leading path character is reported
+crate-names: allowed forms — (a) the record path alone and with a path below it passes
+crate-names: allowed forms — (b) other mission references are reported
+crate-names: allowed forms — (b) the phrase with spaces, tabs, an LF or a CRLF passes
+crate-names: allowed forms — the README note on the removed names yields no finding, LF and CRLF
+crate-names: exclusions — a path not on the list is reported
+crate-names: exclusions — item 1: kitty-specs/, .kittify/ and vendor/ are not reported
+crate-names: exclusions — item 2: specs/, ops/ and triage/ are not reported
+crate-names: exclusions — item 3: a name inside LEGACY is not reported, one outside it is
+crate-names: exclusions — item 4: kitty-desktop on the anchored lines is not reported, elsewhere it is
+crate-names: exclusions — item 5: in packages/mission-ui/, group C is not reported and groups A and B are
+crate-names: exclusions — item 6: the exact lowercase brand copy in the three mission-shell files only
+crate-names: exclusions — item 7: the FR-012 files and only the FR-012 plant leg are not reported
+crate-names: finding — each finding has the rule, file, line and the withheld message
+crate-names: finding — no field carries the matched text
+crate-names: finding — the line of a wrapped match is the line of kitty
+crate-names: groups — group A does not match other suffixes
+crate-names: groups — group A followed by anything is matched
+crate-names: groups — group A with each separator and suffix is matched, case-insensitively
+crate-names: groups — group B variables are matched case-sensitively
+crate-names: groups — group C with desktop and dashboard is matched
+crate-names: groups — kitty preceded by a letter or a digit is not matched
+crate-names: groups — the spec exception skips Spec Kitty, but not across two line breaks
+crate-names: groups — two line breaks between the words are not matched
+crate-names: runner — --scan-dir and --scan-dir with --record give no old-crate-name finding
+crate-names: runner — the default mode reports the file and line, never the matched text
+crate-names: tree — the repository holds no checked name outside the exclusions and allowed forms
+crates/studio-core/src/lib.rs selects cargo, with nothing uncovered
+crates/studio-core/tests/supervisor.rs selects cargo, with nothing uncovered
+crates/studio-stub/tests/common/mod.rs selects cargo, with nothing uncovered
+cross-runtime-contract requires contract, rust-host and any one of frontend, lit, svelte
+cross-runtime-contract without any of frontend, lit, svelte fails closed
+current: a listed legacy feature prints today's values for its class; an unlisted one prints the Andy values
+deadline: in place (--jobs 1), the leg fails naming the unfinished runs and leaves no process (D5)
+deadline: pooled, the clean run unfinished too, the leg fails naming the unfinished runs and leaves no process (D5)
+decoded YAML: YAML comments, on their own line or after a plain scalar, give no finding
+decoded YAML: a # that is content of a quoted or literal block scalar hides no route (analysis C6)
+decoded YAML: a workflow or action YAML file the parser rejects is exactly one finding on line 0
+decoded YAML: an anchored route reused through an alias is one finding, on the anchor line
+decoded YAML: an escaped age setting and an escaped HOME assignment are findings of their kind
+decoded YAML: escapes and escaped line breaks of double-quoted scalars are resolved before matching (analysis C7)
+deleting the round-1 architecture_review key changes nothing (1 round)
+deleting the round-1 architecture_review key changes nothing (2 rounds)
+derived items: one name@a||b per npm package, versions in semver order, cargo left out
+digest-pinned container passes
+docs-only changes need no triage link
+docs/development-workflow.md has an Architecture review section and the fold keeps receipt and decision commits
+dormant list: malformed lists, missing reasons and ids without a plant directory are findings
+dormant: a dormant plant does not count as coverage, and an active gate without a plant still fails
+dormant: a listed id without a plant directory, or still with a job or matrix entry, is a problem
+dormant: the real list is read, every entry has a reason and a plant, and the active set is the eight gates that run honestly
+drift guard: the mission-shell suite owns exactly the directories of its transitive workspace: dependencies
+duplicate: two entries with one identity
+each credential shape is reported by kind, never by value
+each hook key of the root workspace file is one finding naming the key
+each phase is in the window of the profile version recorded at routing time, not of its landing (US8 s5, s8, FR-026)
+each status mode finishes in under 2 s on the fixture repository
+editExclusions inserts the block after minimumReleaseAge when absent
+editExclusions refuses (exit 1) any other shape of pnpm-workspace.yaml
+editExclusions removes the block when no npm entries remain
+editExclusions replaces the items of an existing block, the rest byte-identical
+effective expiry: a linked entry published after its parent keeps the parent (R-14)
+end to end: the repository scan applies the exception, a record pass of the same file does not
+entries without an identity are malformed (exit 1): no online check runs for them, no unexpected error
+entry points: a directory without index.js or without test files is a gap
+entry points: a failure lists every gap with repository-relative paths
+entry points: an import of a file that does not exist is a dead import (scenario 3)
+entry points: an import only in a // or /* */ comment counts as not imported (scenario 4)
+entry points: any other line with import( is unrecognised; require is not an import (scenario 5)
+entry points: bare and void imports, with or without ";", single or double quotes, are accepted
+entry points: directories come from node --test arguments, flags dropped, trailing / removed
+entry points: every *.test.mjs in a test:scripts directory is imported by its index.js
+entry points: files that are not *.test.mjs are not required imports
+entry points: no derived directory, or none equal to the guard's own, fails (scenario 6)
+every Dependabot entry keeps the 14-day cooldown
+every Ops story file frames its stories with the Ops nav item current and binds a project (positive control: a copy without it fails)
+every block of the package counts (multi-block)
+every committed edit-overlay anchor occurs exactly once in its target (all plant dirs)
+every defect of an entry is reported, not only the first
+every entry is listed in the summary and as one ::warning each, the parent with its effective expiry
+every fixture case of the builder is in the expected file, and only those
+every git the script runs comes from a fixed system location, never a git planted earlier on PATH (SonarCloud S4036, round 3 OP-02)
+every listed bare neighbour of the id passes in an allowed record
+every own line a guarded regex matches passes its guard on the text the regex runs on
+every reference form stays a finding in an allowed record, also next to a bare operator cell
+every registry crate at least 14 days old passes; 1-, 2-, 3- and 4+-letter names use their sparse-index paths
+every suite is listed once, in the order node, contract, cargo, mission-shell
+every table entry has at least one own line its regex matches
+every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
+every test file that asserts a timing ceiling is a *.perf.test.ts
+every tooling test file is in exactly one of test:scripts and test:story-flow, and every listed file exists
+every tracked tooling/speckit/test/*.test.mjs is named in package.json test:scripts or test:story-flow (a file in neither never runs)
+every tracked top-level scripts test file is in exactly one of test:scripts and test:scripts:dormant
+evidence.mjs exits 2 with a one-line error, not an unhandled rejection, when squad-status throws
+example domains and the invalid TLD are allow-listed, look-alikes are not
+exclusion: a bare name, a wildcard, a range, an unmatched package or a different version set
+exclusion: an npm package with entries and no item
+exclusion: one package split over two items (pnpm first match wins)
+exclusion: versions out of semver order are not the derived item
+exit 2 (fail closed): OSV 5xx, a registry network error, a malformed packument
+expired: at the boundary instant, not one millisecond before
+expiry: expires is not published + 14 x 24 h (data-model Entry.expires)
+extra private repository names come from the environment list and replace nothing built in
+fail closed ("not in index"): a missing pubtime, a version not in the index, a crate the index does not have
+feature-record paths are ignored: a Rust phase that ticks tasks.md stays stack:rust-randy, records alone are unmatched
+fetchAdvisory encodes the id with encodeURIComponent
+fetchAdvisory reads /v1/vulns/{id} and returns the live record with no defect
+fetchAdvisory: HTTP 5xx, 429 and a network error cannot be verified (exit 2)
+fetchAdvisory: a 404 is the refusal "advisory not found" (exit 1), not an error
+fetchAdvisory: a live id other than the requested osv_id is the refusal "osv id mismatch"
+fetchAdvisory: a withdrawn record is the refusal "withdrawn"
+fetchAdvisory: malformed JSON and JSON that is not an OSV record cannot be verified (exit 2)
+fetchIndex reads index.crates.io/<path> and parses one JSON object per line
+fetchIndex: 404 is null; a malformed line, a line without name or vers, and 5xx exit 2
+fetchPackument reads registry.npmjs.org/<name> (scoped: @scope%2fname)
+fetchPackument: 404 is null; malformed JSON, no time or no versions, 5xx and a network error exit 2
+findings carry category and lens; old rounds count lens unattributed, unknown categories are listed (US7 s17, FR-017)
+fix available (cargo): a yanked older patched crate does not count; RUSTSEC id with no alias passes
+fix available (cargo): an older patched crate that is not yanked is refused
+fix available by the live record: recorded ranges narrower than the live record do not hide an old patched release (R2-05)
+fix available: 0.x: an old patched version on another minor is accepted
+fix available: 0.x: an old patched version on the same minor is refused
+fix available: a patched version 1 ms short of 14 days at the added date is accepted
+fix available: a patched version exactly 14 days old at the added date (00:00 UTC) is refused
+fix available: a patched version that turned 14 days old after the added date does not count (judged at added)
+fix available: an old patched pre-release does not count
+fix available: an old patched version on the same major is refused
+fix available: an old patched version only on another major is accepted
+fix available: the recorded evidence still refuses when the live record shows no old fix
+fixes mismatch: fixes is not an interval of the evidence
+fixes: an evidence interval that does not patch the version is a mismatch
+fixes: an evidence interval whose fix is at or below the version passes
+fixes: an interval not in the evidence is a mismatch
+fixes: the interval is built from the sorted events of the evidence
+fixture and plant manifests are checked, tracked or untracked
+flow: STORY_TEST_SUITES adds a suite to the required set, is logged, and an unselected suite still does not run (FR-009)
+flow: a required suite that ran zero files is exit 2 naming it, and the unselected suites do not run
+flow: an empty selection is exit 2 and no suite runs (US3-6)
+flow: an empty selection with STORY_TEST_SUITES set is still exit 2, and the added suite does not run (US3-6)
+flow: an uncovered test file is exit 2, naming every uncovered file, and no suite runs
+flow: required cargo whose root is absent is exit 2 naming it, and the unselected suites do not run (US3-10)
+flow: required contract whose root is absent is exit 2 naming it, and the unselected suites do not run (US3-10)
+flow: required mission-shell whose root is absent is exit 2 naming it, and the unselected suites do not run (US3-10)
+flow: required node whose root is absent is exit 2 naming it, and the unselected suites do not run (US3-10)
+flow: the run set is logged with the required suites
+follow-ups come from landing records; one naming no known phase is unattributed (US7 s10)
+forbidden triggers are caught in any workflow
+forbiddenNames skips short names and shared accounts and adds the extra list
+gate ids derive from job ids, matrix and plant directories must agree
+gate scripts may not use changed-files modes
+gate structure is ci-only: it judges the schedule trigger, the security rules never do
+gate structure: all.needs must be exactly the gate jobs, the proof-leg jobs and proof
+gate structure: proof-leg jobs split by dependency class are read as one matrix
+gateShellScripts keeps every shell script in scope except the listed evidence scripts
+gates/no-io.selftest.ts is uncovered
+gates/plants/contract/plant.json selects node, with nothing uncovered
+gates/plants/no-io/fixture.ts selects node, with nothing uncovered
+gates/plants/supply-chain holds only plant.json (deviation Q8)
+gates/plants/x.selftest.ts is uncovered
+generate is deterministic, uses no network and ignores other local refs; check passes then fails after a hand edit (US7 s4, s5, SC-004)
+gitattributes: the generated mission-status fixtures are LF text marked generated
+gitattributes: the hand-written changes script is LF text and not marked generated
+hand run: the default leaves out a suite whose root is absent and logs that it did (D4)
+hook: each miss is one JSON record {package, in_node_modules}, with no importer path
+hook: each relative miss is one STORY_MODULE_LOG record {specifier, importer, resolved, own_process}; the exit is unchanged
+in process, scanText gives the recorded findings for every fixture file and option set
+index.js imports every test file of scripts/hygiene, so node --test scripts/hygiene/ runs them all
+indexPath: 1-, 2-, 3- and 4+-letter names, lower-cased (research R-05)
+introduced "0" opens the range at the lowest version
+invalid input and usage: a malformed JSON record exits 1, an unknown mode exits 2
+invariantOk rejects each broken field
+isExactVersion accepts one exact semver version only (semver.valid without coercion)
+issue forms: a body item that is not a mapping is a problem
+issue forms: a body that is not a list is a problem
+issue forms: a duplicate id is a problem
+issue forms: a duplicate label is a problem
+issue forms: a malformed id is a problem, shown on one line
+issue forms: a malformed id that JSON cannot render is shown with String()
+issue forms: a markdown-only body is a problem
+issue forms: a non-markdown item without a string attributes.label is a problem
+issue forms: a required id on a markdown item does not count as the field
+issue forms: a top-level key outside the allowed set is a problem
+issue forms: an empty or non-string name or description is a problem
+issue forms: an unknown body type is a problem
+items split on the first @ after a scope, as pnpm 11.18.0 does (R-01)
+knowledge/speckit-flows/runs/ is ignored
+landing-input refuses a candidate that does not include origin/main
+landing-input refuses a dirty tree
+landing-record write succeeds after the landing fold
+landing-status refuses a base that is not the included origin/main
+landing-status refuses a receipt followed by a later merge of origin/main
+landing-status refuses a receipt followed by a non-review docs commit
+last_affected closes its interval inclusively, and a fix must lie strictly above it
+leg options: --jobs > 1 and --deadline-ms are refused for an untraced gate, --jobs 1 is accepted
+leg options: values outside the contract are refused with its messages, and the bounds are accepted
+leg options: without --deadline-ms no deadline is armed, and the defaults are --jobs 1
+leg-mode entry points import only Node built-ins at top level
+legacy round 1, new round 2: a listed feature gets no key and no lens, and today's input.json fields
+legacy round 1, new round 2: an unlisted feature gets the key and the lens from round.sh and passes
+lenses R: a listed legacy feature leaves out architecture; an unlisted one gets it in every round
+lines without the needed literal fail every guard
+lit and svelte lens texts contain every clause of frontend plus their stack additions
+loadRootFiles refuses an unreadable, unparsable or malformed file and names the problem
+loadRootFiles returns root_files of a valid file
+locked fetch: a peer-suffixed snapshot version matches the entry on its bare version (R-01)
+locked fetch: a young transitive dependency needs its own entry; a valid linked entry admits it (SC-004)
+locked fetch: a young version with a valid unexpired npm entry is accepted and named in the success line
+locked fetch: an entry admits its exact version only; a different young version is refused
+locked fetch: an expired entry is refused with the age message, naming the problem
+locked fetch: an invalid entry or an invalid file grants nothing and the refusal names the problem (R-07)
+locked fetch: the exceptions file is read from --root, not the working directory
+lockfile: anchors, aliases and merge keys are refused (#54)
+lockfile: every package has an integrity, comes from the default registry, and @ocelle/* is the vendored workspace (#8)
+lockfile: flow-style package entries are checked too, and an unparsable lockfile fails closed (#8)
+look-alikes pass: element names, public keys, short ids and placeholders
+loopback, public hosts and non-URL words pass
+malformed PNG fails closed
+malformed: an ecosystem named after an Object.prototype property (review R1-05)
+malformed: an unknown field, a missing field, a wrong type, an unknown kind or ecosystem
+malformed: evidence.osv_id that is not an OSV id (data-model Advisory entry.evidence.osv_id)
+matrix-supplied container: a matrix.image axis is validated too
+matrix-supplied container: every include image must be empty or digest-pinned
+measure prints every field of the phase measurement for each phase (data-model "Phase measurement")
+merges through gh are blocked
+message: a short value is shown whole, without the cut marker
+message: an untrusted value is one escaped line, cut to 40 characters, never a workflow command
+minimumReleaseAge is read from pnpm-workspace.yaml and is mandatory
+missing canonical sources are a usage error
+mission class architectural gets the architecture lens, the three architect-andy steps and costs 14/3/3
+mission class cross-runtime-contract gets the architecture lens, the three architect-andy steps and costs 16/3/3
+mission class feature gets the architecture lens, the three architect-andy steps and costs 12/3/3
+mission class governance-security gets the architecture lens, the three architect-andy steps and costs 14/3/3
+mission-shell test files outside test/logic/ are svelte_only; logic files and helpers are not
+mission-shell: a failed assertion next to a non-resolution file message (afterAll) stays exit 1
+mission-shell: a failed logic assertion carrying Cannot find package (a dynamic import of a package in a test body) is exit 2 with missing-package, never 1
+mission-shell: a failed logic assertion carrying a module-not-found error code with no specifier to parse is exit 2 with other, never 1
+mission-shell: a failed logic assertion carrying vite's Failed to load url is exit 2 with module-not-found, never 1
+mission-shell: a failed logic assertion carrying vite's Failed to resolve import of a package is exit 2 with missing-package, never 1
+mission-shell: a failed logic assertion carrying vite's Failed to resolve import of a relative module is exit 2 with module-not-found, never 1
+mission-shell: a failed logic assertion carrying vitest 4's Cannot find module with the specifier as vite rewrote it is exit 2 with module-not-found, never 1
+mission-shell: a failed logic assertion carrying vitest 4's Failed to resolve module specifier is exit 2 with other, never 1
+mission-shell: a failed logic assertion carrying vitest 4's unquoted Cannot find module wording is exit 2 with module-not-found, never 1
+mission-shell: a failed logic expectation is exit 1, the file recorded with exit 1
+mission-shell: a failed logic file whose message is a resolution error and every assertion skipped (a failing beforeAll) is exit 2 next to a real failure
+mission-shell: a failed logic file whose message is a resolution error and its assertions passed (a failing afterAll) is exit 2 next to a real failure
+mission-shell: a failed logic file whose message is a resolution error and its assertions skipped or todo is exit 2 next to a real failure
+mission-shell: a failed logic file with a failed assertion and a resolution error in its message is exit 2
+mission-shell: a failing afterAll (assertions passed) alone is exit 2 as a file-level error with signal other, and unhandled stays empty
+mission-shell: a failing beforeAll (assertions skipped) alone is exit 2 as a file-level error with signal other, and unhandled stays empty
+mission-shell: a failing beforeAll next to a real assertion failure is exit 2, not 1
+mission-shell: a logic file failing on a missing package is exit 2 with missing-package
+mission-shell: a logic file that failed with a message and no assertions is exit 2, naming the module
+mission-shell: a logic file-level import error in vite's Failed to resolve import form records its module error
+mission-shell: a logic file-level import error of a .js specifier records its candidates
+mission-shell: a logic file-level module-not-found with a message whose importer cannot be parsed gets signal other and no module error
+mission-shell: a logic file-level module-not-found with an importer outside the worktree gets signal other and no module error
+mission-shell: a logic run with zero tests is exit 2, and the log says no tests ran
+mission-shell: a missing vitest report is exit 2, saying so
+mission-shell: a svelte-check diagnostic in a source file (a syntax error) is exit 2
+mission-shell: a svelte-check diagnostic in a source file (a type error) is exit 2
+mission-shell: a svelte-check diagnostic in the package tsconfig.json (a warning) is exit 2
+mission-shell: a svelte-check problem at tool level is recorded in problems next to the files
+mission-shell: an outside[] entry has exactly file null, exit and signals, and its 2 is the tool exit
+mission-shell: an unhandled error alone, with every file passing, makes logic 2
+mission-shell: an unhandled error the story reporter records makes logic 2 next to an import error, worktree-relative
+mission-shell: each STORY_TEST_SVELTE_ONLY file logs that its runtime assertions did not run
+mission-shell: no diagnostics and a passing logic run give exit 0, and the result file records both tools
+mission-shell: no record from the story reporter fails closed: logic 2 with an unhandled entry saying so
+mission-shell: result file paths are worktree-relative, and a path outside the worktree is recorded as null
+mission-shell: svelte-check 0 and logic 1 give the suite 1 (worst of the two), each tool recorded
+mission-shell: svelte-check 0 and logic 2 give the suite 2 (worst of the two), each tool recorded
+mission-shell: svelte-check 1 and logic 0 give the suite 1 (worst of the two), each tool recorded
+mission-shell: svelte-check 1 and logic 2 give the suite 2 (worst of the two), each tool recorded
+mission-shell: svelte-check 2 and logic 0 give the suite 2 (worst of the two), each tool recorded
+mission-shell: svelte-check 2 and logic 1 give the suite 2 (worst of the two), each tool recorded
+mission-shell: svelte-check 2307 records module-not-found for a relative specifier and missing-package for a bare one
+mission-shell: svelte-check TS2307 for a .cjs specifier records its candidates
+mission-shell: svelte-check TS2307 for a .js specifier records its candidates
+mission-shell: svelte-check TS2307 for a .mjs specifier records its candidates
+mission-shell: svelte-check TS2307 for a specifier that leaves the worktree records its candidates
+mission-shell: svelte-check TS2307 for an extensionless specifier records its candidates
+mission-shell: svelte-check code 2306 (unresolved set) in a test file is exit 2
+mission-shell: svelte-check code 2307 (unresolved set) in a test file is exit 2
+mission-shell: svelte-check code 2688 (unresolved set) in a test file is exit 2
+mission-shell: svelte-check code 2792 (unresolved set) in a test file is exit 2
+mission-shell: svelte-check code 6053 (unresolved set) in a test file is exit 2
+mission-shell: svelte-check code 7016 (unresolved set) in a test file is exit 2
+mission-shell: svelte-check exiting with neither 0 nor 1 is exit 2, saying so
+mission-shell: svelte-check not installed is exit 2, naming the tool
+mission-shell: svelte-check output with no COMPLETED line is exit 2, saying so
+mission-shell: svelte-check with a COMPLETED count that disagrees with the diagnostics parsed is exit 2, saying so
+mission-shell: svelte-check with a diagnostic in a helper under test/ is exit 1
+mission-shell: svelte-check with a diagnostic line that cannot be parsed is exit 2, saying so
+mission-shell: svelte-check with a missing export from an existing module (2305 and 2724) is exit 1
+mission-shell: svelte-check with a test-located type mismatch (2322) is exit 1
+mission-shell: svelte-check with tool exit 1 with no diagnostic is exit 2, saying so
+mission-shell: the runner's svelte-check flags are the package typecheck script's, apart from --output
+mission-shell: vitest exiting non-zero with no failed test and no file-level error is exit 2, recorded as unhandled
+moduleRed: Node gives no verdict for a suite that did not give 2
+moduleRed: Node refuses a CommonJS module-not-found error
+moduleRed: Node refuses a bare package (signal missing-package)
+moduleRed: Node refuses a bare specifier recorded as a module error
+moduleRed: Node refuses a module missing at HEAD too
+moduleRed: Node refuses a module present at base already
+moduleRed: Node refuses a module-not-found line with no hook record (signal other)
+moduleRed: Node refuses a resolved path outside the worktree (null)
+moduleRed: Node refuses a skipped file
+moduleRed: Node refuses a suite that gave 2 with no file that gave 2
+moduleRed: Node refuses an error in a child process (own_process false)
+moduleRed: Node refuses an error raised for an import in a source file
+moduleRed: Node refuses an importer that is not overlaid even when it is a test file
+moduleRed: Node refuses an outside[] entry in the suite (R1-04)
+moduleRed: Node refuses module-not-found next to another signal
+moduleRed: Node refuses module-not-found with no module error recorded
+moduleRed: Node refuses no scaffold
+moduleRed: Node refuses the file passing on the scaffold
+moduleRed: Node refuses the file unusable on the scaffold
+moduleRed: a Node import of a relative module absent at base, present at HEAD, red on the scaffold is accepted
+moduleRed: svelte-check TS2307 in a type test outside test/logic is accepted through its own diagnostic on the scaffold
+moduleRed: svelte-check TS2307 refuses a bare package
+moduleRed: svelte-check TS2307 refuses a diagnostic in a source file
+moduleRed: svelte-check TS2307 refuses a module missing at HEAD (no candidate exists)
+moduleRed: svelte-check TS2307 refuses a scaffold on which the file is not red
+moduleRed: svelte-check TS2307 refuses a scaffold whose mission-shell suite is not 1
+moduleRed: svelte-check TS2307 refuses a tool-level problem next to the TS2307
+moduleRed: svelte-check TS2307 refuses an outside[] entry (R1-04)
+moduleRed: svelte-check TS2307 refuses another unresolved-set code (signal other)
+moduleRed: svelte-check TS2307 refuses no scaffold
+moduleRed: the contract suite is judged under its own key
+moduleRed: vitest logic and svelte-check TS2307 for an extensionless specifier with a .ts candidate at HEAD are both accepted
+moduleRed: vitest logic refuses a bare package
+moduleRed: vitest logic refuses a candidate present at base
+moduleRed: vitest logic refuses a file that is not overlaid
+moduleRed: vitest logic refuses a file-level error on the scaffold
+moduleRed: vitest logic refuses a non-empty logic.unhandled[]
+moduleRed: vitest logic refuses an error from a source file
+moduleRed: vitest logic refuses an outside[] entry (R1-04)
+moduleRed: vitest logic refuses module-not-found with no module error recorded
+moduleRed: vitest logic refuses no candidate at HEAD
+moduleRed: vitest logic refuses no scaffold
+moduleRed: vitest logic with a .js specifier is accepted through its .ts candidate
+multi-event ranges are read in sorted order, never listed order (R-02)
+namespaced references, entities, anchors, escapes and CSS colours are not bare references
+negative case: a copy with one pairing deleted fails
+negative case: a copy with one row deleted fails
+negative case: a copy with one row deleted fails
+negative case: a copy with one row deleted fails (positive control: the unmodified copy passes)
+negative case: a copy with one row deleted fails; the unmodified copy passes
+negative case: a copy with one story deleted fails
+negative case: a story group outside Screens/Artifact/ fails
+negative case: a story removed fails; a duplicate id and a mismatched export fail
+negative case: a story removed fails; a duplicate id and a mismatched export fail; a story for the dropped row fails
+negative case: a story removed from a copy of the story files fails; a duplicate id and a mismatched export fail
+no *.perf.test.ts lacks a timing ceiling
+no case reaches a real git or gh through PATH: every run of the script uses the fixed-location git and a passed or absent gh
+no entries and no exclusion key, or an empty list, agree
+no exceptions-file entry and no environment variable silences a pnpmfile finding (FR-007)
+no fixture text holds a word the OS username rule would flag
+no guarded script, workflow or workflow-run package.json script runs, imports or reads the scorecard (FR-024)
+no parent: no such advisory entry, or a different advisory
+no plant can override the command the proof runs
+no short-circuit: every failure of every entry and of the Cargo age check is printed
+node and contract: the result file has a per-file entry {exit, signals, module_errors} with own_process, worktree-relative
+node: a large file output read through a slow pipe keeps every verdict and the suite summary in the log
+node: a skipped file and a CommonJS miss get their own signals
+non-ci workflow security, mutate style: a job granted contents write is reported
+non-ci workflow security, mutate style: removing only the workflow-level permissions is reported
+non-ci workflow security: a document without any permissions block is reported at workflow and job level
+non-ci workflow security: an action referenced by tag is reported, the SHA-pinned original is clean
+non-ci workflow security: checkout without the credential opt-out is reported, missing or true
+non-ci workflow security: continue-on-error and a long artifact retention are reported
+non-ci workflow security: the clean scheduled document passes (positive control for every negative below)
+not a fix: the version is affected by the recorded evidence
+not affected: empty affected, or affected for another package or ecosystem
+not in closure: npm (pnpm-lock.yaml snapshots) and cargo (Cargo.lock dependencies)
+not required (cargo): a renamed dependency whose only old satisfying version is yanked is accepted
+not required (cargo): an old unyanked version satisfied the requirement, refused
+not required: a direct dependency that an old version satisfied is refused
+not required: a direct dependency that only young versions satisfy is accepted
+not required: a peer dependency counts as direct
+not required: an old pre-release that satisfies does not count
+not required: an optional dependency counts as direct
+not required: an unsupported requirement (npm: alias) is refused
+not required: not a direct dependency of the parent version is refused
+npm caret ranges (R-12)
+npm hyphen ranges, comparators, exact versions and || (R-12)
+npm ranges admit a pre-release only on a comparator tuple with a pre-release
+npm tilde, x-ranges and stars (R-12)
+numeric pre-release identifiers compare numerically and below alphanumeric ones
+op classes are configured without Andy and print exactly the output of main at 753b212 (SC-003)
+output that is not TAP is a parse error, exit 2, for record and compare
+package specs and scoped npm names are not mistaken for addresses
+package specs must be exact
+package.json has a test:story-flow script that runs node --test
+package.json: a file that is not JSON fails closed
+package.json: a non-string license value is a finding
+package.json: a private package with no license field is a finding
+package.json: an SPDX expression is not exactly Apache-2.0
+package.json: another licence string is a finding naming the file and the value
+package.json: no license field is a finding
+package.yaml and package.json5 are findings: only package.json manifests are read
+package: no whitespace, and a name that is not a package name is malformed (data-model Entry.package)
+packageManager must carry the exact version and the sha512 hash, matching engines.pnpm
+packages/mission-shell/scripts/gen.test.mjs selects node and mission-shell, with nothing uncovered
+packages/mission-shell/src/Shell.svelte selects mission-shell, with nothing uncovered
+packages/mission-shell/src/core/math.test.ts is uncovered
+packages/mission-shell/src/core/math.ts selects mission-shell, with nothing uncovered
+packages/mission-shell/test/logic/math.test.ts selects mission-shell, with nothing uncovered
+packages/mission-shell/test/support/range.ts selects mission-shell, with nothing uncovered
+packages/mission-ui/src/elements/button.ts selects mission-shell, with nothing uncovered
+packages/mission-ui/test/button.test.ts is uncovered
+parent HYGIENE_* values do not change the output
+parseArgs rejects an unparseable --now, a missing value and an unknown option
+parseLockfile reads root devDependencies, integrity and snapshot dependencies
+parsePhases reads each "## Phase N:" section up to the next "## " heading, task lines only
+parseSemver splits an exact version and refuses anything else
+parsers
+paths are sorted, unique, keep a trailing slash and drop the feature records under specs and ops
+paths without a trailing slash are flagged up to a boundary
+per-phase values: rounds or accepted, red-first failures from any round, commits from the landing record (US7 s13, s16)
+phase 2 round 3 OP-02: a feature_directory of many slashes before a last character is refused in linear time
+phase 2 round 3 OP-02: trailing slashes of feature_directory are stripped as before (relative and absolute)
+phase 2 round 3 OP-03: an adversarial heading line is classified in linear time
+phase 2 round 3 OP-03: the stack or general notes heading matches exactly the lines it matched before
+phase 2 round 4 OP-01: after a refused commit, a re-run commits the record still missing from HEAD
+phase N fails closed without base.sha, for a phase tasks.md lacks, and on a bad argument
+phase headings match as before: the title after the whitespace, no line terminator in it (review OP-02)
+phase-status --head <sha> judges that commit and prints its full SHA, also for a 7-character prefix
+phase-status --head <sha> keeps a receipt current when the judged commit differs only in review-only paths
+phase-status --head <sha> refuses a receipt that is stale for the judged commit
+phase-status --head refuses a value that is not a commit, with nothing on stdout
+phase-status without --head judges HEAD: a receipt written at HEAD after an older round passes
+phase-status without --head refuses as stale a receipt for an older round head followed by a code commit
+phasePaths combines the parser and the extraction, and is null for an unknown phase
+phaseTaskLines returns one phase's task lines, and null for an unknown phase
+plan <class> without a feature stays class-only, whatever the legacy list holds
+plant directory may hold no lintable file
+plant: a command substitution inside the scorecard element of scope-check.sh fails (R1-01)
+plant: a double-quoted scorecard element fails (R1-01)
+plant: a line reading the snapshot in a copy of scope-check.sh fails, outside the scorecard element
+plant: a profile-scorecard.mjs mention inside the single-quoted scorecard element fails (R1-01)
+plant: a script a workflow reaches only through pnpm or npm run fails
+plant: a status-file retrospective record_path with a home path is flagged
+plant: a workflow that mentions the scorecard script fails
+plant: an absolute record_path or feedback_path is flagged in meta.json and the event log, a relative or home-relative one passes
+plant: an actor field that names a person is flagged in meta.json and the event log, without the account name
+plant: an e-mail address that is not a noreply address is flagged in any tracked kitty-specs file, noreply and example addresses pass
+plant: an installed extension script that runs the scorecard fails
+plant: profile-scorecard.mjs check appended to the hygiene script fails
+plant: the gate fails on a tracked actor name, absolute record_path and non-noreply address, with no account name given
+plant: the gate fails on a tracked status-file record_path, scratchpad path, ledger id and username
+plants: a locked serde version the index does not have prints "cargo:serde@999.0.0: not in index"
+plants: the generated semver@7.8.5 entry prints "fix available" and "publish time mismatch"; the clean run neither
+playwright version must equal the image tag
+pnpm-workspace.yaml keeps minimumReleaseAge 20160
+pool: SIGINT stops every run's process group and removes the worktrees and the trace file
+pool: SIGTERM stops every run's process group and removes the worktrees and the trace file
+pool: a clean command that walks the filesystem from the root sees a planted worktree, and the leg fails closed (D1, R3)
+pool: a dirty checkout is refused before anything runs (D2)
+pool: a worktree left dirty after restoring a plant fails the leg, naming the plant, and the pool is removed (D4)
+pool: every plant runs once, alone, in its worker's worktree; the clean run first on worker 0 in the checkout; at most N at once; runs sorted
+pool: excerpts, log lines and problems hold no pool base or trace directory path (Constitution VII)
+pool: fixed costs once per leg, and one more plant adds exactly one run (SC-004)
+positive control: whole-word only, other words are not findings
+profileSection runs from the stack or general notes heading to the shared-contract marker or the next "## " heading
+profile_section is read at HEAD; --record refuses while the agent file differs from HEAD and writes nothing
+prune at the linked entry expiry removes the parent and the child, and the exclusion block with them
+prune at the parent own expiry removes only the expired unrelated entry: the parent lives as long as its linked entry
+prune before any effective expiry removes nothing and changes no file
+prune refuses (exit 1) an unexpected pnpm-workspace.yaml shape and writes nothing
+published and expires: RFC 3339 UTC timestamps (data-model Entry.published, Entry.expires)
+pull_request_template.md: a claim of code-owner review is a problem
+pull_request_template.md: a missing template is a problem
+pull_request_template.md: a prompt heading outside the boundaries is a problem
+pull_request_template.md: a prompt heading within the boundaries is accepted
+pull_request_template.md: a prompt only in running text, not a heading, is a problem
+pull_request_template.md: no change class prompt is a problem
+pull_request_template.md: no gates run prompt is a problem
+pull_request_template.md: no linked issue prompt is a problem
+pull_request_template.md: no sign-off prompt is a problem
+pull_request_template.md: no test-first evidence prompt is a problem
+pull_request_template.md: no triage record prompt is a problem
+pushes to main are blocked; a feature branch push passes
+queryAdvisories posts the package to /v1/query and follows next_page_token
+queryAdvisories: an answer without a vulns list is an empty list only when it is {}, else exit 2
+quoted auth token key with a real value is flagged in JSON and YAML, placeholders pass
+quoted auth token key without a separator needs a quoted real value to fire
+rangeIntervals builds intervals from sorted events, never listed order
+reason: at least 20 characters (data-model Entry.reason)
+record lists each leaf test by its TAP type, with its suite path, sorted by bytes, duplicates kept, then the count
+record refuses to overwrite an existing expected file without --force
+record writes the expected file from the baseline revision, and compare round-trips against it
+record-gate.sh architecture refuses a bad decision and writes nothing
+record-gate.sh architecture refuses a receipt changed after its commit
+record-gate.sh architecture refuses a receipt that was not added alone
+record-gate.sh architecture refuses an uncommitted receipt
+record-gate.sh architecture writes a phase decision record that phase-status reads
+record-gate.sh architecture writes the decision record alone under its subject, and the overrule counts
+record-gate.sh tasks approve and tasks accept refuse without a clean, current execution receipt; reject is recorded
+records: a number in no table is reported with its line and left as it is
+records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
+records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
+records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
+red.sh records the tooling tree in its JSON and as tooling=<tree> on the red-commits line
+red.sh reports unavailable with a modified tracked file under tooling/speckit and records nothing
+red.sh reports unavailable with a staged new file under tooling/speckit and records nothing
+red.sh reports unavailable with an untracked file under .specify/extensions/story and records nothing
+red.sh selects from base.sha to the red commit, not to a later HEAD (US3-5)
+red.sh: a docs-only commit gives the runner an empty selection with the caller's STORY_TEST_SUITES=node: exit 2, no hand run, not recorded (US3-6)
+red.sh: a docs-only commit gives the runner an empty selection: exit 2, no hand run, not recorded (US3-6)
+red.sh: a red commit that adds an uncovered test file gives the runner STORY_TEST_UNCOVERED naming it, exit 2, not recorded (US3-4)
+red.sh: an unresolvable base.sha makes the selection fail: status unavailable, exit 2, nothing recorded, no run
+refresh never runs a gh planted on PATH: without a gh in the fixed locations every source is unread (round 3 OP-03)
+refresh queries every head SHA with gh api GET filter=all and writes the snapshot (US7 s18, contract argv)
+refresh refuses a recorded SHA that is not 40 hex digits and calls gh for none
+refuses a decision record added alone inside a merge commit, even under the gate subject
+refuses a decision record added inside a merge commit with another file
+refuses a duplicate ARCH id
+refuses a duplicate key (noncanonical JSON)
+refuses a gap in the receipt series
+refuses a merge -s ours that drops the other parent's blocking receipt
+refuses a merge -s ours that drops the other parent's decision record
+refuses a merge whose conflict is resolved with --ours, dropping the other parent's operator-routed receipt
+refuses a missing receipt
+refuses a receipt added inside a merge commit with another file
+refuses a receipt added together with another file
+refuses a receipt changed inside a merge commit
+refuses a receipt containing human:
+refuses a receipt deleted by a later commit
+refuses a receipt deleted inside a merge commit
+refuses a receipt modified by a later commit
+refuses a receipt that differs from its committed bytes
+refuses a receipt whose bytes differ from the redactor output
+refuses a receipt whose complete is not true
+refuses a receipt with a duplicate topic
+refuses a receipt with a missing topic
+refuses a receipt with an unknown topic
+refuses a reviewer other than architect-andy
+refuses a stale base
+refuses a stale head
+refuses a stale input_digest
+refuses an invalid ARCH id
+refuses an operator route marked note
+refuses an uncommitted receipt
+refuses an unknown topic without a blocking finding
+refuses the wrong phase
+refuses the wrong round
+refuses the wrong stage
+renaming display names does not change the coverage result
+repository names and every other rule still fire on an allowed line
+restorePlant puts a tracked file back from HEAD and removes an untracked one
+restorePlant throws and keeps the file when git cannot say whether it is tracked
+restorePlant treats the target literally: an untracked [a].ts is removed, the tracked a.ts it would glob-match is kept
+restoring a plant keeps a created directory that is not empty, and the file in it
+restoring a plant removes the directories it created, deepest first, and keeps those that existed
+reverts: a squash revert counts once against every phase, feature-level; no squash SHA is unknown (US7 s13, s14)
+review-only commits keep a receipt current
+root package.json pins @types/node to an exact 22.y.z
+round 2 at HEAD: a receipt written at HEAD after round 1 passes phase-status and gives a valid verdict
+round.sh fails closed and opens no round when applicability cannot be decided
+round.sh writes architecture_review true and the architecture lens in round 1 of an Andy feature
+route.json is one of the anchors in scope-check.sh
+route.sh commits nothing and keeps the router's exit when the router refuses
+route.sh commits nothing when the record already exists
+route.sh commits reviews/phase-N/route.json alone, signed off, and prints the routing line
+route.sh refuses a phase that is not a number with exit 2
+run checks name a missing, duplicated or unknown run, a wrong pattern, an exit 0 and an unmatched run
+run checks refuse a traced planted run whose refusing stage is past the last stage (R1-02)
+sanitiser consumes QUOTED token values (JSON, = and single-quote forms)
+sanitiser handles CI roots (/__w, /github/workspace, /github/home)
+sanitiser redacts a non-placeholder token assignment, in both separators
+sanitiser removes unknown absolute user paths and token bodies as a last resort
+sanitiser replaces a home path, cwd and the repository root
+scan-dir / --storybook-static mode flags CI runner roots instead of stripping them
+scanned text: a default pnpmfile path after a line continuation or in a folded YAML scalar is a finding (R13, ARCH-005, R3-01)
+scanned text: a default pnpmfile path in a substitution or after a newline inside rm's command is a finding (R13)
+scanned text: a default pnpmfile path is a finding after rm too, there is no rm exemption (R13, phase 1 gate)
+scanned text: a default pnpmfile path that is written or mentioned (R13)
+scanned text: a pnpmfile key followed by = anywhere in a workflow line or a script (R11, analysis C3)
+scanned text: an age setting and a hook route on one line give one finding of each kind
+scanned text: any pnpmfile mention is a finding naming its token, in a workflow line and a script (analysis C4/C5)
+scanned text: config-location flags, variables and HOME / XDG_CONFIG_HOME being set (R14)
+scanned text: ignore forms, comments, HOME reads and other tools' --config give no finding
+scanned text: messages hold the matched token only, never the value after it
+scanned text: npm config set of a pnpmfile key, in a workflow and a script (R12, analysis C3)
+scanned text: npm_config / pnpm_config pnpmfile variables in any case and separator (R9-R10)
+scanned text: one finding per overlapping span, the longer token winning
+scanned text: pnpm config set of a pnpmfile key (R12)
+scanned text: pnpm config set of a pnpmfile key after pnpm global options (R12, operator decision R1-03)
+scanned text: pnpm config set of a pnpmfile key with config options, the c alias or a quoted option value (R12, ARCH-004)
+scanned text: pnpmfile keys in an .npmrc, in any spelling, with their line (R11)
+scanned text: quoted and [] pnpmfile keys in an .npmrc give one finding on their line (analysis C5)
+scanned text: run-time writes of workspace hook keys and pnpm add --config (R13)
+scanned text: the four ignore forms and comments give no pnpmfile mention finding
+scanned text: the pnpmfile flags in a workflow, an action and a package.json script (R6-R8)
+scanned text: two mention tokens on one line give two findings, the same token twice gives one
+scheme-less private hosts are reported: host:port, an RFC 1918 address with a port, an scp-style remote
+scope-check.sh role architecture accepts all six receipt globs and refuses other files
+scope-check.sh: every role refuses an operator architecture decision record
+scope-check.sh: every role refuses approvals.md, an operator record (spec 026 FR-011, plan D10)
+scope-check.sh: review, implement, planner and landing refuse a receipt
+scripts/contract/check.mjs selects contract, with nothing uncovered
+scripts/contract/check.test.mjs selects contract, with nothing uncovered
+scripts/contract/fixtures/a.json selects contract, with nothing uncovered
+scripts/hygiene/hygiene.test.mjs selects node, with nothing uncovered
+scripts/hygiene/rules.mjs selects node, with nothing uncovered
+sectionField reads a field inside its top-level block only, quoted or not
+sectionLines stops at the next top-level key and keeps list items
+settles every nested custom element, shadow roots included
+setup_command starts $STORY_TOOLING/story-setup.sh when set, and the worktree's own copy when unset
+shared input .npmrc selects every suite and is listed in shared
+shared input .nvmrc selects every suite and is listed in shared
+shared input .specify/extensions/story/scripts/tdd-check.sh selects every suite and is listed in shared
+shared input Cargo.lock selects every suite and is listed in shared
+shared input Cargo.toml selects every suite and is listed in shared
+shared input contracts/fixtures/sessions.json selects every suite and is listed in shared
+shared input contracts/openapi.yaml selects every suite and is listed in shared
+shared input package.json selects every suite and is listed in shared
+shared input pnpm-lock.yaml selects every suite and is listed in shared
+shared input pnpm-workspace.yaml selects every suite and is listed in shared
+shared input rust-toolchain.toml selects every suite and is listed in shared
+shared input tooling/speckit/bin/story-test.sh selects every suite and is listed in shared
+shared input tooling/speckit/extensions/story/scripts/common.sh selects every suite and is listed in shared
+shared input tsconfig.base.json selects every suite and is listed in shared
+shell wiring: the real frame passes; a frame without nav-drift or without flush fails (positive control first)
+sortEvents does not reorder its input in place
+spawn guard: a node spawn whose env drops NODE_OPTIONS fails, and the allowed forms pass
+spawn guard: no tracked *.test.mjs starts node with an env that drops the hook
+squadStatus fails closed when the feature's applicability cannot be decided
+squadStatus refuses a listed legacy feature whose latest round lists architecture or sets the key true
+squadStatus refuses an Andy feature whose latest round has no architecture lens file
+squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (one round)
+squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (two rounds)
+squadStatus requires "reviewer": "architect-andy" on lens-architecture.json, and only there
+squash records both SHAs when main advanced between the last merge of main and the squash (PLAN-FRESH-3-001)
+squash records the squash SHA and the merged head when the squash tree equals the head tree
+squash refuses a SHA not on origin/main or with two parents and records neither SHA
+squash refuses a head that is malformed, not a commit, conflicting or unrelated, and records neither SHA
+squash refuses to replace a recorded squash or head with another SHA
+squash without a landing record is refused
+sri is the npm sha512 integrity form
+stack_lenses names rust-host, lit and svelte, each with a lens and an area_paths entry
+start writes reviews/landing/start.sha = HEAD once and refuses to move it
+stories, fixtures and snapshots anywhere are strict: only example domains pass
+story-vitest-reporter: onTestRunEnd writes the unhandled errors (message only) to STORY_VITEST_UNHANDLED
+strings from an entry cannot print a workflow command
+strings from the live record cannot print a workflow command (withdrawn, live id)
+strings from the registry and from a helper refusal cannot print a workflow command
+studio-plan-squad (installed) scope-checks the lens fan-out, Andy's lens file included, with role lens (FR-017)
+studio-plan-squad (installed) sends lens=architecture to architect-andy, other lenses to lens-lotte
+studio-sdd (installed) runs the post-task receipt (execution-input, Andy, execution-status) before review-tasks
+studio-sdd (installed) scope-checks Andy's post-task step with role architecture (FR-017)
+studio-story (installed) runs Andy's phase step after tdd-check and before review, phase-status without --head
+studio-story (installed) scope-checks Andy's phase step with role architecture (FR-017)
+summary.sh counts ARCH blocking rows
+symlinks: only a speckit skill link to a tracked file inside the repo is allowed (#54)
+tdd-check computes one selection (base..HEAD) and every worktree of the check runs with it
+tdd-check.sh records tooling_tree and accepts both a red.sh line with tooling= and an old two-field line
+tdd-check.sh reports unavailable with a modified tracked file under tooling/speckit, naming the path
+tdd-check.sh reports unavailable with a staged new file under tooling/speckit, naming the path
+tdd-check.sh reports unavailable with an untracked file under .specify/extensions/story, naming the path
+tdd-check: a docs-only phase gives every run an empty selection, also with the caller's STORY_TEST_SUITES: head_exit 2, no hand run (US3-6)
+tdd-check: a phase that adds an uncovered test file gives every run STORY_TEST_UNCOVERED naming it, and fails with head_exit 2 (US3-4)
+tdd-check: an unresolvable base.sha makes the selection fail: status unavailable naming the selection, no run
+test:scripts runs the Ops and Work Package story-catalogue tests and the visual-tag test (a script that is not listed is not run in CI)
+test_command starts $STORY_TOOLING/story-test.sh when set, and the worktree's own copy when unset
+the 'all' script passes only when every need succeeded
+the CLI entry point runs main (a usage error exits 2)
+the CLI exits 0 in sync and prints JSON with --json
+the OS username is absent from what record and compare write
+the OSV request uses evidence.osv_id, not the entry advisory
+the Ocelle run and land skills exist and name only installed workflows and existing profiles
+the Spec Kit source is pinned to a commit and its Python dependencies to exact versions (review N2)
+the advisory is gone (404): "advisory not found", exit 1
+the allow-list holds only the vendored README example: nothing else is exempt from the path rules
+the amendment windows run git from a fixed system location, never a git planted earlier on PATH (phase 8 round 3 OP-01)
+the architect role is registered: a flow skill naming architect-andy needs .claude/agents/architect-andy.md
+the bare id passes in every allowed record path, in every letter case, with LF and CRLF
+the bare id stays a finding on every excluded and near-miss path
+the bare organisation of a former private repository is reported, also as an organisation URL
+the caller's STORY_TEST_ONLY, STORY_TEST_NODE_FILES and NODE_OPTIONS reach neither tdd-check's nor red.sh's runs
+the charter source_path line is flagged like any other path
+the classifier sees every clock, and needs a real matcher rather than the word ceiling
+the classifier: a clock plus an upper bound is a timing ceiling, either alone is not
+the code-file list names files that exist
+the committed Storybook app config disables telemetry and deletes project.json after the build
+the committed install is in sync
+the committed issue forms, config.yml and PR template exist, parse and give no problem
+the committed tree is already rewritten: the tool in check mode changes nothing
+the community files report every address, reserved domains and noreply included
+the community scope is anchored at the root and leaves an scp-style git remote alone there
+the current tree shape passes, and one package with another licence in it fails
+the dormant visual plant keeps the gate command and its build, and has no job
+the e-mail scope covers .story files, test data and mocks, and leaves an scp-style git remote alone
+the entry id is neither the live id nor a live alias: "advisory mismatch", exit 1
+the evidence fixture is the recorded OSV evidence of GHSA-c2qf-rxjj-qqgw for npm semver
+the exact derived items agree, in any item order
+the expected file holds every rule id the scanner can emit
+the expected file holds no machine path, drive letter or OS username
+the expected file names the baseline revision and scanner blobs of evidence/baseline.json
+the feature directory is checked: a bad or missing directory is a usage error or a refusal
+the fixtures hold one forbidden name and one private repository value, and exception dates far from today
+the flow-only list holds the worktree reproduction and the real-tool fixtures
+the frontmatter line regex matches exactly the lines and groups it matched before, and in linear time (round 3 OP-04)
+the gate reports dependabot-playwright-ignore only when the Playwright ignore is missing
+the generated semver@7.8.5 entry passes validateEntries 15 days ahead
+the generated semver@7.8.5 entry passes validateEntries 400 days ahead
+the generated semver@7.8.5 entry passes validateEntries at the real date
+the glob matcher: ** spans segments, * stays in one, literals match exactly
+the governance evidence exclusion is an explicit list of existing files
+the guard table has one well-formed entry per guarded regex
+the guarded set covers the gate scripts, the hygiene gate, both extension script copies and the workflows (R12)
+the hand-run default runs node and contract as separate suites
+the hook loads from a tooling path containing #, ? and %
+the hygiene content scan covers the scorecard and the snapshot: a planted sandbox path is flagged, nothing excludes them (PLAN-SECURITY-1-003)
+the hygiene invalid-entry plant runs this generator with --advisory GHSA-bad on the exceptions file
+the hygiene script applies the security rules to a second workflow file, and not the ci-only structure
+the hygiene script flags a 'Gate:' job in a second workflow file
+the hygiene script leaves dormant plants out of the gate set and still reports a dormant gate with a job
+the hygiene script reads links from the git index: a skill link passes, a directory link fails (#54)
+the hygiene script reports a floating toolchain channel
+the hygiene script runs the exact-pin rule only when a root Cargo.toml exists
+the ignore-file entry for agent folders and ordinary temp paths pass
+the implement role may not write reviews/landing.json, committed or not
+the implement role may not write reviews/phase-N/route.json, committed or not
+the invalid-entry hygiene plant: its generator command makes the rule print the literal pattern, no expired
+the landing fold keeps the commit named by start.sha and remaps the file (R8)
+the lettered stories are the ten that share a row: AV-25, 26 two each, AV-30 six, AV-32 four
+the listing comes before any check, so a failing run lists the entry too
+the listing never prints the id
+the live record has a GIT range for the package: "unsupported range", exit 1
+the live record has another id: "osv id mismatch", exit 1
+the live record is withdrawn: "withdrawn", exit 1
+the live record no longer lists the package: "not affected", exit 1
+the live record no longer shows the version as patched: "not a fix", exit 1
+the npm entry ignores exactly lit, @types/node majors, postcss-lit 1.4.2 and @playwright/test
+the npm entry keeps the 14-day cooldown and versioning-strategy increase
+the npm scope and the current package name are naming (Studio #6), not repository references
+the operator-id plants fail only through their path or their reference form
+the original scoped paths report an address once, not twice
+the path rules, the CI roots and the record paths are guarded on the rewritten text only
+the per-profile table shows n next to every aggregate, Ivan first, commits labelled fold-dependent (US7 s1)
+the pinned pnpm release is the one research R-01 checked
+the pinned versions and the Playwright image are unchanged
+the plant descriptor names the unique label and commits no token literal
+the pool keeps at most 8 requests in flight and completes every request
+the proof record schema lists supply-chain in its gate enum
+the proof-leg matrix lists supply-chain with timeout 8 and no pnpm, fetch or install
+the real ci.yml, plant directories and plant ciCommands satisfy coverage
+the real lockfile resolves the class A set (yaml, ajv) to one flat public closure
+the real scope-check.sh passes with its scorecard role entry, which names the scorecard files (PLAN-FRESH-2-001)
+the real tree has no finding, and the scan covered the quickstart and every package source
+the real tree: 33 rows, DR-09 dropped, 38 stories (32 row stories and six extras), per-title 14, 4, 9 and 11
+the real tree: 35 rows, 45 pairings, 45 catalogue stories, 45 story-file stories, per-title 9, 10, 13 and 13
+the real tree: 36 built rows, 37 stories (OP-21a is a second story of row OP-21), per-title 16, 9, 8 and 4, OP-34 absent
+the real tree: 50 rows, 56 catalogue stories, 56 story-file stories, per-title 10, 13, 19, 8 and 6
+the regexes of multi-regex rules each have their own entry
+the repository Dependabot file passes the dependabot-playwright-ignore rule
+the repository lookup and the revert scan run git from a fixed system location, never a git planted earlier on PATH (round 3 OP-03)
+the repository root-files.json is valid and holds the five required root files
+the repository routing.json is the one of contracts/routing-config.md: rust-randy with the Rust host patterns, no other specialist
+the review role may not write reviews/phase-N/route.json, committed or not
+the roles keep what they may write: implement a source file and base evidence, review its round file
+the rule exception is frozen, single, and holds exactly the four path patterns
+the runner's own tests pass with STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED and STORY_TOOLING set in the parent
+the same scanner directory on both sides is refused
+the sandbox rule follows the path switch like the other path rules
+the scan reports a planted word in a .svelte source and in a crate .rs source and test, and skips target/
+the scan reports a planted word in a package source and in the quickstart of a temporary tree
+the scoped package form is no finding in a record or anywhere else
+the scorecard lists every window per profile with its phases, before and after each amendment separately (US8 s5, s8)
+the scorecard role allows exactly the scorecard, the snapshot and the scorecard gate record
+the script reads extra private repository names from the environment
+the script reports an address at a reserved domain in SECURITY.md of a scratch repository, value withheld
+the script reports every new rule on untracked files in a scratch repository, values withheld
+the script works only on its working directory: the tests never create or change this repository's scorecard or snapshot, and no gate script runs it (US7 s12, FR-024)
+the section name is what the former /:.*$/ cut left: after the colon, before any line terminator
+the squash role allows exactly the current feature's landing.json and approvals.md
+the squash role resolves the feature from .specify/feature.json and cannot run without one
+the stories whose id adds a letter to their row are exactly the six extras (DR-07a and DR-07b are rows of their own)
+the stories whose id differs from their row (a letter beyond the row) are the six extras, besides the a-suffixed pairs
+the supply-chain plants: fix available and publish time mismatch (generated entry), not in index (Cargo.lock)
+the username of the running account is flagged as a whole word, case-insensitively
+the workflow registry lists studio-story at version 1.1.0
+through the CLI, every mode gives the recorded stdout and exit status
+token finding never echoes the value
+token prefixes without bodies pass
+token shapes with bodies are flagged
+toolchain: a legacy extensionless toolchain file at the root is reported
+toolchain: a missing, repeated or misplaced channel is reported
+toolchain: an exact x.y.z channel is clean, in either quote style and with a trailing comment
+toolchain: floating, partial and dated channels are reported with their line
+toolchain: the workspace check needs the file only when a root Cargo.toml exists
+tooling/speckit/extensions/story/commands/speckit.story.fix.md: fix accepts profile= only when it equals route.json's profile
+tooling/speckit/extensions/story/commands/speckit.story.implement.md: implement accepts profile= only when it equals route.json's profile
+tooling/speckit/workflows/studio-story/workflow.yml: a route step runs route.sh after base and before implement
+tooling/speckit/workflows/studio-story/workflow.yml: implement and fix are given the routed profile
+tooling/speckit/workflows/studio-story/workflow.yml: the workflow version is 1.1.0
+topLevelDirs lists the tracked top-level directories at HEAD, no files
+trace uploads must name the sanitiser
+traced gate: SIGINT stops the run's process group and removes the trace file
+traced gate: SIGTERM stops the run's process group and removes the trace file
+traced gate: a /bin/bash of version 10.0 runs the leg (OP-02)
+traced gate: a /bin/bash of version 2.05 refuses the leg, naming the cause, before any run starts (OP-02)
+traced gate: a /bin/bash of version 3.2 refuses the leg, naming the cause, before any run starts (OP-02)
+traced gate: a /bin/bash of version 4.0 refuses the leg, naming the cause, before any run starts (OP-02)
+traced gate: a /bin/bash of version 4.1 runs the leg (OP-02)
+traced gate: a /bin/bash of version 5.2 runs the leg (OP-02)
+traced gate: a /bin/bash whose version cannot be read refuses the leg before any run starts (OP-02)
+traced gate: a clean run that exits 0 with a stage missing from its trace fails the leg
+traced gate: a failing prepare records "prepare" as the refusing stage, and prepare runs without xtrace
+traced gate: a hostile PS4, BASH_XTRACEFD and BASH_ENV in the parent environment change nothing
+traced gate: a planted run whose trace shows no stage fails the leg, naming the plant
+traced gate: a stage's own `bash -c 'set -x; ...'` keeps its trace on its stderr and adds no marker line
+traced gate: a traced leg whose PATH holds no bash still runs, with ciCommand seeing that PATH (OP-01)
+traced gate: the leg probes the version of /bin/bash itself
+traced gate: the trace file exists during the leg and is gone after a proven and after a failing leg
+trailing slashes on the feature path are stripped, and a path of only slashes is refused
+triage status.sh and landing-record write agree on every followed_up value (R1-04)
+triage-tara re-triages an op with architectural impact as a mission (FR-018)
+two identical scanners compare equal on a tree, and the evidence records every case as the same
+two locked versions of one crate read its index file once and are both checked
+two scanners that both fail closed on a tree are a tool error, never a pass
+units.sh judges an operator-accepted phase's receipt at the accepted round's head
+units.sh keeps an operator-accepted phase incomplete when its receipt is missing
+units.sh keeps an operator-accepted phase incomplete when the latest receipt is blocking
+unlistedTests flags a file named in neither test:scripts nor test:story-flow, and only that file
+unsafe tokens: a token that normalisation changes is refused, naming the token
+unsorted events in one range are sorted before they are read
+unsupported range: a GIT range or a limit event for the package
+untracked files are scanned
+unused entry: not in pnpm-lock.yaml packages or Cargo.lock
+usage errors exit 2 and print nothing
+vendor integrity: a file listed by git but deleted from disk is missing, not clean
+vendor integrity: a hand edit to a vendored file is reported with its path
+vendor integrity: a missing file is reported
+vendor integrity: a missing or malformed VENDOR.json fails closed
+vendor integrity: a recorded hash that does not match the file is reported
+vendor integrity: a symlink in the vendor tree is rejected
+vendor integrity: a tree that matches VENDOR.json is clean
+vendor integrity: an extra file is reported, untracked or not
+vendor integrity: an unsafe recorded path fails closed
+vendor integrity: hashTree records every regular file, sorted, with POSIX paths
+vendor/ocelle/VENDOR.json selects mission-shell, with nothing uncovered
+vendor/ocelle/tokens/package.json selects mission-shell, with nothing uncovered
+vendor:ocelle args: --check without --commit rebuilds the commit VENDOR.json records
+vendor:ocelle args: a commit is required and the work directory must be outside the repository
+vendor:ocelle check: identical manifests compare clean, a changed file or tarball does not
+vendor:ocelle rewrites: a range left as workspace: is rewritten to the vendored version and recorded
+vendor:ocelle rewrites: a range pnpm pack already rewrote is recorded as such, bytes unchanged
+vendor:ocelle rewrites: anything but a workspace range that differs is refused
+vendor:ocelle tarball: links, traversal and stray roots are refused
+vendor:ocelle tarball: regular files under package/ are read
+vendor:ocelle toolchain: SHASUMS256 lookup is exact
+vendor:ocelle toolchain: a release younger than 14 days is refused
+verdict.sh accepts an operator round between two Andy rounds
+verdict.sh counts ARCH rows as blocking: an approval with an ARCH blocking row is invalid
+verdict.sh is unchanged for a listed legacy feature, and fails closed when applicability cannot be decided
+verdict.sh refuses a changes_requested round that leaves out an ARCH blocker that is not overruled
+verdict.sh refuses a digest that is not the bound receipt's
+verdict.sh refuses a receipt that is not current for the round's head
+verdict.sh refuses a round whose receipt is not the one phase-status --head <round head> judges
+verdict.sh refuses an approval that binds a blocking receipt
+verdict.sh refuses an approval without architecture_receipt and architecture_digest
+version: a range, a tag, a union, a v prefix, a partial version, or a wildcard package
+vh-<n> is parsed like vw-<n>, and only an exact tag counts
+vitest family versions must agree
+with and without the option: the governance file gets its row, and without it the row goes to the current feature
+withdrawn: evidence.withdrawn is not null
+without $GITHUB_STEP_SUMMARY the warnings are still printed and nothing is written
+without --jobs the leg runs the same plants in plant.json order, in place in the checkout, with the same exits and matches
+without --out the generator writes .github/security-age-exceptions.json under the working directory
+without a git in the fixed system locations the scorecard refuses cleanly (round 3 OP-03)
+without a git in the fixed system locations the script refuses cleanly and writes nothing (round 3 OP-02)
+without a later amendment the same recurrence is a candidate: the window, not the landing order, decides (US8 s7)
+without a snapshot every remote signal is unknown, never 0 (US7 s6, FR-029)
+without an origin/main ref the guard applies (fails closed)
+without the repository-scan option an allowed record path is held to the full rule
+workflow permission, checkout, pin, retention and continue-on-error rules
+workspace members: a [workspace] header with a trailing comment still yields its members
+workspace members: a [workspace] header with inner spaces still yields its members
+workspace members: a root-level dotted workspace.members key yields its members
+workspace packages need a typecheck script
+workspaceMembers reads a single-line and a multi-line members array
+write buckets the two-phase fixture: phase N up to and including the next base, the last phase up to start.sha (US7 s15)
+write reads followed_up as triage status.sh does: surrounding quotes stripped, an empty value is no list (R1-04)
+write records every field of the landing record with sorted keys and copies followed_up from the triage record (US7 s11)
+write refuses missing or inconsistent records and writes nothing
+write without a followed_up in the triage record writes an empty list
+zero entries: no OSV or npm registry call, "0 entries (no advisory lookup)", the summary says 0 entries, exit 0
+count: 1617
