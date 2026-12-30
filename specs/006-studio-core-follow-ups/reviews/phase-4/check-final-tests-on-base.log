@@ -46,22 +46,22 @@ story-test: cargo: cargo test --workspace --locked --offline --no-run --message-
 story-test: cargo: cargo test --workspace --locked --offline --no-fail-fast
    Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
-   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
    Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.13s
+   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.41s
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
-     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/studio_core-dd7d5d8eb03efb1d)
+     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/studio_core-dd7d5d8eb03efb1d)
 
 running 62 tests
 test contract::tests::big_and_small_numbers_use_the_one_formatter ... ok
 test contract::tests::digest_displays_as_64_lowercase_hex ... ok
-test contract::tests::deeply_nested_input_is_an_error_not_a_crash ... ok
 test contract::tests::digest_is_standard_sha256 ... ok
-test contract::tests::key_order_does_not_matter ... ok
+test contract::tests::deeply_nested_input_is_an_error_not_a_crash ... ok
 test contract::tests::garbage_is_a_parse_error ... ok
+test contract::tests::key_order_does_not_matter ... ok
 test contract::tests::nested_arrays_keep_their_order ... ok
-test contract::tests::number_rules ... ok
 test contract::tests::json_and_yaml_give_the_same_digest ... ok
+test contract::tests::number_rules ... ok
 test contract::tests::three_key_object_by_hand ... ok
 test contract::tests::valid_json_that_yaml_refuses_still_digests ... ok
 test endpoint::tests::every_other_address_is_refused ... ok
@@ -118,7 +118,7 @@ test sse::tests::the_cap_counts_from_the_last_event_boundary_and_includes_commen
 
 test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
 
-     Running tests/config_defaults.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/config_defaults-e5ccdf49e533bac0)
+     Running tests/config_defaults.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/config_defaults-e5ccdf49e533bac0)
 
 running 2 tests
 test struct_update_syntax_overrides_one_field ... ok
@@ -126,7 +126,7 @@ test new_fills_the_documented_defaults ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests/contract_check.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/contract_check-043e7f1a92c84c7c)
+     Running tests/contract_check.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/contract_check-043e7f1a92c84c7c)
 
 running 10 tests
 test an_unparseable_pin_is_not_a_match ... ok
@@ -135,46 +135,46 @@ test pinned_document_matches ... ok
 test the_fetch_is_visible_after_a_mismatch ... ok
 test modified_document_is_a_mismatch_with_both_digests ... ok
 test the_request_carries_the_check_headers ... ok
-test unparseable_document_is_reported ... ok
 test same_stub_pinned_to_itself_matches_and_to_another_mismatches ... ok
+test unparseable_document_is_reported ... ok
 test four_mib_is_parsed_and_one_byte_more_is_refused ... ok
 test transport_failures_are_reported ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
 
-     Running tests/discovery.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/discovery-80af469b2551f6c5)
+     Running tests/discovery.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/discovery-80af469b2551f6c5)
 
 running 19 tests
 test an_injected_discovery_is_used_unchanged ... ok
-test configured_missing_directory_and_non_executable_are_each_not_found ... ok
-test configured_valid_path_wins_over_env_and_path ... ok
 test a_binary_name_that_is_not_a_bare_file_name_is_not_found ... ok
-test discovery_process_for_the_service_variable_test ... ok
+test configured_missing_directory_and_non_executable_are_each_not_found ... ok
 test configured_relative_path_is_not_found_without_fallback ... ok
+test configured_valid_path_wins_over_env_and_path ... ok
+test discovery_process_for_the_service_variable_test ... ok
 test details_do_not_echo_the_path_variable ... ok
-test dangling_symlink_is_not_found_without_fallback ... ok
 test empty_env_value_counts_as_unset ... ok
-test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
 test env_valid_value_is_used_when_nothing_is_configured ... ok
+test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
+test dangling_symlink_is_not_found_without_fallback ... ok
 test nothing_anywhere_is_not_found_on_path ... ok
 test env_relative_missing_or_non_executable_is_not_found_without_fallback ... ok
-test path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins ... ok
 test path_skips_a_directory_named_like_the_binary ... ok
-test symlink_to_a_non_executable_file_is_refused ... ok
+test path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins ... ok
 test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
+test symlink_to_a_non_executable_file_is_refused ... ok
 test symlink_to_an_executable_is_accepted_and_the_link_is_returned ... ok
 test the_studio_service_variable_is_read_and_the_old_one_is_ignored ... ok
 
 test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-     Running tests/endpoint_port_zero.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/endpoint_port_zero-4cca711f47624317)
+     Running tests/endpoint_port_zero.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/endpoint_port_zero-4cca711f47624317)
 
 running 1 test
 test loopback_refuses_port_zero_and_accepts_one_to_65535 ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/host_exit.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/host_exit-34ab65d93c350e02)
+     Running tests/host_exit.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/host_exit-34ab65d93c350e02)
 
 running 1 test
 test a_service_does_not_outlive_a_host_that_exits_without_stop ... FAILED
@@ -183,8 +183,8 @@ failures:
 
 ---- a_service_does_not_outlive_a_host_that_exits_without_stop stdout ----
 
-thread 'a_service_does_not_outlive_a_host_that_exits_without_stop' (30812) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_service_does_not_outlive_a_host_that_exits_without_stop' (31153) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
@@ -194,14 +194,14 @@ failures:
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
 error: test failed, to rerun pass `-p studio-core --test host_exit`
-     Running tests/latency.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/latency-0cccd926806a83da)
+     Running tests/latency.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/latency-0cccd926806a83da)
 
 running 1 test
 test change_relay_latency ... ignored, NFR-003 measurement, not a gate
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/owner_scan_blocking.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/owner_scan_blocking-0ada1c2e766a1f4f)
+     Running tests/owner_scan_blocking.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/owner_scan_blocking-0ada1c2e766a1f4f)
 
 running 1 test
 test the_ownership_scan_does_not_stall_a_current_thread_runtime ... FAILED
@@ -210,8 +210,8 @@ failures:
 
 ---- the_ownership_scan_does_not_stall_a_current_thread_runtime stdout ----
 
-thread 'the_ownership_scan_does_not_stall_a_current_thread_runtime' (30817) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'the_ownership_scan_does_not_stall_a_current_thread_runtime' (31158) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
@@ -221,12 +221,12 @@ failures:
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
 error: test failed, to rerun pass `-p studio-core --test owner_scan_blocking`
-     Running tests/packaging.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/packaging-40f0e197688d3ada)
+     Running tests/packaging.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/packaging-40f0e197688d3ada)
 
 running 9 tests
-test a_file_the_dep_info_does_not_list_never_makes_the_fake_stale ... ok
-test a_fake_older_than_a_file_under_src_or_examples_is_refused ... ok
 test a_fake_newer_than_src_and_examples_is_accepted_even_when_a_test_file_is_newer ... ok
+test a_fake_older_than_a_file_under_src_or_examples_is_refused ... ok
+test a_file_the_dep_info_does_not_list_never_makes_the_fake_stale ... ok
 test a_fake_older_than_an_input_outside_the_crate_is_refused ... ok
 test the_locator_looks_for_the_example_built_fake_next_to_the_test_executable ... FAILED
 test the_manifest_declares_the_fake_service_as_an_example_and_the_claim_copies_match ... FAILED
@@ -238,21 +238,21 @@ failures:
 
 ---- the_locator_looks_for_the_example_built_fake_next_to_the_test_executable stdout ----
 
-thread 'the_locator_looks_for_the_example_built_fake_next_to_the_test_executable' (30826) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'the_locator_looks_for_the_example_built_fake_next_to_the_test_executable' (31167) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- the_manifest_declares_the_fake_service_as_an_example_and_the_claim_copies_match stdout ----
 
-thread 'the_manifest_declares_the_fake_service_as_an_example_and_the_claim_copies_match' (30829) panicked at crates/studio-core/tests/packaging.rs:54:5:
+thread 'the_manifest_declares_the_fake_service_as_an_example_and_the_claim_copies_match' (31169) panicked at crates/studio-core/tests/packaging.rs:54:5:
 assertion `left == right` failed: no [[bin]] for the fake service: a release build would contain it
   left: 1
  right: 0
 
 ---- a_supervised_run_leaves_requests_log_and_no_per_launch_log stdout ----
 
-thread 'a_supervised_run_leaves_requests_log_and_no_per_launch_log' (30825) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_supervised_run_leaves_requests_log_and_no_per_launch_log' (31166) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 
 failures:
@@ -263,32 +263,32 @@ failures:
 test result: FAILED. 6 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
 error: test failed, to rerun pass `-p studio-core --test packaging`
-     Running tests/panic_isolation.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/panic_isolation-a0db02fd9634ce4b)
+     Running tests/panic_isolation.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/panic_isolation-a0db02fd9634ce4b)
 
 running 3 tests
-test a_test_that_panics_on_purpose - should panic ... ok
 test its_neighbours_stay_green ... ok
+test a_test_that_panics_on_purpose - should panic ... ok
 test a_panic_in_this_tests_own_task_is_still_caught ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/panic_probe.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/panic_probe-b96c19f60e8e258d)
+     Running tests/panic_probe.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/panic_probe-b96c19f60e8e258d)
 
 running 1 test
 test a_panic_in_a_task_is_counted_and_a_panicked_supervisor_is_reported ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
-     Running tests/panic_status.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/panic_status-99fd3c89a617b583)
+     Running tests/panic_status.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/panic_status-99fd3c89a617b583)
 
 running 3 tests
 test the_hint_of_the_terminal_status_is_degraded_service_missing ... ok
-test a_panic_in_the_port_picker_after_starting_ends_in_the_terminal_status_of_the_last_generation ... ok
 test a_panic_in_discovery_before_any_publish_ends_in_the_terminal_status_of_generation_1 ... ok
+test a_panic_in_the_port_picker_after_starting_ends_in_the_terminal_status_of_the_last_generation ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
-     Running tests/parse_bound.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/parse_bound-6a3bcfd89816a7cb)
+     Running tests/parse_bound.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/parse_bound-6a3bcfd89816a7cb)
 
 running 13 tests
 test a_tag_directive_is_refused_by_the_pre_pass ... ok
@@ -309,30 +309,30 @@ failures:
 
 ---- case_1_a_json_led_4_mib_document_fails_as_unparseable_within_the_budget stdout ----
 
-thread 'case_1_a_json_led_4_mib_document_fails_as_unparseable_within_the_budget' (30848) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'case_1_a_json_led_4_mib_document_fails_as_unparseable_within_the_budget' (31189) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- case_2_yaml_led_flow_nesting_is_refused_by_the_pre_pass_within_the_budget stdout ----
 
-thread 'case_2_yaml_led_flow_nesting_is_refused_by_the_pre_pass_within_the_budget' (30851) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'case_2_yaml_led_flow_nesting_is_refused_by_the_pre_pass_within_the_budget' (31190) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- case_3_compact_same_line_block_nesting_is_counted_by_the_pre_pass stdout ----
 
-thread 'case_3_compact_same_line_block_nesting_is_counted_by_the_pre_pass' (30854) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'case_3_compact_same_line_block_nesting_is_counted_by_the_pre_pass' (31195) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_within_the_budget stdout ----
 
-thread 'nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_within_the_budget' (30860) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_within_the_budget' (31201) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- case_4_a_matching_parse_that_outlives_the_budget_spends_the_budget stdout ----
-timing: case 4: fastest parse of 3 5.665673674s (2097128 bytes), budget 150ms
+timing: case 4: fastest parse of 3 5.638408616s (2097128 bytes), budget 150ms
 
-thread 'case_4_a_matching_parse_that_outlives_the_budget_spends_the_budget' (30857) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'case_4_a_matching_parse_that_outlives_the_budget_spends_the_budget' (31198) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 
 failures:
@@ -342,40 +342,40 @@ failures:
     case_4_a_matching_parse_that_outlives_the_budget_spends_the_budget
     nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_within_the_budget
 
-test result: FAILED. 8 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.59s
+test result: FAILED. 8 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.48s
 
 error: test failed, to rerun pass `-p studio-core --test parse_bound`
-     Running tests/pin_unreadable.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/pin_unreadable-e5903a3eb2d31fbf)
+     Running tests/pin_unreadable.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/pin_unreadable-e5903a3eb2d31fbf)
 
 running 5 tests
+test the_facade_reports_an_unreadable_pin_as_pin_unreadable_not_unparseable ... FAILED
 test only_the_placeholder_of_an_unreadable_pin_is_unavailable ... FAILED
 test an_unreadable_pin_with_an_unreachable_service_reports_the_pin ... FAILED
-test the_facade_reports_an_unreadable_pin_as_pin_unreadable_not_unparseable ... FAILED
 test the_supervisor_reports_an_unparseable_pin_as_pin_unreadable_not_cannot_execute ... FAILED
 test a_readable_pin_and_an_unparseable_served_contract_stay_unparseable ... ok
 
 failures:
 
+---- the_facade_reports_an_unreadable_pin_as_pin_unreadable_not_unparseable stdout ----
+
+thread 'the_facade_reports_an_unreadable_pin_as_pin_unreadable_not_unparseable' (31244) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+
 ---- only_the_placeholder_of_an_unreadable_pin_is_unavailable stdout ----
 
-thread 'only_the_placeholder_of_an_unreadable_pin_is_unavailable' (30871) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'only_the_placeholder_of_an_unreadable_pin_is_unavailable' (31243) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- an_unreadable_pin_with_an_unreachable_service_reports_the_pin stdout ----
 
-thread 'an_unreadable_pin_with_an_unreachable_service_reports_the_pin' (30870) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
----- the_facade_reports_an_unreadable_pin_as_pin_unreadable_not_unparseable stdout ----
-
-thread 'the_facade_reports_an_unreadable_pin_as_pin_unreadable_not_unparseable' (30872) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'an_unreadable_pin_with_an_unreachable_service_reports_the_pin' (31242) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- the_supervisor_reports_an_unparseable_pin_as_pin_unreadable_not_cannot_execute stdout ----
 
-thread 'the_supervisor_reports_an_unparseable_pin_as_pin_unreadable_not_cannot_execute' (30879) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'the_supervisor_reports_an_unparseable_pin_as_pin_unreadable_not_cannot_execute' (31251) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 
 failures:
@@ -387,30 +387,30 @@ failures:
 test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
 error: test failed, to rerun pass `-p studio-core --test pin_unreadable`
-     Running tests/readiness_race.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/readiness_race-8e32b5a2ede69a89)
+     Running tests/readiness_race.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/readiness_race-8e32b5a2ede69a89)
 
 running 3 tests
+test a_child_that_exited_before_the_matching_answer_ends_with_the_exit ... FAILED
 test a_service_that_answers_the_matching_contract_at_once_is_ready ... FAILED
 test a_service_that_is_not_ready_when_the_budget_runs_out_is_a_failed_start ... FAILED
-test a_child_that_exited_before_the_matching_answer_ends_with_the_exit ... FAILED
 
 failures:
 
+---- a_child_that_exited_before_the_matching_answer_ends_with_the_exit stdout ----
+
+thread 'a_child_that_exited_before_the_matching_answer_ends_with_the_exit' (31256) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
 ---- a_service_that_answers_the_matching_contract_at_once_is_ready stdout ----
 
-thread 'a_service_that_answers_the_matching_contract_at_once_is_ready' (30885) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_service_that_answers_the_matching_contract_at_once_is_ready' (31257) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- a_service_that_is_not_ready_when_the_budget_runs_out_is_a_failed_start stdout ----
 
-thread 'a_service_that_is_not_ready_when_the_budget_runs_out_is_a_failed_start' (30886) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
----- a_child_that_exited_before_the_matching_answer_ends_with_the_exit stdout ----
-
-thread 'a_child_that_exited_before_the_matching_answer_ends_with_the_exit' (30884) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_service_that_is_not_ready_when_the_budget_runs_out_is_a_failed_start' (31258) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 
 failures:
@@ -421,14 +421,14 @@ failures:
 test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
 error: test failed, to rerun pass `-p studio-core --test readiness_race`
-     Running tests/reads.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/reads-efbd7d263ddf2473)
+     Running tests/reads.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/reads-efbd7d263ddf2473)
 
 running 14 tests
 test a_closed_port_is_connect_refused ... ok
 test a_read_sends_exactly_host_and_accept ... ok
 test forward_refuses_traversal_separator_and_non_ascii_targets ... ok
-test every_read_matches_a_raw_request ... ok
 test a_body_over_16_mib_is_refused_and_exactly_16_mib_is_relayed ... ok
+test every_read_matches_a_raw_request ... ok
 test only_loopback_endpoints_exist_and_nothing_connects_for_a_refused_one ... ok
 test query_values_are_encoded_and_unsafe_path_values_send_nothing ... ok
 test harness_smoke ... ok
@@ -439,65 +439,65 @@ test forward_bounds_the_head_and_refuses_foreign_paths ... ok
 test forward_streams_a_body_that_outlives_read_timeout ... ok
 test read_timeout_is_a_total_deadline ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
 
-     Running tests/retry_drain.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/retry_drain-11bed0659ad78183)
+     Running tests/retry_drain.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/retry_drain-11bed0659ad78183)
 
 running 1 test
 test a_double_retry_runs_one_discovery_and_a_later_retry_runs_one_more ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests/routes_classify.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/routes_classify-282ae393c874e193)
+     Running tests/routes_classify.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/routes_classify-282ae393c874e193)
 
 running 8 tests
 test a_target_the_uri_parse_refuses_is_no_match_and_forward_refuses_it ... ok
 test every_edge_case_shape_has_its_listed_result ... ok
-test every_template_filled_with_one_value_classifies_as_its_entry ... ok
 test no_two_templates_match_one_path ... ok
+test every_template_filled_with_one_value_classifies_as_its_entry ... ok
 test the_table_holds_nine_reads_and_one_stream ... ok
 test every_built_read_target_classifies_as_its_operation ... ok
-test every_target_that_classifies_as_an_operation_is_accepted_by_the_pass_through ... ok
 test the_stream_target_the_client_sends_classifies_as_the_stream ... ok
+test every_target_that_classifies_as_an_operation_is_accepted_by_the_pass_through ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/spawn_transient.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/spawn_transient-4e3be0b009c1951f)
+     Running tests/spawn_transient.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/spawn_transient-4e3be0b009c1951f)
 
 running 5 tests
-test a_busy_executable_is_still_cannot_execute ... FAILED
-test a_second_transient_error_is_cannot_execute_with_no_third_attempt ... FAILED
 test a_non_transient_error_is_cannot_execute_after_one_attempt ... FAILED
+test a_busy_executable_is_still_cannot_execute ... FAILED
 test resource_unavailable_once_is_retried_and_the_start_succeeds ... FAILED
+test a_second_transient_error_is_cannot_execute_with_no_third_attempt ... FAILED
 test text_file_busy_once_is_retried_and_the_start_succeeds ... FAILED
 
 failures:
 
----- a_busy_executable_is_still_cannot_execute stdout ----
-
-thread 'a_busy_executable_is_still_cannot_execute' (30922) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
----- a_second_transient_error_is_cannot_execute_with_no_third_attempt stdout ----
-
-thread 'a_second_transient_error_is_cannot_execute_with_no_third_attempt' (30924) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
 ---- a_non_transient_error_is_cannot_execute_after_one_attempt stdout ----
 
-thread 'a_non_transient_error_is_cannot_execute_after_one_attempt' (30923) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_non_transient_error_is_cannot_execute_after_one_attempt' (31295) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_busy_executable_is_still_cannot_execute stdout ----
+
+thread 'a_busy_executable_is_still_cannot_execute' (31294) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- resource_unavailable_once_is_retried_and_the_start_succeeds stdout ----
 
-thread 'resource_unavailable_once_is_retried_and_the_start_succeeds' (30925) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'resource_unavailable_once_is_retried_and_the_start_succeeds' (31297) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+
+---- a_second_transient_error_is_cannot_execute_with_no_third_attempt stdout ----
+
+thread 'a_second_transient_error_is_cannot_execute_with_no_third_attempt' (31296) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- text_file_busy_once_is_retried_and_the_start_succeeds stdout ----
 
-thread 'text_file_busy_once_is_retried_and_the_start_succeeds' (30934) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'text_file_busy_once_is_retried_and_the_start_succeeds' (31306) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 
 failures:
@@ -510,7 +510,7 @@ failures:
 test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
 error: test failed, to rerun pass `-p studio-core --test spawn_transient`
-     Running tests/status_mapping.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/status_mapping-60c0ea930f306a44)
+     Running tests/status_mapping.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/status_mapping-60c0ea930f306a44)
 
 running 15 tests
 test a_crash_before_the_first_ready_is_still_connecting_and_a_retry_never_goes_back ... ok
@@ -518,79 +518,79 @@ test a_modified_contract_gives_contract_mismatch_and_sends_nothing_more ... FAIL
 test a_slow_receiver_gets_lagged_and_can_ask_for_the_status ... FAILED
 test an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched ... FAILED
 test dropping_the_last_clone_kills_the_group_without_a_grace_period ... FAILED
-test reads_and_streams_before_ready_are_not_ready_and_send_nothing ... FAILED
-test retry_after_giving_up_starts_with_an_empty_crash_window ... FAILED
 test once_ready_a_read_is_sent_exactly_once ... FAILED
+test retry_after_giving_up_starts_with_an_empty_crash_window ... FAILED
+test reads_and_streams_before_ready_are_not_ready_and_send_nothing ... FAILED
 test retry_outside_stopped_changes_nothing ... FAILED
 test the_hint_is_total_over_the_status_space ... ok
 test the_hint_strings_are_exactly_the_port_strings ... ok
-test starting_outside_a_runtime_is_an_error_not_a_panic ... FAILED
 test retry_runs_discovery_again_and_starts_the_next_generation ... FAILED
 test subscribe_gives_the_current_status_and_then_every_later_one ... FAILED
+test starting_outside_a_runtime_is_an_error_not_a_panic ... FAILED
 test the_initial_status_and_every_transition_arrive_in_order_once ... FAILED
 
 failures:
 
 ---- a_modified_contract_gives_contract_mismatch_and_sends_nothing_more stdout ----
 
-thread 'a_modified_contract_gives_contract_mismatch_and_sends_nothing_more' (30939) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_modified_contract_gives_contract_mismatch_and_sends_nothing_more' (31311) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- a_slow_receiver_gets_lagged_and_can_ask_for_the_status stdout ----
 
-thread 'a_slow_receiver_gets_lagged_and_can_ask_for_the_status' (30940) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread 'a_slow_receiver_gets_lagged_and_can_ask_for_the_status' (31312) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched stdout ----
 
-thread 'an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched' (30941) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched' (31313) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- dropping_the_last_clone_kills_the_group_without_a_grace_period stdout ----
 
-thread 'dropping_the_last_clone_kills_the_group_without_a_grace_period' (30948) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
----- reads_and_streams_before_ready_are_not_ready_and_send_nothing stdout ----
-
-thread 'reads_and_streams_before_ready_are_not_ready_and_send_nothing' (30952) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
----- retry_after_giving_up_starts_with_an_empty_crash_window stdout ----
-
-thread 'retry_after_giving_up_starts_with_an_empty_crash_window' (30957) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'dropping_the_last_clone_kills_the_group_without_a_grace_period' (31314) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- once_ready_a_read_is_sent_exactly_once stdout ----
 
-thread 'once_ready_a_read_is_sent_exactly_once' (30951) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'once_ready_a_read_is_sent_exactly_once' (31323) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+
+---- retry_after_giving_up_starts_with_an_empty_crash_window stdout ----
+
+thread 'retry_after_giving_up_starts_with_an_empty_crash_window' (31328) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+
+---- reads_and_streams_before_ready_are_not_ready_and_send_nothing stdout ----
+
+thread 'reads_and_streams_before_ready_are_not_ready_and_send_nothing' (31324) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- retry_outside_stopped_changes_nothing stdout ----
 
-thread 'retry_outside_stopped_changes_nothing' (30960) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
----- starting_outside_a_runtime_is_an_error_not_a_panic stdout ----
-
-thread 'starting_outside_a_runtime_is_an_error_not_a_panic' (30965) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'retry_outside_stopped_changes_nothing' (31332) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- retry_runs_discovery_again_and_starts_the_next_generation stdout ----
 
-thread 'retry_runs_discovery_again_and_starts_the_next_generation' (30963) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'retry_runs_discovery_again_and_starts_the_next_generation' (31335) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- subscribe_gives_the_current_status_and_then_every_later_one stdout ----
 
-thread 'subscribe_gives_the_current_status_and_then_every_later_one' (30967) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'subscribe_gives_the_current_status_and_then_every_later_one' (31339) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+
+---- starting_outside_a_runtime_is_an_error_not_a_panic stdout ----
+
+thread 'starting_outside_a_runtime_is_an_error_not_a_panic' (31336) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- the_initial_status_and_every_transition_arrive_in_order_once stdout ----
 
-thread 'the_initial_status_and_every_transition_arrive_in_order_once' (30972) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'the_initial_status_and_every_transition_arrive_in_order_once' (31344) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 
 failures:
@@ -607,10 +607,10 @@ failures:
     subscribe_gives_the_current_status_and_then_every_later_one
     the_initial_status_and_every_transition_arrive_in_order_once
 
-test result: FAILED. 3 passed; 12 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: FAILED. 3 passed; 12 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 
 error: test failed, to rerun pass `-p studio-core --test status_mapping`
-     Running tests/stream.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/stream-cd9fa5d0a31cbb02)
+     Running tests/stream.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/stream-cd9fa5d0a31cbb02)
 
 running 23 tests
 test a_503_at_open_is_unavailable_status_with_the_body ... ok
@@ -637,9 +637,9 @@ test the_five_stream_refusals_are_one_refused_each ... ok
 test terminal_bodies_are_bounded_by_the_deadline_and_the_cap ... ok
 test heartbeats_keep_a_stream_alive_past_the_idle_limit_then_a_stall_is_idle ... ok
 
-test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
 
-     Running tests/stream_generation.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/stream_generation-d30f7268f622f1ef)
+     Running tests/stream_generation.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/stream_generation-d30f7268f622f1ef)
 
 running 3 tests
 test a_stream_that_never_connected_reports_the_endpoint_it_was_opened_against ... ok
@@ -650,8 +650,8 @@ failures:
 
 ---- after_a_restart_an_old_stream_is_of_an_older_generation_and_a_new_one_matches stdout ----
 
-thread 'after_a_restart_an_old_stream_is_of_an_older_generation_and_a_new_one_matches' (31002) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'after_a_restart_an_old_stream_is_of_an_older_generation_and_a_new_one_matches' (31376) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
@@ -661,34 +661,34 @@ failures:
 test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
 error: test failed, to rerun pass `-p studio-core --test stream_generation`
-     Running tests/supervision.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/supervision-c7802c57568572d4)
+     Running tests/supervision.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/supervision-c7802c57568572d4)
 
 running 28 tests
 test a_current_thread_runtime_supervises_too ... FAILED
-test a_connection_reset_during_readiness_keeps_polling ... FAILED
 test a_crash_after_ready_backs_off_and_restarts ... FAILED
+test a_connection_reset_during_readiness_keeps_polling ... FAILED
 test a_busy_port_is_retried_on_another_port ... FAILED
 test a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port ... FAILED
 test a_grandchild_that_outlives_its_leader_is_killed_after_the_reap ... FAILED
+test a_modified_contract_stops_the_service_with_both_digests ... FAILED
 test a_held_claim_cannot_be_taken_and_a_released_one_leaves_no_file ... ok
 test a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop ... FAILED
-test a_scratch_directory_is_removed_when_its_guard_drops ... ok
-test a_modified_contract_stops_the_service_with_both_digests ... FAILED
 test a_project_root_that_does_not_exist_is_cannot_execute ... FAILED
+test a_scratch_directory_is_removed_when_its_guard_drops ... ok
 test a_service_that_ignores_sigterm_is_killed_after_the_grace_period ... FAILED
-test a_start_budget_spent_on_503s_is_a_start_failure ... FAILED
 test a_service_that_never_answers_is_stopped_and_counts_as_a_crash ... FAILED
-test a_dying_host_takes_its_service_with_it ... FAILED
-test host_process_for_the_parent_death_test ... ok
+test a_start_budget_spent_on_503s_is_a_start_failure ... FAILED
 test dropping_the_handle_kills_the_group_without_a_grace_period ... FAILED
-test a_socket_that_is_not_the_services_is_not_ready ... FAILED
+test host_process_for_the_parent_death_test ... ok
 test five_crashes_give_up_with_the_last_exit_status ... FAILED
 test output_from_both_pipes_is_captured ... FAILED
+test a_dying_host_takes_its_service_with_it ... FAILED
+test a_socket_that_is_not_the_services_is_not_ready ... FAILED
 test retry_from_stopped_starts_again_with_a_clean_history ... FAILED
 test ready_launches_with_exact_argv_environment_and_null_stdin ... FAILED
 test stop_during_the_start_ends_the_service ... FAILED
-test stop_takes_the_whole_process_group ... FAILED
 test stop_ends_a_ready_service_within_the_grace_period ... FAILED
+test stop_takes_the_whole_process_group ... FAILED
 test ownership_mismatches_take_no_crash_slot_and_no_backoff ... FAILED
 test three_exits_before_ready_are_one_start_failure_on_three_ports ... FAILED
 test the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch ... FAILED
@@ -697,129 +697,129 @@ failures:
 
 ---- a_current_thread_runtime_supervises_too stdout ----
 
-thread 'a_current_thread_runtime_supervises_too' (31009) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
----- a_connection_reset_during_readiness_keeps_polling stdout ----
-
-thread 'a_connection_reset_during_readiness_keeps_polling' (31007) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread 'a_current_thread_runtime_supervises_too' (31383) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- a_crash_after_ready_backs_off_and_restarts stdout ----
 
-thread 'a_crash_after_ready_backs_off_and_restarts' (31008) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_crash_after_ready_backs_off_and_restarts' (31382) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_connection_reset_during_readiness_keeps_polling stdout ----
+
+thread 'a_connection_reset_during_readiness_keeps_polling' (31381) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- a_busy_port_is_retried_on_another_port stdout ----
 
-thread 'a_busy_port_is_retried_on_another_port' (31006) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_busy_port_is_retried_on_another_port' (31380) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port stdout ----
 
-thread 'a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port' (31019) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port' (31391) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- a_grandchild_that_outlives_its_leader_is_killed_after_the_reap stdout ----
 
-thread 'a_grandchild_that_outlives_its_leader_is_killed_after_the_reap' (31020) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
----- a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop stdout ----
-
-thread 'a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop' (31027) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_grandchild_that_outlives_its_leader_is_killed_after_the_reap' (31397) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- a_modified_contract_stops_the_service_with_both_digests stdout ----
 
-thread 'a_modified_contract_stops_the_service_with_both_digests' (31030) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_modified_contract_stops_the_service_with_both_digests' (31402) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+
+---- a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop stdout ----
+
+thread 'a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop' (31401) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- a_project_root_that_does_not_exist_is_cannot_execute stdout ----
 
-thread 'a_project_root_that_does_not_exist_is_cannot_execute' (31036) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_project_root_that_does_not_exist_is_cannot_execute' (31407) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- a_service_that_ignores_sigterm_is_killed_after_the_grace_period stdout ----
 
-thread 'a_service_that_ignores_sigterm_is_killed_after_the_grace_period' (31040) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
----- a_start_budget_spent_on_503s_is_a_start_failure stdout ----
-
-thread 'a_start_budget_spent_on_503s_is_a_start_failure' (31048) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_service_that_ignores_sigterm_is_killed_after_the_grace_period' (31414) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- a_service_that_never_answers_is_stopped_and_counts_as_a_crash stdout ----
 
-thread 'a_service_that_never_answers_is_stopped_and_counts_as_a_crash' (31041) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'a_service_that_never_answers_is_stopped_and_counts_as_a_crash' (31416) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
----- a_dying_host_takes_its_service_with_it stdout ----
+---- a_start_budget_spent_on_503s_is_a_start_failure stdout ----
 
-thread 'a_dying_host_takes_its_service_with_it' (31016) panicked at crates/studio-core/tests/supervision.rs:1620:10:
-the hosted service wrote its pid: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+thread 'a_start_budget_spent_on_503s_is_a_start_failure' (31423) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- dropping_the_handle_kills_the_group_without_a_grace_period stdout ----
 
-thread 'dropping_the_handle_kills_the_group_without_a_grace_period' (31052) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
----- a_socket_that_is_not_the_services_is_not_ready stdout ----
-
-thread 'a_socket_that_is_not_the_services_is_not_ready' (31046) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'dropping_the_handle_kills_the_group_without_a_grace_period' (31424) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- five_crashes_give_up_with_the_last_exit_status stdout ----
 
-thread 'five_crashes_give_up_with_the_last_exit_status' (31053) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'five_crashes_give_up_with_the_last_exit_status' (31429) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- output_from_both_pipes_is_captured stdout ----
 
-thread 'output_from_both_pipes_is_captured' (31059) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'output_from_both_pipes_is_captured' (31433) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+
+---- a_dying_host_takes_its_service_with_it stdout ----
+
+thread 'a_dying_host_takes_its_service_with_it' (31390) panicked at crates/studio-core/tests/supervision.rs:1620:10:
+the hosted service wrote its pid: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- a_socket_that_is_not_the_services_is_not_ready stdout ----
+
+thread 'a_socket_that_is_not_the_services_is_not_ready' (31418) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- retry_from_stopped_starts_again_with_a_clean_history stdout ----
 
-thread 'retry_from_stopped_starts_again_with_a_clean_history' (31068) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'retry_from_stopped_starts_again_with_a_clean_history' (31438) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- ready_launches_with_exact_argv_environment_and_null_stdin stdout ----
 
-thread 'ready_launches_with_exact_argv_environment_and_null_stdin' (31065) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'ready_launches_with_exact_argv_environment_and_null_stdin' (31437) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- stop_during_the_start_ends_the_service stdout ----
 
-thread 'stop_during_the_start_ends_the_service' (31071) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
-
----- stop_takes_the_whole_process_group stdout ----
-
-thread 'stop_takes_the_whole_process_group' (31075) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'stop_during_the_start_ends_the_service' (31445) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- stop_ends_a_ready_service_within_the_grace_period stdout ----
 
-thread 'stop_ends_a_ready_service_within_the_grace_period' (31074) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'stop_ends_a_ready_service_within_the_grace_period' (31448) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+
+---- stop_takes_the_whole_process_group stdout ----
+
+thread 'stop_takes_the_whole_process_group' (31451) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- ownership_mismatches_take_no_crash_slot_and_no_backoff stdout ----
 
-thread 'ownership_mismatches_take_no_crash_slot_and_no_backoff' (31062) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'ownership_mismatches_take_no_crash_slot_and_no_backoff' (31436) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- three_exits_before_ready_are_one_start_failure_on_three_ports stdout ----
 
-thread 'three_exits_before_ready_are_one_start_failure_on_three_ports' (31081) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'three_exits_before_ready_are_one_start_failure_on_three_ports' (31455) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 ---- the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch stdout ----
 
-thread 'the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch' (31080) panicked at crates/studio-core/tests/common/mod.rs:74:9:
-the fake service <tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
+thread 'the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch' (31452) panicked at crates/studio-core/tests/common/mod.rs:74:9:
+the fake service <tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/examples/studio-fake-service lists <tmp>/crates/studio-core/../../contracts/fixtures/mission-status.openapi.json, whose time cannot be read (No such file or directory (os error 2)), so it counts as newer; run `cargo build -p studio-core --examples` at this revision first
 
 
 failures:
@@ -852,44 +852,44 @@ failures:
 test result: FAILED. 3 passed; 25 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
 error: test failed, to rerun pass `-p studio-core --test supervision`
-     Running tests/test_dirs.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/test_dirs-8337ec3d91dd014d)
+     Running tests/test_dirs.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/test_dirs-8337ec3d91dd014d)
 
 running 11 tests
 test check_claim_dir_creates_a_missing_directory_with_mode_0700 ... ok
+test check_claim_dir_refuses_a_directory_with_a_foreign_owner_by_name ... ok
 test check_claim_dir_refuses_a_regular_file_by_name ... ok
 test check_claim_dir_refuses_a_group_writable_directory_by_name ... ok
 test check_claim_dir_refuses_a_symbolic_link_by_name ... ok
-test check_claim_dir_refuses_a_directory_with_a_foreign_owner_by_name ... ok
-test create_fresh_creates_a_new_directory_with_mode_0700 ... ok
+test check_claim_dir_refuses_an_other_writable_directory_by_name ... ok
 test create_fresh_refuses_an_existing_directory ... ok
 test check_claim_dir_reuses_a_conforming_directory_unchanged ... ok
 test scratch_names_for_one_label_differ_and_carry_64_random_bits_but_no_pid ... ok
-test check_claim_dir_refuses_an_other_writable_directory_by_name ... ok
+test create_fresh_creates_a_new_directory_with_mode_0700 ... ok
 test scratch_directories_created_back_to_back_are_unpredictable_and_owner_only ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/workspace.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/workspace-a67c6b17aa8d2fdf)
+     Running tests/workspace.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/workspace-a67c6b17aa8d2fdf)
 
 running 2 tests
-test workspace_members_live_at_the_expected_paths ... ok
 test workspace_members_are_exactly_the_expected_packages ... ok
+test workspace_members_live_at_the_expected_paths ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/studio_dashboard-6fcf059c3d225767)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/studio_dashboard-6fcf059c3d225767)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/studio_desktop-eeea98b7d6dcdd4b)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/studio_desktop-eeea98b7d6dcdd4b)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/studio_stub-2ae458051adc54c3)
+     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/studio_stub-2ae458051adc54c3)
 
 running 2 tests
 test tests::accept_error_reports_are_rate_limited ... ok
@@ -897,28 +897,28 @@ test tests::accept_errors_are_retried_or_fatal_by_kind ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/studio_stub-c34a037705eca2a1)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/studio_stub-c34a037705eca2a1)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/binary.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/binary-844bb2a7dcad92b1)
+     Running tests/binary.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/binary-844bb2a7dcad92b1)
 
 running 9 tests
-test announces_loopback_and_serves_a_read ... ok
 test conflicting_route_templates_exit_non_zero_without_listening ... ok
-test refuses_connections_on_a_non_loopback_address ... ok
+test announces_loopback_and_serves_a_read ... ok
 test exits_cleanly_on_sigterm_with_a_stream_open ... ok
+test refuses_connections_on_a_non_loopback_address ... ok
 test closes_a_connection_whose_header_never_completes ... ok
-test the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read ... ok
 test rejects_an_unusable_time_scale_with_the_usage_exit ... ok
+test the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read ... ok
 test separate_processes_stream_identical_bytes ... ok
 test sigterm_right_after_listening_is_a_clean_exit ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.86s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.39s
 
-     Running tests/events.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-story-target/debug/deps/events-d30ba3d542f02278)
+     Running tests/events.rs (<tmp>/s/141669514969/scratchpad/006-p4r3-target-tdd/debug/deps/events-d30ba3d542f02278)
 
 running 9 tests
 test a_selected_stream_refusal_is_problem_json_with_its_status ... ok
@@ -926,4 +926,7 @@ test a_mission_scoped_stream_replays_changes_with_ids ... ok
 test an_unscoped_stream_carries_no_ids ... ok
 test an_unknown_cursor_resumes_after_the_last_log_truncated_item ... ok
 test an_empty_mission_id_is_unscoped ... ok
-test an_unscoped_or_empty_cursor_changes_nothing .
+test an_unscoped_or_empty_cursor_changes_nothing ... ok
+test last_event_id_resumes_exactly_like_stream_cursor ... ok
+test resuming_after_an_id_skips_that_item_and_every_item_before_it ... ok
+test the_stream_is_byte_identical_acr
