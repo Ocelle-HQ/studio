@@ -40,7 +40,7 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.1s using pnpm v11.18.0
+Done in 1.2s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
 error[E0433]: cannot find `settings` in `studio_core`
@@ -81,9 +81,9 @@ error[E0433]: cannot find `settings` in `studio_core`
 
 For more information about this error, try `rustc --explain E0433`.
    Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
+   Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
    Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
-   Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
 error: could not compile `studio-core` (test "settings_canonical") due to 6 previous errors
 warning: build failed, waiting for other jobs to finish...
 story-test: cargo: build error E0433 in crates/studio-core/tests/settings_canonical.rs (test targets: crates/studio-core/tests/settings_canonical.rs)
