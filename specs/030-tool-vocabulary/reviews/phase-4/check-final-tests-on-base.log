@@ -40,16 +40,16 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.1s using pnpm v11.18.0
+Done in 1s using pnpm v11.18.0
 story-test: run set: mission-shell (required: mission-shell)
 story-test: mission-shell: svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output machine-verbose
-1798659071056 START "<tmp>/packages/mission-shell"
-1798659071059 {"type":"ERROR","filename":"test/logic/host-settings.test.ts","start":{"line":30,"character":7},"end":{"line":30,"character":41},"message":"Cannot find module '../../src/settings/host-settings' or its corresponding type declarations.","code":2307}
-1798659071059 {"type":"ERROR","filename":"test/logic/host-settings.test.ts","start":{"line":31,"character":60},"end":{"line":31,"character":95},"message":"Cannot find module '../../src/client/settings-fixture' or its corresponding type declarations.","code":2307}
-1798659071059 {"type":"ERROR","filename":"test/logic/late-results.test.ts","start":{"line":4,"character":52},"end":{"line":4,"character":81},"message":"Cannot find module '../../src/core/late-results' or its corresponding type declarations.","code":2307}
-1798659071059 {"type":"ERROR","filename":"test/logic/settings-surface.test.ts","start":{"line":9,"character":34},"end":{"line":9,"character":63},"message":"Cannot find module '../../src/core/late-results' or its corresponding type declarations.","code":2307}
-1798659071059 {"type":"ERROR","filename":"test/logic/settings-surface.test.ts","start":{"line":18,"character":7},"end":{"line":18,"character":41},"message":"Cannot find module '../../src/settings/host-settings' or its corresponding type declarations.","code":2307}
-1798659071059 COMPLETED 755 FILES 5 ERRORS 0 WARNINGS 3 FILES_WITH_PROBLEMS
+1798659499136 START "<tmp>/packages/mission-shell"
+1798659499139 {"type":"ERROR","filename":"test/logic/host-settings.test.ts","start":{"line":30,"character":7},"end":{"line":30,"character":41},"message":"Cannot find module '../../src/settings/host-settings' or its corresponding type declarations.","code":2307}
+1798659499139 {"type":"ERROR","filename":"test/logic/host-settings.test.ts","start":{"line":31,"character":60},"end":{"line":31,"character":95},"message":"Cannot find module '../../src/client/settings-fixture' or its corresponding type declarations.","code":2307}
+1798659499139 {"type":"ERROR","filename":"test/logic/late-results.test.ts","start":{"line":4,"character":52},"end":{"line":4,"character":81},"message":"Cannot find module '../../src/core/late-results' or its corresponding type declarations.","code":2307}
+1798659499139 {"type":"ERROR","filename":"test/logic/settings-surface.test.ts","start":{"line":9,"character":34},"end":{"line":9,"character":63},"message":"Cannot find module '../../src/core/late-results' or its corresponding type declarations.","code":2307}
+1798659499139 {"type":"ERROR","filename":"test/logic/settings-surface.test.ts","start":{"line":18,"character":7},"end":{"line":18,"character":41},"message":"Cannot find module '../../src/settings/host-settings' or its corresponding type declarations.","code":2307}
+1798659499139 COMPLETED 755 FILES 5 ERRORS 0 WARNINGS 3 FILES_WITH_PROBLEMS
 story-test: mission-shell: vitest run --project logic --reporter=json --reporter=story-vitest-reporter.mjs
 JSON report written to <tmp>/vitest.json
 story-test: mission-shell: svelte-check: packages/mission-shell/test/logic/host-settings.test.ts exit 2 (ERROR TS2307 Cannot find module '../../src/settings/host-settings' or its corresponding type declarations.; ERROR TS2307 Cannot find module '../../src/client/settings-fixture' or its corresponding type declarations.)
