@@ -1,6 +1,7 @@
 # Contract: the manifest check for two packages
 
-`pnpm manifest:check` = `node scripts/check-manifest.mjs && node scripts/typings.mjs --check`. Only the first part changes.
+`pnpm manifest:check` = `node scripts/check-manifest.mjs && node scripts/typings.mjs --check`. Only the first part
+changes.
 
 | Package | Prefix of its events | Manifest |
 |---|---|---|
@@ -30,5 +31,7 @@ All problems are listed, each with the package or file; exit 1 if there is one.
 | studio-rules source that sends an event it does not declare | `is dispatched in source but not declared` |
 | a changed committed manifest of studio-rules | `manifest drift` and the package's path |
 
-`scripts/manifest-rules.test.mjs` tests rules 2 to 4 without an install and is in `test:scripts`, so the hygiene gate
-runs it.
+`scripts/manifest-rules.test.mjs` is in `test:scripts`, so the hygiene gate runs it, without an install. It tests rules
+2 and 3 and, for rule 4, only the comparison of given event names with the declared ones. The scan that finds the names
+in the sources needs TypeScript. It stays in `scripts/check-manifest.mjs` and is proven by the plant for the event that
+is not declared.

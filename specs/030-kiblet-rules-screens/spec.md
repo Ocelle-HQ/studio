@@ -22,7 +22,10 @@ with made-up data. Nothing is connected: a host gives the screens data and recei
 
 The approved mockups are in [`docs/design/rules/`](../../docs/design/rules/README.md). They fix layout and wording.
 This spec says where the screens differ from them on purpose (see "Differences from the mockups"). The meanings come
-from Kiblet's owner interface (`openapi/owner.yaml`, branch `feat/kiblet-approval`, commit `72fabc3`).
+from Kiblet's owner interface,
+[`openapi/owner.yaml` at `72fabc3`](https://github.com/Ocelle-HQ/kiblet/blob/72fabc3542acd2b6c815e1b9bca4b6c4afd7de38/openapi/owner.yaml).
+Issue #190 links an earlier commit of the same file (`e4949f5d`). The later one differs only in the description of
+`hiddenCharacters`: it says which characters count and asks apps to make long rows of spaces and tabs visible.
 
 **Words used here.** An *item* is a waiting version of a rule, an approved rule, or a question about a decision
 record. A *version* is one numbered wording of a rule; its text never changes. An *intent* is the message a screen
@@ -51,7 +54,7 @@ it, and check the two intents that were sent (read the item, approve) and where 
    the reason, where the rule counts and whether that project is public, priority, kinds of work, files, who proposed
    it, when, and where it comes from.
 3. **Given** an open waiting rule, **When** the person approves it, **Then** exactly one approve intent is sent. It
-   names the version on the screen and says whether it carries the public statement.
+   names the version on the screen, says which state of it was shown, and says whether it carries the public statement.
 4. **Given** an approve intent was sent, **When** the host reports success, **Then** the modal closes, a short message
    says that the rule is approved, and the focus follows FR-034. If the version still needs a yes for public projects,
    US4 scenario 3 comes first. A short message stays until the person closes it or the next one replaces it.
@@ -182,9 +185,10 @@ knows what happened and never says yes twice or to the wrong text.
    about public projects. It shows what they would get, who gets it, and what is left out. While this preview is being
    read or if it could not be read, the modal says so and offers no yes; after a failure it offers to read it again.
 4. **Given** that modal, **When** the person gives the rule to public projects, **Then** exactly one intent is sent for
-   this. "Private projects only" and closing send none. For one public project the button is "Not now" and a sentence
-   says that no project gets the rule yet. If public projects lost a version with the approval or save just before, a
-   sentence at this button says that they stay without it (FR-040). Afterwards the focus follows FR-034.
+   this. It says which state was shown. "Private projects only" and closing send none. For one public project the button
+   is "Not now" and a sentence says that no project gets the rule yet. If public projects lost a version with the
+   approval or save just before, a sentence at this button says that they stay without it (FR-040). Afterwards the focus
+   follows FR-034.
 5. **Given** different public projects would get different content, **When** the modal is shown, **Then** each variant
    is shown with its projects, and links that can appear later without another yes are named. A private project is
    listed apart, as one that would get this if it became public. A variant without a project is for "public projects you
@@ -230,7 +234,7 @@ knows what happened and never says yes twice or to the wrong text.
    and sends nothing.
 10. **Given** an open form, **When** the data changes for the version in force, the waiting version, what saving ends or
     whether the project is public, **Then** the form says so, shows the new state and offers no saving until the person
-    confirms it. The next save names the version in force that is then shown.
+    confirms it. The next save names the version in force and the state that are then shown.
 11. **Given** a save was sent, **When** it is on its way or a fresh proof is needed, **Then** the form says so as in US3
     scenarios 2 and 3, and its fields cannot be changed.
 12. **Given** the save was refused or the proof was not given, **When** the form shows it, **Then** it says what
@@ -339,6 +343,8 @@ without this. The other checks for screens are dormant.
 - A public preview that is missing or failed: the screen says so, offers to read it again, and offers no yes that covers
   public projects. This includes approving a waiting rule with the public statement. Rejecting stays possible.
 - "Add a rule" or "Change" while an earlier save has no known result: that form opens again. No other save is offered.
+- 320 × 256 CSS pixels (400 % zoom in a window of 1280 × 1024): the mosaic, the longest modal and the form do not
+  scroll sideways, and every action can be reached with Tab and is scrolled into view when it has the focus.
 - 200 % text zoom: all text and actions stay visible and reachable, and nothing overlaps or is cut off. Reduced motion:
   nothing moves. Forced colours: focus, selected tab, warnings and marks can still be told apart.
 
@@ -402,11 +408,11 @@ without this. The other checks for screens are dormant.
   | Action | Facts in the intent |
   |---|---|
   | Open a tile, open an item from a message, or read an item again | waiting rule, approved rule or question; its identifier |
-  | Approve | version; public statement yes or no |
+  | Approve | version; the state that was shown; public statement yes or no |
   | Confirm a rejection | version |
   | Confirm stopping a rule | version |
   | "Give it to public projects" in an approved rule, or read the preview again | version (asks for the preview, is no yes) |
-  | "Give it to public projects" in the public-projects modal | version |
+  | "Give it to public projects" in the public-projects modal | version; the state that was shown |
   | "Yes, it is decided" or "No, leave it out" | question; state of the record; yes or no |
   | Save and approve | see FR-022 |
   | "Check if it was saved" | the rule or "new" |
@@ -415,7 +421,8 @@ without this. The other checks for screens are dormant.
   Everything else stays in the screen and sends none: tabs, "See approved rules", "Add a rule", "Change", the first
   press on Reject or "Stop this rule", going on with a changed state, the first save of a text with a hidden character,
   a save that the form itself refuses, opening a form again, Back, Cancel, "Private projects only", "Not now" and
-  closing. The public-projects modal that follows a result sends none when it opens; the host supplies its preview.
+  closing. The public-projects modal that follows a result sends none when it opens; the host supplies its preview. *The
+  state that was shown* names the details and the public preview that were on the screen, as the host numbered them.
 - **FR-014**: The approve intent MUST carry whether the yes includes the public statement. It does only if the rule is
   for one project that is public, the version in force, if there is one, is for this same project, and the statement and
   the preview of US2-10 were on the screen. When saving, there is no preview yet: the save carries the statement only if
@@ -459,7 +466,7 @@ without this. The other checks for screens are dormant.
   projects they are written freely. Chosen kinds that the project does not have, also after another project is chosen,
   stay in the form and are named as not fitting until the person removes them.
 - **FR-022**: The save intent MUST hold the complete rule, the rule it belongs to or "new", the version in force that
-  was shown or none, and whether it carries the public statement (FR-014).
+  was shown or none, the state that was shown (FR-013), and whether it carries the public statement (FR-014).
 - **FR-023**: The form MUST check for empty text and reason itself. All other limits are Kiblet's; the form shows the
   problem that the host reports at the field it names, or above the form. The host names the problem, the screen has the
   words: empty, too long, too many, a character or a path that is not allowed, kinds that the project does not have, too
@@ -479,7 +486,8 @@ without this. The other checks for screens are dormant.
 - **FR-027**: Digits of equal width MUST NOT be applied to running text, rule texts or dates in a sentence. If a library
   element does this to text with punctuation, that is recorded as a component gap.
 - **FR-028**: At 1280, 900 and 390 CSS pixels, light and dark, nothing MUST scroll sideways, and all actions MUST be
-  reachable by keyboard with a visible focus and an accessible name. Results of an action MUST be announced.
+  reachable by keyboard with a visible focus and an accessible name. Results of an action MUST be announced. At
+  320 × 256 CSS pixels the same holds for the mosaic, the longest modal and the form.
 - **FR-039**: The states of the whole screen MUST follow US7: first reading, reading again, one list failed, all failed,
   Kiblet offline, and sign-in ended.
 - **FR-029**: Every state named in this spec MUST have a story with made-up data. There is one fixture each for: markup,
@@ -509,7 +517,8 @@ without this. The other checks for screens are dormant.
 - **Question**: identifier, identifier of the shown state, record number, title, file, revision, decisions, reasons,
   text, earlier text, fields with hidden characters.
 - **Answer state**: what happened to the last intent for one item (FR-018), with the refusal if there is one.
-- **Intent**: one action of the person with the identifiers of what was on the screen.
+- **Intent**: one action of the person with the identifiers of what was on the screen, and for a yes to a rule the state
+  that was shown.
 
 ## Success Criteria *(mandatory)*
 
@@ -523,7 +532,8 @@ without this. The other checks for screens are dormant.
   a link.
 - **SC-004**: In all answer states of FR-018, tests show that no yes is sent for a version that was not on the screen.
 - **SC-005**: The automated accessibility check finds no violation in any story, in light and dark.
-- **SC-006**: At 1280, 900 and 390 pixels, in light and dark, no story is wider than its window.
+- **SC-006**: At 1280, 900 and 390 pixels, in light and dark, no story is wider than its window. At 320 × 256 pixels the
+  same holds for the mosaic, the longest modal and the form, and every action in them can be reached with Tab.
 - **SC-007**: The manifest check passes on the finished branch, and each of the wrong examples of US8 scenario 2 fails
   it.
 - **SC-008**: The operator has seen pictures of the screens next to the mockups, in light, dark and at 390 pixels,
@@ -555,6 +565,7 @@ without this. The other checks for screens are dormant.
 - A question says that the answer cannot be changed here afterwards.
 - Full stops, commas and colons do not stand apart from the word (FR-027), except in the gap below.
 - Kinds of work are shown as Kiblet has them ("code"), because they are identifiers.
+- In the form, the kinds of the chosen project are tags to switch on and off. The prototype has a text field for them.
 
 **Component gaps** (what the library cannot do today; each is recorded and the nearest existing element is used)
 
@@ -562,6 +573,7 @@ without this. The other checks for screens are dormant.
 - Tags are below the text of a tile, not above it, and the text has regular weight.
 - A modal has no place for a line under its title. Project, proposer and tags are at the top of the content.
 - There is no check mark, layers or refresh icon. The nearest icon or none is used; the words carry the meaning.
+- There is no element for choosing several things at once. The form uses tags that can be switched on and off.
 - The list of facts gives digits equal width, so a value such as "Today, 09:12" shows the spacing flaw of FR-027.
 
 ## Assumptions
@@ -573,7 +585,8 @@ without this. The other checks for screens are dormant.
   other versions a yes touches, and, for a rule for one public project, the preview.
 - The password is asked by the desktop host in its own window (#188). These screens only show the states around it. If
   the details of the item change before the proof is given, the host does not go on with the answer: it reports that the
-  proof was not given and supplies the new state.
+  proof was not given and supplies the new state. The same holds if the host already has a different state than the one
+  a yes names as shown, also when no fresh proof is needed.
 - The view types describe what a screen shows and live in the screens' package. #189 may change them.
 - Texts of the interface are English. Dates are shown as in the mockups ("Today, 09:12", "28 December, 15:20"), with the
   year if it is not the current one.

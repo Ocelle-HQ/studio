@@ -13,13 +13,21 @@ npm run hygiene
 If Playwright's own browser is not installed, name another Chromium: `STUDIO_CHROMIUM=/path/to/chromium pnpm …`. Without
 any browser the browser tests fail; they do not skip.
 
+The story flow's suite for this package, and the proof of its gate (commit first: the proof restores from `HEAD`):
+
+```bash
+STORY_TEST_ONLY=studio-rules bash tooling/speckit/bin/story-test.sh
+node scripts/gate-proof.mjs leg --gate studio-rules --out proof-output/fragments
+```
+
 ## By hand
 
 1. Story "Mosaic, five waiting": Tab to the first tile, Enter, read, Tab to "Approve", Enter. The gallery lists the two
-   events: `studio-rules-open-item` and `studio-rule-approve`.
-2. Story "Zero-width space": the warning is above the text and the mark is in it. Select the text, copy it, paste it into
-   a tool that shows characters: it equals the fixture.
+   events: `studio-rules-open-item` and `studio-rule-approve`. The second names the state that was shown.
+2. Story "Zero-width space": the warning is above the text and the mark is in it. Select the text, copy it, paste it
+   into a tool that shows characters: it equals the fixture.
 3. Story "Changed while open": no answer is offered until "Go on with the new state".
+4. Story "Direction override": the words stand in the order of the fixture, and the mark is where the character is.
 
 ## What must not have changed
 
@@ -28,7 +36,11 @@ git diff --name-only origin/main...HEAD -- crates apps/desktop apps/dashboard pa
   Cargo.toml Cargo.lock ':(glob)**/Cargo.toml'     # prints nothing
 ```
 
+This is run once, at the final commit. Its output and the commit are recorded in the evidence of phase 6 (SC-009). It is
+not a test in CI, which has no `origin/main` to compare with.
+
 ## What is not checked
 
 The shared type check, Storybook, unit tests and visual gates are dormant. They did not run and count as nothing. There
-is no pixel comparison for these screens (plan D11).
+is no pixel comparison for these screens until the `visual` gate returns with their stories (plan D11). The bytes of the
+browser that CI downloads are not checked (plan D10).

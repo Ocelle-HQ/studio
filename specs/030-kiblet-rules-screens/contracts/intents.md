@@ -7,13 +7,13 @@ the screen when the person acted.
 | Event | `detail` | Sent by |
 |---|---|---|
 | `studio-rules-open-item` | `{ kind: 'proposal' \| 'rule' \| 'question', id }` | opening a tile, opening an item from a message, "Read it again" |
-| `studio-rule-approve` | `{ version, publicStatement: boolean }` | "Approve", "Approve without the public project" |
+| `studio-rule-approve` | `{ version, publicStatement: boolean, shown }` | "Approve", "Approve without the public project" |
 | `studio-rule-reject` | `{ version }` | confirming a rejection |
 | `studio-rule-stop` | `{ version }` | confirming "Stop this rule" |
 | `studio-rule-read-public-preview` | `{ version }` | "Give it to public projects" in an approved rule, reading a preview again |
-| `studio-rule-give-to-public` | `{ version }` | "Give it to public projects" in the public-projects modal |
+| `studio-rule-give-to-public` | `{ version, shown }` | "Give it to public projects" in the public-projects modal |
 | `studio-question-answer` | `{ question, seen, yes: boolean }` | "Yes, it is decided", "No, leave it out" |
-| `studio-rule-save` | `{ rule: string \| null, seenVersion: string \| null, content, publicStatement: boolean }` | "Save and approve", "Save it anyway", "Save without the public project" |
+| `studio-rule-save` | `{ rule: string \| null, seenVersion: string \| null, content, publicStatement: boolean, shown }` | "Save and approve", "Save it anyway", "Save without the public project" |
 | `studio-rule-check-save` | `{ rule: string \| null }` | "Check if it was saved" |
 | `studio-rules-retry` | `{}` | "Try again" |
 | `studio-rules-check-address` | `{}` | "Check the address" |
@@ -24,15 +24,30 @@ the screen when the person acted.
 - `content` is the complete rule: `{ text, reason, priority, project: string | null, kinds, paths, source, links }`.
   `project: null` means all projects. `source` and `links` are those of the version that is changed, unchanged.
 - `seen` is the identifier of the state of the record that was shown.
+- `shown` is `{ detail: number | null, preview: number | null }`: the `order` of the details and of the public preview
+  that were on the screen (data-model.md, "Order"). `detail` is `null` for a new rule and in a public-projects modal
+  without details; `preview` is `null` when the yes needs none.
 - Reading an item again asks for the public preview too, if the item needs one.
-- Nothing else is sent. The list of actions without an intent is in FR-013; each has a test that counts zero events.
+- Only events whose name starts with `studio-` are part of this contract, and no other `studio-` event is sent. The list
+  of actions without an intent is in FR-013; each has a test that counts zero `studio-` events.
+- The library's own `ocelle-*` events also leave the screen, because they bubble and are composed. They are not part of
+  the contract: a host must not use them and must not cancel them (a cancelled `ocelle-dialog-close-request` would keep
+  a modal open).
 
 The host answers by setting `view` and `status` again. There is no reply through the event.
 
 **What the host must do** (for #189 and #191)
 
-1. Count `order` up for each detail, preview and result it supplies (data-model.md).
+1. Number details, previews and results from one counter (`order`, data-model.md). A detail or preview gets its number
+   when its read starts, a result when it is supplied.
 2. After `studio-rule-*` or `studio-question-answer`, report a result for that item, at least once.
 3. If the details change before the person gives the proof, not send the answer: report `no-proof` and supply the new
    details.
-4. Keep the element in the page while a form is open or an answer is on its way; drafts live in the element.
+4. Compare `shown` before it sends a yes. If it already has a detail or a preview with a greater `order` that differs
+   from the one shown, in more than `order` and the order of kinds or files, it sends nothing, reports `no-proof` and
+   supplies the new data. This holds also when no proof is needed.
+5. If an item that is read again is not there any more, supply its detail with the content `gone`.
+6. With the refusal `newer-version`, name the version to look at (`next`) and supply its details. With `record-changed`,
+   supply the new details of the question.
+7. With a result `signed-out`, set `status` to `signed-out` too, and to `ready` after the new sign-in.
+8. Keep the element in the page while a form is open or an answer is on its way; drafts live in the element.

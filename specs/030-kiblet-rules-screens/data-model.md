@@ -1,8 +1,8 @@
 # Data model: The Rules screens
 
 The types are in `packages/studio-rules/src/types.ts`. They describe what the screen shows, not the wire format; #189
-may change them. Field names follow Kiblet's owner interface where the meaning is the same. All data is read-only for the
-screen.
+may change them. Field names follow Kiblet's owner interface where the meaning is the same. All data is read-only for
+the screen.
 
 ## Properties of `studio-rules-screen`
 
@@ -16,7 +16,7 @@ interface RulesView {
   now: string;                 // ISO time
   timeZone: string;            // IANA name
   address: string;             // shown when offline
-  projects: Project[];         // { id, name, public, kinds: string[] }
+  projects: Project[];
   proposals: List<Proposal>;
   rules: List<RuleVersion>;    // approved rules, each its version in force
   questions: List<QuestionSummary>;
@@ -30,6 +30,17 @@ type List<T> =
   | { state: 'out-of-date'; items: T[] }  // reading again failed (US7-7)
   | { state: 'unread' };                  // could not be read (US7-8)
 ```
+
+```ts
+interface Project { id: string; name: string; public: boolean; kinds: string[] }
+interface QuestionSummary {
+  id: string; number: number; title: string; file: string;
+  hiddenCharacters: string[];  // the fields that Kiblet names (FR-009)
+}
+```
+
+The host sets `loading` and `error` only while nothing was ever read; later failures are the `List` states. So no modal
+is open in these two states.
 
 `waitingCount(status, view): number | null` is proposals plus questions, and `null` while one of them has no items or
 `status` is not `ready` (FR-002).
@@ -45,10 +56,11 @@ interface RuleVersion {
   appliesToPublicProject: boolean;
   kinds: string[]; paths: string[]; source: string | null; links: RuleLink[];
   proposedBy: { name: string; agent: boolean }; proposedAt: string;
-  answer: { approved: boolean; by: string; at: string } | null;
+  answer: Answer | null;       // an approved rule always has one
   publicApproval: { by: string; at: string } | null;
   hiddenCharacters: string[];  // the fields that Kiblet names
 }
+interface Answer { yes: boolean; by: string; at: string }
 interface RuleLink { kind: string; rule: string | null; version: string | null; part: string | null }
 interface Proposal extends RuleVersion { hasVersionInForce: boolean | null }   // null: not known (FR-004)
 ```
@@ -56,10 +68,13 @@ interface Proposal extends RuleVersion { hasVersionInForce: boolean | null }   /
 ## Details
 
 ```ts
-interface Detail { kind: 'proposal' | 'rule' | 'question'; id: string; order: number; content: 'reading' | 'unread' | … }
+interface Detail {
+  kind: 'proposal' | 'rule' | 'question'; id: string; order: number;
+  content: 'reading' | 'unread' | 'gone' | …;
+}
 ```
 
-`content` is otherwise one of:
+`gone` means: it was read, and the item is not there any more. `content` is otherwise one of:
 
 ```ts
 interface ProposalDetail {
@@ -80,7 +95,8 @@ interface QuestionDetail {
 ```
 
 `version: null` or `other: null` means that the host has no text for it. The screen says so and offers no action that
-touches it except rejecting. An item that is in no list and has no newer detail "no longer waits".
+touches it except rejecting. An item "no longer waits" if its newest detail is `gone`, or if its list was read, it is
+not in it, and no detail was supplied since it left.
 
 ```ts
 interface Preview { version: string; order: number; content: 'reading' | 'unread' | PublicVariant[] }
@@ -114,9 +130,10 @@ interface Result {
     | { is: 'signed-out' };                            // nothing was stored
 }
 type Refusal =
-  | { why: 'answered'; answer: { approved: boolean; by: string; at: string } }
+  | { why: 'answered'; answer: Answer }
   | { why: 'question-answered'; yes: boolean; by: string; at: string }
-  | { why: 'newer-version' } | { why: 'record-changed' } | { why: 'rule-ended' }
+  | { why: 'newer-version'; next: { kind: 'proposal' | 'rule'; id: string } }   // the version to look at now
+  | { why: 'record-changed' } | { why: 'rule-ended' }
   | { why: 'replaced-not-in-force' } | { why: 'reach' } | { why: 'separate-yes' }
   | { why: 'wait'; seconds: number } | { why: 'something-else' };
 interface FieldProblem { field: string; problem: 'empty' | 'too-long' | 'too-many' | 'character' | 'path' | 'kinds'
@@ -128,11 +145,15 @@ treated as `lost`, never as `stored`.
 
 ## Order
 
-`order` is one number that the host counts up for every detail, preview and result. It is used as follows:
+`order` is a number from one counter of the host. A detail or a preview takes its number when its read *starts*; a
+result takes it when it is supplied. It is used as follows:
 
+- A detail or preview with a lower number than the one already shown for that item is ignored.
 - A result is new if its `order` is greater than the last one the screen handled for that subject, and greater than the
   greatest `order` in the view at the moment the intent was sent. An older result is ignored.
-- After `lost`, a detail counts only if its `order` is greater than that of the loss.
+- After `lost`, a detail (also `gone`) counts only if its `order` is greater than that of the loss. A read that began
+  before the answer has a lower number, so it brings no action back, however late it arrives.
+- A yes to a rule carries the `order` of the detail and of the preview that were shown (contracts/intents.md).
 - When the screen appears for the first time, results that are there are taken as they are: `sent` and `proof` are "on
   its way"; `refused`, `lost`, `no-proof` and `fields` give the message of US3-8; `stored` gives none.
 
@@ -142,8 +163,9 @@ treated as `lost`, never as `stored`.
 interface Session {
   tab: 'proposals' | 'rules' | 'questions';
   modal: Modal | null;
-  shown: Detail | null;         // what the last render showed; actions take their facts from here
-  agreed: Detail | null;        // the state the person goes on with; null until the first details are there
+  shown: Snapshot | null;       // what the last render showed; actions take their facts from here
+  agreed: Snapshot | null;      // the state the person goes on with; null until the first details are there
+  standing: Record<Subject, Result>;   // settled results that still decide (below)
   waitingFor: Record<Subject, { action; sentAt: number; about: string }>;   // about: the text for the message
   handled: Record<Subject, number>;
   drafts: Record<string, Draft>;     // by rule, or 'new'
@@ -151,38 +173,105 @@ interface Session {
   later: Message[];             // held back while another modal is open or no tabs are shown
   opener: FocusTarget | null;
 }
+interface Snapshot {
+  detail: Detail | null;        // item: its details; form: those it started from; null for a new rule
+  preview: Preview | null;      // item: if the yes needs it; public modal: always
+  project: Project | null;      // form only: the chosen project
+}
 type Modal =
-  | { is: 'item'; kind; id; step: 'read' | 'confirm-reject' | 'confirm-stop' }
-  | { is: 'public'; version: string; after: 'approve' | 'save' | null; lost: boolean }
-  | { is: 'form'; rule: string | null; from: Detail | null; step: 'write' | 'check-characters' };
+  | { is: 'item'; kind; id; rule: string | null; step: 'read' | 'confirm-reject' | 'confirm-stop' }
+  | { is: 'public'; version: string; after: 'approve' | 'save' | null; takenAway: boolean }   // FR-040
+  | { is: 'form'; rule: string | null; step: 'write' | 'check-characters' };
 ```
+
+### What is compared
+
+`sameItem(shown, agreed)` compares two snapshots (plan D4). `agreed` takes over a detail or preview without a question
+only when it had none with content: the first arrival is not a change. `reading` and `unread` never replace content in
+`agreed`. So if a preview is read again and comes back different, that is a change. In a form the chosen project is
+taken from `view.projects`; when the person chooses another one, `agreed.project` becomes that one as it is shown then.
+If its public flag changes later, that is a change, also for a new rule. `publicStatement` is always made from the
+snapshot.
+
+### When a settled result stops deciding
+
+| Result | Decides until |
+|---|---|
+| `lost` | a detail with a greater `order` is there; for a form, `stored` or `not-stored` arrives. `not-checked` ends nothing |
+| `signed-out` | `status` changes from `signed-out` to `ready` |
+| `newer-version`, `record-changed` | the person goes on with a state whose `order` is greater than that of the refusal |
+| `answered`, `question-answered` | a detail with a greater `order` is there |
+| `rule-ended` | the person writes it as a new rule or closes the modal |
+| `replaced-not-in-force`, `reach`, `separate-yes` | the person goes on with a changed state, or the next answer or save is sent |
+| `no-proof`, `wait`, `something-else`, `not-stored` | the next answer or save is sent, or the modal that showed it is closed |
+| `fields` | for each field, until it is edited; the rest until the next save |
+
+A detail "is there" when its `content` is neither `reading` nor `unread`. After each of these ends the answers can come
+back, if the rows below allow it. A test for `signed-out`,
+`newer-version` and `record-changed` reaches row 15 again.
+
+### An item that gets a newer version
+
+A newer version has another `id`. When `newer-version` arrives for the open item, the modal moves to `next`: `kind` and
+`id` change, `rule`, `agreed` and the refusal stay. The host supplies the details of `next` with the refusal. They
+differ from `agreed`, so row 11 shows the new state. If they are not there, row 5 offers "Read it again", which asks for
+`next`. The screen sends no intent by itself. A form does the same and keeps the draft; "going on" sets the draft's
+`seenVersion`. Without this refusal a modal never moves to another version: the item no longer waits (row 8). The
+public-projects modal becomes the item modal of `next`.
 
 ### Which answers a modal offers
 
-The rows are read from top to bottom; the first that is true decides.
+The rows are read from top to bottom; the first that is true decides. "For" says which modals a row applies to: P a
+waiting rule, R an approved rule, Q a question, U the public-projects modal, F a form.
 
-| # | State | Shown | Offered |
-|---|---|---|---|
-| 1 | An answer is on its way or needs a proof | "on its way", or "Studio asks for your password in its own window" | closing |
-| 2 | `status` is `signed-out`, or the result is `signed-out` | "Your sign-in to Kiblet has ended"; after an answer: nothing was stored | "Sign in again", closing |
-| 3 | `status` is `offline` | Kiblet does not answer | closing |
-| 4 | The last answer was lost and no newer detail is there | Studio does not know if it arrived | "Read it again", closing (form: "Check if it was saved") |
-| 5 | The details show an answer, or a refusal says "answered" | who, when, how | closing |
-| 6 | The item is in no list and has no newer detail | it no longer waits | closing |
-| 7 | Details are being read | what the tile holds; the rest is being read | closing |
-| 8 | Details could not be read | that | "Read it again", closing |
-| 9 | `shown` differs from `agreed` | the new state, and that it changed | "Go on with the new state", closing |
-| 10 | The last answer was refused | the sentence for it | the actions of FR-020's table |
-| 11 | Unknown `state` of the version | the state as it is | closing |
-| 12 | A text that a yes touches is missing | that it cannot be shown | "Reject", closing |
-| 13 | The yes needs a preview that is missing or being read | that | "Read it again", "Reject", closing |
-| 14 | Otherwise | | all actions |
+| # | For | State | Shown | Offered |
+|---|---|---|---|---|
+| 1 | all | An answer is on its way or needs a proof | "on its way", or "Studio asks for your password in its own window" | closing |
+| 2 | all | `status` is `signed-out`, or that result still decides | "Your sign-in to Kiblet has ended"; after an answer: nothing was stored | "Sign in again", closing |
+| 3 | all | `status` is `offline` | Kiblet does not answer | closing |
+| 4 | all | A loss still decides | Studio does not know if it arrived; after `not-checked` also that it could not check | "Read it again", closing (F: "Check if it was saved") |
+| 5 | all | `newer-version` or `record-changed` still decides, and no detail with a greater `order` is there | the sentence for it | "Read it again", closing |
+| 6 | P R U F | `rule-ended` still decides | the sentence for it | "Write it as a new rule", closing |
+| 7 | P Q R U | P: the details show an answer. All: `answered` or `question-answered` still decides | who, when, how | closing |
+| 8 | P R Q U | The item no longer waits ("Details") | that; after a loss also that Studio cannot tell how it was answered | closing |
+| 9 | all | Details are being read | what the tile holds; the rest is being read | closing |
+| 10 | all | Details could not be read | that | "Read it again", closing |
+| 11 | all | `shown` differs from `agreed` | the new state, and that it changed; with the refusal if one still decides | "Go on with the new state", closing |
+| 12 | P R | Unknown `state` of the version | the state as it is | closing |
+| 13 | P R F | A text that an action touches is missing | that it cannot be shown | the actions that do not touch it: P "Reject"; R "Give it to public projects"; closing |
+| 14 | P U | The yes needs a preview that is missing or being read | that | "Read it again", P "Reject", closing |
+| 15 | all | Otherwise | the item | all actions |
+
+- An approved rule has an `answer` in its details. That is not row 7: a test with such a rule reaches row 15.
+- U has no details of its own after an approval; rows 9 and 10 then do not apply. For a new rule in F they do not
+  either.
+- For U, "closing" is "Private projects only" or "Not now".
+- After a loss in U, "Read it again" asks for the approved rule. If its new details show the approval for public
+  projects, it counts as done.
+
+### What a refusal adds
+
+A result that still decides and is not in a row above adds its sentence to rows 9 to 15 and can only take actions away.
+What is offered is what the row offers **and** this table allows. So a refusal never brings back "Approve" when a text
+or the preview is missing.
+
+| Result | Allowed of the row's actions | Offered in addition, in rows 13 to 15 |
+|---|---|---|
+| `no-proof`: nothing was sent to the agents (US3-3) | all | none |
+| `wait`, `something-else`, `not-stored` | all | none |
+| `replaced-not-in-force` | all but "Approve" and "Change the text"; F: all but saving | "Write it as a new rule" |
+| `reach` | all but "Approve" | none; "Change the text" opens where it counts |
+| `separate-yes` | all but "Approve"; F: all but "Save and approve" | "Approve without the public project" (F: "Save …"), not in row 13; it needs no preview |
+| `fields` (F) | all | none; the sentence is at the field |
+
+Tests: each row; each result of this table with rows 11 to 15; `newer-version` and `rule-ended` with the old item gone
+from its list; a late detail from before a loss.
 
 ### The public statement
 
 `carriesStatement` is true for "Approve" when all of these hold (FR-014): the rule is for one project; it is public; the
-version in force, if there is one, is for the same project; the preview is there. For saving: the same without the preview,
-and the rule has no links. A person who chose "without the public project" (FR-015) makes it false.
+version in force, if there is one, is for the same project; the preview is there. For saving: the same without the
+preview, and the rule has no links. A person who chose "without the public project" (FR-015) makes it false.
 
 ### What public projects lose
 
@@ -192,6 +281,8 @@ sentence about a separate yes follows only if the new version applies to a publi
 
 ### Where the focus goes when a modal closes
 
+Applied on `ocelle-dialog-close`, after the element's own update (plan D16).
+
 | Closed by | Focus |
 |---|---|
 | Escape, the close button, Cancel | what opened it; if it is gone, the next row |
@@ -199,28 +290,66 @@ sentence about a separate yes follows only if the new version applies to a publi
 | A result, item gone | the tile that took its place, else the last tile, else the selected tab |
 | Saving a new rule | "Add a rule" |
 
+### Where the focus goes when nothing closes
+
+If the control with the focus stays and works, the focus stays. Otherwise it moves in the same update. The *start line*
+is the first line of a modal or of a state of the screen; it names the item or the state and takes the focus by script.
+
+| Change | Focus |
+|---|---|
+| An answer or save is sent (row 1) | start line |
+| Another row of the table above applies: a result, changed or missing data, offline, sign-in ended | start line |
+| "Go on with the new state", "Read it again" | start line |
+| "Reject" or "Stop this rule" opens the confirmation | start line of the confirmation |
+| Back or Escape in the confirmation | the action that was pressed (US1-5) |
+| The form opens; the check for hidden characters opens | the text field; start line of the check |
+| The form or the host finds a problem with a field | the first such field; for kinds, the first toggle |
+| A kind that does not fit is switched off and disappears | the next toggle, else the one before, else the project field |
+| The public-projects modal takes the place of another | its start line (US4-3) |
+| A message above the tabs is closed or settled while the focus is in it | the selected tab |
+| `status` changes and no modal is open | start line of the new state; back to `ready`: the selected tab |
+
 ## Drafts
 
 ```ts
 interface Draft { text; reason; priority; project: string | null; kinds: string[]; paths: string[];
-  source: string | null; links: RuleLink[]; seenVersion: string | null; withoutStatement: boolean; charactersSeen: boolean }
+  source: string | null; links: RuleLink[]; seenVersion: string | null; withoutStatement: boolean;
+  charactersSeen: boolean; edited: string[] }             // the fields the person has changed
 ```
 
 A draft is made when the form opens. It is dropped when the save is stored, or when the person closes the form and no
 result is awaited. While a save has no known result, every way into a form opens that form again. Any edit sets
 `charactersSeen` to false.
 
+A text field turns every carriage return into a line feed as soon as it gets the value. So the draft keeps the original
+of `text`, `reason`, kinds and files until the person edits that field. Opening the form or changing only the priority
+saves them character for character. If the original has a carriage return, the form says at that field that editing
+removes it. Tests: change only the priority of a rule whose text has a lone carriage return and whose reason has line
+breaks; edit such a text.
+
 ## Hidden characters
 
 `pieces(text): Piece[]`, where joining all `piece.text` gives the text again (property test over random texts).
 
+A character is *hidden* if it has one of the Unicode properties `Default_Ignorable_Code_Point`, `Cc`, `Cf`, `Zl` or
+`Zp`, or is one of the blank signs U+2800, U+1D159 and U+16FE4. These are the exceptions:
+
+- a line feed, a tab, and a carriage return with a line feed after it;
+- the visible signs that are `Cf`: U+0600 to U+0605, U+06DD, U+070F, U+0890, U+0891, U+08E2, U+110BD and U+110CD;
+- every part of an ordinary emoji: a sequence of the Unicode set `RGI_Emoji` without tag characters. The flags made with
+  tag characters are in that set and stay hidden characters, as in Kiblet.
+
+A space other than U+0020 (`Zs`) is hidden when it is next to another space. A rule by property does not miss what no
+list names, such as U+00AD, U+206A, U+FFF9 or U+1D173. A test runs over every code point of these properties and shows
+that each is marked, or is one of the exceptions.
+
 | Piece | When | Shown | Warning |
 |---|---|---|---|
 | `plain` | everything else, one or two spaces, line feeds, ordinary emoji sequences, one unusual space alone | as it is | no |
-| `hidden` | joiners, selectors, direction and tag characters, control characters (carriage return only without a line feed after it), line and paragraph separators, blank signs, an unusual space next to another space | the character, then a mark with its name | yes |
+| `hidden` | a hidden character as defined above | the character in a box of its own, then a mark with its name (plan D5) | yes |
 | `spaces` | three or more ordinary spaces in a row | the spaces, then a mark "5 spaces" | no |
 | `tabs` | one or more tabs | the tabs, then a mark "tab" or "3 tabs" | no |
 
 A mixed row of three or more ordinary spaces and tabs gives one `spaces` or `tabs` piece per kind. A hidden character
-without a name of its own is named by its number, "character U+2063". The warning for a field appears if `pieces` finds a
-hidden one or Kiblet names the field; if only Kiblet does, the words say that Studio could not mark the place (US2-6).
+without a name of its own is named by its number, "character U+2063". The warning for a field appears if `pieces` finds
+a hidden one or Kiblet names the field; if only Kiblet does, the words say that Studio could not mark the place (US2-6).
