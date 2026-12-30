@@ -5,7 +5,7 @@
 // Run: node --test tooling/speckit/test/story-test-fixtures.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -326,6 +326,39 @@ test("node suite: a library's caught optional import in a failing test is exit 2
   const r = runner(d);
   assert.equal(r.status, 2, quote(r.stdout));
   assert.match(r.stdout, /story-test: node: lib-failing\.test\.mjs exit 2 .*story-fixture-lib-optional-absent/);
+});
+
+// ---- the suite studio-rules with the real Vite (specs/030 plan D17, contracts/story-suite.md) ----
+// The repository's installed Vite, linked into the fixture, tries bufferutil and fsevents from its own bundle. The same
+// failing test is usable red in the suite studio-rules only.
+const VITE_TEST = `import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createServer } from 'vite';
+test('a real server starts, then an assertion fails', async () => {
+  const server = await createServer({ configFile: false, logLevel: 'silent', server: { middlewareMode: true, ws: false } });
+  await server.close();
+  assert.equal(typeof server.close, 'story-fixture-red');
+});
+`;
+function viteRun(file, suite) {
+  const d = repo({ '.gitignore': 'node_modules\n', [file]: VITE_TEST });
+  mkdirSync(join(d, 'node_modules'));
+  symlinkSync(realpathSync(join(root, 'node_modules/vite')), join(d, 'node_modules/vite'), 'dir');
+  return spawnSync('bash', [join(BIN, 'story-test.sh')], { cwd: d, encoding: 'utf8', env: storyEnv({ STORY_TEST_REQUIRED: suite }) });
+}
+
+test('studio-rules suite: a failing assertion in a test that uses the real Vite is exit 1', () => {
+  const r = viteRun('packages/studio-rules/test/browser/vite.test.mjs', 'studio-rules');
+  assert.equal(r.status, 1, quote(r.stdout));
+  assert.match(quote(r.stdout), /story-fixture-red/, 'the test failed on its own assertion');
+  assert.match(quote(r.stdout), /story-test: studio-rules: packages\/studio-rules\/test\/browser\/vite\.test\.mjs exit 1 \(assertion failures\)/);
+});
+
+test('node suite: the same test with the real Vite is still exit 2, naming the optional package', () => {
+  const r = viteRun('vite.test.mjs', 'node');
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(quote(r.stdout), /story-fixture-red/, 'the test failed on its own assertion');
+  assert.match(quote(r.stdout), /story-test: node: vite\.test\.mjs exit 2 \(missing packages, imported inside node_modules, in a failing file: .*bufferutil/);
 });
 
 // ---- the mission-shell suite with real tools (plan D5, US1, SC-005) ----

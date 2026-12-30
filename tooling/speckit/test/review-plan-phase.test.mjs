@@ -33,6 +33,8 @@ const TAURI = p('apps', 'desktop', 'src-tauri', 'src', 'main.rs');
 const UI_FILE = p('packages', 'mission-ui', 'src', 'screen.ts');
 const UI_TEST = p('packages', 'mission-ui', 'src', 'screen.test.ts');
 const SHELL_FILE = p('packages', 'mission-shell', 'src', 'App.svelte');
+const RULES_FILE = p('packages', 'studio-rules', 'src', 'index.ts');
+const RULES_TEST = p('packages', 'studio-rules', 'test', 'logic', 'hidden.test.mjs');
 const NEW_PKG = p('packages', 'new-pkg', 'x.ts');
 const DOC = p('docs', 'guide.md');
 const TASKS_FILE = p(FEATURE, 'tasks.md');
@@ -193,6 +195,31 @@ test('US4 s9: approved areas frontend and lit on a mission-ui-only phase give li
   assert.ok(out.dropped_areas.includes('frontend'), 'frontend is reported as dropped for this phase');
 });
 
+// specs/030 plan D18: the Lit package of the Rules screens has the lens of mission-ui.
+test('a phase that changes only packages/studio-rules gets lit and not frontend', () => {
+  const planned = phaseLenses(fixture({ phases: { 1: [task(1, SHELL_FILE)], 2: [task(2, RULES_FILE, RULES_TEST)] } }));
+  assert.deepEqual(planned.lenses, ['lit'], 'from the paths of the tasks');
+  const approved = phaseLenses(fixture({ areas: ['frontend', 'lit'], phases: { 2: [task(2, RULES_FILE)] }, changes: [{ [RULES_TEST]: 'x\n' }] }));
+  assert.deepEqual(approved.lenses, ['lit'], 'with both areas approved');
+  assert.ok(approved.dropped_areas.includes('frontend'), 'frontend is reported as dropped for this phase');
+});
+
+test('areas suggests lit, not frontend and not svelte, for a change of only packages/studio-rules', () => {
+  const d = fixture({ changes: [{ [RULES_FILE]: 'export {};\n' }] });
+  const areas = parsed(reviewPlan(d, 'areas', baseOf(d)).stdout)?.areas;
+  assert.ok(areas?.includes('lit'), `lit expected, got ${areas}`);
+  assert.ok(!areas.includes('frontend'), `no frontend, got ${areas}`);
+  assert.ok(!areas.includes('svelte'), `no svelte, got ${areas}`);
+});
+
+test('a phase on another package keeps the approved frontend lens and gets no stack lens', () => {
+  assert.deepEqual(phaseLenses(fixture({ areas: ['frontend', 'lit'], phases: { 2: [task(2, NEW_PKG)] } })).lenses, ['frontend']);
+});
+
+test('the lit lens text names both Lit packages', () => {
+  for (const name of ['mission-ui', 'studio-rules']) assert.ok(classes().lenses.lit.includes(p('packages', name)), `the lit lens does not name ${name}`);
+});
+
 test('an approved area lens without area_paths is kept on every phase', () => {
   const out = phaseLenses(fixture({ areas: ['testability'], phases: { 2: [task(2, UI_FILE)] } }));
   assert.deepEqual(sorted(out.lenses), ['lit', 'testability']);
@@ -266,14 +293,15 @@ test('stack_lenses names rust-host, lit and svelte, each with a lens and an area
 test('area_paths: lit and svelte own their packages, frontend excludes them and keeps its other patterns', () => {
   const c = classes();
   const of = (area) => c.area_paths.find((e) => e.area === area)?.patterns;
-  assert.deepEqual(of('lit'), [p('packages', 'mission-ui', '**')]);
+  assert.deepEqual(of('lit'), [p('packages', 'mission-ui', '**'), p('packages', 'studio-rules', '**')]);
   assert.deepEqual(of('svelte'), [p('packages', 'mission-shell', '**')]);
   const frontend = of('frontend') ?? [];
   for (const pat of [p('packages', '**'), `!${p('packages', 'mission-ui', '**')}`, `!${p('packages', 'mission-shell', '**')}`,
+    `!${p('packages', 'studio-rules', '**')}`,
     p('apps', 'storybook', '**'), p('eslint-rules', '**'), 'stylelint.config.mjs', 'eslint*.mjs']) {
     assert.ok(frontend.includes(pat), `frontend keeps or gains ${pat}`);
   }
-  assert.equal(frontend.length, 7, 'no other frontend pattern was added or removed');
+  assert.equal(frontend.length, 8, 'no other frontend pattern was added or removed');
 });
 
 test('cross-runtime-contract requires contract, rust-host and any one of frontend, lit, svelte', async () => {
