@@ -32,6 +32,14 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 const SLACK: Duration = Duration::from_millis(100);
 /// The pre-pass refusal's detail.
 const TOO_DEEP: &str = "nesting deeper than 128";
+/// Review round 2, R2-01: alias expansion over the event cap (`DOCUMENT_CAP / 2 * 3`), or an alias to an open node.
+const BUDGET: &str = "alias expansion over 6291456 events";
+/// Review round 2, R2-01 (U15): alias expansion over the replayed scalar byte cap (`DOCUMENT_CAP`).
+const BYTES: &str = "alias expansion over 4194304 bytes";
+/// Review round 2, R2-01 (I23): an anchor that takes over a slot an alias already resolved to.
+const REUSED: &str = "alias expansion through a reused anchor name";
+/// Review round 2, R2-02 (U16): any `%TAG` directive.
+const TAGS: &str = "%TAG directive";
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -429,20 +437,17 @@ fn times(unit: &str, n: usize) -> String {
 /// collection that continues on the next line, and a column-0 block sequence under a column-0 key. Each document is
 /// refused by the pre-pass itself ("nesting deeper than 128"), not by `yaml_serde`'s own depth limit, so the same
 /// shapes repeated to 4 MiB never reach `yaml_serde`.
+///
+/// Review round 2 (analysis U18): depth is real collection depth, counted on libyaml's events. Five documents are ones
+/// libyaml stops on with an error before the 129th collection, so they keep `yaml_serde`'s own detail: each must be
+/// refused, with a detail other than the depth refusal.
 #[test]
 fn nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_by_the_pre_pass() {
     let flow = times("[", 129);
     let compact = format!("{}x", times("- ", 129));
     let bom = "\u{FEFF}";
-    let cases: Vec<(&str, String)> = vec![
-        ("`--- [`", format!("--- {flow}")),
-        ("`---`, a tab, then `[`", format!("---\t{flow}")),
-        ("`--- {`", format!("--- {}", times("{", 129))),
-        ("`--- !!seq [`", format!("--- !!seq {flow}")),
-        ("`--- &a [`", format!("--- &a {flow}")),
-        ("`%YAML 1.2` then `--- [`", format!("%YAML 1.2\n--- {flow}")),
+    let libyaml_errors: Vec<(&str, String)> = vec![
         ("`--- - - …`", format!("--- {compact}")),
-        ("a second document `--- [`", format!("a: 1\n--- {flow}")),
         ("`... [`", format!("a: 1\n... {flow}")),
         (
             "`--- [` after an unclosed quoted scalar",
@@ -452,14 +457,23 @@ fn nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_by_the_pre_pa
             "`--- [` after an unclosed flow collection",
             format!("a: [\n--- {flow}"),
         ),
+        (
+            "a byte-order mark on a later line, then `- - …`",
+            format!("a: 1\n{bom}{compact}"),
+        ),
+    ];
+    let cases: Vec<(&str, String)> = vec![
+        ("`--- [`", format!("--- {flow}")),
+        ("`---`, a tab, then `[`", format!("---\t{flow}")),
+        ("`--- {`", format!("--- {}", times("{", 129))),
+        ("`--- !!seq [`", format!("--- !!seq {flow}")),
+        ("`--- &a [`", format!("--- &a {flow}")),
+        ("`%YAML 1.2` then `--- [`", format!("%YAML 1.2\n--- {flow}")),
+        ("a second document `--- [`", format!("a: 1\n--- {flow}")),
         ("a byte-order mark, then `- - …`", format!("{bom}{compact}")),
         (
             "a byte-order mark, then `- [`",
             format!("{bom}- {}", times("[", 128)),
-        ),
-        (
-            "a byte-order mark on a later line, then `- - …`",
-            format!("a: 1\n{bom}{compact}"),
         ),
         (
             "implicit pairs in a flow sequence `[a: [a: …`",
@@ -482,6 +496,9 @@ fn nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_by_the_pre_pa
             format!("a:\n{}x", times("- ", 128)),
         ),
     ];
+    for (case, document) in &libyaml_errors {
+        assert!(document.len() < 300, "{case}: {} bytes", document.len());
+    }
     let wrong: Vec<String> = cases
         .into_iter()
         .filter_map(|(case, document)| match digest_of(document.as_bytes()) {
@@ -493,6 +510,19 @@ fn nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_by_the_pre_pa
     assert!(
         wrong.is_empty(),
         "not refused by the pre-pass:\n{}",
+        wrong.join("\n")
+    );
+    let wrong: Vec<String> = libyaml_errors
+        .into_iter()
+        .filter_map(|(case, document)| match digest_of(document.as_bytes()) {
+            Err(error) if error.detail != TOO_DEEP => None,
+            Err(error) => Some(format!("{case}: {}", error.detail)),
+            Ok(digest) => Some(format!("{case}: admitted and parsed ({digest:?})")),
+        })
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "libyaml stops on these before the 129th collection, so they keep yaml_serde's own detail:\n{}",
         wrong.join("\n")
     );
 }
@@ -526,4 +556,602 @@ fn nesting_of_128_after_a_document_marker_or_a_byte_order_mark_is_admitted() {
             assert_ne!(error.detail, TOO_DEEP, "{case}: refused by the pre-pass");
         }
     }
+}
+
+// Review round 2 (R2-01, R2-02; tasks.md T030-R2): alias expansion, `%TAG` directives and real collection depth.
+// Every document below is small, and none holds a large anchor with several aliases to it: on a build without the
+// budget, `yaml_serde` stops each of them by its own repetition or recursion limit within milliseconds.
+
+/// The refusal detail of `digest_of(document)`, or `None` when it parses.
+fn detail_of(document: &[u8]) -> Option<String> {
+    digest_of(document).err().map(|error| error.detail)
+}
+
+/// Fails unless `document` is under 1 kB.
+fn small(case: &str, document: &str) {
+    assert!(
+        document.len() < 1024,
+        "{case}: {} bytes, not under 1 kB",
+        document.len()
+    );
+}
+
+/// Fails unless `document` (under 1 kB) is refused with exactly `detail`.
+fn refused(case: &str, document: &str, detail: &str) {
+    small(case, document);
+    assert_eq!(
+        detail_of(document.as_bytes()).as_deref(),
+        Some(detail),
+        "{case}"
+    );
+}
+
+/// Fails if `document` (under 1 kB) is refused with any of `details`; `Ok` or another refusal passes.
+fn not_refused_by(case: &str, document: &str, details: &[&str]) {
+    small(case, document);
+    if let Some(detail) = detail_of(document.as_bytes()) {
+        assert!(
+            !details.contains(&detail.as_str()),
+            "{case}: refused with {detail:?}"
+        );
+    }
+}
+
+/// Fails unless `document` parses with the digest of `equivalent`.
+fn same_digest(case: &str, document: &str, equivalent: &str) {
+    small(case, document);
+    let expected = digest_of(equivalent.as_bytes())
+        .unwrap_or_else(|error| panic!("{case}: the equivalent does not parse: {error}"));
+    assert_eq!(digest_of(document.as_bytes()), Ok(expected), "{case}");
+}
+
+/// `n` comma-separated aliases to `name`.
+fn aliases(name: &str, n: usize) -> String {
+    vec![format!("*{name}"); n].join(", ")
+}
+
+/// Seven lines: `l0: &a0 x`, then `l<k>: &a<k> [*a<k-1>, …]` with 8 aliases each, k = 1 to 6. `a6` is 636,634 events
+/// and 262,144 bytes; the lines total 727,512 events and 299,592 bytes.
+fn head() -> String {
+    let mut text = String::from("l0: &a0 x\n");
+    for k in 1..=6 {
+        text.push_str(&format!(
+            "l{k}: &a{k} [{}]\n",
+            aliases(&format!("a{}", k - 1), 8)
+        ));
+    }
+    text
+}
+
+/// `head()` and `l7: &f [*a6 ×6]`: `f` is 3,819,812 events and 1,572,864 bytes; the definitions total 4,547,316 events
+/// (72 % of the event cap), so one alias to `f` takes the events over their cap.
+fn defs() -> String {
+    format!("{}l7: &f [{}]\n", head(), aliases("a6", 6))
+}
+
+/// A billion laughs, seven levels of 10 aliases over the 3-byte `lol`: the bytes cross their cap first, at the first
+/// alias of `l7` (4,925,842 events, 6,333,330 bytes).
+fn laughs() -> String {
+    let names = ["a", "b", "c", "d", "e", "g", "h", "i"];
+    let mut text = String::from("l0: &a lol\n");
+    for k in 1..=7 {
+        text.push_str(&format!(
+            "l{k}: &{} [{}]\n",
+            names[k],
+            aliases(names[k - 1], 10)
+        ));
+    }
+    text
+}
+
+/// 64 × `x`.
+fn long_x() -> String {
+    "x".repeat(64)
+}
+
+/// Six lines: `l0: &b0 <v>`, then `l<k>: &b<k> [*b<k-1>, …]` with 8 aliases each, k = 1 to 5. With `v` = 64 × `x`,
+/// `b4` is 262,144 bytes, `b5` 2,097,152 and the lines total 2,396,672 bytes.
+fn long_head(v: &str) -> String {
+    let mut text = format!("l0: &b0 {v}\n");
+    for k in 1..=5 {
+        text.push_str(&format!(
+            "l{k}: &b{k} [{}]\n",
+            aliases(&format!("b{}", k - 1), 8)
+        ));
+    }
+    text
+}
+
+fn tag() -> &'static str {
+    "%TAG !e! tag:example.com,2026:\n"
+}
+
+fn deep() -> String {
+    format!("z: {}\n", times("[", 129))
+}
+
+/// R2-01 (option (b) refined and weighted): alias expansion is counted on libyaml's events, in replayed node events
+/// and replayed scalar bytes, and refused over either cap, or at an alias to an open node, before `yaml_serde` builds
+/// anything. A bundle that shares objects through aliases is admitted.
+#[test]
+fn alias_expansion_over_the_budget_is_refused_by_the_pre_pass() {
+    refused("laughs()", &laughs(), BYTES);
+
+    let budget_cases: Vec<(String, String)> = vec![
+        ("a self-reference".into(), "a: &a [1, *a]\n".into()),
+        (
+            "the root after a marker".into(),
+            "--- &r\nl0: x\nz: *r\n".into(),
+        ),
+        (
+            "the root anchored without `---`".into(),
+            "&r\nl0: x\nz: *r\n".into(),
+        ),
+        (
+            "an anchor alone before an implicit key".into(),
+            "&k\na: *k\n".into(),
+        ),
+        (
+            "a reused name whose id the open `c` takes (P8b)".into(),
+            "a: &a 1\nb: &a 2\nc: &c\n  k: [1]\n  z: *a\n".into(),
+        ),
+        (
+            "a reused name meeting its open slot (I25)".into(),
+            "x: &a 1\ny: &a [*a, &g 5]\n".into(),
+        ),
+        ("`p: *f`".into(), format!("{}p: *f\n", defs())),
+        ("a merge key".into(), format!("{}p:\n  <<: *f\n", defs())),
+        ("a block entry".into(), format!("{}p:\n  - *f\n", defs())),
+        (
+            "a compact nested entry".into(),
+            format!("{}p:\n- - *f\n", defs()),
+        ),
+        ("an explicit key".into(), format!("{}? *f\n: 2\n", defs())),
+        (
+            "an implicit block key".into(),
+            format!("{}*f : 1\n", defs()),
+        ),
+        ("a flow sequence".into(), format!("{}p: [1, *f]\n", defs())),
+        (
+            "a flow continuation".into(),
+            format!("{}p: [1,\n  *f]\n", defs()),
+        ),
+        ("a flow mapping".into(), format!("{}p: {{k: *f}}\n", defs())),
+        (
+            "(a) a multi-line block mapping anchor".into(),
+            format!(
+                "{}l7: &f\n{}p: *f\n",
+                head(),
+                (1..=6)
+                    .map(|i| format!("  k{i}: *a6\n"))
+                    .collect::<String>()
+            ),
+        ),
+        (
+            "(b) a sequence at its key's column".into(),
+            format!("{}l7: &f\n{}p: *f\n", head(), times("- *a6\n", 6)),
+        ),
+        (
+            "(c) after an explicit key".into(),
+            format!("{}? &f\n{}: v\np: *f\n", head(), times("- *a6\n", 6)),
+        ),
+        (
+            "(c) after a line-leading `:`".into(),
+            format!("{}? k\n: &f\n{}p: *f\n", head(), times("- *a6\n", 6)),
+        ),
+        (
+            "(d) a column-0 flow continuation".into(),
+            format!(
+                "{}l7: &f\n  k: [*a6,\n*a6, *a6, *a6, *a6, *a6]\np: *f\n",
+                head()
+            ),
+        ),
+        (
+            "(d) a column-0 quoted continuation".into(),
+            format!(
+                "{}l7: &f\n  q: \"abc\nzzz\"\n  k: [{}]\np: *f\n",
+                head(),
+                aliases("a6", 6)
+            ),
+        ),
+        (
+            "(e) the anchor alone on its line".into(),
+            format!(
+                "{}l7:\n  &f\n{}p: *f\n",
+                head(),
+                (1..=6)
+                    .map(|i| format!("  k{i}: *a6\n"))
+                    .collect::<String>()
+            ),
+        ),
+        (
+            "(e) `!!map &f` alone on its line".into(),
+            format!(
+                "{}l7:\n  !!map &f\n{}p: *f\n",
+                head(),
+                (1..=6)
+                    .map(|i| format!("  k{i}: *a6\n"))
+                    .collect::<String>()
+            ),
+        ),
+        (
+            "(e) the anchor alone under a sequence entry".into(),
+            format!(
+                "{}l7:\n-\n  &f\n{}p: *f\n",
+                head(),
+                (1..=6)
+                    .map(|i| format!("  k{i}: *a6\n"))
+                    .collect::<String>()
+            ),
+        ),
+        (
+            "(f) a tab before the anchor and the alias".into(),
+            format!("{}l7:\t&f [{}]\np:\t*f\n", head(), aliases("a6", 6)),
+        ),
+        (
+            "(f) a tab after the anchor".into(),
+            format!("{}l7: &f\t[{}]\np: {{q:\t*f}}\n", head(), aliases("a6", 6)),
+        ),
+        (
+            "a reused name taken over by a later anchor (P8)".into(),
+            format!(
+                "{}r1: &a0 1\nr2: &g [{}]\np: *a0\n",
+                head(),
+                aliases("a6", 5)
+            ),
+        ),
+        (
+            "an unknown alias after the over-budget one (I21)".into(),
+            format!("{}p: *f\nq: *undefined\n", defs()),
+        ),
+    ];
+    for (case, document) in &budget_cases {
+        refused(case, document, BUDGET);
+    }
+
+    let all = [BUDGET, BYTES, REUSED, TOO_DEEP];
+    let guards: Vec<(String, String)> = vec![
+        ("defs() alone".into(), defs()),
+        (
+            "a double-quoted `*f`".into(),
+            format!("{}p: \"*f\"\n", defs()),
+        ),
+        (
+            "a single-quoted `*f`".into(),
+            format!("{}p: '*f'\n", defs()),
+        ),
+        ("`x*f`".into(), format!("{}p: x*f\n", defs())),
+        ("`x *f`".into(), format!("{}p: x *f\n", defs())),
+        ("a comment".into(), format!("{}p: 1 # *f\n", defs())),
+        ("a block scalar".into(), format!("{}p: |\n  *f\n", defs())),
+        (
+            "a plain-scalar continuation".into(),
+            format!("{}p: foo\n  *f\n", defs()),
+        ),
+        (
+            "an unknown alias".into(),
+            format!("{}p: *undefined\n", defs()),
+        ),
+        (
+            "an unknown alias before `*f` (I21)".into(),
+            format!("{}q: *undefined\np: *f\n", defs()),
+        ),
+        (
+            "an alias in a second document".into(),
+            format!("{}--- *f\n", defs()),
+        ),
+        (
+            "a reused name resolved to the scalar (727,513)".into(),
+            format!("{}r1: &a0 1\np: *a0\n", head()),
+        ),
+        (
+            "a reused name taken over, no alias after it (3,910,682)".into(),
+            format!("{}r1: &a0 1\nr2: &g [{}]\n", head(), aliases("a6", 5)),
+        ),
+    ];
+    for (case, document) in &guards {
+        not_refused_by(case, document, &all);
+    }
+    same_digest(
+        "an anchor on a key scalar, already closed",
+        "&k a: *k\n",
+        "a: a\n",
+    );
+
+    let shared = concat!(
+        "problem: &p {type: object, properties: {title: {type: string}}}\n",
+        "actor: &id001\n",
+        "  kind: human\n",
+        "  handle: someone\n",
+        "history:\n",
+        "- actor: *id001\n",
+        "- actor: *id001\n",
+        "base: &b {k: 1}\n",
+        "m:\n",
+        "  <<: *b\n",
+        "  n: 2\n",
+        "paths:\n",
+        "  a: {responses: {'400': *p, '500': *p}}\n",
+        "  b:\n",
+        "  - *p\n",
+    );
+    let expanded = concat!(
+        "problem: {type: object, properties: {title: {type: string}}}\n",
+        "actor:\n",
+        "  kind: human\n",
+        "  handle: someone\n",
+        "history:\n",
+        "- actor: {kind: human, handle: someone}\n",
+        "- actor: {kind: human, handle: someone}\n",
+        "base: {k: 1}\n",
+        "m:\n",
+        "  <<: {k: 1}\n",
+        "  n: 2\n",
+        "paths:\n",
+        "  a: {responses: {'400': {type: object, properties: {title: {type: string}}}, ",
+        "'500': {type: object, properties: {title: {type: string}}}}}\n",
+        "  b:\n",
+        "  - {type: object, properties: {title: {type: string}}}\n",
+    );
+    same_digest("a shared-ref bundle", shared, expanded);
+}
+
+/// R2-02 (U16, U19 (a)): every `%TAG` directive in the first two documents is refused, at its token, whatever line
+/// break comes before it. `%TAG` text that libyaml does not read as a directive is not refused.
+#[test]
+fn a_tag_directive_is_refused_by_the_pre_pass() {
+    let t = tag();
+    let mut cases: Vec<(String, String)> = vec![
+        ("one directive, used".into(), format!("{t}---\na: !e!x 1\n")),
+        ("declared, not used".into(), format!("{t}---\na: 1\n")),
+        (
+            "after `%YAML 1.2`".into(),
+            format!("%YAML 1.2\n{t}---\na: 1\n"),
+        ),
+        (
+            "in a second document".into(),
+            format!("---\na: 1\n...\n{t}---\nb: 1\n"),
+        ),
+        (
+            "after a top-level block scalar with indented content".into(),
+            format!("--- |\n  text\n{t}---\nb: 1\n"),
+        ),
+    ];
+    for prefix in [
+        "a: b\n  \"\n",
+        "- |\n \"\n",
+        "a: |1\n  x\n \"\n",
+        "k: [#,\"\n",
+        "k: {\"a\":\",\"}\n",
+    ] {
+        assert!(prefix.len() < 60, "{prefix:?}");
+        let document = format!("{prefix}{t}---\na: !e!x 1\n");
+        assert!(document.len() < 600, "{document:?}");
+        cases.push((format!("behind the U18 shape {prefix:?}"), document));
+    }
+    cases.push((
+        "the U16 shape at small size".into(),
+        format!(
+            "%TAG !e! tag:{}\n---\n{}",
+            "a".repeat(256),
+            times("- !e!x 1\n", 64)
+        ),
+    ));
+    for br in ["\r", "\u{85}", "\u{2028}", "\u{2029}"] {
+        let document = format!("# c{br}%TAG !e! tag:example.com,2026:{br}---{br}a: !e!x 1{br}");
+        assert!(document.len() < 60, "{document:?}");
+        cases.push((format!("after the line break {br:?}"), document));
+    }
+    for (case, document) in &cases {
+        refused(case, document, TAGS);
+    }
+
+    same_digest("a `%YAML` directive", "%YAML 1.2\n---\na: 1\n", "a: 1\n");
+    for (case, document) in [
+        ("a tag through `!!`", "a: !!str 1\n".to_owned()),
+        (
+            "column-0 `%TAG` text in a quoted scalar (C4)",
+            "--- \"abc\n%TAG !e! x\n\"\n".to_owned(),
+        ),
+        (
+            "`%TAG` text in a block scalar",
+            "a: |\n  %TAG !e! x\nb: 1\n".to_owned(),
+        ),
+        (
+            "`%TAG` text in a comment",
+            "# %TAG !e! x\nb: 1\n".to_owned(),
+        ),
+    ] {
+        not_refused_by(case, &document, &[TAGS]);
+    }
+    let plain = format!("--- |\ntext\n{t}---\nb: 1\n");
+    small("`%TAG` read as a plain-scalar continuation", &plain);
+    let detail = detail_of(plain.as_bytes());
+    assert!(
+        detail
+            .as_deref()
+            .is_some_and(|d| d.contains("more than one document")),
+        "`%TAG` read as a plain-scalar continuation: {detail:?}"
+    );
+}
+
+/// R2-01, R2-02 and U18 (b), U19 (a): a `%TAG` directive the token scan reaches decides first; then the first refusing
+/// event in stream order decides. Depth is real collection depth, as libyaml reads it.
+#[test]
+fn the_first_refusal_in_stream_order_decides() {
+    let t = tag();
+    refused(
+        "deep() + laughs()",
+        &format!("{}{}", deep(), laughs()),
+        TOO_DEEP,
+    );
+    refused(
+        "laughs() + deep()",
+        &format!("{}{}", laughs(), deep()),
+        BYTES,
+    );
+    refused("tag() + laughs()", &format!("{t}---\n{}", laughs()), TAGS);
+    refused(
+        "laughs() + a second document with a directive",
+        &format!("{}...\n{t}---\nb: 1\n", laughs()),
+        TAGS,
+    );
+    refused(
+        "deep() + a second document with a directive",
+        &format!("{}...\n{t}---\nb: 1\n", deep()),
+        TOO_DEEP,
+    );
+    refused("tag() + deep()", &format!("{t}---\n{}", deep()), TAGS);
+
+    let flow = times("[", 129);
+    let mut deep_cases: Vec<(String, String)> = vec![(
+        "a `\\r` line break".into(),
+        format!("# c\r{}x\r", times("- ", 129)),
+    )];
+    for prefix in [
+        "a: b\n  \"\nc: ",
+        "- |\n \"\n- ",
+        "a: |1\n  x\n \"\nb: ",
+        "k: [#,\"\n",
+        "k: {\"a\":\",\"}\nc: ",
+    ] {
+        deep_cases.push((
+            format!("behind the U18 shape {prefix:?}"),
+            format!("{prefix}{flow}\n"),
+        ));
+    }
+    deep_cases.push((
+        "a two-line staircase".into(),
+        format!(
+            "{}\n{}{}x\n",
+            times("- ", 64),
+            " ".repeat(128),
+            times("- ", 65)
+        ),
+    ));
+    for (case, document) in &deep_cases {
+        assert!(document.len() < 600, "{case}: {} bytes", document.len());
+        refused(case, document, TOO_DEEP);
+    }
+
+    for (case, document) in [
+        (
+            "128 levels after a `\\r` line break",
+            format!("# c\r{}x\r", times("- ", 128)),
+        ),
+        (
+            "the staircase's twin at depth 128",
+            format!(
+                "{}\n{}{}x\n",
+                times("- ", 64),
+                " ".repeat(128),
+                times("- ", 64)
+            ),
+        ),
+        (
+            "a `:` inside a plain scalar at depth 128",
+            format!("x: {}http://x{}\n", times("[", 127), times("]", 127)),
+        ),
+    ] {
+        assert!(document.len() < 600, "{case}: {} bytes", document.len());
+        not_refused_by(case, &document, &[TOO_DEEP]);
+    }
+}
+
+/// R2-01 (U15 (a), I23): the bytes of every replayed scalar count, keys included, and an anchor that takes over a slot
+/// an alias already resolved to is refused, because `yaml_serde` binds an alias to its node only when it replays it.
+#[test]
+fn replayed_bytes_and_rebound_aliases_are_refused_by_the_pre_pass() {
+    let x = long_x();
+    let sequence = format!("[{x}]");
+    let mapping = format!("{{{x}: 1}}");
+    for (case, v) in [
+        ("a scalar anchor", x.as_str()),
+        ("a string inside a sequence anchor", sequence.as_str()),
+        ("a mapping key", mapping.as_str()),
+    ] {
+        let document = format!("{}p: *b5\n", long_head(v));
+        assert!(document.len() < 340, "{case}: {} bytes", document.len());
+        refused(case, &document, BYTES);
+    }
+
+    refused(
+        "P30",
+        "x: &a 1\ny: &a 2\np: [*a, *a]\nw: &g [1, 2, 3, 4, 5]\n",
+        REUSED,
+    );
+    refused(
+        "P32",
+        &format!(
+            "{}r1: &a0 1\np: [*a0, *a0]\nr2: &g [{}]\n",
+            head(),
+            aliases("a6", 5)
+        ),
+        REUSED,
+    );
+
+    let budget = [BUDGET, BYTES, REUSED];
+    for (case, document) in [
+        ("long_head(X) alone", long_head(&x)),
+        ("long_head(X) + `*b4`", format!("{}p: *b4\n", long_head(&x))),
+        (
+            "long_head({X: 1}) + `*b4`",
+            format!("{}p: *b4\n", long_head(&mapping)),
+        ),
+    ] {
+        not_refused_by(case, &document, &budget);
+    }
+
+    same_digest(
+        "a reused name, no later anchor",
+        "x: &a 1\ny: &a 2\np: [*a, *a]\n",
+        "x: 1\ny: 2\np: [2, 2]\n",
+    );
+    same_digest(
+        "an alias resolved before the reuse",
+        "x: &a 1\np: *a\ny: &a 2\nw: &g [1]\n",
+        "x: 1\np: 1\ny: 2\nw: [1]\n",
+    );
+
+    let d = "A problem details object as defined by RFC 9457 and returned with every 4xx and 5xx response.";
+    let shared_text = format!(
+        "problem: &p {{type: object, description: {d}}}\nerrors: {{'400': *p, '404': *p, '409': *p, '500': *p}}\n"
+    );
+    let object = format!("{{type: object, description: {d}}}");
+    let expanded_text = format!(
+        "problem: {object}\nerrors: {{'400': {object}, '404': {object}, '409': {object}, '500': {object}}}\n"
+    );
+    same_digest(
+        "a shared-ref bundle with modest strings",
+        &shared_text,
+        &expanded_text,
+    );
+}
+
+/// U19 (a): many `%TAG` directives after a blank line are refused at the first directive's token, before libyaml's
+/// parser compares every handle with every earlier one. The detail is the primary assertion; the wall-time bound,
+/// on the fastest of three calls, tells the token scan from a refusal after the duplicate check.
+#[test]
+fn many_tag_directives_after_a_blank_line_are_refused_before_the_duplicate_check() {
+    let mut document = String::from("\n");
+    for i in 0..8_192 {
+        document.push_str(&format!("%TAG !h{i}! p\n"));
+    }
+    document.push_str("---\na: 1\n");
+    assert_eq!(document.len(), 121_780);
+    assert!(document.len() < 128 * 1024);
+    let mut times = Vec::new();
+    for run in 0..3 {
+        let began = Instant::now();
+        let detail = detail_of(document.as_bytes());
+        let took = began.elapsed();
+        assert_eq!(detail.as_deref(), Some(TAGS), "run {run}");
+        times.push(took);
+    }
+    let fastest = times.iter().min().copied().unwrap_or(Duration::MAX);
+    eprintln!("timing: 8,192 `%TAG` directives after a blank line: {times:?}");
+    assert!(
+        fastest < Duration::from_millis(250),
+        "the fastest of three refusals took {fastest:?} (all: {times:?}), bound 250 ms"
+    );
 }
