@@ -46,8 +46,8 @@ derived guidance says the same, and the guard pins the full text of principle II
 - [ ] T003 [P] [US1] [US2] [US3] In `tooling/speckit/governance/classes.json` add to the lenses `rust-host`, `lit` and
   `svelte`, after the present string and one space, the exact string of plan.md P2 for that lens. Nothing else in the
   file changes.
-- [ ] T004 [P] [US1] [US2] [US3] In `.claude/agents/rust-randy.md` ("Host boundaries", after the bullet about the Tauri
-  webview) add the bullet of plan.md P2. The shared contract block stays the same as in the other profiles.
+- [ ] T004 [P] [US1] [US2] [US3] In `.claude/agents/rust-randy.md` ("Host boundaries", after the bullet about the
+  Tauri webview) add the bullet of plan.md P2. The shared contract block stays the same as in the other profiles.
 - [ ] T005 [P] [US1] [US3] In `tooling/speckit/architecture-review.md` ("Studio's architectural units") add the sentence
   and the governing source of plan.md P2 to the `crates/` row and to the row of `apps/desktop` and `apps/dashboard`.
 - [ ] T006 Run the guard and `npm run hygiene`. The guard must now fail on G6, G7 and G10 only. Commit T003 to T005
@@ -57,7 +57,7 @@ derived guidance says the same, and the guard pins the full text of principle II
 
 ### Green: orchestrator
 
-- [ ] T007 [US1] [US2] [US3] [US4] **(orchestrator)** Prepare the edit of plan.md P1 to `.specify/memory/constitution.md`:
+- [ ] T007 [US1] [US2] [US3] [US4] **(orchestrator)** Prepare in `.specify/memory/constitution.md` the edit of plan.md P1:
   the settled text at its place in principle II, the parenthesis in "What this replaces", version `1.2.0` and Last
   Amended as the date of the commit. Show the diff to the operator and record the answer. Only after a yes, commit it
   alone as `docs(constitution): add the limits for Kiblet to principle II (#188)`, signed off.
