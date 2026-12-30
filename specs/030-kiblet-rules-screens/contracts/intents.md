@@ -31,7 +31,8 @@ the screen when the person acted.
   without details; `preview` is `null` when the yes needs none.
 - Reading an item again asks for the public preview too, if the item needs one. So a waiting rule in row 14 sends
   `studio-rules-open-item`. "Row 14" is the one of "Which answers a modal offers" in data-model.md: the preview is
-  missing or could not be read. While it is being read, "Read it again" is not offered there.
+  missing or could not be read. While it is being read, "Read it again" is not offered there. For FR-013 this is "read
+  an item again"; "read the preview again" in FR-013 means the public-projects modal.
 - Only events whose name starts with `studio-` are part of this contract, and no other `studio-` event is sent. The list
   of actions without an intent is in FR-013; each has a test that counts zero `studio-` events.
 - The library's own `ocelle-*` events also leave the screen, because they bubble and are composed. They are not part of
@@ -45,11 +46,13 @@ The host answers by setting `view` and `status` again. There is no reply through
 1. Number details, previews and results from one counter (`order`, data-model.md). A detail or preview gets its number
    when its read starts, a result when it is supplied.
 2. After `studio-rule-*` or `studio-question-answer`, report a result for that item, at least once.
-3. If the details change before the person gives the proof, not send the answer: report `no-proof` and supply the new
-   details.
+3. If the details, the public preview or the public flag of a project in that preview change before the person gives
+   the proof, not send the answer: report `no-proof` and supply the new data.
 4. Compare `shown` before it sends a yes. If it already has a detail or a preview with a greater `order` that differs
    from the one shown, in more than `order` and the order of kinds or files, it sends nothing, reports `no-proof` and
-   supplies the new data. This holds also when no proof is needed.
+   supplies the new data. The same holds if the public flag of a project in the preview is not the one it supplied
+   with the preview of that number. The new data are then `projects` and the same preview, read again and so with a new
+   number; the next yes names that number. This holds also when no proof is needed.
 5. If an item that is read again is not there any more, supply its detail with the content `gone`.
 6. With the refusal `newer-version`, name the version to look at (`next`) and supply its details, and its public preview
    if it needs one. With `record-changed`, supply the new details of the question. Their `order` may be lower than that

@@ -10,13 +10,14 @@ marks are exact, the exact form of the others is in `src/defaults/words.ts`.
 |---|---|---|
 | 2 | 1 | 1 |
 | 3 | 41 | 42 |
-| 4 | 35 | 77 |
-| 5 | 35 | 112 |
+| 4 | 37 | 79 |
+| 5 | 38 | 117 |
 
 Phase 1 has no package and phase 6 adds no story. At the end of phase 5 the same test checks that nothing is missing.
-It holds a fixed list of the acceptance scenarios and of the FR-029 fixtures in spec.md. Each entry has the ids of the
-rows that show it, or the reason why it is an action or a check (US8) and no state. A state that turns out to be
-missing gets a row here and a story in phase 5.
+It holds a fixed list of spec.md: the acceptance scenarios, each of their states one by one, the FR-029 fixtures, the
+refusals of FR-020, the states of FR-021 and the Edge Cases. Each entry has the ids of the rows that show it, or the
+reason why it has no row: an action, a check (US8), or a condition with the test file that covers it. A state that
+turns out to be missing gets a row here and a story in phase 5.
 
 ## Phase 2
 
@@ -43,7 +44,7 @@ missing gets a row here and a story in phase 5.
 | `waiting-ends-others` | US2-9 | the yes ends these rules; one also has a waiting version |
 | `waiting-replaces-part` | US2-13 | the other rule stays |
 | `waiting-public-statement` | US2-10 | everyone can read the rule there; what is left out |
-| `waiting-public-later` | US2-12 | Studio asks about public projects next |
+| `waiting-public-later` | US2-12 | for one public project: Studio asks about it next, no project gets the rule until then |
 | `waiting-confirm-reject` | US1-5 | a rejection cannot be taken back |
 | `waiting-on-its-way` | row 1 | the answer is on its way |
 | `waiting-signed-out` | row 2 | "Your sign-in to Kiblet has ended", in the modal |
@@ -96,6 +97,7 @@ missing gets a row here and a story in phase 5.
 | `mosaic-approved` | US4-1, RUL-07 | "Approved" with its number, "Private projects only", "No project gets it yet" |
 | `mosaic-no-approved` | US1-8 | "No approved rules yet" |
 | `approved-rule` | US4-2, RUL-08 | row 15, "Stop this rule" |
+| `approved-characters` | FR-009 | the warning names the field, the mark at its place |
 | `approved-details-reading` | row 9, US2-15 | the rest is being read |
 | `approved-details-unread` | row 10, US2-15 | the details could not be read, "Read it again" |
 | `approved-private-only` | US4-7 | "Give it to public projects" |
@@ -108,7 +110,8 @@ missing gets a row here and a story in phase 5.
 | `public-taken-away` | US4-4 | they stay without it |
 | `public-reading` | US4-3 | the preview is being read |
 | `public-unread` | US4-3 | the preview could not be read, "Read it again" |
-| `public-changed` | row 11 | "Go on with the new state" |
+| `public-changed` | row 11, FR-017 | a private project became public, the preview is the same, "Go on with the new state" |
+| `public-characters` | FR-009 | the warning names the field of the preview, the mark at its place |
 
 ## Phase 5
 
@@ -120,6 +123,7 @@ missing gets a row here and a story in phase 5.
 | `question-details-reading` | row 9, US2-15 | the rest is being read |
 | `question-details-unread` | row 10, US2-15 | the details could not be read, "Read it again" |
 | `question-earlier-text` | US6-3 | agents get the earlier text |
+| `question-characters` | FR-009 | the warning names the title, the text, the earlier text, a reason and the file, with their marks |
 | `question-changed` | US6-4 | "Go on with the new state" |
 | `question-record-changed` | FR-020 | the record changed, "Go on with the new state" |
 | `question-answered` | FR-020 | the question was answered, by whom |
@@ -127,6 +131,8 @@ missing gets a row here and a story in phase 5.
 | `form-new` | US5-1, RUL-09 | "Save and approve" |
 | `form-change-waiting` | US5-2 | the proposal goes away |
 | `form-change-approved` | US5-3 | the current version counts until then |
+| `form-change-approved-waiting` | US5-3, FR-036 | the waiting version with its full text, it goes away too |
+| `form-ends-others` | US5-2, FR-036 | saving ends these rules, with their full text; one also has a waiting version |
 | `form-source-and-links` | US5-4 | the source and the links |
 | `form-empty-fields` | US5-5 | what is missing, at the field |
 | `form-field-problem` | US5-6 | the problem, at the field |

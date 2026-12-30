@@ -190,6 +190,7 @@ interface Snapshot {
   detail: Detail | null;        // item: its details; form: those it started from; null for a new rule
   preview: Preview | null;      // item: if the yes needs it; public modal: always
   project: Project | null;      // form only: the chosen project
+  reach: Record<string, boolean | null>;   // the public flag of each project in the preview, by id
 }
 type Modal =
   | { is: 'item'; kind; id; rule: string | null; step: 'read' | 'confirm-reject' | 'confirm-stop' }
@@ -209,6 +210,14 @@ puts what is shown into `agreed`. If the shown preview has no content then, `agr
 is of the same version. Tests, each for P and U: a preview that had content is `reading` (row 14, without
 "Read it again"), then `unread` (row 14, with it), then the same (row 15) or different (row 11, then row 15). For P
 also: the details change while the preview is `unread` (row 11, then row 14).
+
+`reach` belongs to the preview. It has every project that `preview` names, with its `public` flag from `view.projects`
+by `id`, or `null` if it is not in that list. It is empty without a preview or without its content. It is taken over,
+kept and compared together with the preview, for P and for U. So it is no difference while the shown preview has no
+content. Otherwise a changed value is a difference (row 11), also if the preview stays the same: a private project that
+became public would now get the rule (FR-017). The private projects that are listed apart are those with `false` in
+`shown.reach`. Tests, each for P and U: `false` becomes `true` while the modal is open; it goes back before the person
+goes on (no difference is left), and after it (a new one). Also: the value changes while the preview is `unread`.
 
 In a form the chosen project is taken from `view.projects`; when the person chooses another one, `agreed.project`
 becomes that one as it is shown then. If its public flag changes later, that is a change, also for a new rule.

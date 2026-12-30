@@ -39,7 +39,7 @@ known limit (research R7).
 **Constraints**: no file of FR-032 changes; only library elements for controls; project CSS is layout, plus the one
 exception of D5; no password field; the interface words of FR-026.
 
-**Scale/Scope**: one public element, about 13 source modules, 112 stories, 12 intents, 6 phases.
+**Scale/Scope**: one public element, 20 source modules without fixtures and stories, 117 stories, 12 intents, 6 phases.
 
 ## Constitution Check
 
@@ -121,12 +121,13 @@ that began before the answer therefore never brings an action back, also if it a
 are two results.
 
 **D4 Differences are compared in one function.** What was shown and what the person agreed to go on with are
-*snapshots*: the details, the public preview that the yes needs, and for a form the chosen project with its public
-flag. `sameItem(a, b)` compares two snapshots with everything in them. It sorts kinds, files and the named hidden
-fields first and ignores `order` (FR-017). A preview that is missing, being read or could not be read is no difference:
-it blocks the yes by a row of its own, which offers to read it again unless it is being read. Any other difference
-counts, also one the screen does not know. It is used for the item modal, the public-projects modal and forms. Each has
-a test in which only the preview, or only the public flag, changes.
+*snapshots*: the details, the public preview that the yes needs with the public flag of each project in it (`reach`),
+and for a form the chosen project with its public flag. `sameItem(a, b)` compares two snapshots with everything in
+them. It sorts kinds, files and the named hidden fields first and ignores `order` (FR-017). A preview that is missing,
+being read or could not be read is no difference: it blocks the yes by a row of its own, which offers to read it again
+unless it is being read. Any other difference counts, also one the screen does not know. It is used for the item modal,
+the public-projects modal and forms. Each has a test in which only the preview, or only a public flag, changes: a
+private project that becomes public while a modal is open withholds the yes, although the preview stays the same.
 
 **D5 Literal text.** `src/logic/hidden.ts` splits a text into pieces: plain text, hidden character, row of spaces, tabs
 (data-model.md, "Hidden characters"). `exactText()` renders each piece as a Lit text binding, which can never become
@@ -182,19 +183,22 @@ character stays in the page before its mark.
   every case. A test covers the group's name, its error and the focus. The missing multiple choice is a recorded gap
   (D12).
 
-**D7 One way to show and to test.** Stories are plain CSF modules (`*.stories.ts`) with typed arguments. `gallery/` is a
-small Vite page that lists them and shows one by its address (`?story=…&theme=…`). Pictures for the operator, the
-browser tests and a person who wants to look all use this page.
+**D7 One way to show and to test.** Stories are plain CSF modules (`*.stories.ts`) with typed arguments. `gallery/` is
+a small Vite page that lists them and shows one by its address (`?story=…&theme=…`). Pictures for the operator, the
+browser tests and a person who wants to look all use this page. Below the story it lists the `studio-` events that were
+sent, with their content.
 
 - *Steps.* `status` and `view` alone show only the first tab with everything closed. A story may therefore have ordered
   `steps`: `press` a control by its visible words, `fill` a field by its label, or `supply` the next `status` and
   `view`. The gallery runs them through the public surface, as a person and a host would. A `press` must match exactly
   one visible and enabled control. The page then says `ready` or `failed` with the step; a failed step fails the test.
+  A test can also `supply` data of its own to the page, for conditions that have no story.
 - *Catalogue.* [contracts/story-catalogue.md](contracts/story-catalogue.md) has one row for each state and fixture of
   FR-029, with its phase and the words that must be visible. `every-story.test.mjs` holds the same rows and the expected
   number. It fails if a row has no story, a story has no row, or the number differs, so an empty list fails. Each phase
-  adds its own rows. At the end of phase 5 a fixed list of the acceptance scenarios and the fixtures of FR-029 names
-  the rows that show each one, or why it is an action or a check and no state.
+  adds its own rows. At the end of phase 5 a fixed list of the acceptance scenarios with each of their states,
+  the fixtures of FR-029, the refusals of FR-020, the states of FR-021 and the Edge Cases names the rows that show each
+  one, or why it has none.
 - `test/logic/*.test.mjs` import `.ts` modules directly. Those modules use only syntax that Node can strip; the
   package's `tsconfig.json` enforces it (`erasableSyntaxOnly`) and allows `.ts` in relative imports.
 - `test/browser/*.test.mjs` use `test/support/gallery.mjs`: start Vite on a free port of `127.0.0.1`, start Chromium,
@@ -213,8 +217,8 @@ browser tests and a person who wants to look all use this page.
 - *Layout.* `layout.test.mjs` reads the boxes of the tiles: three, two and one columns at 1280, 900 and 390, the span of
   a high-priority tile, and the order on the page. A squeezed grid is never wider than the window, so only this test
   sees it.
-- *320 × 256 pixels* (400 % zoom): `reflow.test.mjs` opens the mosaic, the longest modal and the form at this size.
-  Nothing scrolls sideways, and Tab reaches every action, whose whole box is then in view.
+- *320 × 256 pixels* (400 % zoom): `reflow.test.mjs` opens the mosaic, the longest modal (`fixture-very-long-text`) and
+  the form at this size. Nothing scrolls sideways, and Tab reaches every action, whose whole box is then in view.
 
 Commands: `pnpm --filter @ocelle/studio-rules check` (types, logic, layout, other browser tests; stops at the first that
 fails), `… test:logic`, `… test:browser`, `… gallery`.
@@ -321,18 +325,18 @@ of that phase, never into the red commit, which the flow would refuse. There is 
 | Phase | Content | Requirements |
 |---|---|---|
 | 1 Flow | The suite `studio-rules` with its exception, the `lit` lens, their docs and installed copies. No package yet; its tests run in the `node` suite | FR-031; US8-4, US8-5 |
-| 2 Foundation | Package, types, gallery with steps, test support, self-tests; manifest check with plants; hidden characters, literal text, copying, style exception with plants; dates; words | FR-007 to FR-012, FR-024, FR-027, FR-030 to FR-033; US8 |
-| 3 Read and answer | Mosaic with three tabs; modal of a waiting rule with everything a yes covers; approve, reject; differences; on its way, stored; loading, offline, sign-in ended; focus and announcements of these | FR-001 to FR-006, FR-013 to FR-017, FR-034, FR-039, FR-040; US1, US2, US7 |
-| 4 When it does not go as planned, approved rules | All answer states, refusals, results after closing; approved rules, stop, public projects | FR-015, FR-018 to FR-020, FR-035 to FR-037; US3, US4 |
-| 5 Forms and questions | Add and change, kinds and files, save states, drafts, field problems; questions; the check that the catalogue is complete | FR-021 to FR-023, FR-029, FR-036, FR-038; US5, US6 |
-| 6 Proof | CI gate with plants and its local proof leg; the operator's answers to the pictures are there; keyboard-only path; 320 × 256, text zoom, forced colours, reduced motion; gap record; docs; SC-009 recorded | FR-025, FR-026, FR-028, FR-031; SC-001 to SC-009 |
+| 2 Foundation | Package, types, gallery with steps, test support, self-tests; manifest check with plants; hidden characters, literal text, copying, style exception with plants; dates; words | FR-007 to FR-012, FR-024, FR-030 to FR-033; US8 |
+| 3 Read and answer | Mosaic with three tabs; modal of a waiting rule with everything a yes covers; approve, reject; differences; on its way, stored; loading, offline, sign-in ended; focus and announcements of these | FR-001 to FR-006, FR-013 to FR-017, FR-027, FR-034, FR-039, FR-040; US1, US2, US7 |
+| 4 When it does not go as planned, approved rules | All answer states, refusals, results after closing; approved rules, stop, public projects | FR-009, FR-015, FR-017 to FR-020, FR-035 to FR-037; US3, US4 |
+| 5 Forms and questions | Add and change, kinds and files, save states, drafts, field problems; questions; the check that the catalogue is complete | FR-009, FR-021 to FR-023, FR-029, FR-036, FR-038; US5, US6 |
+| 6 Proof | CI gate with plants and its local proof leg; the operator's answers to the pictures are there; keyboard-only path; 320 × 256, text zoom, forced colours, reduced motion; gap record; docs; SC-009 recorded | FR-025 to FR-028, FR-031; SC-001 to SC-009 |
 
 Phase 1 comes first because the flow judges a red commit with the tooling that is already committed: a browser test in
 the same phase as the exception could not be recorded as red. Phases 2 to 6 have tests of their own in the new suite.
 
 The operator gets pictures at the end of phases 3, 4 and 5, each in light, dark and at 390 pixels, so corrections come
-before phase 6 (SC-008). The answer is recorded with the commit that was shown in `reviews/pictures.md`; the first task
-of phase 6 checks it.
+before phase 6 (SC-008). Each answer is recorded in `reviews/pictures.md`, with the operator's id, the time and the
+commit that was shown; the first task of phase 6 checks it.
 
 ## Project Structure
 

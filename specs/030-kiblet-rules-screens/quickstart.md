@@ -22,12 +22,13 @@ node scripts/gate-proof.mjs leg --gate studio-rules --out proof-output/fragments
 
 ## By hand
 
-1. Story "Mosaic, five waiting": Tab to the first tile, Enter, read, Tab to "Approve", Enter. The gallery lists the two
+1. Story `mosaic-waiting`: Tab to the first tile, Enter, read, Tab to "Approve", Enter. The gallery lists the two
    events: `studio-rules-open-item` and `studio-rule-approve`. The second names the state that was shown.
-2. Story "Zero-width space": the warning is above the text and the mark is in it. Select the text, copy it, paste it
-   into a tool that shows characters: it equals the fixture.
-3. Story "Changed while open": no answer is offered until "Go on with the new state".
-4. Story "Direction override": the words stand in the order of the fixture, and the mark is where the character is.
+2. Story `fixture-zero-width-space`: the warning is above the text and the mark is in it. Select the text, copy it,
+   paste it into a tool that shows characters: it equals the fixture.
+3. Story `waiting-changed`: no answer is offered until "Go on with the new state".
+4. Story `fixture-direction-override`: the words stand in the order of the fixture, and the mark is where the character
+   is.
 
 ## What must not have changed
 
