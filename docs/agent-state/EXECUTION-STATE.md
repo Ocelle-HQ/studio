@@ -669,3 +669,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: #184 (005 squash record) merged 0a8075e and #186 (027 squash record) merged d4d0650 by orchestrator on operator's instruction. main now d4d0650; 027 lane done.
 - 2026-12-29: 006 phase 3 r2: operator chose refuse YAML aliases (R2-01 a) + bound %TAG (R2-02 a'); planner writes into FR-007/SPEC-1-10, re-approval next, then fix + r3.
 - 2026-12-30: 006 R2-01 revised by operator to expansion budget (b) after I16 (upstream examples use YAML aliases); %TAG limit 16 kept; re-approval gate next. Open question to operator: triage 029 for #77+#78 design lane.
+- 2026-12-30: 006 R2-01 revised again: operator chose libyaml event-stream expansion counter (b); libyaml-rs 0.3.0 direct dep (already locked) via supply-chain gate; #91 now operator-merge (manifest change).
