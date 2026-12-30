@@ -9,7 +9,9 @@ in_scope: [188]
 out_of_scope: [187, 189, 190, 191, 107, 130, 20, 21]
 semver: none
 spec_prompt: "Settle in governance text (a narrow amendment of constitution principle II or a recorded reading, chosen by the operator) which component may talk to Kiblet, that it writes only through Kiblet's published owner interface and only after an explicit act of the person for one item, how the password and the sign-in secret are handled, and which addresses are allowed, keeping the operator's two decisions (password in a small desktop-host window outside the webview; no Rules section in the loopback dashboard in the first version) and the rules for Spec Kitty, Spec Kit and Muster unchanged, with the wording chosen by the operator from options and the guard test and derived guidance in step; no product code (#188; triage 029)"
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-30T02:16:00Z
 ---
 # Triage 029: Decide how Studio may write to Kiblet and where the password is typed
 
