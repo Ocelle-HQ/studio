@@ -1,0 +1,40 @@
+{
+  "name": "snapshot-dashboard",
+  "document": "snapshot",
+  "tags": [
+    "dashboard"
+  ],
+  "input": {
+    "schemaVersion": 1,
+    "application": {
+      "appearance": {
+        "density": "compact"
+      },
+      "startup": {
+        "open": "projects"
+      }
+    },
+    "project": {
+      "projectId": "project-example-1",
+      "provider": "automatic"
+    }
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "application": {
+        "appearance": {
+          "density": "compact"
+        },
+        "startup": {
+          "open": "projects"
+        }
+      },
+      "project": {
+        "projectId": "project-example-1",
+        "provider": "automatic"
+      },
+      "schemaVersion": 1
+    }
+  }
+}

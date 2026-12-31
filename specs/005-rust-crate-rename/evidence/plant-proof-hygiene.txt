@@ -1,0 +1,21 @@
+$ node scripts/gate-proof.mjs local --only hygiene > FEATURE/evidence/plant-proof-hygiene.txt 2>&1   # on c5b38b31, exit 0
+gate-proof: coverage ok
+gate-proof: hygiene ...
+gate-proof: hygiene ok (planted exit 1, 724977 ms)
+
+## What "hygiene ok" asserts (scripts/gate-proof/lib.mjs runLeg, local mode)
+In a throwaway worktree of HEAD: the unplanted run of the leg's ciCommand exits 0 and its output holds no leg's
+expectFailPattern; then, for every leg of gates/plants/hygiene/plant.json in turn, the planted run exits non-zero and its
+output contains that leg's expectFailPattern; the worktree is clean after each restore. Any failure is printed as
+"hygiene FAILED:" with the problem and exits 1. With --only, no proof record is assembled, so the output is the lines above.
+Legs in gates/plants/hygiene/plant.json on c5b38b31: 30.
+
+## The new leg (index 29), shown directly
+In a clean scratch worktree of c5b38b31, the leg's generator was run and then the detector:
+$ node -e "require('fs').writeFileSync('plant-hygiene-crate-name.txt','uses '+'kitty'+'-core'+'\n')"
+$ node scripts/check-hygiene.mjs
+FINDING [old-crate-name] plant-hygiene-crate-name.txt:1: old crate-owned name (value withheld)
+hygiene: 1 finding(s)
+exit=1
+Then the file was removed and git status was empty again. The FINDING line contains the leg's expectFailPattern
+'[old-crate-name] plant-hygiene-crate-name.txt'.

@@ -1,0 +1,13 @@
+candidate 1cab4f6f: packaging, 1 run (quickstart: examples built first, executable run from crates/studio-core)
+
+running 6 tests
+test a_fake_newer_than_src_and_examples_is_accepted_even_when_a_test_file_is_newer ... ok
+test a_missing_fake_is_refused_with_the_build_command ... ok
+test the_locator_looks_for_the_example_built_fake_next_to_the_test_executable ... ok
+test the_manifest_declares_the_fake_service_as_an_example_and_the_claim_copies_match ... ok
+test a_fake_older_than_a_file_under_src_or_examples_is_refused ... ok
+test a_supervised_run_leaves_requests_log_and_no_per_launch_log ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+exit 0

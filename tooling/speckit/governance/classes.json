@@ -1,8 +1,9 @@
 {
-  "$comment": "Change classes of the Studio flow and the review depth each one gets. triage-tara proposes a class and the areas a change touches; the operator approves both with the triage record. review-plan.mjs turns class + areas into the concrete steps, agents and lenses. Counts are minimums: a confirmed finding, a changes_requested verdict or a fork adds calls, bounded by governance/bounds.json.",
+  "$comment": "Change classes of the Studio flow and the review depth each one gets. triage-tara proposes a class and the areas a change touches; the operator approves both with the triage record. review-plan.mjs turns class + areas into the concrete steps, agents and lenses. Counts are minimums: a confirmed finding, a changes_requested verdict or a fork adds calls, bounded by governance/bounds.json. A nested array in required_areas is an any-of group: one member among the areas satisfies it. stack_lenses names the lenses review-plan.mjs phase N applies to a phase whose paths match the lens's area_paths; a leading ! in area_paths excludes.",
   "classes": {
     "docs-only": {
       "route": "op",
+      "architecture_review": false,
       "summary": "Prose and documentation only: no code, no configuration that a tool reads, no workflow, no governance file.",
       "op_setup": "scaffold",
       "tdd": "exempt:docs-only",
@@ -15,6 +16,7 @@
     },
     "bounded-op": {
       "route": "op",
+      "architecture_review": false,
       "summary": "One bounded change to tooling, configuration or CI with no product behaviour change, no new public surface and no open design question.",
       "op_setup": "agent",
       "tdd": "required-or-justified-exemption",
@@ -27,6 +29,7 @@
     },
     "bug-fix": {
       "route": "op",
+      "architecture_review": false,
       "summary": "A local fix with a clear expected behaviour; the defect is reproduced by a red test before the fix.",
       "op_setup": "agent",
       "tdd": "required",
@@ -39,6 +42,7 @@
     },
     "feature": {
       "route": "mission",
+      "architecture_review": true,
       "summary": "New or changed user-visible behaviour or public surface within one runtime.",
       "op_setup": null,
       "tdd": "required",
@@ -51,6 +55,7 @@
     },
     "architectural": {
       "route": "mission",
+      "architecture_review": true,
       "summary": "Changes a boundary, a dependency direction, a package structure or a design decision other work builds on.",
       "op_setup": null,
       "tdd": "required",
@@ -63,12 +68,13 @@
     },
     "cross-runtime-contract": {
       "route": "mission",
+      "architecture_review": true,
       "summary": "Changes the contract between the Rust core or hosts and the frontend (schemas, generated types, events, intents).",
       "op_setup": null,
       "tdd": "required",
       "spec_check": true,
       "squad_lenses": ["correctness", "testability", "contract"],
-      "required_areas": ["contract", "rust-host", "frontend"],
+      "required_areas": ["contract", "rust-host", ["frontend", "lit", "svelte"]],
       "analyze": true,
       "phase_review": true,
       "landing_review": true,
@@ -76,6 +82,7 @@
     },
     "governance-security": {
       "route": "mission",
+      "architecture_review": true,
       "summary": "Changes the constitution, the flow (tooling/speckit, .specify, .claude), CI security, hygiene rules, supply-chain policy or anything that decides what may merge.",
       "op_setup": null,
       "tdd": "required",
@@ -93,21 +100,27 @@
     "testability": "Every requirement can be tested red first by a test that can fail; nothing invites vacuous tests.",
     "fresh": "No assigned lens: find what the others missed; in later rounds, attack the previous round's fixes.",
     "frontend": "Lit and Svelte: screens perform no I/O, data in through properties, intents out through studio-* events, Ocelle elements and tokens, no hand-rolled primitives.",
-    "rust-host": "Rust and Tauri/axum hosts: loopback binding, Host and Origin checks, supervision and panics, error paths; red tests live in tests/. Principle II read rules: hosts read Spec Kitty state only through published contracts and documented --json CLI verbs, never by parsing kitty-specs/, .kittify/, Spec Kitty worktrees or logs; only the Spec Kit reader adapter reads a Spec Kit project's .specify/ directory and feature folders, read-only, and never executes the project's content; no other adapter reads Spec Kit files; checking that a .specify/ or .kittify/ marker exists is not reading state, and any adapter may do it. At the reader's spawn site, check that it calls only specify --json verbs that report state (never workflow run or workflow resume) and that it sets the child's environment and working directory itself (SPECIFY_INIT_DIR is set or cleared, never inherited).",
+    "lit": "Lit and Svelte: screens perform no I/O, data in through properties, intents out through studio-* events, Ocelle elements and tokens, no hand-rolled primitives. Lit (packages/mission-ui): no I/O in screens or pattern elements, properties in and events out (bubbles, composed) with every event and payload asserted by a test, accessibility basics (keyboard path, visible focus, accessible names), a story per view state and visual baselines that would fail on a regression. Principle II Kiblet rule (specs/029-constitution-kiblet-boundary/spec.md): in the Studio app an intent that changes a rule or a question comes only from a press of the person for exactly that one item, with a confirmation for reject, stop and leave out, never from a timer, a start-up, a default or a loop; before every yes the page shows every field of the item in full with hidden characters marked; the page has no password field and no choice of a certificate file.",
+    "svelte": "Lit and Svelte: screens perform no I/O, data in through properties, intents out through studio-* events, Ocelle elements and tokens, no hand-rolled primitives. Svelte (packages/mission-shell): Svelte 5 runes, svelte-check clean, the intent table maps every studio-* event the screens send, no I/O in the shell, which reaches the hosts only through the client port. Principle II Kiblet rule (specs/029-constitution-kiblet-boundary/spec.md): in the Studio app an intent that changes a rule or a question comes only from a press of the person for exactly that one item, with a confirmation for reject, stop and leave out, never from a timer, a start-up, a default or a loop; before every yes the page shows every field of the item in full with hidden characters marked; the page has no password field and no choice of a certificate file.",
+    "rust-host": "Rust and Tauri/axum hosts: loopback binding, Host and Origin checks, supervision and panics, error paths; red tests live in tests/. Principle II read rules: hosts read Spec Kitty state only through published contracts and documented --json CLI verbs, never by parsing kitty-specs/, .kittify/, Spec Kitty worktrees or logs; only the Spec Kit reader adapter reads a Spec Kit project's .specify/ directory and feature folders, read-only, and never executes the project's content; no other adapter reads Spec Kit files; checking that a .specify/ or .kittify/ marker exists is not reading state, and any adapter may do it. At the reader's spawn site, check that it calls only specify --json verbs that report state (never workflow run or workflow resume) and that it sets the child's environment and working directory itself (SPECIFY_INIT_DIR is set or cleared, never inherited). Principle II Kiblet rule, binding with the decision record in specs/029-constitution-kiblet-boundary/spec.md: in the Studio app only the Kiblet adapter in studio-core talks to Kiblet, only through its published owner interface, only for the actions in the record's table, directly and only over HTTPS with a checked certificate, never through a web proxy or a redirect; the dashboard does not use the adapter; every write needs an explicit act of the person for exactly that one item and is never repeated by itself; only after a refusal because a sign-in or a fresh proof was missing may the same act send it again, directly after the password; the password is typed only in a desktop-host window without a webview and is forgotten directly after the request that needs it (or after the sign-in and the fresh proof that directly follows it); the sign-in secret, also an ended one, is kept only in memory, never in the secure storage of the operating system; neither ever reaches a webview, an event or command payload, a log, a fixture, a diagnostic report, a file, an address, a process argument or an environment variable.",
     "contract": "Rust and frontend contract compatibility: schema and generated types agree, both sides are tested against the same fixtures, versioning and drift are handled.",
     "a11y": "Keyboard paths, focus management, ARIA patterns, target sizes, reduced motion, WCAG 2.2 AA in both themes.",
     "visual": "A story per view state, visual baselines that would fail on a regression, no snapshot-only assertions.",
     "security": "Secrets, supply chain and pins, workflow permissions and triggers, public-repo hygiene, CSP, anything that changes what may merge.",
     "ci-perf": "CI cost and signal: required checks, skipped or missing gates never counting as success, sum versus wall time, cache use.",
-    "docs-hygiene": "Public-repo hygiene of prose: no private references, sandbox paths, personal data or bare legacy issue numbers; plain, accurate wording."
+    "docs-hygiene": "Public-repo hygiene of prose: no private references, sandbox paths, personal data or bare legacy issue numbers; plain, accurate wording.",
+    "architecture": "Architect Andy (architect-andy): boundaries, compatibility, sequencing, graph and inventory, enforcement and integration against the constitution, docs/, contracts/, spec and plan (tooling/speckit/architecture-review.md)."
   },
+  "stack_lenses": ["rust-host", "lit", "svelte"],
   "area_paths": [
-    { "area": "frontend", "patterns": ["packages/**", "apps/storybook/**", "eslint-rules/**", "stylelint.config.mjs", "eslint*.mjs"] },
+    { "area": "frontend", "patterns": ["packages/**", "!packages/mission-ui/**", "!packages/mission-shell/**", "apps/storybook/**", "eslint-rules/**", "stylelint.config.mjs", "eslint*.mjs"] },
+    { "area": "lit", "patterns": ["packages/mission-ui/**"] },
+    { "area": "svelte", "patterns": ["packages/mission-shell/**"] },
     { "area": "a11y", "patterns": ["packages/**", "apps/storybook/**"] },
     { "area": "visual", "patterns": ["apps/storybook/**", "packages/**/*.stories.ts"] },
     { "area": "rust-host", "patterns": ["crates/**", "apps/desktop/src-tauri/**", "apps/dashboard/server/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"] },
     { "area": "contract", "patterns": ["contracts/**", "packages/*/src/contract/**", "crates/*/src/contract.rs", "scripts/contract/**"] },
-    { "area": "security", "patterns": [".github/**", "scripts/hygiene/**", "tooling/speckit/**", ".specify/**", ".claude/**", ".npmrc", "pnpm-workspace.yaml", ".pnpmfile.cjs"] },
+    { "area": "security", "patterns": [".github/**", "scripts/hygiene/**", "tooling/speckit/**", ".specify/**", ".claude/**", ".npmrc", "pnpm-workspace.yaml", ".pnpmfile.*"] },
     { "area": "ci-perf", "patterns": [".github/workflows/**", "scripts/gate-proof*", "scripts/gate-proof/**", "gates/**"] },
     { "area": "docs-hygiene", "patterns": ["**/*.md", "docs/**", "LICENSE"] }
   ],
@@ -121,6 +134,30 @@
     "analyze": 1,
     "implement": 1,
     "phase_review": 1,
-    "landing_review": 1
-  }
+    "landing_review": 1,
+    "architecture_review": 1
+  },
+  "finding_categories": ["test-quality", "red-first", "contract-fidelity", "boundary-io", "security", "a11y", "visual", "docs-hygiene", "scope", "other"],
+  "scorecard": {
+    "$comment": "Read only by tooling/speckit/bin/profile-scorecard.mjs: the minimum phases per profile before a comparison with implementer-ivan is shown, and the repository whose check runs refresh reads. No gate reads these values.",
+    "min_sample": 5,
+    "repository": "Ocelle-HQ/studio"
+  },
+  "architecture_legacy_comment": "Features that passed their plan gate before Architect Andy landed keep their flow without Andy (plan D1, FR-010). Seeded in phase 2 of specs/012-port-architect-andy on 2026-12-22 by this probe: for each ref of `git for-each-ref refs/remotes/origin` (37 refs, origin/main at 512e97a included), list specs/*/approvals.md and keep the directory when a row has gate `plan` and choice `approve`. The seed found 13 directories. The landing re-probe of 012 (phase 2 review round 3, OP-01, on 2026-12-23, origin/main and every remote branch) added specs/021-constitution-ii-spec-kit-reader, whose plan approval predates Andy. Result: 14 directories, the ones below; specs/012-port-architect-andy is always listed (bootstrapping). Every other specs/ feature of a class with architecture_review gets Andy. A change to this list is a governance edit in a reviewed mission or op; the landing pass of 012 repeats the probe.",
+  "architecture_legacy": [
+    "specs/001-stack-specialist-implementers",
+    "specs/003-security-age-exceptions",
+    "specs/005-rust-crate-rename",
+    "specs/006-studio-core-follow-ups",
+    "specs/008-contract-remote-hardening",
+    "specs/009-mission-shell-follow-ups",
+    "specs/010-community-files-and-licence-check",
+    "specs/011-hygiene-operator-id-exception",
+    "specs/012-port-architect-andy",
+    "specs/014-story-test-ts-suites",
+    "specs/016-desktop-host",
+    "specs/017-dashboard-host",
+    "specs/018-spec-kit-read-model",
+    "specs/021-constitution-ii-spec-kit-reader"
+  ]
 }

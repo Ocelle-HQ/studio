@@ -1,0 +1,419 @@
+{
+  "machine": {
+    "cpus": 4,
+    "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "node": "v22.24.0",
+    "timer": "bash time",
+    "where": "local"
+  },
+  "revision": "a0a31364f01a2bbb5d09a477dd6128a73aa2c384",
+  "command": "node --test <entry>, each test:scripts entry alone (directory suites as a whole and file by file), one run each, NODE_TEST_CONTEXT unset",
+  "files": [
+    {
+      "path": "tooling/speckit/test/tdd-check.test.mjs",
+      "kind": "file",
+      "wall_s": 52.872,
+      "tests": 37
+    },
+    {
+      "path": "tooling/speckit/test/architecture-gates.test.mjs",
+      "kind": "file",
+      "wall_s": 34.795,
+      "tests": 46
+    },
+    {
+      "path": "tooling/speckit/test/architecture-evidence.test.mjs",
+      "kind": "file",
+      "wall_s": 17.589,
+      "tests": 79
+    },
+    {
+      "path": "tooling/speckit/test/story-test-exit.test.mjs",
+      "kind": "file",
+      "wall_s": 17.043,
+      "tests": 119
+    },
+    {
+      "path": "scripts/hygiene",
+      "kind": "directory-suite",
+      "wall_s": 12.186,
+      "tests": 399
+    },
+    {
+      "path": "scripts/gate-proof",
+      "kind": "directory-suite",
+      "wall_s": 11.241,
+      "tests": 104
+    },
+    {
+      "path": "scripts/gate-proof/gate-proof.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 10.37,
+      "tests": 87
+    },
+    {
+      "path": "tooling/speckit/test/route-implementer.test.mjs",
+      "kind": "file",
+      "wall_s": 8.109,
+      "tests": 74
+    },
+    {
+      "path": "tooling/speckit/test/profile-scorecard.test.mjs",
+      "kind": "file",
+      "wall_s": 7.284,
+      "tests": 28
+    },
+    {
+      "path": "tooling/speckit/test/same-content.test.mjs",
+      "kind": "file",
+      "wall_s": 6.9,
+      "tests": 87
+    },
+    {
+      "path": "tooling/speckit/test/landing-record.test.mjs",
+      "kind": "file",
+      "wall_s": 5.876,
+      "tests": 16
+    },
+    {
+      "path": "scripts/hygiene/security-age-exception.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 4.023,
+      "tests": 19
+    },
+    {
+      "path": "scripts/hygiene/hygiene.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 2.427,
+      "tests": 88
+    },
+    {
+      "path": "scripts/hygiene/equivalence.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 2.313,
+      "tests": 10
+    },
+    {
+      "path": "tooling/speckit/test/review-plan-phase.test.mjs",
+      "kind": "file",
+      "wall_s": 2.112,
+      "tests": 17
+    },
+    {
+      "path": "tooling/speckit/test/scope-check.test.mjs",
+      "kind": "file",
+      "wall_s": 1.675,
+      "tests": 8
+    },
+    {
+      "path": "tooling/speckit/test/fold-history.test.mjs",
+      "kind": "file",
+      "wall_s": 1.453,
+      "tests": 4
+    },
+    {
+      "path": "scripts/test-inventory.test.mjs",
+      "kind": "file",
+      "wall_s": 1.371,
+      "tests": 8
+    },
+    {
+      "path": "tooling/speckit/test/story-suites.test.mjs",
+      "kind": "file",
+      "wall_s": 1.334,
+      "tests": 158
+    },
+    {
+      "path": "tooling/speckit/test/sync-check.test.mjs",
+      "kind": "file",
+      "wall_s": 1.306,
+      "tests": 53
+    },
+    {
+      "path": "tooling/speckit/test/review-plan.test.mjs",
+      "kind": "file",
+      "wall_s": 1.272,
+      "tests": 12
+    },
+    {
+      "path": "scripts/gate-proof/locked-fetch.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 1.021,
+      "tests": 17
+    },
+    {
+      "path": "tooling/speckit/test/triage-status.test.mjs",
+      "kind": "file",
+      "wall_s": 1.008,
+      "tests": 3
+    },
+    {
+      "path": "tooling/speckit/test/verdict.test.mjs",
+      "kind": "file",
+      "wall_s": 0.904,
+      "tests": 2
+    },
+    {
+      "path": "scripts/hygiene/licence.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.903,
+      "tests": 48
+    },
+    {
+      "path": "scripts/hygiene/equivalence-fixtures.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.85,
+      "tests": 8
+    },
+    {
+      "path": "scripts/supply-chain",
+      "kind": "directory-suite",
+      "wall_s": 0.681,
+      "tests": 230
+    },
+    {
+      "path": "tooling/speckit/test/record-gate.test.mjs",
+      "kind": "file",
+      "wall_s": 0.611,
+      "tests": 4
+    },
+    {
+      "path": "tooling/speckit/test/guard-commit.test.mjs",
+      "kind": "file",
+      "wall_s": 0.474,
+      "tests": 9
+    },
+    {
+      "path": "scripts/hygiene/crate-names.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.44,
+      "tests": 28
+    },
+    {
+      "path": "scripts/supply-chain/plant-entry.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.391,
+      "tests": 10
+    },
+    {
+      "path": "scripts/hygiene/operator-id.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.341,
+      "tests": 14
+    },
+    {
+      "path": "tooling/speckit/test/guard-rails.test.mjs",
+      "kind": "file",
+      "wall_s": 0.304,
+      "tests": 13
+    },
+    {
+      "path": "scripts/hygiene/cargo-pins.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.298,
+      "tests": 21
+    },
+    {
+      "path": "scripts/hygiene/dependabot-ignores.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.262,
+      "tests": 17
+    },
+    {
+      "path": "scripts/hygiene/public-repo.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.238,
+      "tests": 29
+    },
+    {
+      "path": "scripts/supply-chain/check-online.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.209,
+      "tests": 51
+    },
+    {
+      "path": "scripts/hygiene/rust-toolchain.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.203,
+      "tests": 6
+    },
+    {
+      "path": "scripts/hygiene/legacy-refs.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.195,
+      "tests": 11
+    },
+    {
+      "path": "scripts/settle.test.mjs",
+      "kind": "file",
+      "wall_s": 0.177,
+      "tests": 4
+    },
+    {
+      "path": "scripts/supply-chain/workspace.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.172,
+      "tests": 53
+    },
+    {
+      "path": "scripts/hygiene/community-templates.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.14,
+      "tests": 74
+    },
+    {
+      "path": "scripts/supply-chain/check-helpers.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.135,
+      "tests": 21
+    },
+    {
+      "path": "scripts/vendor",
+      "kind": "directory-suite",
+      "wall_s": 0.12,
+      "tests": 20
+    },
+    {
+      "path": "scripts/supply-chain/osv.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.115,
+      "tests": 18
+    },
+    {
+      "path": "scripts/supply-chain/cargo-age.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.111,
+      "tests": 9
+    },
+    {
+      "path": "scripts/vendor/integrity.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.103,
+      "tests": 10
+    },
+    {
+      "path": "scripts/supply-chain/exceptions.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.101,
+      "tests": 35
+    },
+    {
+      "path": "tooling/speckit/test/phase-paths.test.mjs",
+      "kind": "file",
+      "wall_s": 0.1,
+      "tests": 20
+    },
+    {
+      "path": "scripts/ops-story-catalogue.test.mjs",
+      "kind": "file",
+      "wall_s": 0.099,
+      "tests": 7
+    },
+    {
+      "path": "scripts/drift-story-catalogue.test.mjs",
+      "kind": "file",
+      "wall_s": 0.094,
+      "tests": 6
+    },
+    {
+      "path": "scripts/terminology.test.mjs",
+      "kind": "file",
+      "wall_s": 0.093,
+      "tests": 7
+    },
+    {
+      "path": "scripts/artifact-story-catalogue.test.mjs",
+      "kind": "file",
+      "wall_s": 0.093,
+      "tests": 7
+    },
+    {
+      "path": "scripts/perf-split.test.mjs",
+      "kind": "file",
+      "wall_s": 0.091,
+      "tests": 4
+    },
+    {
+      "path": "tooling/speckit/test/studio-story-workflow.test.mjs",
+      "kind": "file",
+      "wall_s": 0.091,
+      "tests": 11
+    },
+    {
+      "path": "scripts/wp-story-catalogue.test.mjs",
+      "kind": "file",
+      "wall_s": 0.09,
+      "tests": 5
+    },
+    {
+      "path": "scripts/vendor/ocelle.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.085,
+      "tests": 10
+    },
+    {
+      "path": "scripts/hygiene/line-guards.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.084,
+      "tests": 8
+    },
+    {
+      "path": "scripts/hygiene/gitattributes.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.083,
+      "tests": 2
+    },
+    {
+      "path": "scripts/supply-chain/semver.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.082,
+      "tests": 14
+    },
+    {
+      "path": "tooling/speckit/test/story-test-lists.test.mjs",
+      "kind": "file",
+      "wall_s": 0.082,
+      "tests": 4
+    },
+    {
+      "path": "scripts/supply-chain/patched.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.078,
+      "tests": 15
+    },
+    {
+      "path": "scripts/supply-chain/pnpm-lock-reader.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.078,
+      "tests": 4
+    },
+    {
+      "path": "tooling/speckit/test/constitution-ii.test.mjs",
+      "kind": "file",
+      "wall_s": 0.077,
+      "tests": 9
+    },
+    {
+      "path": "scripts/hygiene/supply-chain-gate.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.074,
+      "tests": 6
+    },
+    {
+      "path": "scripts/hygiene/entry-points.test.mjs",
+      "kind": "file-in-suite",
+      "wall_s": 0.071,
+      "tests": 10
+    },
+    {
+      "path": "scripts/visual-tags.test.mjs",
+      "kind": "file",
+      "wall_s": 0.071,
+      "tests": 3
+    }
+  ],
+  "slowest": {
+    "path": "tooling/speckit/test/tdd-check.test.mjs",
+    "wall_s": 52.872
+  }
+}

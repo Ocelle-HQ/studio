@@ -1,0 +1,51 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 2,
+  "head": "797d8b731bd0a6f0494e53ee8a510aa8577ac506",
+  "input_digest": "sha256:3333ba91f36707f6f709747e43563337dda71e19c47d18f31b50df1e2bf162e2",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Unchanged since receipt 1 (reviews/execution/architecture-1.json): git diff of merge-base origin/main..HEAD touches only specs/027-hygiene-proof-leg-cost and triage/027-hygiene-proof-leg-cost.md, so no constitution I-III unit (crates/, apps/, packages/, contracts/, vendor/ocelle) is touched. The fixes of 8fde0ee keep every responsibility in the existing harness: run sorting in runLeg (T008) and the pool (T018), run checks in runLeg and assemble (T008, T010), the local --ref coupling documented in docs/ci.md (T020), not moved across a unit."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "No change to contracts/, Rust structs or generated frontend types. The only changed interface stays the uncommitted proof record schema (kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json) and the leg CLI; contracts/leg-cli.md Exit status now gives the exact run-check texts used by runLeg and, prefixed <gate>: , by assemble, and data-model.md validation refers to them, so tests (T004) and code (T008, T010) share one wording. scripts/gate-proof/lib.mjs buildRecord copies fragments verbatim into gates (lib.mjs:517-520), so runs and jobs reach the schema as data-model.md assumes."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "ARCH-001 resolved: tasks.md T004 migrates fragmentFor/writeFragments to jobs 1 and valid runs, and T006 expects the existing acceptance tests red by assertion until T010. Probe in a disposable clone at this head (Node v22.24.0): applying that migration to scripts/gate-proof/gate-proof.test.mjs:74-83 gave node --test scripts/gate-proof 56 pass, 3 fail, the failures being exactly the three tests T006 names, each by assertion on schema /gates/N must NOT have additional properties; invariantOk (lib.mjs:492-494) ignores extra keys, so the invariantOk test stays green. ARCH-002 resolved: tasks.md L1 settles the final head (merging main first if #150 is on it), L2 takes the two SC-001 runs there; plan D11 and Phases item 2 and quickstart steps 8-9 say the same. Limit: at the red head the fail-closed assemble tests (gate-proof.test.mjs:137-166 and the none/weak cases of :102) pass partly because the schema refuses every migrated fragment; they regain their discriminating meaning at T010, which the phase 1 review sees."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, export, dependency or Spec Kit copy changes; node tooling/speckit/bin/sync-check.mjs exit 0 (in sync). T013 conditional Paths name the plan, contract and quickstart only if N is not 4 (ARCH-003 resolved). gates/plants/hygiene/plant.json holds 27 plants, matching the 28 runs of quickstart step 2."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "ARCH-005 resolved: T019 and plan D6 put jobs and deadline_ms as the two lines after install; the regex at scripts/hygiene/supply-chain-gate.test.mjs:50 is multiline and anchored with $ after install: false, so following lines keep it matching (node --test of that file: 6 pass at this head). ARCH-004 resolved: the runs order is built (T008, T018) and asserted (T001, T014), and data-model.md states it is not a validation rule. ARCH-006 resolved by documentation (T020, data-model.md). One residual gap, ARCH-007 (note): the run checks are required in both runLeg and assemble but no task names the single exported validator both call, while T004 red tests need it as a seam."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "node --test scripts/gate-proof exit 0 (59 pass) and node --test scripts/hygiene/supply-chain-gate.test.mjs exit 0 (6 pass) on Node v22.24.0 at this head; tasks only, no code yet. Upstream pins contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json untouched; no timeout, job or matrix entry change (FR-006, plan D6). Analysis report at this digest (analysis-report.md) has 0 critical, 0 high, 3 low (U1 seam, U2 SC-002 comparison if main changes hygiene plants before L2, I1 phase 1 CI figure); U2 and I1 are left to the analysis and Planner Pim. Not run here: pnpm test:scripts, the full hygiene leg and CI (T012, T021, L1, L2)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-007",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The identity run checks are required in runLeg and again in assemble, but no task names the one exported validator both call, and the T004 red tests for runLeg validation need it as a seam that the preamble assigns to T007, which builds only the traced runner.",
+      "evidence": "tasks.md phase 1 red preamble (T007 adds the seam), T004 first bullet, T007 bullets, T008 and T010; data-model.md validation paragraph; analysis-report.md U1 at this input digest.",
+      "remedy": "Name the validator (for example an exported runsProblems(runs, plants, { traced })) in the preamble and T008, and have T010 call it from assemble, so the two enforcement points cannot drift."
+    }
+  ]
+}

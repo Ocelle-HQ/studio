@@ -1,0 +1,56 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:2bc6b42851fd32e49059429498c9e484c58ff9790f35adf7ca8f716711e1695b",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 4,
+      "title": "Andy activation fails open: an absent architecture_review key in round-1 input.json switches every Andy gate off, and the plan's claim that removing it is detected is false",
+      "evidence": [
+        "plan.md:87 (D1) 'It is **legacy** when round 1 has no such key ... Ops (no squad) are never Andy features.'; data-model.md:56 'If the field is present, it must equal the class value.' and data-model.md:58 'If round 1 has no such field, the feature is legacy and gets no Andy.'",
+        "plan.md:89-91 (D1) 'squadStatus refuses a round whose architecture_review key differs from the class value ... Removing the marker from a new feature is therefore detected' - contradicted by data-model.md:56 (the check runs only when the key is present) and by tooling/speckit/extensions/squad/scripts/evidence.mjs:158-169, where squadStatus reads only the latest round's input.json (latest(base,'round-','')) from the working tree, so a key deleted from round-1 of a feature that has a round 2 is never looked at, and a key deleted from a single round-1 passes 'if present'",
+        "contracts/cli.md:21 'In every mode, \"not applicable\" means a legacy feature or an op: {\"applicable\":false} and exit 0' - every gate (record-gate tasks, verdict.sh, units.sh, landing-status) then passes with no receipt",
+        "plan.md:43 'Constraints: fail closed (constitution VIII)'; constitution IX (.specify/memory/constitution.md:83-84) 'The scripts catch a review that was changed or deleted after it was committed'",
+        "spec.md:247-249 (FR-010) keeps the old flow for 'missions or ops that passed their plan gate before this feature lands'; the plan's test is instead 'round 1 has no key', so a mission branched before the landing that opens its round 1 with the old round.sh (no main merge yet) is legacy forever although its plan gate is after the landing",
+        "Precedent for a positive, history-based check: tooling/speckit/bin/guard-commit.sh:34-38 decides 'governance has landed' by `git cat-file -e \"$mb:.specify/memory/constitution.md\"` at the merge base"
+      ],
+      "claim": "The whole Andy evidence chain hangs on one optional JSON key whose absence is read as 'not applicable'. A single commit that rewrites the committed round-1 input.json without the key (or a round 1 opened from a branch without the new round.sh) turns a feature, architectural, cross-runtime-contract or governance-security mission into a legacy one, and every Andy gate exits 0 with no receipt. That is missing evidence counted as a pass, the opposite of the fail-closed constraint, and it changes what may merge without any check noticing. The plan also states the opposite ('therefore detected'), so tests written from D1 would not cover the bypass.",
+      "remedies": [
+        "Decide legacy positively from history: architectureApplies returns not-applicable for a specs/ feature only when the commit that first added reviews/plan/round-1/input.json (`git log --diff-filter=A --format=%H -- <file>`) has no tooling/speckit/bin/architecture-evidence.mjs in its tree; otherwise the class value from the triage record governs and a missing or false key is an error (exit 2). A specs/ feature of an Andy class with no round-1 input.json is also an error, not 'op'; ops are identified by the ops/ prefix and op class. Add tests: key deleted from round 1 of a one-round and a two-round feature both refuse; D1's 'detected' sentence and data-model.md:56-58 are rewritten to match.",
+        "Replace the key-absence rule with an explicit, committed legacy list (e.g. `architecture_legacy` in governance/classes.json naming the feature directories that passed their plan gate at landing time, as FR-010 states it); every other specs/ feature of an Andy class requires Andy, and an absent or mismatched round-1 key refuses. Changing the list is a governance edit seen in review."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "The landing receipt is placed in /ocelle-land step 6, before the fold, the real merge of main and the redaction, so it cannot bind the candidate that is handed off",
+      "evidence": [
+        "plan.md:180-182 (D7) 'In /ocelle-land, step 6 gains an Andy step ... It runs after merging main, redaction and hygiene. architecture-check.sh landing-input requires ... a candidate that contains origin/main.'",
+        ".claude/skills/ocelle-land/SKILL.md:72-73 'On a mission or op PR first check that main merges cleanly (git merge-tree ...); merge for real after the fold (step 7).'; SKILL.md:90-95 step 7 fold then `git merge --signoff origin/main`; SKILL.md:96 step 8 'Redact after the last merge of main'",
+        "plan.md:183-184 (D7) 'Before handoff, architecture-check.sh landing-status must exit 0.'; data-model.md base rule 'Landing: exactly the origin/main it includes' and research.md R-5 'The landing base must be equal, not just the same content'"
+      ],
+      "claim": "For every mission PR the order the plan names does not exist: at step 6 main has not been merged, so landing-input refuses (or, if main has not moved, the receipt binds a base that step 7's merge then replaces). After step 7 merges origin/main, the merged code is not review-only, so the receipt is stale and its base is not the included main; landing-status at handoff can then never pass without an extra Andy run the plan does not schedule. A gate that cannot pass in the documented flow is a standing invitation to skip it, and the integrated candidate the operator merges (FR-016, US5) is never the one Andy reviewed.",
+      "remedies": [
+        "Move Andy's landing step out of step 6 to after step 8 (final merge of origin/main and redaction), immediately before section 4 hand-off, and have the handoff check (section 4.1, which already pins PR head, base and tested merge SHAs) run landing-status against that exact candidate and the origin/main it contains; fix D7's wording and add a gates test where a receipt written before a later main merge is refused as stale."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 2,
+      "title": "Receipts are digest-bound by committed bytes but nothing makes Andy redact before committing, so the sanctioned landing redaction breaks the binding (or the public-repo rule is skipped)",
+      "evidence": [
+        "plan.md:56 (Constitution Check VII) 'Receipts hold only repository-relative paths and SHAs. Evidence goes through redact-sandbox-paths.sh.' - no step says who redacts a receipt or when; topic and finding evidence are free text (contracts/architecture-receipt.schema.json 'evidence': {'type':'string','minLength':1}) and Andy runs probes",
+        "plan.md:160-161 (D6) 'architecture_digest: sha256:<hex>, the digest of the receipt's committed bytes'; plan.md:164-165 verdict.sh requires 'architecture_digest equals its digest'",
+        ".claude/skills/ocelle-land/SKILL.md:96-100 step 8 runs `redact-sandbox-paths.sh --in-place <files>` over flagged evidence and calls it 'the one sanctioned change to review files; it changes no verdict, test or SHA record'; constitution VII (.specify/memory/constitution.md:58-61) and the hygiene gate in CI (.github/workflows/ci.yml:70 `pnpm hygiene`)"
+      ],
+      "claim": "Andy's receipts are the first review records whose own bytes are bound by digest in another record. If a receipt is committed with a sandbox path, the landing redaction rewrites it, verdict.sh then sees architecture_digest differ and the phase turns invalid after landing; the alternative under pressure is to leave the path in a public repository. Either outcome is avoidable only if receipts are clean before their first commit.",
+      "remedies": [
+        "In the procedure, Andy pipes the receipt through redact-sandbox-paths.sh before committing it, and the validator refuses (exit 2) a receipt whose bytes differ from the redactor's output over them, so a committed receipt never needs step-8 redaction; add the refusal case to architecture-evidence.test.mjs."
+      ]
+    }
+  ]
+}

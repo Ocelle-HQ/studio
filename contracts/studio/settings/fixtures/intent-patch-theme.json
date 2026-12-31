@@ -1,0 +1,22 @@
+{
+  "name": "intent-patch-theme",
+  "document": "intent:studio-settings-patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "application",
+    "set": {
+      "appearance.theme": "light"
+    }
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "reset": [],
+      "schemaVersion": 1,
+      "scope": "application",
+      "set": {
+        "appearance.theme": "light"
+      }
+    }
+  }
+}

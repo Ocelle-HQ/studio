@@ -1,0 +1,68 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "frontend",
+  "input_digest": "sha256:955b7d199f7bf824e70fd06332148105246b5a88e38d3da7d953d3e5c871d4a0",
+  "findings": [
+    {
+      "id": "PLAN-FRONTEND-1-001",
+      "severity": 4,
+      "title": "Typing the IntentCommands parameters does not make a renamed detail field fail in the shell: the commands read fields by string name",
+      "evidence": [
+        "research.md § R1: 'once the commands take typed details, a renamed field is a type error at the handler'",
+        "packages/mission-shell/src/intents/table.ts:57 `'sk-search': (c, d) => c.search(d)`: the handler forwards the whole detail, so a detail of the renamed type still matches a command typed with that same type",
+        "packages/mission-shell/src/controller/shell-controller.ts:142 `function text(detail: unknown, name: string)` and :626 `search: (d) => controller.setQuery(text(d, 'query') ?? '')`: the field read is a string literal checked against nothing (the same pattern at :564-643 for every command)",
+        "Probe (scratchpad, not in repo): a TS file with `interface SkSearchDetail { text: string }` (field renamed), `search(detail: SkSearchDetail)`, the table-style handler `(c, d) => c.search(d)` and the existing `text(d, 'query')` read; `tsc --noEmit --strict` exits 0",
+        "quickstart.md step 1: the rename is expected to fail 'in intent-types.test.ts and in binding.test.ts', which are tests, not the shell code that reads the field"
+      ],
+      "claim": "FR-003, US1 scenario 3 and SC-001 require that a renamed detail field fails svelte-check in the shell. Under R1 the only failure is the positive call in the new intent-types.test.ts; a maintainer fixes that test to the new name and the gate turns green while `text(d, 'query')` still returns undefined at run time, which is exactly the silent breakage the story removes. The mutation the quickstart prescribes would pass review without proving the requirement.",
+      "remedies": [
+        "Change R1 so that the field name is typed against the detail: e.g. `text<D>(detail: D, name: D extends unknown ? Extract<keyof D, string> : never)` (distributive, so union details such as SkArtifactRetryDetail read at shell-controller.ts:599-602 keep `path` and `target`), keeping the run-time tolerant read because `intent(tag, event, detail?: unknown)` still receives untyped details. Make the phase 1 red evidence and quickstart step 1 a rename that fails at the shell's read site in shell-controller.ts, not only in a test file."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-002",
+      "severity": 3,
+      "title": "The banner latch has no defined update point and is not reset by setClient, so it can depend on who observes the snapshot and carry one project's body to another",
+      "evidence": [
+        "research.md § R5: the episode 'Starts when the condition enters service-missing or contract-mismatch while no episode is open' and 'Ends when the condition leaves the set'; data-model.md § Banner episode lists no other exit; neither says where the transition is evaluated",
+        "packages/mission-shell/src/controller/shell-controller.ts:260-290: `build()` is both `snapshot()` (line 646 `snapshot: build`) and the emitter's builder, and `emit()` returns early when `listeners.size === 0` (line 287), so a latch updated inside build() opens at the first observation, not at the condition change",
+        "shell-controller.ts setClient (lines 656-668): `detach(); ... resetSession(); ... attach(next)`; a new presenter starts from the new client's state, so the condition can stay `service-missing` across the swap and, by R5's rule, the old episode stays open",
+        "packages/mission-shell/src/core/connection.ts:32: the with-data body says 'Data that was already loaded stays visible.'"
+      ],
+      "claim": "If the episode is computed in build(), logic tests that call controller.snapshot() without a subscriber (as controller.test.ts:317-333 does) see a latch opened at whatever destination is current at the first snapshot() call, so banner-latch.test.ts can pass or fail by call order rather than by behaviour. Across setClient, a host that switches project while the service is missing keeps the previous project's latched 'data stays visible' body, although nothing of the new project is loaded: wrong copy for screen-reader and sighted users alike.",
+      "remedies": [
+        "In R5 and data-model.md: evaluate the episode transition when the condition changes (in the presenter's onChange path set up by attach, shell-controller.ts:349) and close it in setClient/detach, keep build() free of state changes, and add a banner-latch.test.ts case: client A degraded with data, setClient(B) degraded with nothing loaded, body is the without-data variant."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-003",
+      "severity": 2,
+      "title": "R3 replaces the literal shape check of the mounted handle with a tautology",
+      "evidence": [
+        "research.md § R3: 'entry.test.ts:36-41 changes from an object-literal comparison to toEqualTypeOf<MountedShell>()'",
+        "packages/mission-shell/src/ui/mount.ts:30 `export function mountShell(target: Element, options: ShellOptions): MountedShell`: the return type is declared as MountedShell, so `ReturnType<typeof mountShell>` equals MountedShell whatever MountedShell contains",
+        "packages/mission-shell/test/shell/entry.test.ts:36-41 today pins setRoute, setClient, setCopy and destroy with their signatures"
+      ],
+      "claim": "After the change, removing or changing a member of MountedShell (the public handle FR-002 exports) no longer fails any type test; the existing guard of the handle's shape is lost in the phase meant to tighten the surface.",
+      "remedies": [
+        "Keep the literal: assert `expectTypeOf<shell.MountedShell>().toEqualTypeOf<{ setRoute(...); setClient(...); setCopy(...); destroy(): void }>()` and, separately, `expectTypeOf<ReturnType<typeof shell.mountShell>>().toEqualTypeOf<shell.MountedShell>()`."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-004",
+      "severity": 2,
+      "title": "Phase 2 omits the existing logic test that asserts the old snapshot chrome status under service-missing",
+      "evidence": [
+        "packages/mission-shell/test/logic/controller.test.ts:328 `expect(snapshot.chrome.status).toBe('error');` with `snapshot.connection.condition` 'service-missing' (line 329)",
+        "research.md § R4: tests go 'through the controller snapshot (as controller.test.ts:328 already does)'; plan.md § Phases, Phase 2 'Touches' lists snapshot.ts, shell-controller.ts, MissionShell.svelte, chrome.test.ts, banner-latch.test.ts, README, connection-presentation.md, not controller.test.ts"
+      ],
+      "claim": "Moving the A1 rule into chromeOf deliberately changes `snapshot.chrome.status` from 'error' to 'ready' for that row, so controller.test.ts:328 goes red at the green step. The plan cites the line as a pattern instead of as a test whose expectation changes; an implementer may treat the failure as a regression or edit it outside the reviewed scope.",
+      "remedies": [
+        "Add controller.test.ts to Phase 2's touches and state in R4 that line 328's expectation becomes 'ready' (and errorMessage ''), changed in the red commit together with chrome.test.ts as the intended change of the snapshot's chrome semantics."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:955b7d199f7bf824e70fd06332148105246b5a88e38d3da7d953d3e5c871d4a0",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "The hygiene gate fails on this feature's own records, yet the plan's Constitution Check marks VII as Pass",
+      "evidence": [
+        "plan.md § Constitution Check, row VII: \"Pass | Docs and tests only add text; hygiene gate runs on every commit.\"",
+        "Probe at 8da2929: `node scripts/check-hygiene.mjs` exits 1 with `FINDING [private-repo-ref] specs/009-mission-shell-follow-ups/approvals.md:7`, `... reviews/spec/check-1-fixes.md:3` and `triage/009-mission-shell-follow-ups.md:13` (\"reference to a former private repository\"); `hygiene: 3 finding(s)`",
+        "The matched text is the operator id: approvals.md:7 `human:<former private org name>`, check-1-fixes.md:3 `operator <former private org name>`, triage:13 `decided_by: \"human:<former private org name>\"`; scripts/hygiene/rules.mjs:168 PRIVATE_OWNER matches the org name anywhere except after `@` (the npm scope)",
+        ".specify/memory/constitution.md § VII: \"The hygiene gate (`npm run hygiene`) must pass on every commit that lands.\"; .github/workflows/ci.yml:47 `hygiene:` is an active gate job",
+        "research.md:4 cites `reviews/spec/check-1-fixes.md` as the source of operator answers S1-S3, so the plan builds on the failing record; the same id appears on claude/w1-design-c-contract (specs/008-.../approvals.md, triage/008-...), so it is systemic, not a one-off"
+      ],
+      "claim": "The branch cannot land with a green hygiene gate: every commit since the triage approval carries the former private organisation's name as the operator id, and record-gate.sh copies it into every later approvals.md row. The plan's Constitution Check claims VII passes without running the gate, which is a check reported as a pass without having run (constitution VIII). Every later gate record (plan, tasks, phase acceptances) will add another failing line.",
+      "remedies": [
+        "Operator chooses a public operator id (git config studio.operator is the operator's to set) and a fix commit rewrites the three existing occurrences to it; the plan's row VII is changed to cite a passing `node scripts/check-hygiene.mjs` run on a named commit.",
+        "Operator approves a recorded hygiene exception (scope: the operator id in approvals.md, triage `decided_by` and review operator lines; rationale; sunset) and the rule is narrowed to allow `human:<id>`; the plan's row VII cites that exception and a passing run."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "routeChanged docs: the plan appends the replace flag but leaves wording that becomes wrong",
+      "evidence": [
+        "research.md § R9 Docs: \"README Routes (`:113-126`) and `shell-api.md:38-40`.\" No other routeChanged text is named.",
+        "packages/mission-shell/README.md:60 example: `routeChanged: (route) => { /* push to the host's history */ },` (outside the cited range); after Phase 3 a host that pushes on every call creates the duplicate entries User Story 4 exists to prevent",
+        "README.md:119-126 tells the host to infer replace itself (\"A call made synchronously inside `setRoute`, `setClient` or `mountShell` ... Handle it with history *replace*\"; \"Skip a route equal to the host's current one. Refresh ... can fire the same route again\"); with `{ replace }` passed these heuristics are superseded, and a doc carrying both gives two rules",
+        "packages/mission-shell/src/core/host.ts:20-21 and shell-api.md:38-39 JSDoc: \"Called after each navigation the shell makes itself, and once with the canonical form when a host-set route was not canonical\" omits the Refresh, setClient-default and initial-mount call sites that spec US4 scenario 1 lists; README.md:169 Host interface row still reads `routeChanged(route)`"
+      ],
+      "claim": "Phase 3 makes the README example and the host heuristics inaccurate, and the JSDoc the plan edits for the signature still under-describes when the call fires. A host author reading the README (the primary audience in spec US4) would follow the stale example and push every call. FR-009 asks that the behaviour be documented; appending a flag beside contradictory prose does not meet that.",
+      "remedies": [
+        "In research R9 Docs and Phase 3 Touches, name every routeChanged passage to rewrite: README.md:60 example (use `change?.replace` to choose replace or push), README.md:113-126 (replace the two host heuristics with the `replace` table), README.md:169 (signature `routeChanged(route, change)`), and the JSDoc at host.ts:20-22 and shell-api.md:38-40 (list all call sites of the US4 table, not only navigation and canonicalisation)."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "Banner latch docs: the existing \"only when data is on screen\" rule stays and contradicts the latch",
+      "evidence": [
+        "research.md § R5 Docs: \"CP-1 A2 (`connection-presentation.md:25-28`) gains 'the choice is made when the degraded episode starts and kept until it ends'; README banner section the same.\"",
+        "packages/mission-shell/README.md:150: \"A degraded banner says 'Data that was already loaded stays visible.' only when data is on screen.\"",
+        "kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md:25: \"**When no data has been loaded yet** (CP-1 amendment A2), the two degraded banners drop the sentence\"",
+        "spec.md § US2 scenario 3: the body chosen when the banner first shows \"stays unchanged while the user navigates\", i.e. the short body stays even when data is then on screen"
+      ],
+      "claim": "Under the latch, README.md:150 is false (an episode that starts with nothing loaded keeps the short body after data appears) and connection-presentation.md:25 keys the rule on the current state, not the episode start. \"Gains\" a sentence leaves the old rule standing next to the new one, so the docs state two rules for the same banner.",
+      "remedies": [
+        "In research R5 Docs and Phase 2 Touches, require rewriting (not appending to) README.md:150-151 and connection-presentation.md:25-28 so that the with-data or without-data choice is stated as made when the degraded episode starts, kept across navigation and a switch between the two degraded conditions, and reset on recovery."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "The plan does not say how issue numbers are written in the legacy files it edits",
+      "evidence": [
+        "spec.md § US5 scenario 1: the binding-test comment \"names #9–#14\"; spec and plan use bare `#6`, `#9–#14`, `#20`, `#21`, `#28`, `#30` throughout",
+        "plan.md § Project Structure: edits kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md and shell-api.md; scripts/hygiene/rules.mjs:134,247-248 reject any bare `#N` under kitty-specs/ (rule `legacy-issue-ref`); shell-api.md:3 already writes `legacy#20`, `legacy#21`",
+        "scripts/hygiene/legacy-refs.mjs:21-46: in this code base `#9`, `#10`, `#11` are the legacy Projects, Drift and Ops screen missions, `#28` and `#30` are legacy issues mapped to Studio #4 and #27, and the current mission-shell follow-ups are legacy #31/#37 = Studio #28/#30; kitty-specs/LEGACY-REFERENCES.md: in code a current issue is written `Studio #N`",
+        "packages/mission-shell/src and test contain no bare issue numbers today (grep), only `spec-kitty#5528` in src/contract/stream.ts:26"
+      ],
+      "claim": "A bare `#30` or `#9` written into the kitty-specs contracts fails the hygiene gate, and the obvious fix (`legacy#30`) names the wrong issue; a bare `#9–#14` in binding.test.ts reads, in a package imported from the former tracker, as the legacy screen missions rather than the current Ocelle-migration issues.",
+      "remedies": [
+        "Add to the plan's Risks (or Phase 1, 2 and 4 notes): issue references in kitty-specs/ edits are written `studio#N`, and in code and test comments `Studio #N` (so the binding-test comment reads `Studio #9–#14`); `node scripts/check-hygiene.mjs` is run before each docs commit."
+      ]
+    }
+  ]
+}

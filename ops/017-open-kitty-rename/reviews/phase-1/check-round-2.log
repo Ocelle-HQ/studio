@@ -1,0 +1,93 @@
+# candidate 0e2d3fa92b6d7e28cac89c19ab3faec6898985cf
+$ .specify/extensions/story/scripts/tdd-check.sh 1
+{"phase":"1","status":"exempt","kind":"docs-only","class":"docs-only","reason_file":"ops/017-open-kitty-rename/reviews/phase-1/tdd-exempt.md","base":"46c092db131c774f6e43c9de56e8cd0e7673fccc","head":"0e2d3fa92b6d7e28cac89c19ab3faec6898985cf","problems":[]}
+exit=0
+$ npm run hygiene
+
+> hygiene
+> node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs
+
+sync-check: tooling/speckit and the installed .specify/ and .claude/skills copies are in sync
+hygiene: 0 finding(s)
+exit=0
+$ node scripts/hygiene/legacy-refs.mjs
+legacy-refs: 0 file(s) to rewrite, 0 unknown reference(s)
+exit=0
+$ node --test scripts/hygiene/legacy-refs.test.mjs
+TAP version 13
+# Subtest: records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
+ok 1 - records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
+  ---
+  duration_ms: 1.871008
+  type: 'test'
+  ...
+# Subtest: records: a number in no table is reported with its line and left as it is
+ok 2 - records: a number in no table is reported with its line and left as it is
+  ---
+  duration_ms: 0.251018
+  type: 'test'
+  ...
+# Subtest: records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
+ok 3 - records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
+  ---
+  duration_ms: 0.343278
+  type: 'test'
+  ...
+# Subtest: code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
+ok 4 - code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
+  ---
+  duration_ms: 0.418948
+  type: 'test'
+  ...
+# Subtest: code: quoted literals (fixture data) and colours stay untouched
+ok 5 - code: quoted literals (fixture data) and colours stay untouched
+  ---
+  duration_ms: 0.117004
+  type: 'test'
+  ...
+# Subtest: every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
+ok 6 - every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
+  ---
+  duration_ms: 0.501084
+  type: 'test'
+  ...
+# Subtest: the code-file list names files that exist
+ok 7 - the code-file list names files that exist
+  ---
+  duration_ms: 2.10753
+  type: 'test'
+  ...
+# Subtest: the committed tree is already rewritten: the tool in check mode changes nothing
+ok 8 - the committed tree is already rewritten: the tool in check mode changes nothing
+  ---
+  duration_ms: 130.749442
+  type: 'test'
+  ...
+# Subtest: records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
+ok 9 - records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
+  ---
+  duration_ms: 0.616899
+  type: 'test'
+  ...
+# Subtest: code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
+ok 10 - code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
+  ---
+  duration_ms: 0.425831
+  type: 'test'
+  ...
+# Subtest: code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
+ok 11 - code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
+  ---
+  duration_ms: 0.146442
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 194.084874
+exit=0

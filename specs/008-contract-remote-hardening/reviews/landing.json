@@ -1,0 +1,84 @@
+{
+  "feature": "specs/008-contract-remote-hardening",
+  "followed_up": [],
+  "head": "b7e3bb9e38c8a086ba14addaaba5d1862390c6d1",
+  "landing": {
+    "commits": [
+      "c355cb940e91322a0f4561c3f62657dc08bff46a",
+      "1f3de323c9d1ec2d4958cf7381a9c3dcf697a14d",
+      "9cb8cd5d786924b400349e20d912abdd0cd67d81"
+    ],
+    "count": 3
+  },
+  "phases": {
+    "1": {
+      "commits": [
+        "c2ea9ae755837652bfffccfb46ec810f3a1343b1",
+        "c5c67b26eb800d138aa7679f8d8be35a79ac23b0",
+        "8f9443e50b51f7c3e22d213b9c6dac83e8c7e995",
+        "54096846036658731aa3abf64792bf97f7883a97",
+        "14e39d70f9599bc63adfbaa80080e6e65c9d6b83",
+        "f5b31a84155247bb2181e1b7ac290ea2f353a3d7",
+        "04386526b1c7c3807fd00135a46abf982c047238"
+      ],
+      "count": 7
+    },
+    "2": {
+      "commits": [
+        "520024b54d5206826c4bc06b594de42fd06bff30",
+        "580545f2b9fbd9a1a43ac683dbf0ce5180a745d8",
+        "63740363d65eaa908a769665513cd3195949961d",
+        "7ab83aeafa974119341171add74682598deffb12",
+        "024a71c51977656cb9bda016a5e18ec7ca2f0adc",
+        "522bdf45b468a44668cdd203166f1d504bdc2292",
+        "446ebe7656618e7b371ea9d85d0346554ea42a72"
+      ],
+      "count": 7
+    },
+    "3": {
+      "commits": [
+        "2b923569e17c4c19556fb1544921f82e25371a43",
+        "a4c9fadd8ec8fc1a82b7d99e45680f87f1f706a9",
+        "5448b1c6b09f7a793a18e847355b5f6278f0c6b5",
+        "6f22bd6e61755b43e0fd1aacdc4b74999e54b6a0",
+        "70fc365f45e099da742dbe5d236b6dc61d95ec9f",
+        "0846cd70bf04ebca6fc19659c7e9800cc26e1f1b",
+        "363c6d637e6576c48ca26e98ed1e3e7f13607a4c",
+        "1999c4b001ce5fe9b7025c90cde8b31137144b69",
+        "f959b7c94f5ae541fdfb6e25fcd894b0e0afbef2",
+        "2b1cc7d7589f359247b01572f862bc4e90142514",
+        "aa20b277017eac774fa870f1310dc6e3cd2f6b98",
+        "71e9fdb415895d2111040958e8d5c2685dde7ce2"
+      ],
+      "count": 12
+    },
+    "4": {
+      "commits": [
+        "5513fb33e807cb9f06ed481dd669995e8d4256ad",
+        "36607fbd1d0e6012b8e5afdcea566411dbf1bd2f",
+        "68362fa987d3aa8db6100c06f949878bbfcfedfe",
+        "bc58d834b15b60feb3c4cca8388963bb914bbbdc",
+        "60996ea2c38ad319dc9cdf8073e6a5793378863f",
+        "05c8f052533a719041bb6a6fcf18196c9ee1d5ee"
+      ],
+      "count": 6
+    },
+    "5": {
+      "commits": [
+        "d2944a1d7e44c446b8c608f03220f610193915c6",
+        "abbe2605f587fe1f78513463452b313bd106f063",
+        "b5269cd708a08b7ff6bd1bb256be74861f87311e",
+        "fa6e7ab69f76c3f21b6c4fc1eb65559144e8f118",
+        "816ca2f216f44f8c2bb5ce985cf4bb62d28c532e",
+        "6914eb3e7ce0c91ad457ce8c0b73b75d256ee795",
+        "10cab78fcebdb8651ea8c9a59a38e2373bc34993",
+        "a651191ed080d4a86a3b7d3e43c9cf5c841e64b9",
+        "a09dbca09f9048755593e5809262f7306a5861f0",
+        "bf2e725b218eab8d2953deb3d63d8e81b64c2a64"
+      ],
+      "count": 10
+    }
+  },
+  "pr": 72,
+  "squash": "8aa9eba87189c1af0799318d188018e379dd6740"
+}

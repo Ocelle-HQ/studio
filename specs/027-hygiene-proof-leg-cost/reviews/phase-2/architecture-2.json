@@ -1,0 +1,68 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 2,
+  "phase": 2,
+  "base": "11d67945b32344644460827b69a030e5dbc1da55",
+  "head": "3a4988518f68bfb38de3335ac99cb28fb750576c",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I-II. Since receipt 1 (head 507b0cd) and since a7640e08 (the head of the operator round, round-2.md), the non-review diff touches only scripts/gate-proof/lib.mjs, scripts/gate-proof/gate-proof.test.mjs, docs/ci.md and specs/027 research files (research.md, research/measure-stages.mjs, research/sc002-compare.mjs, the landing commit 79b71e7d outside this phase). route.json for the phase lists only docs/ci.md and scripts/gate-proof*. Nothing under crates/, apps/, packages/, contracts/ or vendor/ changes. The change stays inside the harness's traced runner: TRACED_BASH = '/bin/bash' used by runTraced; probeBashVersion() and bashVersionProblem() in lib.mjs; runLeg calls the probe once, only when STAGE_TRACED_GATES has the gate, after the untraced --jobs/--deadline-ms refusal and before the D2 clean check, the pool, the trace file and any run. The probe seam (runLeg's probeBash parameter) is not reachable from the CLI: gate-proof.mjs:80 calls runLeg without it, so the default probe always runs in leg and local mode. lib.mjs run() (sh -c by PATH) is untouched, as round-2.md notes put out of scope."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "contracts/ (contracts/spec-kitty/PIN.json), Rust structs, generated frontend types and vendor/ocelle are untouched; the fragment and record schema do not change; per-run lines and the exit codes are unchanged. The run's environment is unchanged apart from the existing TRACE_VARS removal and BASH_ENV, so ciCommand still resolves its commands through the parent PATH (test 'a traced leg whose PATH holds no bash still runs'). Two approved design artifacts now lag the code: specs/027-hygiene-proof-leg-cost/contracts/leg-cli.md 'Exit status' lists the leg's problems and does not list the new 'stage tracing needs bash 4.1 or later at /bin/bash (found X.Y|none)', and plan.md D3 (line 124) still says the traced runner is 'bash -c <ciCommand>'; round-2-fixes.md says the plan text was left to the planner. docs/ci.md was updated. ARCH-001."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Order: operator round 7be60e67 (round-2.md, OP-01 and OP-02), tests-only red 9239be34 (red-commits label fix-2, red-fix-2.log), fix 8d6f5ea5, round record 9d3f23dd, red/green check 3a498851; tdd-check.json status pass, red fix-2 exit 1, final_tests_on_base_exit 1, head_exit 0. Earlier architecture findings: receipt 1 ARCH-001 is overruled for receipt 1 by the operator (specs/027-hygiene-proof-leg-cost/reviews/phase-2/architecture-1-decision.md) and settled in research.md R2 and tasks.md L2 (29 plants), not repeated. Receipt 1 ARCH-002 (prepare outside the deadline) and ARCH-003 (T022 text) remain open notes, carried as ARCH-002 and ARCH-003 here. Next step: the code head moves from 9fa511d8, so the two L2 CI hygiene runs recorded in research.md R2 (jobs 162158214490 and 162163808235) no longer sit at the final code head; round-2.md and research.md R2 ('L2's two runs move to the head after that fix') already plan two new runs, and the landing series needs a new receipt (landing 3) after them. No hidden work beyond that and ARCH-001."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, package export, dependency or Spec Kit copy changes: package.json, pnpm-workspace.yaml, Cargo.toml and .github/workflows/ci.yml are identical between a7640e08 and head (git diff --stat). New export probeBashVersion is consumed by runLeg (default) and the tests only. node tooling/speckit/bin/sync-check.mjs exit 0; node scripts/gate-proof.mjs coverage prints 'coverage ok' (matrix and default-shell rule unchanged)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Read the code, not only the green output. OP-01: runTraced spawns the constant '/bin/bash'; the spawn error text now names it ('cannot start /bin/bash: ...'); the command-line test asserts argv ['/bin/bash','-c',ci] for the clean and planted runs, and a leg whose PATH holds only sh, touch and git is proven with refusingStage [null, 1]. OP-02: probeBashVersion runs /bin/bash with TRACE_VARS (PS4, BASH_XTRACEFD, BASH_ENV) removed, a 10 s timeout, and returns major.minor from BASH_VERSINFO or null; bashVersionProblem fails closed on anything not matching ^\\d+\\.\\d+$ ('found none'), so bash 2.05b (BASH_VERSINFO[1] '05b') is refused too. Tests pin 3.2, 4.0, 2.05 and unreadable refused with no onRun call, no marker file and no plant applied; 4.1, 5.2, 10.0 run with exactly one probe; an untraced gate never probes; the real probe equals /bin/bash's own BASH_VERSINFO. The no-null-stage rule for traced planted runs is unchanged (runProblems). Observed /bin/bash here 5.2.21. Limit: an actual /bin/bash older than 4.1 was not exercised end to end; the fake-version seam covers the decision and the real-probe test covers the read."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Observed at head 3a49885 with Node v22.24.0 in the agent checkout, tree clean before and after: node --test scripts/gate-proof 104 pass, 0 fail; node --test scripts/hygiene/supply-chain-gate.test.mjs 6 pass; pnpm test:scripts exit 0, 1554 tests, 1554 pass, 0 skipped; node scripts/check-hygiene.mjs exit 0; node tooling/speckit/bin/sync-check.mjs exit 0; node scripts/gate-proof.mjs coverage exit 0; npx eslint scripts/gate-proof exit 0. Consequence for other environments: a local traced leg on a host whose /bin/bash is older than 4.1 (macOS 3.2) or absent now refuses up front with the named cause instead of failing later with 'no refusing stage'; docs/ci.md says so; GitHub ubuntu runners ship bash 5. Pins contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json untouched. Not run by me: the pooled hygiene leg (about 4 min), CI and SonarCloud on the pushed head; whether SonarCloud's S4036 at lib.mjs:194 clears is for the next CI run."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The leg now emits a problem the approved CLI contract does not name, and the plan describes a different runner: contracts/leg-cli.md 'Exit status' lacks 'stage tracing needs bash 4.1 or later at /bin/bash (found X.Y)' (and 'found none'), and plan.md D3 still says the traced runner is 'bash -c <ciCommand>' with no version precondition. The behaviour itself is the operator's decision (round-2.md OP-01, OP-02); only the design artifacts are behind it.",
+      "evidence": "scripts/gate-proof/lib.mjs TRACED_BASH, bashVersionProblem, runLeg probe; specs/027-hygiene-proof-leg-cost/contracts/leg-cli.md Exit status list (lines 37-55); plan.md line 124; round-2-fixes.md 'Not changed: plan.md D3 still says bash -c'.",
+      "remedy": "Planner Pim adds the refusal (with 'found none') to leg-cli.md's exit-status list and updates plan.md D3 to '/bin/bash -c <ciCommand>' (a fixed path, PATH unchanged) with the bash 4.1 probe before any run, citing round-2.md. No code change."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipt 1 ARCH-002, still open: the deadline kills only the leg's live traced runs; a plant's prepare runs through run() (sh -c, not in the live set, not a process group), so a hanging prepare would outlive --deadline-ms until the job timeout. No hygiene plant has a prepare today.",
+      "evidence": "scripts/gate-proof/lib.mjs run() and the legRuns deadline timer unchanged since receipt 1; gates/plants/hygiene/plant.json has no prepare field.",
+      "remedy": "Either register prepare children with the deadline (spawned detached, killed by group), or have loadPlants or runProblems refuse a prepare on a stage-traced gate, with a test."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipt 1 ARCH-003, still open: tasks.md T022 still describes a throwaway local merge with origin/claude/tooling-story-test-suites, while research.md R2 measured the phase head (which holds #150, 58a9e14) and cites 'operator answer C', which has no committed record.",
+      "evidence": "tasks.md T022 (line 305) unchanged; research.md R2 'operator answer C' (line 115).",
+      "remedy": "Have tasks.md T022 or research.md say that #150 is on the phase head through main, so the headroom figure is the phase-head leg, and cite the operator answer only through a committed record."
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:7c4e678f896b411a6b4ea7f5a079d8a6d36d13b61eb3d001c2a7ecb4e5823e05",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "reviews/landing/start.sha is not remapped by the landing fold, so landing-record write fails or misassigns commits",
+      "evidence": [
+        "research.md:90 R8 \"S is `reviews/landing/start.sha` written when `/ocelle-land` starts\"; contracts/landing-record.md exits 1 when \"`start.sha` not an ancestor of HEAD\"",
+        "tooling/speckit/bin/fold-history.sh:64-67 keep set is only base.sha, scaffold.sha (+parent), red-commits (+parent) and old head; line 155 remaps only base.sha and scaffold.sha; line 173 fails the fold if the remap commit touches any file other than base.sha, scaffold.sha, red-commits, history-map.txt",
+        "tooling/speckit/bin/fold-history.sh:43 refuses an unclean tree (\"working tree not clean\"), so start.sha must be committed before the landing fold",
+        ".claude/skills/ocelle-land/SKILL.md step 7: fold base is \"<latest remap commit or PR base>\"; .claude/skills/ocelle-run/SKILL.md:125 phase folds are optional (\"keep unfolded\") and :138 runs `summary.sh --commit` after the last phase, so S (HEAD at landing start) is normally after the latest remap commit and inside the folded range"
+      ],
+      "claim": "S is usually a commit inside the landing fold range that is not in the keep set, so after the fold it no longer exists on the branch. landing-record write then exits 1 on every folded landing (or, without the ancestor check, uses a dangling SHA), and the plan lists no change to fold-history.sh. No landing record means every commit count and revert is \"unknown\" (FR-029), which hollows out US7.",
+      "remedies": [
+        "Make fold-history.sh treat reviews/landing/start.sha as evidence: add S to the keep set, remap the file in the remap commit, allow it in the line-173 outside check, and list fold-history.sh (with a test) in plan phase 7",
+        "Have landing-record.mjs resolve start.sha through reviews/history-map.txt (old -> new) when it is not an ancestor of HEAD, and say so in contracts/landing-record.md with a fixture case that folds across S"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 3,
+      "title": "The check-runs call as planned returns only the latest run per check, so reruns and flaky counts are always 0",
+      "evidence": [
+        "research.md:101-104 R9: `gh api repos/{owner}/{repo}/commits/{sha}/check-runs?per_page=100&page=N`; \"A rerun is a check name seen more than once on one SHA; a flaky test is a check name that failed then passed on the same SHA\"",
+        "GitHub REST \"List check runs for a Git reference\": query parameter `filter`, \"latest returns the most recent check runs\", default `latest`, other value `all` (documented API behaviour; a live probe could not run here because docs.github.com and the API description repository are not reachable from this session)"
+      ],
+      "claim": "With the default filter each check name appears once per SHA, so the rerun and flaky definitions can never fire, and the snapshot records `read: true` with 0. FR-029 forbids that: a count is only valid when the source was read in full. The scorecard would report a definite 0 where the data was never fetched.",
+      "remedies": [
+        "Add `filter=all` to the request in R9 and contracts/scorecard-cli.md, and add a refresh test that feeds a recorded response with two runs of one check name on one SHA and expects reruns 1"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 3,
+      "title": "refresh queries only landing-record commits, never the pre-fold head commits where the PR's CI actually ran",
+      "evidence": [
+        "research.md:100-101 R9: refresh reads \"the check runs of every head commit in the landing record\"",
+        "spec.md FR-018 (lines 505-508): a rerun is attributed to the phase whose recorded commits contain the head commit \"directly or through the feature's committed history map (`reviews/history-map.txt`) for a head commit from before a fold\"",
+        "contracts/landing-record.md: the record holds post-fold SHAs (\"after the landing fold and last merge of main\"); .claude/skills/ocelle-run/SKILL.md:132-134 force-pushes each phase fold, so the CI runs of the mission happened on pre-fold heads"
+      ],
+      "claim": "Almost every CI run of a mission PR happens on heads that the landing fold later replaces. Those SHAs exist only on the left side of history-map.txt and never in landing.json, so refresh never fetches them. The snapshot then has no entry for the commits that carry reruns, and the scorecard counts 0 or drops them, against FR-018 and FR-029.",
+      "remedies": [
+        "In R9 and contracts/scorecard-cli.md, make refresh query every SHA of the landing record plus every old SHA in reviews/history-map.txt that maps to a recorded commit. Record each one in the snapshot, and add a fixture with a rerun on a pre-fold head"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 3,
+      "title": "Red-first failures are read from tdd-check.json, which keeps only the last run, so the aggregate is structurally always false",
+      "evidence": [
+        "spec.md:493 FR-016 \"whether `tdd-check.json` failed in any round\"; contracts/scorecard-cli.md:11 lists `tdd-check.json` as the input; data-model.md:62 `red_first_failed: bool`",
+        "tooling/speckit/extensions/story/scripts/tdd-check.sh:32-34 writes one file `reviews/phase-N/tdd-check.json` with `tee`, overwriting it on every run",
+        "tooling/speckit/extensions/story/commands/speckit.story.review.md: verdict `approved` only when `tdd_check` is `pass` (or justified `exempt`), and each round file records `tdd_check: pass | fail | exempt | unavailable` in its frontmatter"
+      ],
+      "claim": "An approved phase's committed tdd-check.json is the passing final run, and FR-030 forbids reading other history, so the scorecard can never see an earlier failure. \"Red-first failures (n)\" would read 0 for every profile. The per-round evidence that does exist is the `tdd_check` field of each round-k.md, and the plan does not name it.",
+      "remedies": [
+        "State in data-model.md and contracts/scorecard-cli.md that `red_first_failed` is true when any committed `reviews/phase-N/round-k.md` has frontmatter `tdd_check: fail` (or `unavailable`), and add a fixture with round 1 fail and round 2 pass"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 2,
+      "title": "Commits per phase is counted after the history fold, so it measures whether the phase was folded, not the implementer",
+      "evidence": [
+        "research.md:88-90 R8 counts commits \"after the fold, as remapped\"; spec.md FR-032 records counts \"after the last history fold\"",
+        "tooling/speckit/bin/fold-history.sh:10-11 folds every commit except base, scaffold(+parent), red(+parent) and head into the next kept commit; .claude/skills/ocelle-run/SKILL.md:125,132-134 folding a phase is optional (`force-push` or `keep unfolded`)",
+        "fold-history.sh:14-15 history-map.txt records \"old -> new for every commit of the range that maps to a new one\""
+      ],
+      "claim": "A folded phase collapses to roughly its kept anchors plus one, whatever the implementer did. An unfolded phase keeps every fix commit. Comparing specialists with Ivan on this aggregate compares operator fold choices. The pre-fold count is still recoverable from the committed history map.",
+      "remedies": [
+        "In R8 and contracts/landing-record.md, also record per phase the pre-fold commit count (old SHAs in history-map.txt that map into the phase's recorded commits, plus unfolded ones), and have the scorecard show that count"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-006",
+      "severity": 3,
+      "title": "route.json, which pins the fix-round profile and the attribution, is writable by the implement and review roles",
+      "evidence": [
+        "data-model.md: route.json is \"Written once ... never rewritten\"; contracts/route-cli.md:33 `/ocelle-run` \"reads `route.json` (never re-runs the script) at \"fix phase N\"\"",
+        "tooling/speckit/bin/scope-check.sh:13 `anchors` (denied to review) lists base.sha, scaffold.sha, red-commits, tdd-exempt.md, round-*-fixes.md but not route.json; :17 review may write `specs/*/reviews/phase-*`; :24 implement may write `*` and :36 denies only verdicts, operator records, plan/spec/landing reviews, tdd-check.json and the constitution",
+        "plan.md Source Code tree lists no change to scope-check.sh"
+      ],
+      "claim": "Nothing stops the phase's implementer or the reviewer from rewriting route.json. A fix round then goes to whatever profile the file names, because /ocelle-run does not re-run the router, and the scorecard attributes the phase to it. The \"never rewritten\" property is stated but not enforced (constitution IX, role separation).",
+      "remedies": [
+        "Run `route-implementer.mjs N --record` and commit route.json before `base.sh N` (so it is outside every role's base..HEAD), add `*/reviews/phase-*/route.json` to `anchors` and to the implement denies in scope-check.sh, and add a scope-check test; list scope-check.sh in the plan",
+        "Keep the current order but have the router (and verdict.sh) refuse when `git log --diff-filter=M` shows route.json modified after its first commit, like story_review_integrity does for round files"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-007",
+      "severity": 3,
+      "title": "sync-check check 10 takes its profile list from routing.json, so a specialist file not yet in the config escapes the contract check",
+      "evidence": [
+        "research.md:78-79 R7 \"sync-check check 10, for every file `.claude/agents/<p>.md` with `p` in `routing.json` `implementers`\"",
+        "spec.md US3 s4: \"Given a profile file whose name follows the implementer set but has no shared contract section, When sync-check runs, Then it fails\"; US5 s7 / FR-002: the change that lands a profile adds its routing entry",
+        "contracts/routing-config.md:3 routing.json is read by sync-check only to take \"the implementer set from it\""
+      ],
+      "claim": "If `lit-lilly.md` is added without a routing entry (the exact mistake FR-002 and US5 s7 forbid), check 10 never reads it. Its shared contract can differ freely and nothing reports the missing entry. US3 s4 fails, and US5 s7 has no automated check.",
+      "remedies": [
+        "Make check 10 iterate the fixed set {implementer-ivan, rust-randy, lit-lilly, svelte-sven} and check every agent file that exists. Fail when a specialist file exists without both an `implementers` member and a `specialists` entry, or the reverse. Add both cases to sync-check.test.mjs"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-008",
+      "severity": 3,
+      "title": "cross-runtime-contract keeps frontend as a required area, so its mission-ui phases still get frontend and the TS contract side loses its lens",
+      "evidence": [
+        "research.md:52-54 R5 narrows frontend and \"keep it in `cross-runtime-contract.required_areas`\"",
+        "tooling/speckit/governance/classes.json cross-runtime-contract `\"required_areas\": [\"contract\", \"rust-host\", \"frontend\"]`; tooling/speckit/bin/review-plan.mjs:58,60 every required area is added to `review_lenses` for every phase",
+        "spec.md US4 s2: a phase only under packages/mission-ui/ gets the Lit lens \"and not the `frontend` lens\"; classes.json area_paths contract `packages/*/src/contract/**` (the TS side lives in mission-ui and mission-shell, the only packages: `ls packages` -> mission-shell mission-ui)"
+      ],
+      "claim": "After narrowing, frontend owns no package code, yet a cross-runtime-contract feature must still carry it, and its phase reviews list frontend on mission-ui-only phases (US4 s2 broken for that class). The lenses that now own the TS side of a contract (lit, svelte) are not required for the class that changes it.",
+      "remedies": [
+        "In R5 and plan phase 5, replace `frontend` in cross-runtime-contract.required_areas with `lit` and `svelte` (or make the required area set satisfied by any of frontend/lit/svelte), and add a review-plan test for a cross-runtime-contract mission-ui phase"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-009",
+      "severity": 2,
+      "title": "Narrowed frontend is \"explicit patterns for the other packages\", but no other package exists, so any future package gets no frontend lens",
+      "evidence": [
+        "research.md:53 R5 \"narrow `frontend` to `packages/**` minus those two (expressed as explicit patterns for the other packages ...)\"",
+        "probe `ls packages` -> `mission-shell mission-ui`; review-plan.mjs:163-168 `suggestAreas` has no negation, so \"minus\" can only be an enumerated list"
+      ],
+      "claim": "The enumerated list is empty today, so a new package added later matches frontend only if someone remembers to edit classes.json. FR-012 says frontend stays for frontend paths outside the two packages, and the plan cannot meet that for any package created after it.",
+      "remedies": [
+        "Add exclusion support (for example `!packages/mission-ui/**`) to the shared matcher and keep `packages/**` with two exclusions, with a test that `packages/new-pkg/x.ts` suggests frontend",
+        "Record in R5 that every new package must add itself to frontend area_paths and add a sync-check or hygiene check that every `packages/*` directory is matched by some lens area"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-010",
+      "severity": 2,
+      "title": "Routing config validity does not check root_files or that the default is implementer-ivan",
+      "evidence": [
+        "contracts/routing-config.md:20-27 validity rules 1-5 cover default, implementers, specialists and patterns only; research.md R4 likewise",
+        "spec.md FR-003 \"The known root files (at least `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `package.json`, `pnpm-lock.yaml`) MUST be listed in the routing configuration\"; FR-002 \"The default is `implementer-ivan`\"; plan.md:44 \"fail closed on every unreadable or invalid input\""
+      ],
+      "claim": "A config with `root_files` missing, not an array, or without `pnpm-lock.yaml` passes validation. A phase that touches mission-ui plus pnpm-lock.yaml would then route `stack:lit-lilly` once Lilly is configured, against the spec edge case (it must go to Ivan), and a Cargo.toml-only phase goes unmatched. Equally, `default: rust-randy` is accepted.",
+      "remedies": [
+        "Add validity rules: `root_files` is an array of non-empty strings that contains the five FR-003 names; `default` equals `implementer-ivan`; `implementers` and `specialists` are arrays. Add a refusal fixture for each"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-011",
+      "severity": 2,
+      "title": "/ocelle-land re-runs the router for landing fixes, so the disagreement refusal blocks landings after a routing config change",
+      "evidence": [
+        ".claude/skills/ocelle-land/SKILL.md:27 \"code to the profile `node tooling/speckit/bin/route-implementer.mjs N` prints\"; step 5 \"the routed implementer follows the story fix procedure\"",
+        "contracts/route-cli.md:31-33: \"With or without `--record`, an existing `route.json` whose `profile` differs from the computed one is a refusal\"; only `/ocelle-run` is told to read route.json instead of re-running",
+        "contract routing-config.md: lit-lilly and svelte-sven are added later by changing routing.json, which a landing brings in with `git merge --signoff origin/main` (ocelle-land step 7)"
+      ],
+      "claim": "A mission whose mission-ui phases were recorded as implementer-ivan/unmatched gets a recomputed lit-lilly once Lilly's config is on the branch. Every landing fix delegation for those phases then exits 1. The plan says nothing about /ocelle-land taking the profile from route.json.",
+      "remedies": [
+        "In contracts/route-cli.md and plan phase 6, state that /ocelle-land, like /ocelle-run fix rounds, takes a phase's profile from route.json and never re-runs the router for a recorded phase"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-012",
+      "severity": 2,
+      "title": "The guard-rails test does not cover the hygiene gate or package.json scripts",
+      "evidence": [
+        "research.md:133-136 R12 scans review-plan.mjs, route-implementer.mjs, sync-check.mjs, record-gate.sh, scope-check.sh, tooling/speckit/extensions/*/scripts/ and .github/workflows/*.yml",
+        "package.json:20 `\"hygiene\": \"node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs\"`; the hygiene gate is scripts/check-hygiene.mjs and scripts/hygiene/**",
+        "spec.md FR-030 \"it MUST NOT be run by the hygiene gate, sync-check, CI or any status or gate script\"; US7 s12"
+      ],
+      "claim": "The hygiene gate is named in FR-030 and US7 s12, but neither its scripts nor the package.json script lines that compose the gates are scanned. Appending `&& node tooling/speckit/bin/profile-scorecard.mjs check` to `hygiene` would pass the guard test. Installed copies under .specify/extensions/*/scripts/ are not scanned either.",
+      "remedies": [
+        "Extend R12 to scripts/check-hygiene.mjs, scripts/hygiene/**, the `scripts` values of package.json and .specify/extensions/*/scripts/. Add a plant case that adds the scorecard to package.json `hygiene`"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-013",
+      "severity": 2,
+      "title": "Amendment windows read git history beyond reverts, which FR-030 forbids",
+      "evidence": [
+        "spec.md:529-530 FR-030 \"the git history of the checked-out commit (only for revert commits, FR-018)\"",
+        "research.md:123-127 R11 finds amendments \"with `git log --format=%H -- .claude/agents/<p>.md`\" and checks whether a commit \"is an ancestor of the phase's feature's squash-merge SHA\"; contracts/scorecard-cli.md lists \"`.claude/agents/*.md` and its history (amendment windows)\""
+      ],
+      "claim": "The plan meets FR-022/FR-026 by reading history that FR-030 restricts to reverts. A reviewer applying FR-030 literally must block the implementation, so the conflict has to be settled in the spec or the plan before tasks.",
+      "remedies": [
+        "Amend FR-030 to allow the history of `.claude/agents/*.md` on the checked-out commit for amendment windows (FR-026), and cite it in R11",
+        "Replace history reading with a committed amendment record (for example each amending change records the profile and its window start in its landing record) and read only that"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-014",
+      "severity": 1,
+      "title": "stack_lenses repeats the area_paths patterns of rust-host, lit and svelte with no check that they agree",
+      "evidence": [
+        "research.md:52-55 R5 adds `area_paths` lit/svelte and also `stack_lenses: { \"rust-host\": [...rust patterns], \"lit\": [...], \"svelte\": [...] }`; data-model.md:50",
+        "tooling/speckit/governance/classes.json area_paths `rust-host` already holds the six Rust patterns"
+      ],
+      "claim": "The same patterns are kept twice in one file. Editing one copy and not the other silently splits triage suggestions from phase review lenses for the same stack.",
+      "remedies": [
+        "Make `stack_lenses` a list of lens names (`[\"rust-host\",\"lit\",\"svelte\"]`) whose patterns come from `area_paths`, or add a sync-check rule that the two pattern sets are equal"
+      ]
+    }
+  ]
+}

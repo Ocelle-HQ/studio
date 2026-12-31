@@ -1,0 +1,15 @@
+{
+  "name": "request-test-bad-candidate-kind",
+  "document": "request:testTool",
+  "input": {
+    "tool": "git",
+    "candidate": {
+      "kind": "manual"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/candidate/kind"
+  }
+}

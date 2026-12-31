@@ -1,0 +1,43 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 1,
+  "base": "e2411e4fc78baa84f5406c17ecd80022fbb1fe92",
+  "head": "695523e14778263f8de3ca7c5d988100d9942132",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I-II: the phase diff (git diff e2411e4..695523e) touches only scripts/gate-proof.mjs, scripts/gate-proof/lib.mjs, scripts/gate-proof/gate-proof.test.mjs, the proof record schema kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json and specs/027; no file under crates/, apps/, packages/, contracts/, vendor/, .github/ or the workspace manifests changes (0 paths). Responsibilities land where tasks T007-T011 and plan D3/D7/D10 put them: the traced runner, run records, the shared run validator runProblems and the coverage rule in lib.mjs (lib.mjs runTraced, tracedStage, runProblems, coverageProblems D10 block), run lines and the summary line in gate-proof.mjs (runLine, leg). lib.mjs still imports only Node built-ins plus the existing yaml/ajv, so the hygiene and rust legs need no new install. Untraced gates, prepare, generators and the offline install keep run() (sh -c); runPrepared runs prepare with run() and only the main command with the runner."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "contracts/ (contracts/spec-kitty/PIN.json), Rust structs and generated frontend types are untouched. The changed interface is the proof record schema: gate items now require runs and jobs, with $defs cleanRun and plantedRun (oneOf, each additionalProperties:false; id const 'clean' versus integer keeps oneOf unambiguous), matching data-model.md Run record field by field. runLeg emits exactly those keys (CLEAN_RUN_KEYS, PLANTED_RUN_KEYS) for every gate, traced or not, so the CI proof job's assemble at this head receives conforming fragments from all legs. No record is committed (data-model.md), so no older record must stay valid. The other schema reader, scripts/hygiene/supply-chain-gate.test.mjs, reads only the gate enum: node --test of it, 6 pass. The run-check texts in runProblems equal contracts/leg-cli.md 'Exit status', and assemble prefixes them with '<gate>: '. The leg CLI keeps the existing 'proven' line and adds the per-run and summary lines of contracts/leg-cli.md; no option is added in phase 1 (T009)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Phase 1 opened with a tests-only red commit bda3c0e (reviews/phase-1/red-commits, red-phase.log) and tdd-check.json reports status pass with final_tests_on_base_exit 1 and head_exit 0. Execution ARCH-001 is resolved in the code: the shared test helpers build fragments with jobs 1 and valid runs, and the schema and assemble checks landed together in T010, so the red-then-green order holds (77/77 at head). ARCH-004 is built: runLeg sorts runs with runOrder before writing; data-model.md states the order is not a validation rule, so assemble rightly does not enforce it. ARCH-007 is built: runProblems is the one exported validator called by runLeg (jobs 1) and assemble. Phase 2 (T013 measurement, pool, deadline, CI wiring, docs) needs only phase 1's runs, the identity checks and the traced runner, all present; ARCH-002, ARCH-003, ARCH-005 and ARCH-006 are landing or phase 2 items (architecture-1-fixes.md: T019, T020, L1/L2) and are not due here. research.md R2 records the serial breakdown on the new harness at b26dd00 as T012 asks, explicitly not an SC-001 figure."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, package export, dependency, generated artifact or Spec Kit copy changes (package.json, pnpm-workspace.yaml, Cargo.toml untouched; node tooling/speckit/bin/sync-check.mjs exit 0). The test file stays in test:scripts through the scripts/gate-proof directory entry; no new module was added in phase 1. New exports (STAGE_TRACED_GATES, runProblems, removeTraceDirs) are consumed by lib.mjs itself, the test, and cleanupWorktrees; gate-proof.mjs imports cleanupWorktrees and runLeg as before. Plan D8 holds: scripts/check-hygiene.mjs and the test:scripts entry are unchanged in this diff."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Read the rules, not only the green output. Identity: runProblems checks every data-model.md validation bullet (jobs/runs missing, shape keys, one clean with exit 0, missing, duplicated, unknown id, expectFailPattern, planted exit 0 or non-integer, matched, traced planted refusingStage null) and is applied in runLeg and in assemble against loadPlants of the checkout; the schema adds type and shape. Trace: TRACE_ENV_TEXT sets PS4 and BASH_XTRACEFD=3 as unexported shell variables, unsets BASH_ENV and sets -x; runTraced strips inherited PS4, BASH_XTRACEFD and BASH_ENV, spawns bash -c detached with fd 3 a separate pipe, and only stdout and stderr feed pattern matching; tracedStage accepts only in-order marker lines equal to the stage text, so a clean exit 0 with a missing stage fails closed ('clean run trace shows k of n stages'). Cleanup: the per-leg gp-trace- dir is removed in runLeg's finally and by cleanupWorktrees -> removeTraceDirs on SIGINT, SIGTERM and exit, and killChildren kills each traced process group by -pid. The tests exercise the prohibited cases (hostile PS4/BASH_XTRACEFD/BASH_ENV, nested bash -c set -x, SIGINT and SIGTERM with no gp-trace- entry or group left). Coverage D10: workflow and gate-job defaults.run.shell and working-directory and gate-job container: are refused; node scripts/gate-proof.mjs coverage on the real ci.yml prints 'coverage ok'. Limits: marker text matching works only for stages that xtrace prints verbatim (simple commands, as all four hygiene stages are); a quoted stage would fail closed on the clean run, not pass silently. The data-model statements that a clean run exiting 0 and an untraced gate's runs carry refusingStage null are produced by runLeg but are not among the validation rules, so assemble does not check them (consistent with data-model.md)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Observed at head 695523e with Node v22.24.0, pnpm 11.18.0, GNU bash 5.2.21, as uid 0: node --test scripts/gate-proof exit 0 (77 pass, 0 fail); pnpm test:scripts with pnpm_config_verify_deps_before_run=false exit 0 (1399 pass, 0 fail; existing local install, not the locked fetch only); node scripts/check-hygiene.mjs exit 0; node tooling/speckit/bin/sync-check.mjs exit 0; node --test scripts/hygiene/supply-chain-gate.test.mjs 6 pass; gate-proof coverage ok; the tree stayed clean. No ci.yml, timeout, job or matrix change in phase 1. Upstream pins contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json untouched. Not run by me: the full 28-run hygiene leg (about 8 minutes; the implementer's run at b26dd00 is in research.md R2 and reviews/phase-1/check-head.log) and CI on the pushed phase head (D11 'Phase 1 head'), which belongs to the orchestrator."
+    }
+  ],
+  "findings": []
+}

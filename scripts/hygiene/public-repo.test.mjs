@@ -182,6 +182,61 @@ test('an address outside records, stories, fixtures and snapshots is left alone'
   for (const file of ['README.md', 'packages/x/src/a.ts', 'LICENSE']) assert.deepEqual(rules(file, mail('person', 'corp.test')), [], file);
 });
 
+// ---- community files (specs/010, research R3): the strictest e-mail mode, every address reported
+
+const COMMUNITY = [
+  'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md', '.github/ISSUE_TEMPLATE/bug.yml',
+  '.github/ISSUE_TEMPLATE/config.yml', '.github/pull_request_template.md',
+];
+const COMMUNITY_ADDRESSES = [
+  ['jdoe', 'corp.test'], ['jdoe', 'example.com'], ['jdoe', 'example.org'], ['jdoe', 'example.net'],
+  ['jdoe', 'host.invalid'], ['noreply', 'github.com'], ['12345+jdoe', 'users.noreply.github.com'],
+];
+
+test('the community files report every address, reserved domains and noreply included', () => {
+  for (const file of COMMUNITY) {
+    for (const [local, domain] of COMMUNITY_ADDRESSES) {
+      assert.deepEqual(rules(file, `Contact ${mail(local, domain)} for help.`), ['email-address'], `${file} ${domain}`);
+    }
+  }
+});
+
+test('a community-file finding withholds the address', () => {
+  for (const file of COMMUNITY) {
+    for (const [local, domain] of COMMUNITY_ADDRESSES) {
+      const found = scanText(file, `Contact ${mail(local, domain)} for help.`);
+      assert.equal(found.length, 1, `${file} ${domain}`);
+      assert.ok(!JSON.stringify(found).includes(local) && !JSON.stringify(found).includes(domain), `${file} ${domain}`);
+    }
+  }
+});
+
+test('the community scope is anchored at the root and leaves an scp-style git remote alone there', () => {
+  for (const file of COMMUNITY) {
+    assert.deepEqual(rules(file, `git clone ${mail('git', 'github.com')}:owner/repo.git`), [], file);
+    assert.deepEqual(rules(file, `${mail('person', 'corp.test')} and ${mail('other', 'example.com')}`), ['email-address', 'email-address'], file);
+  }
+  assert.deepEqual(rules('.github/ISSUE_TEMPLATE/epic.yml', mail('person', 'example.net')), ['email-address']);
+  for (const file of ['docs/CONTRIBUTING.md', 'packages/x/SECURITY.md', '.github/workflows/ci.yml', 'README.md', 'LICENSE']) {
+    assert.deepEqual(rules(file, mail('person', 'corp.test')), [], file);
+  }
+});
+
+test('the script reports an address at a reserved domain in SECURITY.md of a scratch repository, value withheld', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hyg-public-'));
+  const local = ['security', 'contact'].join('-');
+  try {
+    writeFileSync(join(dir, 'SECURITY.md'), `# Security\n\nWrite to ${mail(local, 'example.com')}.\n`);
+    writeFileSync(join(dir, 'README.md'), `Write to ${mail(local, 'corp.test')}.\n`);
+    const r = spawnSync('node', [SCRIPT, '--root', dir, '--scan-dir', '.'], { encoding: 'utf8' });
+    assert.notEqual(r.status, 0, r.stdout);
+    const lines = r.stdout.split('\n').filter((l) => l.includes(['[email', 'address]'].join('-')));
+    assert.equal(lines.length, 1, r.stdout);
+    assert.ok(lines[0].includes(' SECURITY.md'), r.stdout);
+    assert.ok(!r.stdout.includes(local), r.stdout);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the original scoped paths report an address once, not twice', () => {
   assert.deepEqual(rules('packages/mission-ui/src/elements/x/x.stories.ts', mail('person', 'corp.test')), ['email-address']);
 });

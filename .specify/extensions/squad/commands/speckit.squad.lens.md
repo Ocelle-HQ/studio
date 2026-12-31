@@ -17,6 +17,11 @@ $ARGUMENTS
 
 `lens=<name>`, where the name is one of the round's lenses in `input.json`. Any other value: stop with an error.
 
+`lens=architecture` is Architect Andy's lens: it runs in the `architect-andy` profile, never in `lens-lotte`. It
+reads `tooling/speckit/architecture-review.md` (the six topics, Studio's architectural units and governing sources)
+before step 3, and its file carries `"reviewer": "architect-andy"` (step 4). The squad status refuses a round of a
+feature with Andy whose `lens-architecture.json` is missing or names another reviewer.
+
 ## Steps
 
 1. Run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` and read `FEATURE_DIR`. The current round
@@ -36,8 +41,13 @@ $ARGUMENTS
      observable behaviour; nothing invites vacuous tests (mocking the unit, snapshot-only, untestable visual claims);
      Rust red tests are planned in `tests/` (inline `#[cfg(test)]` modules cannot be test-only red commits).
    - **fresh:** no assigned lens. Assume the other lenses missed something; in later rounds, attack the fixes.
-   - **frontend**, **rust-host**, **contract**, **a11y**, **visual**, **security**, **ci-perf**, **docs-hygiene:**
-     the specialist lenses, as `classes.json` describes them; the constitution names the rules each one enforces.
+   - **frontend**, **lit**, **svelte**, **rust-host**, **contract**, **a11y**, **visual**, **security**, **ci-perf**,
+     **docs-hygiene:** the specialist lenses, as `classes.json` describes them; the constitution names the rules each
+     one enforces. `lit` (`packages/mission-ui/`) and `svelte` (`packages/mission-shell/`) hold `frontend`'s text plus
+     their stack's rules; `frontend` covers the other frontend paths.
+   - **architecture:** the six topics of `tooling/speckit/architecture-review.md` (boundaries, compatibility,
+     sequencing, graph-and-inventory, enforcement, integration) at design depth, against Studio's units and
+     governing sources.
 4. Write `FEATURE_DIR/reviews/plan/round-<R>/lens-<name>.json`, strict JSON:
 
    ```json
@@ -61,9 +71,10 @@ $ARGUMENTS
    }
    ```
 
-   `LENS` in capitals (`CORRECTNESS`, `RUST-HOST`, ...). Severity 4 builds the wrong or an unsafe thing, 1 is minor.
-   One remedy is a fix; two or more are a fork for the operator. `"findings": []` is a valid result. Set `complete`
-   to `true` only when you finished the whole lens.
+   `LENS` in capitals (`CORRECTNESS`, `RUST-HOST`, `ARCHITECTURE`, ...). Severity 4 builds the wrong or an unsafe
+   thing, 1 is minor. One remedy is a fix; two or more are a fork for the operator. `"findings": []` is a valid
+   result. Set `complete` to `true` only when you finished the whole lens. For `lens=architecture`, add
+   `"reviewer": "architect-andy"` beside `"lens"`.
 
 ## Report
 

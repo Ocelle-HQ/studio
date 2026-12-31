@@ -1,0 +1,59 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "head": "2ee1f763abf1a96b86c6562a7e483c2ed3eebb70",
+  "input_digest": "sha256:7d0820045f67af3629ce248f3ecd1017bcf81c064d644370bac8559f45418c83",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Repository tooling only; constitution I-III units (crates/, apps/, packages/, contracts/, vendor/ocelle) untouched per plan Constitution Check and Project Structure. The rule stays in one library and one wiring point (plan Design 1-3, research R-05): scripts/supply-chain/workspace.mjs keeps Node built-ins only (checkAgeOverrides at :86), yaml stays in scripts/check-hygiene.mjs (securityAgeExceptionFindings :242-274), and the only other importer of workspace.mjs, scripts/supply-chain/check.mjs:31, takes editExclusions only, so no new dependency direction. tasks.md T004/T005 place each responsibility the same way."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "No change to contracts/ (Spec Kitty contract, PIN.json, fixtures), Rust structs or generated frontend types. The governing interface is spec 003 contracts/cli.md Library table: checkAgeOverrides(files) keeps its signature (only consumer scripts/check-hygiene.mjs:272), two exports are added, output format FINDING [rule] file[:line]: message is unchanged (contracts/hygiene-findings.md), and every existing age-setting message is kept (FR-011, tested by T002 for missing/empty/comments-only root workspace). T013 points cli.md to this feature contract, so both sides of the documented interface change together."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md Phase 1 -> 4 with a red commit per phase. Intermediate states are safe: after Phase 1 the gate still starts with pnpm hygiene, and no pnpmfile is tracked (git ls-files: none). Phase 2 (T008) changes the ci.yml hygiene run (.github/workflows/ci.yml:71) and all 23 ciCommand values in one commit, which gate-proof coverage requires (scripts/gate-proof/lib.mjs:427-441); no other plant edit or test pins the old command text (grep: only scripts/hygiene/hygiene.test.mjs:885 set-size check and docs/ci.md:376, both in T007/T008). Phase 3 overlays start from Phase 1-2 state: P2 anchor minimumReleaseAge: 20160 exists, P3 target script storybook exists (package.json:22) and its .pnpmfile-plant.cjs does not start a .pnpmfile. segment, P1 target .pnpmfile.cjs is not gitignored (git check-ignore exit 1) so the -co listing (check-hygiene.mjs:48) sees it. Phase 4 T014 timing row needs T010 measurement, as ordered."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, package export or generated artifact changes. Inventories touched: gates/plants/hygiene/plant.json (23 entries today, 27 after T010) with the positional deep-equal list in scripts/hygiene/hygiene.test.mjs changed in the same commit (T009/T010); tooling/speckit/governance/classes.json security area (line 118 has .pnpmfile.cjs; T012 adds .pnpmfile.mjs); classes.json has no installed mirror (sync-check canonical list does not include it), and tooling/speckit/test/review-plan.test.mjs is in test:scripts (package.json:35), so T011 runs in the gate. Routing covers fewer names than FR-001 defines: see ARCH-002."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Probes in a disposable git copy of HEAD (scratch dir, locked fetch of yaml/ajv, exit 0): a root .pnpmfile.cjs lowering minimumReleaseAge to 0 gives hygiene: 0 finding(s) today (L1-01 gap confirmed); with a marker-writing .pnpmfile.cjs, pnpm run hygiene wrote the marker before the scan, while node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs did not, confirming FR-013/R-06. No suppression path reaches the new findings: securityAgeExceptionFindings output is appended directly (check-hygiene.mjs:232, :325), the operator-id rule exception applies only inside scanFiles, and FR-007 is tested by T002. The proof leg refuses a plant pattern in the clean run (scripts/gate-proof/lib.mjs), and tasks.md forbids quoting patterns in test titles. Extra probe: pnpm --version alone also loaded the marker hook; see ARCH-001."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "On the HEAD copy with node v22.24.0 (CI pins 22.22.2) and pnpm 11.18.0: node tooling/speckit/bin/sync-check.mjs exit 0, node scripts/check-hygiene.mjs hygiene: 0 finding(s), node scripts/gate-proof.mjs coverage ok. packageManager is pnpm@11.18.0+sha512.<hash>, matching the T001 tripwire prefix. contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json are not in the plan file list. Not run here: pnpm test:scripts and the hygiene proof leg (the code they would test does not exist yet; they are T006/T010 obligations). Other missions: none of the 10 scanned files today holds a new token (grep for .pnpmfile., pnpmfile, configDependencies, globalPnpmfile, userconfig, globalconfig, XDG_CONFIG_HOME, HOME assignment: no match), so FR-011 holds for the tree as of HEAD; later missions adding HOME= or XDG_CONFIG_HOME to a workflow will be refused by design (D1)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "FR-013 and the P1 tamper proof cover the gate step only. Any pnpm invocation in the workspace, even pnpm --version, loads a root pnpmfile, so a pnpm call added to a hygiene job setup step before the gate step would run the hook unseen, and P1 cannot catch it because setup runs before the plant is applied.",
+      "evidence": "Probe in the HEAD copy: pnpm --version with a marker-writing .pnpmfile.cjs wrote the marker. At the pinned pnpm/action-setup (73e46992, dist/index.js) pnpm is spawned for self-update in its own install directory (skipped when the version already matches), pnpm store path only with cache enabled (not set in .github/actions/node/action.yml), and pnpm store prune post-job, so the hygiene job today runs no pnpm in the workspace before the gate step. research R-06 and plan Risks do not record this.",
+      "remedy": "Record in research R-06 / plan Risks (and the ci.yml header comment or docs/ci.md paragraph T008/T014 already touch) that no pnpm command, including --version, may run in the workspace before the hygiene gate step, and that P1 does not prove this for setup steps. Re-check whenever pnpm/action-setup or .github/actions/node changes."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Review routing to the security area covers .pnpmfile.cjs and (after T012) .pnpmfile.mjs, while FR-001 defines a pnpmfile as any path segment starting .pnpmfile. (any case); the two inventories drift (concurs with analysis I2).",
+      "evidence": "tooling/speckit/governance/classes.json:118; tooling/speckit/bin/review-plan.mjs:182-189 suggestAreas supports * globs and matches basenames, so a .pnpmfile.* pattern is expressible; spec FR-001; plan Design 10.",
+      "remedy": "Either use a .pnpmfile.* pattern in T012 (with a T011 case for a nested .pnpmfile.cjs.js), or state in plan Design 10 why routing covers only the default names. No blocking effect: such files fail hygiene regardless."
+    }
+  ]
+}

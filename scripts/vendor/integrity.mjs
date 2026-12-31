@@ -101,7 +101,7 @@ export function checkVendor(root, files) {
   const listed = new Set(vendored);
   for (const [f, hash] of recorded) {
     const abs = join(root, f);
-    let st = null;
+    let st;
     try {
       st = lstatSync(abs);
     } catch {

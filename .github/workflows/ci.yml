@@ -2,11 +2,11 @@
 #
 # Lean gate set (operator decision 2026-12-20, #4): the imported code base is reference material and the private
 # @spec-kitty design library it builds against no longer exists. #8 vendored the built @ocelle/* packages and removed
-# @spec-kitty/*, so `pnpm install --frozen-lockfile` works with no credential. Active: hygiene, rust and vendor (no
-# install); contract, mission-shell, eslint, stylelint, no-io, data-driven and manifest (frozen install). Every other
-# gate is DORMANT: listed in gates/dormant.json with its reason, plant kept as reference, no job here, never counted as
-# coverage. Re-activating one is one pull request: remove it from the dormant
-# list, add its gate job and its proof-leg matrix entry, and add it to `all`.
+# @spec-kitty/*, so `pnpm install --frozen-lockfile` works with no credential. Active: hygiene, rust, vendor and
+# supply-chain (no install); contract, mission-shell, eslint, stylelint, no-io, data-driven and manifest (frozen
+# install). Every other gate is DORMANT: listed in gates/dormant.json with its reason, plant kept as reference, no job
+# here, never counted as coverage. Re-activating one is one pull request: remove it from the dormant list, add its gate
+# job and its proof-leg matrix entry, and add it to `all`.
 #
 # Job ids ARE the gate ids. The proof matrix (`proof-leg`, `matrix.gate`) lists exactly the active gates, which are the
 # directories under gates/plants minus gates/dormant.json. `proof`, `all` and `proof-leg` are not gates. Coverage is
@@ -16,15 +16,23 @@
 # status is the gate. gates/plants/<gate>/plant.json declares the same command as `ciCommand`; `gate-proof.mjs coverage`
 # fails if they differ, and the proof leg runs that very command. `all` must need every gate job, proof-leg and proof,
 # and fails unless every one of them succeeded (skipped, cancelled and failed are all failures).
-#   gate-proof.mjs leg --gate <id> [--out <dir>]    clean run, plant, planted run; writes <dir>/<id>.json fragment
+#   gate-proof.mjs leg --gate <id> [--jobs N] [--deadline-ms M] [--out <dir>]
+#                                                   clean run, plant, planted run; writes <dir>/<id>.json fragment with
+#                                                   one record per run. Each proof-leg matrix entry sets `jobs` (hygiene 4:
+#                                                   a pool of worktrees, at most 4 commands at once; every other gate 1)
+#                                                   and `deadline_ms` (hygiene only: the leg fails naming its unfinished
+#                                                   runs before the job timeout; '' elsewhere).
 #   gate-proof.mjs coverage [--fragments <dir>]     gate job ids == matrix gates == active plant dirs == fragments
 #   gate-proof.mjs assemble [--fragments <dir>] [--out <dir>]   proof-record.json + PROOF.md, validated, fail closed
 #
 # No job holds a registry credential. The hygiene gate and the proof need only `yaml` and `ajv`, fetched by
-# .github/actions/node with the lockfile's exact versions and integrity and the 14-day minimumReleaseAge
-# (.github/scripts/locked-fetch.mjs); there pnpm runs package.json scripts only, and
-# `pnpm_config_verify_deps_before_run: false` stops pnpm 11 from trying to install before `pnpm run`. The other gates (and
-# their proof legs) run `pnpm install --frozen-lockfile` from the public registry instead.
+# .github/actions/node with the lockfile's exact versions and integrity and the 14-day minimumReleaseAge, younger only
+# for a valid, unexpired entry in .github/security-age-exceptions.json (.github/scripts/locked-fetch.mjs); there pnpm
+# runs package.json scripts only, and `pnpm_config_verify_deps_before_run: false` stops pnpm 11 from trying to install
+# before `pnpm run`. The hygiene gate runs its detectors with `node` (sync-check.mjs, check-hygiene.mjs) before any
+# `pnpm` call, so a pnpmfile hook added by the pull request cannot run before the check (specs/022, FR-013); the
+# other gates' `pnpm install` residual is #139. The supply-chain gate needs Node only. The other gates (and their
+# proof legs) run `pnpm install --frozen-lockfile` from the public registry instead.
 
 name: CI
 
@@ -67,7 +75,7 @@ jobs:
         env:
           HYGIENE_FORBIDDEN_NAMES: ${{ secrets.HYGIENE_FORBIDDEN_NAMES }}
           HYGIENE_PRIVATE_REPOS: ${{ secrets.HYGIENE_PRIVATE_REPOS }}
-        run: pnpm hygiene && pnpm test:scripts && pnpm test:terminology
+        run: node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology
 
   rust:
     name: "Gate: rust"
@@ -239,6 +247,26 @@ jobs:
         id: gate
         run: pnpm vendor:check
 
+  supply-chain:
+    name: "Gate: supply-chain"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    # Security age exceptions (docs/ci.md, "Supply chain"): lists every entry of .github/security-age-exceptions.json
+    # in the job summary and as a warning, re-checks each against api.osv.dev and its registry, and checks the age of
+    # every crate in Cargo.lock against index.crates.io. Node built-ins only: no pnpm, no fetch, no install. Runs on
+    # every pull request and push, never path-filtered; an unreachable service fails it (90 s deadline, at most 8
+    # requests at once).
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+      - name: supply-chain
+        id: gate
+        run: node scripts/supply-chain/check.mjs --online
+
   proof-leg:
     name: 'Gate: proof (${{ matrix.gate }})'
     runs-on: ubuntu-24.04
@@ -250,58 +278,85 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gate: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor]
+        gate: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, supply-chain]
         include:
           - gate: hygiene
             timeout: 10
             pnpm: 'true'
             fetch: yaml ajv
             install: 'false'
+            jobs: 4
+            deadline_ms: 480000
           - gate: rust
             timeout: 6
             pnpm: 'false'
             fetch: ''
             install: 'false'
+            jobs: 1
+            deadline_ms: ''
           - gate: contract
             timeout: 10
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: mission-shell
             timeout: 8
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: eslint
             timeout: 12
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: stylelint
             timeout: 4
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: no-io
             timeout: 3
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: data-driven
             timeout: 3
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: manifest
             timeout: 3
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: vendor
             timeout: 5
             pnpm: 'true'
             fetch: ''
             install: 'false'
+            jobs: 1
+            deadline_ms: ''
+          - gate: supply-chain
+            timeout: 8
+            pnpm: 'false'
+            fetch: ''
+            install: 'false'
+            jobs: 1
+            deadline_ms: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -318,7 +373,11 @@ jobs:
         if: matrix.gate == 'rust'
         run: cargo fetch --locked
       - name: Run the gate proof leg
-        run: node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --out proof-output/fragments
+        # --jobs from the matrix (hygiene runs a worktree pool; every other gate 1). --deadline-ms only when the entry
+        # sets deadline_ms (hygiene: its timeout minus 120 s for setup and upload, so a hung run fails with a message).
+        env:
+          DEADLINE_MS: ${{ matrix.deadline_ms }}
+        run: node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --jobs ${{ matrix.jobs }} ${DEADLINE_MS:+--deadline-ms "$DEADLINE_MS"} --out proof-output/fragments
       - name: Upload proof fragment
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -363,7 +422,7 @@ jobs:
 
   all:
     name: "Gate: all"
-    needs: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, proof-leg, proof]
+    needs: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, supply-chain, proof-leg, proof]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 1

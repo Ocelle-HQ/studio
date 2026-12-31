@@ -52,7 +52,7 @@ contract or decide any open decision. Those choices stay with the operator.
 | Decision events are dropped from SSE | still missing | `pin:mission-status/paths/events.yaml:27-32` drops "decision-point rows". `ev` has no contract change since `rc.5` (`git diff rc.5..ev -- contracts` is empty). | Still holds. See §4 for the sources that do exist. |
 | Retrospectives and mission-review reports should be readable through the artifact endpoints (spec-kitty#957), not tested | partial | Artifact list and content are served (`CL:607`, rc8, spec-kitty#957 and spec-kitty#5533; `ev:service/README.md:5`). Both files sit in the Mission directory: `core:src/specify_cli/retrospective/writer.py:129-133` (`kitty-specs/<slug>/retrospective.yaml`) and `core:src/specify_cli/cli/commands/review/_report.py:30`. Both names pass the name rule (`ev:service/src/main/java/org/speckitty/missionstatus/domain/readmodel/artifact/ArtifactNameRule.java:15`), and their kind is `other` (`pin:mission-status/schemas/ArtifactKind.yaml:4-10`). A legacy, gitignored `.kittify/missions/<id>/retrospective.yaml` is not served (`writer.py:160-181`). | Re-scope: the route exists, but studio has still not tested it against the service. |
 | Cross-mission summary only as `retrospect summary --json` (CLI) | done upstream, CLI only | `core:src/specify_cli/retrospective/cli.py:186-215` (`--project`, `--json`, `--json-out`, `--limit`, `--since`); envelope `schema_version` "1" (`cli.py:55-62`). No read-API route. | Still holds. |
-| Compatibility panel: mission-status digest | done (studio side) | kitty-core compares a digest of `/api/v1/openapi.yaml` with the pin (#18, "kitty-core" mission marked done). The contract is still `1.0.0-SNAPSHOT` (`pin:mission-status/openapi.yaml:4`). | Keep it. |
+| Compatibility panel: mission-status digest | done (studio side) | Studio core compares a digest of `/api/v1/openapi.yaml` with the pin (#18, the kitty-core mission, marked done). The contract is still `1.0.0-SNAPSHOT` (`pin:mission-status/openapi.yaml:4`). | Keep it. |
 | Compatibility panel: governance digest (Phase 2) | moved elsewhere | Governance stays out of the Read API and is served by CLI verbs (`core:kitty-specs/mission-status-artifact-reads-01M57KY3/route-inventory.md:12, 52-95`). Governance now comes from a separate Charter service (`core:docs/guides/how-to/governance/connect-to-a-charter-service.md:15-40`). A connected Mission records its governance fingerprint in `kitty-specs/<mission>/mission-type/provenance.yaml` (same guide, :104-106). | Re-scope: the source is the Charter service or that file, through #23. |
 | Compatibility panel: orchestrator-api `contract-version` | done upstream | `core:src/specify_cli/orchestrator_api/commands.py:426`. The version is 1.40.0 in rc9 (`CL:42`) and 2.0.0 on the default branch, not yet released (`core:src/specify_cli/orchestrator_api/envelope.py:321-325`; `specify` drops `origin_binding`). | Keep it. Update the range (§6). |
 | Compatibility panel: `charter context` schema version | done upstream | `core:src/charter/activation/context_contract.py:40` (`CONTEXT_SCHEMA_VERSION = "1.4.0"`). | Keep it. |
@@ -100,7 +100,7 @@ because the API could not be reached.
 |---|---|---|
 | #18 Phase 0 hosts | open, 7 sub-issues | Still a dependency. |
 | #20 desktop host, #21 dashboard host | open | Every 4a item waits on them. |
-| #22 real-service integration | open, label `blocked`, no comments | The upstream half of package 1 is done (`rc.5`, pinned by #49). The rest is studio work plus the kitty-core changes in §7. Remove the `blocked` reason for package 1; that edit belongs to #22's own owner. |
+| #22 real-service integration | open, label `blocked`, no comments | The upstream half of package 1 is done (`rc.5`, pinned by #49). The rest is studio work plus the Studio core changes in §7. Remove the `blocked` reason for package 1; that edit belongs to #22's own owner. |
 | #23 Phase 2 | open | The governance digest depends on it. |
 | #24 Phase 3. Its outcome **3a, the design-phase driver**, is the "Phase 3 design driver" that #25 refers to. No separate issue exists. | open, no sub-issues | 4b still waits on 3a. 3a's supported range (≥ 1.12.0, tested to 1.15.0) is out of date: rc9 ships 1.40.0 and the default branch has 2.0.0 (§1). |
 
@@ -140,15 +140,15 @@ No re-pin is needed for any #25 item today. A future re-pin belongs to #51.
 
 - ADR 2026-10-29-1 D-6: the CLI never launches the read service, and "consumers (mission-ui, the pack composer) fetch it from spec-kitty-events themselves" (`core:docs/adr/4.x/2026-10-29-1-the-events-domain-and-its-java-services-live-in-spec-kitty-events.md:129-133`).
 - Core pins it "for CI conformance only" (`core:pins/README.md:35-38`).
-- Under "Who runs it", the guide names this project's dashboard (by the repository's former name) and Kitty Desktop as the programs that "start and read it" (`ev:docs/guides/running-the-service.md:171-172`).
+- Under "Who runs it", the guide names this project's dashboard (by the repository's former name) and its desktop host (by that host's former product name) as the programs that "start and read it" (`ev:docs/guides/running-the-service.md:171-172`).
 
 What this means for the hosts:
 
 | Concern | Upstream fact | Host impact |
 |---|---|---|
 | Getting the binary | It is a GitHub release asset, with `.sha256` files and `SHA256SUMS` (`ev:service/README.md:186`). Attestations of rc.1 to rc.4 cannot be found under `open-kitty` (`ev:docs/changelog/unreleased-service/341-open-kitty-references.md`). There is no install convention. | Desktop (#20): fetch and verify it, or ask the user for a path. Still the #22 "install convention" ask. |
-| macOS | Jar only after `rc.5`, so Java 25 is needed. | `Discovery::locate()` returns one executable path (`crates/kitty-core/src/discovery.rs:57-58`), so it cannot run `java -jar`. #22 already flags this change. It becomes a new dependency once the pin moves past `rc.5`. |
-| Port and liveness | `--mission-status.port=0` picks a free port, but nothing announces which one. The service binds `127.0.0.1` only and exits if the port is busy (`ev:service/README.md:9-17`). No health route exists among the six served routes (`ev:service/README.md:5`). | The supervisor keeps choosing the port itself (`crates/kitty-core/src/supervisor/process.rs:73-77`). The #22 asks for a port line and a liveness endpoint are still open. |
+| macOS | Jar only after `rc.5`, so Java 25 is needed. | `Discovery::locate()` returns one executable path (`crates/studio-core/src/discovery.rs:59-60`), so it cannot run `java -jar`. #22 already flags this change. It becomes a new dependency once the pin moves past `rc.5`. |
+| Port and liveness | `--mission-status.port=0` picks a free port, but nothing announces which one. The service binds `127.0.0.1` only and exits if the port is busy (`ev:service/README.md:9-17`). No health route exists among the six served routes (`ev:service/README.md:5`). | The supervisor keeps choosing the port itself (`crates/studio-core/src/supervisor/process.rs:73-77`). The #22 asks for a port line and a liveness endpoint are still open. |
 | Dashboard proxy | Host must be `127.0.0.1:<port>` or `localhost:<port>`, and an Origin, if present, must be the same origin (`ev:service/README.md:25-26`). | Matches the #18 and #21 acceptance. No change. |
 | One process per project | One `project-root` per process (`ev:service/README.md:11`). | The fleet board covers one project. A board across several projects would need one service per project. |
 
@@ -166,7 +166,7 @@ Type what you want and watch it become a Mission. Then supervise many Missions a
 
 ## Where upstream stands
 
-- **The read service is ours to run.** It lives in open-kitty/spec-kitty-events (`service-v*` line). The CLI never starts it; Kitty Desktop and the dashboard do. We pin `service-v0.1.0-rc.5`, which serves `/project`, `/missions`, `/events`, the artifact list and content, and `/openapi.yaml`. Mission and WP detail, drift and Ops answer 404.
+- **The read service is ours to run.** It lives in open-kitty/spec-kitty-events (`service-v*` line). The CLI never starts it; Ocelle Studio (desktop) and the dashboard do. We pin `service-v0.1.0-rc.5`, which serves `/project`, `/missions`, `/events`, the artifact list and content, and `/openapi.yaml`. Mission and WP detail, drift and Ops answer 404.
 - **`for_review` and `blocked`** arrive as `status-transition` events. The unscoped stream is live only, so a reconnect means a full refetch.
 - **Decisions are not served.** SSE drops decision-point rows, and no route reads them. The only reads are `spec-kitty agent decision list --mission <h> --json` (`decision_list_v1`) and, untested, `decisions/index.json` through the artifact routes.
 - **Retrospectives, mission-review reports and `meta.json`** (`acceptance_history`) are Mission files that the artifact routes serve (kind `other`). Not yet tested against the service. The cross-mission summary is CLI only (`retrospect summary --json`).
@@ -201,7 +201,7 @@ Type what you want and watch it become a Mission. Then supervise many Missions a
 ## Studio dependencies
 
 - #20, #21 and #22 package 1: the hosts start the real service. The upstream side is no longer blocking.
-- #22 kitty-core changes: `java -jar` launch on macOS (once the pin moves past rc.5) and a liveness probe.
+- #22 Studio core changes: `java -jar` launch on macOS (once the pin moves past rc.5) and a liveness probe.
 - #23: the governance fingerprint for the compatibility panel.
 - #24 3a: the design driver. Its supported orchestrator-api range must move past 1.15.0.
 

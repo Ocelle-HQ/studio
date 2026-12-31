@@ -1,0 +1,13 @@
+{
+  "name": "envelope-none",
+  "document": "envelope",
+  "input": {
+    "requestId": "r2"
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "requestId": "r2"
+    }
+  }
+}

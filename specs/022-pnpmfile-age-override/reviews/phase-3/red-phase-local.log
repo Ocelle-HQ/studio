@@ -1,0 +1,105 @@
+# Local run at red commit 992680c30d358a913b5c4af281c98e4fd4313cbf in a checkout with dependencies (#63): the red.sh worktree skips
+# scripts/hygiene/hygiene.test.mjs (no yaml), so the T009 assertion failure is shown here.
+# node --test --test-name-pattern='unique label' scripts/hygiene/hygiene.test.mjs
+TAP version 13
+# Subtest: the plant descriptor names the unique label and commits no token literal
+not ok 1 - the plant descriptor names the unique label and commits no token literal
+  ---
+  duration_ms: 3.309556
+  type: 'test'
+  location: '<repo>/scripts/hygiene/hygiene.test.mjs:827:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        'plant-hygiene-token',
+        'email-address',
+        'plant-hygiene-node-test',
+        'plant-caret-pin',
+    ...
+        '[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory',
+    -   '[security-age-exception] .pnpmfile.cjs: age override: a pnpmfile hook',
+    -   "[security-age-exception] pnpm-workspace.yaml: age override: pnpmfile hook route: key 'configDependencies'",
+    -   "[security-age-exception] package.json: age override: pnpmfile hook route: '--pnpmfile'",
+    -   "age override: pnpmfile hook route: 'npm_config_pnpmfile'"
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'plant-hygiene-token'
+    1: 'email-address'
+    2: 'plant-hygiene-node-test'
+    3: 'plant-caret-pin'
+    4: 'is not pinned to a 40-hex SHA'
+    5: '[rust-toolchain-pin]'
+    6: 'a legacy rust-toolchain file overrides'
+    7: '[legacy-issue-ref] kitty-specs/plant-hygiene-legacy-ref.md'
+    8: '[private-repo-ref] plant-hygiene-private-repo.txt'
+    9: '[sandbox-path] plant-hygiene-sandbox.txt'
+    10: '[private-host] plant-hygiene-host.txt'
+    11: '[credential-shape] plant-hygiene-key.txt'
+    12: '[email-address] .kittify/plant-hygiene-record.md'
+    13: '[email-address] apps/storybook/plant-hygiene.stories.mdx'
+    14: 'sha256 differs from VENDOR.json'
+    15: 'not recorded in VENDOR.json (extra file)'
+    16: 'a committed .npmrc is not allowed'
+    17: 'extension story: scripts/verdict.sh differs'
+    18: '[private-repo-ref] plant-hygiene-operator-id.txt'
+    19: '[private-repo-ref] ops/999-plant-hygiene/approvals.md'
+    20: '[private-repo-ref] ops/999-plant-hygiene/contracts/x.md'
+    21: '[security-age-exception] package.json: age override'
+    22: '[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory'
+    23: '[security-age-exception] .pnpmfile.cjs: age override: a pnpmfile hook'
+    24: "[security-age-exception] pnpm-workspace.yaml: age override: pnpmfile hook route: key 'configDependencies'"
+    25: "[security-age-exception] package.json: age override: pnpmfile hook route: '--pnpmfile'"
+    26: "age override: pnpmfile hook route: 'npm_config_pnpmfile'"
+  actual:
+    0: 'plant-hygiene-token'
+    1: 'email-address'
+    2: 'plant-hygiene-node-test'
+    3: 'plant-caret-pin'
+    4: 'is not pinned to a 40-hex SHA'
+    5: '[rust-toolchain-pin]'
+    6: 'a legacy rust-toolchain file overrides'
+    7: '[legacy-issue-ref] kitty-specs/plant-hygiene-legacy-ref.md'
+    8: '[private-repo-ref] plant-hygiene-private-repo.txt'
+    9: '[sandbox-path] plant-hygiene-sandbox.txt'
+    10: '[private-host] plant-hygiene-host.txt'
+    11: '[credential-shape] plant-hygiene-key.txt'
+    12: '[email-address] .kittify/plant-hygiene-record.md'
+    13: '[email-address] apps/storybook/plant-hygiene.stories.mdx'
+    14: 'sha256 differs from VENDOR.json'
+    15: 'not recorded in VENDOR.json (extra file)'
+    16: 'a committed .npmrc is not allowed'
+    17: 'extension story: scripts/verdict.sh differs'
+    18: '[private-repo-ref] plant-hygiene-operator-id.txt'
+    19: '[private-repo-ref] ops/999-plant-hygiene/approvals.md'
+    20: '[private-repo-ref] ops/999-plant-hygiene/contracts/x.md'
+    21: '[security-age-exception] package.json: age override'
+    22: '[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/hygiene/hygiene.test.mjs:831:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 87.695483
+# full file:
+not ok 68 - the plant descriptor names the unique label and commits no token literal
+# tests 86
+# pass 85
+# fail 1

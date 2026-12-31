@@ -1,0 +1,85 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:78525615f217e9fdde78ceb88205a4a12e42011c2b922a19d031f99e2dbc19f9",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "D3's fixed PS4 marker is lost when the harness runs as root, and an exported PS4/BASH_XTRACEFD leaks marker lines from nested bash scripts",
+      "evidence": [
+        "plan.md:93-94 § D3: \"Each run is `bash -c <ciCommand>` with `BASH_XTRACEFD=3`, `-x`, and a fixed `PS4` marker.\" The command text must stay byte for byte (FR-002), so PS4 can only reach the shell through the environment.",
+        "research.md:59-62 § R4: \"Any nested commands in the trace come from the stages' own subprocesses: pnpm runs scripts with `sh`, not bash, so they do not inherit xtrace. They are ignored, because only exact stage matches count.\"",
+        "Probe (bash 5.2.21, uid 0, the container research.md measured in): `PS4='+gate-proof-stage+ ' BASH_XTRACEFD=3 bash -x -c 'true && echo hi && false && echo no' 3>trace.txt` -> trace.txt holds `+ true`, `+ echo hi`, `+ false`: bash run as root does not import PS4 from the environment, so no line carries the marker.",
+        "Probe (same command under `setpriv --reuid=65534`, with a child script `child.sh` that does `set -x` and runs `node scripts/check-hygiene.mjs-fake`): fd 3 receives `+gate-proof-stage+ ./child.sh`, `+gate-proof-stage+ node scripts/check-hygiene.mjs-fake`, `+gate-proof-stage+ :`, `+gate-proof-stage+ true`. A nested bash inherits the exported PS4 and BASH_XTRACEFD, so its trace lands in fd 3 carrying the marker. A nested line equal to a stage's text would count as that stage starting.",
+        "quickstart.md steps 2-3 and the FR-011 headroom measurement (spec.md:203-206) run locally, in the root container the research used. data-model.md § Run record allows `refusingStage` = `null` only for a clean run that exits 0, and says nothing about a planted run whose trace shows no stage."
+      ],
+      "claim": "As designed, the refusing stage cannot be read when the harness runs as root: no trace line carries the marker, so FR-013/SC-002 cannot be shown by the local quickstart or the FR-011 headroom run. Root is the environment the research itself used. As a non-root user, the planned exported variables reach every nested bash. If any script a stage runs ever uses `set -x`, it can forge or shift the 'last stage started', and R4's claim that nested commands cannot interfere is false for bash children. The plan also leaves a planted run with no matched stage undefined.",
+      "remedies": [
+        "In D3/R4, deliver the trace settings without exporting them. Set `BASH_ENV` to a harness-written startup file holding `PS4='+gate-proof-stage+ '`, `BASH_XTRACEFD=3`, `unset BASH_ENV` and `set -x`. These are shell variables, not exported, and the command bytes stay unchanged. Probe as root: fd 3 gets exactly `+gate-proof-stage+ true`, `+gate-proof-stage+ ./child.sh`, `+gate-proof-stage+ false`, and the nested `set -x` trace stays on the child's stderr. Add a D9 red test where a stage runs a bash child with `set -x` echoing an earlier stage's text, and assert the refusing stage is unchanged. Also state in data-model.md that a planted run whose trace matches no stage fails the leg, naming the plant."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 3,
+      "title": "The 480 s default deadline and detached process groups apply to every gate's leg, although D6 says `--jobs 1` keeps today's path unchanged; the eslint leg has run longer than 480 s within its 12-minute budget",
+      "evidence": [
+        "plan.md:102-103 § D5: \"`--deadline-ms`, default 480 000 (8 min of the 10-minute job ...). Every run is spawned `detached` in its own process group.\" data-model.md § Leg options: `--deadline-ms M` default 480000, with no condition on `--jobs`.",
+        "plan.md:106 § D6 and plan.md:20-30 Summary: \"Every other gate gets 1, which keeps today's in-place, one-after-another code path unchanged.\"",
+        ".github/workflows/ci.yml proof-leg matrix: eslint `timeout: 12`, contract `timeout: 10`, mission-shell and supply-chain `timeout: 8`; stylelint 4, no-io/data-driven/manifest 3.",
+        "docs/ci.md:183 `| eslint | 45 s | 308 s (12 plants) | 12 min |` and docs/ci.md:198 \"which took the leg from 422 s (run 50819040576) to 308 s\"; docs/ci.md:181 contract leg 374 s with a 10 min timeout; docs/ci.md:105 sizes each leg's timeout at \"about twice its measured leg\".",
+        "scripts/gate-proof.mjs:85 `local` calls `localGateRun` -> `runLeg` for every active gate, so a deadline default inside `runLeg` also bounds the local mode the spec's Edge Cases require to keep working."
+      ],
+      "claim": "With one fixed default, a leg that today passes within its own matrix timeout fails with \"deadline reached\" once it exceeds 480 s. The eslint leg has taken 422 s and has 12 minutes. The contract leg takes 374 s with 10 minutes, and slower local machines running `gate-proof.mjs local` fare worse. For gates with 3-4 minute timeouts, 480 s comes after the job is already killed, so FR-007's 'end before the job timeout' does not hold for them. The `--jobs 1` path also changes (shell, detached groups, deadline), so D6's 'unchanged' claim is wrong and the risk to other gates is not called out.",
+      "remedies": [
+        "Derive the deadline from each matrix entry. ci.yml passes `--deadline-ms` computed from `matrix.timeout` (for example timeout minus 2 minutes, as a new matrix field `deadline_ms`). `runLeg` applies no deadline when the option is absent, so local mode stays unbounded. Correct D6 and the Summary to list what does change on the `--jobs 1` path (bash, detached groups, deadline), and add a D9 test that a `--jobs 1` leg with no `--deadline-ms` has no deadline."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 2,
+      "title": "The clean run proves the checkout, while every planted run executes in a worktree whose environment is assumed to be equal and was probed for one of four stages; the clean run's concurrency is also unspecified",
+      "evidence": [
+        "plan.md:20 § Summary: \"with `--jobs N` (N > 1), the leg runs the clean run in the checkout, as today. The planted runs go to a pool of N pristine git worktrees of `HEAD`\".",
+        "research.md:25-26 § R2: \"In that worktree, `check-hygiene.mjs` exits 0 with the locked fetch only\". This is the only stage probed in a worktree. Stage 0 (`sync-check.mjs`) and stage 2 (`pnpm test:scripts`) were never run clean in one. Plants 0-26 except 17 need stage 0 to pass in the worktree, and plant 2 (`plant-hygiene-node-test`) needs stages 0-1 to pass and stage 2 to fail for its own reason.",
+        "Probe (this lens, at c046af4): `git worktree add --detach proof-output/worktrees/<probe> HEAD`, then `node tooling/speckit/bin/sync-check.mjs` in it exits 0. Stage 0 holds today, but neither the plan nor research records it, and no run checks it per leg.",
+        "research.md:30 § R2 estimate: \"They run alongside the clean run and the node-test plant\". plan.md D1/D2 never state whether the clean run starts before the pool or alongside it, yet the 130-170 s CI estimate that SC-001 rests on assumes alongside."
+      ],
+      "claim": "Without weakening the proof, every plant must be refused on a tree that otherwise passes. In the pool, no clean run ever proves that pass in the pool's environment. The worktree has `.git` as a file, no local `node_modules`, and module resolution through the checkout. If stage 2 failed in a worktree for an environmental reason, plant 2's run would still exit non-zero with its pattern, and the leg would stay green on a weaker proof. Separately, if implementers run the clean run first, the leg loses about 50 s of the overlap the estimate depends on.",
+      "remedies": [
+        "With `--jobs N > 1`, run the clean run in a pool worktree as the first queue item, alongside the plants. The clean tree and the planted trees are then the same kind of worktree of `HEAD`, D2 still guarantees it equals the checkout, and the plan states that the clean run starts concurrently with the first plants.",
+        "Keep the clean run in the checkout. Add to research.md a recorded probe of the full `ciCommand` exiting 0 in a pool worktree, and state in D1 that the clean run starts concurrently with the pool. Accept that equivalence is shown once, not per leg."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 2,
+      "title": "The FR-011 'after #150 lands on main' CI re-measurement is in no phase and no quickstart step",
+      "evidence": [
+        "spec.md:207-208 FR-011: \"**After #150 lands on main**: the branch merges main and the hygiene leg is re-measured in CI; that run's leg duration and per-run breakdown are recorded too.\"",
+        "approvals.md spec row (5e220d4): \"SPEC-2-01: CI re-measure after #150 is a non-blocking follow-up, before merge if #150 lands first\".",
+        "plan.md:158 Phase 2: \"Ends with the FR-011 measurements: the local headroom run on a merge with `claude/tooling-story-test-suites` (SHA recorded), then CI runs at the final head.\" quickstart.md steps 6-7 cover the local headroom run and the final-head CI runs only."
+      ],
+      "claim": "One of the four FR-011 records, and the operator's 'before merge if #150 lands first' condition, have no task source. tasks.md will not get a step for it, and the feature can land without the one CI figure that covers the case that motivated #164.",
+      "remedies": [
+        "Add to plan.md Phase 2 and to quickstart.md a conditional step: if #150 is on main before this feature merges, merge main, run the hygiene proof leg in CI, and record its leg duration and per-run breakdown in docs/ci.md and the feature summary. If not, file the re-measure as the non-blocking follow-up named in approvals.md."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 1,
+      "title": "The new deadline and signal tests run inside the hygiene gate's own `test:scripts`, under the proof leg's heaviest CPU contention, and D9 sets no rule against wall-clock-sensitive assertions",
+      "evidence": [
+        "package.json:35 `test:scripts` includes `scripts/gate-proof`, so the D9 tests (plan.md:117-121: \"the deadline, signal cleanup\") run in the hygiene gate. Under D1 they also run twice per proof leg, in the clean run and in plant 2's run, at once and next to three `check-hygiene.mjs` workers on 4 vCPU (research.md:27-33).",
+        "quickstart.md step 4 uses `--deadline-ms 5000` as its example, a scale at which contention-induced delays matter."
+      ],
+      "claim": "A deadline or group-kill test that asserts elapsed time, or races a short fixture command against a short deadline, can flake under this load. A flake turns the required hygiene gate or its proof leg red for reasons unrelated to the change, which is the failure #164 exists to remove.",
+      "remedies": [
+        "Add to D9: deadline tests use a fixture command that never ends on its own (for example `sleep 600`) and assert only the outcome (the failure message naming the plant, and no live process left in the run's process group). Fixtures that must finish use no deadline. No test asserts a wall-clock bound."
+      ]
+    }
+  ]
+}

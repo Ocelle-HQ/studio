@@ -1,0 +1,15 @@
+{
+  "name": "intent-open-setup-guidance",
+  "document": "intent:studio-open-setup-guidance",
+  "input": {
+    "schemaVersion": 1,
+    "tool": "specify"
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "schemaVersion": 1,
+      "tool": "specify"
+    }
+  }
+}

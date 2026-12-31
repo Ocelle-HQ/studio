@@ -1,0 +1,75 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "input_digest": "sha256:91d2cd3f9390ecabb4b879e240e779317798fde04b1ca9837faea6b2cdafeebc",
+  "head": "53161c98c932048e515971cfd13f2124a877f33a",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I to III: flow tooling only; no crates/, apps/, packages/, contracts/ or vendor/ path in plan Source Code or tasks T006-T012. The rule lives only inside the two comparison functions (plan D1; common.sh:101 story_same_code, architecture-evidence.mjs:155 sameArchitectureContent), so every consumer inherits it with no per-consumer exception (FR-006). Call sites verified at units.sh:82 (both copies), verdict.sh:40 and :58, architecture-evidence.mjs:129-133 (receiptCurrent) and :316 (the only production caller). gitBytes stays a non-exported reader beside gitIn (D4), so no new module boundary."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "No contracts/ or wire format touched. Interface changes are internal and enumerated: story_same_code keeps its signature and exit status; units.sh:82 swaps to (rhead, thead), consistent with the one-way order of FR-012, with tdd-check.sh:38 writing head=HEAD and with verdict.sh:58 already passing (round head, end); sameArchitectureContent gains a fifth argument whose absence fails closed (D4, T14), and existing four-argument test callers stay on the unchanged common path (D2 steps 1-3). The accepted row format is pinned to record-gate.sh:34-37 and :102-104 (gate and choice limits, note limits, date -u format, header), and gate architecture exits before approvals.md (record-gate.sh:25-31). SHA_RE (architecture-evidence.mjs:49) already accepts 40 and 64 hex, so the SHA-256 case S7 reaches the new rule in node."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "One phase, red then green (tasks T001-T005, T006-T013). The red commit holds only tooling/speckit/test/** files, which are in test_pathspec (story-config.yml:14); package.json moves to the green commit (T011), so tdd-check accepts the red commit. The red expectations hold: a disposable probe with the current .specify story common.sh reports a feature-gate-only append as different (the #149 reproduction), and scope-check.sh today allows approvals.md for planner ($F $O) and implement (*), so the D10 test is red for exactly those two. The units.sh swap is safe for in-flight evidence: under the old symmetric rule the order made no difference, and the new rule only accepts appends from A to B. Landing: fold-history.sh keeps the old head as refs/studio/prefold (fold-history.sh:164), so pre-fold round heads still resolve for E2."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "Install copies: common.sh and units.sh exist under tooling/speckit/extensions/story/scripts and .specify/extensions/story/scripts and both change (T008); scope-check.sh and architecture-evidence.mjs have no install copy. node tooling/speckit/bin/sync-check.mjs exit 0 on the candidate. Test list: every tracked tooling/speckit/test/*.test.mjs is in package.json test:scripts today (probe: none unlisted), so the T004 check is red only for the new suite and green after T011. Tracked approvals.md files: 11, all at specs|ops/NNN-slug/approvals.md and none elsewhere, so the new scope-check glob denies no existing file. docs/development-workflow.md is the only doc to change besides the code comments (D6)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII and IX. The loosened rule is guarded on three layers: a grammar no wider than record-gate.sh (D3, FR-004), a one-way byte prefix check (D2 steps 4-8, D4), and the single-writer precondition enforced for delegated roles by scope-check.sh (D10, FR-011; read scope-check.sh: operator set and per-role denied lists, globs matched with [[ == ]] where * crosses /). Disposable probe of the D3 bash approach under LC_ALL=C (bash 5.2.21): the class [^|<0x01-0x1f><0x7f>] matches 4-byte and legacy 6-byte sequences and refuses CR, ESC, DEL and |; a bash $-quoted string truncates at 0x00 (ARCH-001). Staleness guards are tested in both implementations case by case (T1-T16) and end to end (E3, the stale receipt through the CLI). The orchestrator and the operator stay trusted writers, as the spec Assumptions and constitution IX record."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Observed on the candidate: node --test of the architecture-evidence, architecture-gates and sync-check suites: 149 pass, 0 fail (node v22.24.0 while .nvmrc pins 22.22.2; git 2.43.0; bash 5.2.21; object format sha1). sync-check.mjs exit 0. Not run here: the full pnpm test:scripts, npm run hygiene and CI, which belong to T013 and the phase review. Cross-mission effect: after merge every in-flight mission inherits the narrowed rule and the approvals.md denial; no delegated role writes approvals.md today (record-gate.sh is its only writer, record-gate.sh:102-106). No upstream pin (contracts/spec-kitty/PIN.json, vendor/ocelle/VENDOR.json) is touched."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Plan D3 says the bash control-byte class covers 0x00-0x1F written with $-quoted escapes, but a bash string cannot hold NUL: an escape for 0x00 truncates the string there, and the class would silently lose its control range and accept every control byte",
+      "evidence": "Disposable probe in bash 5.2.21: a $-quoted string with an embedded 0x00 escape has the length of the part before it. NUL is already refused by D2 step 6 (the tr -d check), so the bash class only needs to start at 0x01. The T8 CR and ESC sub-cases would catch the widening on the bash side.",
+      "remedy": "In T006 write the bash class from 0x01 (NUL is handled by D2 step 6) and keep the T8 CR, ESC and NUL sub-cases running through story_same_code"
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The spec Terms definition of a gate-only change omits the regular non-executable file condition that data-model.md, plan D2 step 4 and case T11 apply (analysis I1)",
+      "evidence": "spec.md Terms, Gate-only change; plan.md D2 step 4; plan D7 T11. The plan reading is narrower and fails closed, and the plan that carries it was approved at the plan gate (approvals.md).",
+      "remedy": "When the spec is next touched, add the mode 100644 condition to the Terms entry so spec, data model and tests agree; no implementation change"
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The scope-check glob */approvals.md denies a file named approvals.md at any depth, not only specs|ops/NNN-slug/approvals.md (analysis U2)",
+      "evidence": "scope-check.sh matches with [[ == ]], where * crosses /. git ls-files shows no approvals.md outside feature directories today, so nothing breaks now, and the wider match fails closed.",
+      "remedy": "In T010 either narrow the glob to the specs and ops feature patterns, as the D10 test paths are, or record the broader match as intended in the scope-check header comment"
+    },
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The landing redaction (ocelle-land step 8, redact-sandbox-paths.sh --in-place) would still make evidence stale if it rewrote an approvals.md note holding a sandbox path, because that is a non-gate edit",
+      "evidence": ".claude/skills/ocelle-land/SKILL.md step 8; D2 treats any change to an existing row as different. This is today's behaviour and the intended fail-closed outcome, not a regression.",
+      "remedy": "No change needed in this mission; keep sandbox paths out of gate notes, or name this limit in the D6 documentation sentence"
+    }
+  ]
+}

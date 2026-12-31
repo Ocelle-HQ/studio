@@ -1,0 +1,84 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:78525615f217e9fdde78ceb88205a4a12e42011c2b922a19d031f99e2dbc19f9",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 3,
+      "title": "The claim of headroom for #150 has no CPU budget behind it, and on a CPU-bound runner the pool cannot buy that headroom",
+      "evidence": [
+        "plan.md § Summary, 'Expected effect': 'That leaves headroom under SC-001's 300 s for #150's larger suite.' research.md R6: 'D1 alone is expected to meet SC-001 (R2).'",
+        "research.md R2: 'Total CPU work is about 450 CPU-seconds, so the floor on 4 vCPU is about 115 s.' The plan's own model sets the leg's floor at total CPU / 4. The pool changes only the schedule, not the CPU work.",
+        "Probe at c046af4 on 4 vCPU: `time pnpm test:scripts` -> real 42.6 s, user 79.9 s, sys 29.8 s, so about 110 CPU-s and about 2.6 CPUs busy. `node --test` already runs files concurrently (default concurrency availableParallelism()-1 = 3), so test:scripts gets little from the pool. `time node scripts/check-hygiene.mjs` -> 6.9 s real, 7.0 s user.",
+        "research/measure-dee076e.md § Reading: on #150, CI measured the serial leg at 365 002 ms, about 9.5 min, and 589 387 ms, against about 336 s on main (docs/ci.md: 336385 ms). The extra 29-253 s of serial wall time comes from the two test:scripts runs. At about 2.6 CPUs that is roughly 75-650 more CPU-s. CI's CPU floor is then about (450 x 336/282 + 75..650) / 4, about 150-300 s, before any contention or packing loss. At the slowest #150 run observed, the floor alone reaches SC-001's 300 s.",
+        "Supporting probe, confounded: two concurrent `pnpm test:scripts` plus three workers each running check-hygiene.mjs 8 times (the pool's mix) took 206 s wall. The serial equivalent is 2 x 42.6 + 24 x 6.9 = 251 s. Other lens sessions were running test:scripts in the same container at the time (loadavg 11.6), so this only shows that the mixed load was never measured. research.md R2 measured only 'Four check-hygiene.mjs runs at once', never alongside test:scripts."
+      ],
+      "claim": "#164 was raised for #150, and the spec says 'Both parts must shrink for the leg to fit comfortably once #150 has landed' (spec.md § Background). The plan rejects every change that lowers CPU work (D8) and relies on concurrency alone. By the plan's own floor model, concurrency cannot push the leg below total CPU / 4, and with #150's test:scripts that floor is about 150-300 s in CI. FR-011's measurement after #150 lands has no pass criterion and no fallback in the plan. The likely result: the feature lands, #150 lands, and the hygiene leg sits at or over 300 s, or runs into the 480 s deadline under contention, with no decision recorded for that case. The 100-130 s local and 130-170 s CI estimates for main are extrapolated from a measurement without test:scripts in the mix.",
+      "remedies": [
+        "Add a CPU budget to research.md R2: test:scripts CPU-s (user+sys) per run, scan CPU-s, and the CI floor for main and for #150's head. Measure the full pool mix (clean run and node-test plant together with the scans) locally before phase 2 and record it. State in plan.md which result of the FR-011 headroom measurement on #150 triggers bringing D8's test:scripts split (or another CPU-reducing change) into scope as a fork for the operator.",
+        "Bring the CPU reduction into this mission: for example, split or speed up the architecture-gates.test.mjs critical path under FR-005's equivalence tests, on top of D1. Record the conflict risk with #150 as an explicit fork in plan.md § Complexity Tracking."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 2,
+      "title": "Per-run `ms` under the pool is contended wall time with no start offset, so the breakdown cannot show the critical path and phase 1 and phase 2 figures cannot be compared",
+      "evidence": [
+        "data-model.md § Run record: '`ms` | integer ≥ 0 | Wall time of the run, including `prepare`.' It has no start time, no worker index and no CPU time.",
+        "contracts/leg-cli.md: 'gate-proof: <gate> run plant <id> ... exit <n> <ms> ms stage <k>' is printed 'when the run ends'.",
+        "spec.md SC-003: 'A maintainer can tell from one CI log which run of the hygiene leg took the most time'. plan.md D7: '`PROOF.md` shows the slowest run per gate.' plan.md § Phases: phase 1's CI run 'gives the \"before\" breakdown'.",
+        "The probe in PLAN-CI-PERF-1-001: under the concurrent mix, each run's wall time grows with contention (test:scripts 42.6 s alone, about 206 s under the mix), so a run's `ms` measures what ran beside it, not its own cost."
+      ],
+      "claim": "With --jobs 4, a run's `ms` mixes its own cost with that of up to four other command streams. The slowest run in PROOF.md and in the log is then the one that happened to overlap the two test:scripts runs, not necessarily the expensive one. Phase 1 per-run figures (serial) and phase 2 figures (pooled) measure different things, so the before/after breakdown that FR-001 and FR-011 exist to provide misleads the next person who tunes the leg. Without start offsets, the log cannot show the critical path either (which run kept the leg open). That is exactly the gap between sum and wall time that #164 was diagnosed through.",
+      "remedies": [
+        "Add `startMs` (the offset from the leg's start) and `worker` (the pool slot, or 0 for in place) to the run record and to the log line, and print the leg's sum of run `ms` beside its wall `durationMs`. State in data-model.md and docs/ci.md that per-run `ms` with --jobs > 1 is contended wall time, and that per-run cost comparisons use the --jobs 1 figures."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "The fixed 480 s default deadline is not tied to each job's timeout: for 8 of the 10 other gates it never fires before the job is cancelled",
+      "evidence": [
+        "data-model.md § Leg options: '`--deadline-ms M` | 480000 | Integer > 0.' plan.md D5: 'default 480 000 (8 min of the 10-minute job, leaving setup and upload time)'. contracts/leg-cli.md § CI passes only `--jobs`, never `--deadline-ms`.",
+        ".github/workflows/ci.yml:276-332 proof-leg matrix timeouts: rust 6, mission-shell 8, stylelint 4, no-io 3, data-driven 3, manifest 3, vendor 5, supply-chain 8 (minutes). 480 s is at least the whole job for all of them. For mission-shell and supply-chain it equals the job timeout, leaving no time for setup.",
+        "spec.md § Edge Cases: 'A planted run that hangs: the leg must still end within the job timeout and report which plant did not finish. A silent cancellation is not acceptable.' FR-007: 'The leg MUST stay within the job timeout under failure, too.'"
+      ],
+      "claim": "The deadline is the plan's answer to FR-007, but its value is a constant that only fits hygiene's 10-minute job. For every gate whose timeout is 8 minutes or less, a hanging planted run still ends in GitHub's silent cancellation, with no unfinished plant named. The edge case and FR-007 are not scoped to hygiene. For hygiene the value is also decoupled from `timeout: 10`, so a later change to the timeout leaves the deadline wrong without anything failing. `all` still fails closed on a cancellation, so this costs signal (which plant hung), not safety.",
+      "remedies": [
+        "Derive the deadline from each matrix entry: add a `deadline_ms` matrix field (or compute it in the step from `matrix.timeout` minus a fixed setup and upload budget) and pass `--deadline-ms` on every leg. Add a coverage or unit check that each proof-leg entry's deadline is below `timeout x 60 s`.",
+        "Scope the deadline to hygiene explicitly in spec.md (FR-007 and § Edge Cases) and plan.md, and record that the other gates keep silent cancellation."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 2,
+      "title": "The plan's 'before' CI figure comes from the phase 1 head, not the base FR-011 requires, and phase 1 itself changes the leg's cost",
+      "evidence": [
+        "spec.md FR-011: '**Before**: the leg duration from at least one CI run of the hygiene proof leg at the base'.",
+        "plan.md § Summary, Phase 1: 'This phase gives CI the per-run breakdown \"before\" figure on the same harness.' plan.md § Phases: 'CI at this phase's head gives the \"before\" breakdown.' quickstart.md step 7: 'the hygiene proof leg runs in CI at the phase 1 head (the \"before\" breakdown)'. No artifact names a CI run at the base (input.json base 8c80e90).",
+        "Phase 1 changes what the leg costs: the shell moves from sh to bash with xtrace (D3), and the phase 1 red tests land in scripts/gate-proof, which is part of `test:scripts` (package.json:35). test:scripts runs once in the hygiene gate job and twice in the leg."
+      ],
+      "claim": "The plan's comparison will set the final head against the phase 1 head, which already carries new tests and a different shell. No artifact records the base CI duration FR-011 asks for, so the reported speed-up has no anchor in the base. The 'before' the plan names is a modified harness.",
+      "remedies": [
+        "Name the base CI run in plan.md § Phases and quickstart.md: the push-to-main CI run at the base commit (or the latest main run before phase 1), with its job id and `hygiene proven` ms. Label the phase 1 head's figures 'serial breakdown on the new harness', not 'before'."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-005",
+      "severity": 1,
+      "title": "The concurrency accounting is unstated: whether the clean run counts toward N, and how N interacts with node --test's own concurrency",
+      "evidence": [
+        "plan.md § Summary, Phase 2: 'the leg runs the clean run in the checkout, as today. The planted runs go to a pool of N pristine git worktrees'. data-model.md: 'With N > 1, the worktree pool of N is used'. research.md R2: 'They run alongside the clean run and the node-test plant'.",
+        "package.json:35 test:scripts is `node --test <files>`, whose default concurrency is availableParallelism()-1 = 3 on 4 vCPU. research.md R1: architecture-gates.test.mjs alone takes 37.1 s and is test:scripts' critical path."
+      ],
+      "claim": "With --jobs 4, the artifacts allow up to five concurrent command streams (the clean run plus 4 workers). Two of them are test:scripts runs with three test processes each, so about nine runnable processes compete on 4 vCPU. That stretches the single-file critical path (architecture-gates.test.mjs) inside both test:scripts runs, and that path bounds the leg. The plan does not say whether the clean run takes a slot or whether the node-test plant is started first, so the implementer can pick a schedule that puts the longest run last.",
+      "remedies": [
+        "State in plan.md D1 and data-model.md that N counts every concurrent command, the clean run included. Specify longest-expected-first scheduling or plant.json order (index 2, the node-test plant, then starts in the first round), and record the measured choice of N for hygiene in research.md."
+      ]
+    }
+  ]
+}
