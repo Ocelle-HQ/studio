@@ -17,6 +17,9 @@ export type Destination =
   | { readonly screen: 'work-packages'; readonly missionId: string; readonly wpId?: string }
   | { readonly screen: 'artifacts'; readonly missionId: string; readonly path?: string };
 
+/** The settings sections, in sidebar order (contracts/settings-routes.md). */
+export type SettingsSection = 'general' | 'appearance' | 'tools' | 'diagnostics' | 'project' | 'dashboard-layout';
+
 export type Screen = Destination['screen'];
 export type Layout = 'project' | 'mission' | 'picker';
 
