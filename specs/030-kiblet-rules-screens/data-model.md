@@ -492,7 +492,7 @@ projects would get is not shown. So the open question never takes back "Public p
 
 Tests, by the words, for one project and for all, in the tile, R, row 7 of P and U: each way in which it can become
 known, with the modal open and closed; after each of them `reading`, `unread`, a missing detail, an old list, a list
-that that is `unread`; then newer details that show the yes as needed again, which bring it back. The same after a stop.
+that is `unread`; then newer details that show the yes as needed again, which bring it back. The same after a stop.
 Also a project that becomes public, and one that becomes private, with the host's duties kept: the rule was never opened,
 or was read before; the new list first and the details of before the change after it, and the other way round; the new
 read is `reading`, `unread` or missing; the old list as a new object in between.
