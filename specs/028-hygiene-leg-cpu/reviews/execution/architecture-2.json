@@ -1,0 +1,59 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 2,
+  "input_digest": "sha256:2510fbca01b0ee95ff6deaec7acca1e24ae115ff799a5ebd6094e93b63456262",
+  "head": "4c97e94f4cc642e4616b558a2a78db188e5cc5b3",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I to III. Since receipt 1 (head 191aea68), only specs/028-hygiene-leg-cpu documents changed: spec.md, plan.md, data-model.md, quickstart.md, tasks.md and analysis-report.md. `git diff --stat 191aea68 HEAD -- scripts gates .github package.json crates apps packages contracts vendor` is empty. The task file set is the same repository tooling as in receipt 1, with no crates/, apps/, packages/, contracts/ or vendor/ path. ARCH-003 (receipt 1, note) is still open: T024 still allows tests to move to tooling/speckit/test/ or to a top-level scripts/*.test.mjs. It is carried forward as ARCH-003 below, and the phase 2 review checks the destination."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Nothing changed in contracts/, Rust structs, generated types, events or CLI verbs. The new data-model.md section \"Diff check\" (L21-31) is a mission evidence shape, not a published contract. spec.md US2 AS2 now names a TAP reporter (L118), which matches plan D10 and contracts/test-inventory-cli.md. The receipt 1 compatibility evidence (rules.mjs exports, the print() freeze, the applyPlant signature) still holds, because no code changed."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "The phase order and dependencies section (tasks.md 'Dependencies & execution order') are unchanged since receipt 1. T019 and T029 now record diff_check against the data-model shape. The T029 allowed set now includes the feature's own records under specs/028-hygiene-leg-cpu/ (evidence, reviews, approvals.md, tdd-exempt.md). Without that, the phase 2 diff check would fail on the phase's own required evidence and review commits. The start condition is still unmet: after `git fetch`, origin/main is 8aa9eba8, and `git merge-base --is-ancestor b9883493 origin/main` returns false. tasks.md sets this as the gate before base.sh 1, so it is not a plan defect."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, export, generated artifact or test list changed since receipt 1. `node tooling/speckit/bin/sync-check.mjs` exits 0 at 4c97e94f. The receipt 1 inventory analysis still holds: the scripts/hygiene directory suite with its index.js, the T004 top-level listing check, and tooling/speckit/test as a directory that is not an installed copy."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "ARCH-001 (receipt 1) is resolved. T018 (tasks.md L153-154), plan D4 (L161-162) and quickstart step 7 (L31) all run `node scripts/gate-proof.mjs leg --gate contract` at the default --jobs 1, as ci.yml does at b9883493:297-302 (contract, jobs 1). No artifact outside reviews/ still has `contract --jobs`. Probe: a disposable git-archive copy of b9883493, as its own git repo, outside the mission tree, after `CI=true pnpm install --frozen-lockfile --prefer-offline` (exit 0). `CI=true node scripts/gate-proof.mjs leg --gate contract` exited 0 with `contract runs 10, sum 267874 ms, jobs 1, leg 268028 ms` and `contract proven (clean 0, planted 1, 268028 ms)`, so the corrected step can pass at the baseline. A first attempt that symlinked node_modules failed inside the leg's pnpm dependency check (ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY), an artefact of the probe setup. The analysis report records F4 (LOW) on diff_check: data-model.md L66 requires both `diff_check.ok == true` and `diff_check.expected_file_commits == 1`, so the one-commit rule is required even though the shared shape does not list the field. No script validates diff_check: it is reviewed evidence, as in plan D4."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Ran on Node v22.24.0 and pnpm 11.18.0 (the repo pins Node 22.22.2 in .nvmrc). Observed: the contract leg at jobs 1 on the b9883493 baseline exited 0 (268 s, see enforcement), and sync-check exited 0 at 4c97e94f. The receipt 1 results (hygiene suite 348 tests exit 0, one scan at about 11.5 s user CPU) are not rerun, because no code changed. Not run, because they need the #178 baseline merged into the branch first: the pooled hygiene leg at jobs 4 on the mission branch, the full test:scripts and test:contract at a phase head. ARCH-002 (receipt 1, note) is still open: docs/hygiene.md is in no task's file list, and T013 still binds the permanent fixture test to this mission's evidence/baseline.json. It is carried forward as ARCH-002 below."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipt 1, still unaddressed. T013 makes scripts/hygiene/equivalence-fixtures.test.mjs a permanent hygiene test bound to specs/028-hygiene-leg-cpu/evidence/baseline.json. A later intended rule change has no documented re-recording procedure.",
+      "evidence": "tasks.md T013; plan.md D4; `grep -n hygiene.md` on tasks.md and plan.md finds nothing.",
+      "remedy": "Before landing, document the re-recording of equivalence-expected.json in docs/hygiene.md, or bind the test to the expected file's own baseline record. Non-blocking."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipt 1. T024 still allows hygiene-suite tests to move into tooling/speckit/test/, which belongs to the Spec Kit flow tooling unit.",
+      "evidence": "tasks.md T024 ('moving tests to a file under tooling/speckit/test/ or a top-level scripts/*.test.mjs').",
+      "remedy": "In phase 2, prefer a top-level scripts/*.test.mjs for tests moved out of scripts/hygiene. The phase review checks the destination. Non-blocking."
+    }
+  ]
+}

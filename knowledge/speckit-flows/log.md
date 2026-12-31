@@ -4,6 +4,35 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-31
+
+- A merge of `main` into the branch during the run (5ba8b7a0) made 028 phase 1's approved round 2 stale, and a third
+  review round was needed. Evidence: 028 phase 1 rounds 2 and 3. Candidate: `base.sh` and `verdict.sh` warn when the
+  branch gained a merge commit after the phase base.
+- The phase reviews of 028 ran no `pnpm lint` until ARCH-003, and T029 did not list it (ARCH-005), so an eslint
+  failure reached CI first. Evidence: 028 phase 2 architecture-2, fix e08269f1. Candidate: the review procedure and
+  the tasks template run `pnpm lint` on every candidate.
+- The SonarCloud quality gate failed on 028 after two approving rounds; no review step reads it. Evidence: 028 phase 2
+  round 4 R4-01, fix 85cc09f7. Candidate: the review procedure checks the Sonar gate of the candidate's CI run.
+- In 028 an evidence record was committed between Architect Andy's phase receipt 4 and the review round that binds it.
+  `architecture-check.sh` counts `evidence/` as a non-review path, so this made a stale partial round (exit 3), and
+  the operator recovered it with a plain revert (2d11a5fc). This conflicts with operator ruling 6ca361cf, under which
+  record-only commits do not move the final head. Evidence: 028 phase 2 commits 1dc32589 and 2d11a5fc, rounds 5 and 6.
+  Candidate: `/ocelle-run` forbids commits between a phase receipt and its review round, and `evidence/` of the
+  feature counts as review-only.
+- `review-plan.mjs phase 2` dropped the `ci-perf` lens for 028's phase 2, although the class lists it and the phase
+  exists to shorten CI time. The operator had to decide it (ef8cd2bf). Evidence: 028 phase 2 rounds 1 to 6.
+  Candidate: a phase whose spec criteria measure CI time selects `ci-perf`.
+- A test helper added in a green commit could not load at the phase base, so `tdd-check.sh 1` refused the red
+  evidence (exit 2), and the fixer replaced it with a caught dynamic import. Evidence: 028 phase 1 fix 44656ff0.
+  Candidate: the implement procedure says a test file must load at the base, or have its imports guarded.
+- 028's equivalence test reads its expected output from the feature's own `evidence/baseline.json`, and
+  `docs/hygiene.md` gives no re-record procedure, so a later rule change fails that test (it fails closed) and forces
+  an edit to 028's evidence. Evidence: 028 ARCH-002, landing round 1 L1-01. Candidate: #215.
+- Under operator decision 95e8d6a7, 028 records `diff_check.ok: false`, although data-model.md requires true, and no
+  script validates the record. Evidence: 028 phase 2 round 6 R6-01, landing round 1 L1-03. Candidate: none; recorded
+  so a later reader does not mistake it for a defect.
+
 ## 2026-12-30
 
 - 029's spec checks 1 and 2 found issues; check 3, the last one the cap allows, was clean with seven notes. Applying a

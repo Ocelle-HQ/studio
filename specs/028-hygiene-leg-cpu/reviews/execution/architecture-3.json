@@ -1,0 +1,67 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 3,
+  "input_digest": "sha256:1a0e67eea5b0ffcaf16a02bca602b50ca9b49e981e6bbde88e3dbc83384fe445",
+  "head": "cdbfde8515bf08ccc244f170463a8bf25c4974a9",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I to III. Since receipt 2 (head 4c97e94f) the branch merged origin/main 31f51699 (ca306db5: PR #178 and mission 005, the crate rename to studio-core / studio-stub), and the mission documents were re-baselined (ab5169d8, 5f0f1af1, two analysis reports). The changed mission files are spec.md, plan.md, research.md, data-model.md, contracts/equivalence-cli.md, tasks.md and analysis-report.md. The task file set is still repository tooling only (scripts/hygiene, scripts/test-inventory.*, tooling/speckit/test, package.json test:scripts, specs/028 evidence), with no crates/, apps/, packages/, contracts/ or vendor/ path. Mission 005 adds scripts/hygiene/crate-names.mjs to the D1 scanner set (check-hygiene.mjs:16 imports it, :317-323 calls it per file). A transitive import walk from scripts/check-hygiene.mjs gives 9 modules, all under scripts/ (check-hygiene, hygiene/{cargo-pins,crate-names,licence,rules,rust-toolchain}, supply-chain/{exceptions,workspace}, vendor/integrity). The only package import is dynamic import('yaml') in check-hygiene.mjs (:142, :374), which matches the new plan Primary Dependencies text and the equivalence-cli.md note, so git-archive extraction of scripts/ plus a linked node_modules is still complete. ARCH-003 is carried forward as a note."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Nothing changed in contracts/, Rust structs, generated types, events or CLI verbs. The new path-scoped exemption surface is checked against the source. crate-names.mjs EXCLUDED item 4 (anchored-lines, value kitty-desktop) anchors on rules.mjs ALLOW_LIST lines 26 (holds 'the listbox example names three folders (') and 29 (the linePattern line holding 'ana/(kitty-desktop|ocelle-console|archive)'). It also anchors on hygiene.test.mjs lines 204-205 ('only the three folders of the upstream example' and the next line starting 'for (const folder of ['). anchoredLines() takes the first line holding each anchor, so the anchors break if those lines are edited, moved or separated. Item 7 is whole-file for crate-names.mjs and crate-names.test.mjs. Plan D2, T014 and T015 keep the rules.mjs anchor lines intact byte for byte, and FR-014, plan D9 and T024 keep the hygiene.test.mjs pair intact and adjacent and leave crate-names.test.mjs and any path-exempt test in place, so the exemption scope is never widened (FR-001). The equivalence coverage extractor recognises crate-names.mjs's `const RULE = 'old-crate-name'` (plan D6 now lists crate-names.mjs). The receipt 1 compatibility evidence (rules.mjs exports, the print() freeze) still holds, because the merge did not change rules.mjs's scanText or print()."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "The D1 start condition is now met. After `git fetch`, origin/main is 31f51699, which is an ancestor of HEAD (`git merge-base --is-ancestor`), and the merge ca306db5 is a merge, not a rebase. base.sh 1 has not run (no base.sha in the feature). The baseline was re-taken at 31f51699: spec Background, data-model baseline.json main_ci, T011, plan D11 and T030 all measure SC-003 against CI run 52614443800 (397.149 s and 311.234 s, both success), and pr178_ci is kept as a reference. That is consistent across all five places. This change rests on an operator decision that the spec and plan cite as relayed by the orchestrator. It is not an architecture decision record, and none was given to this review. The recorded approvals predate these edits: spec at 794fe54f, plan at adb8e925, tasks at 50c5a8d0 (approvals.md). After this receipt, the tasks gate must be re-recorded against the new tasks.md (record-gate.sh tasks needs execution-status). The phase order is unchanged. One residual dependency is ARCH-004 (note)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "The plant inventory is checked in both directions. gates/plants/hygiene/plant.json has 30 entries, and the 30th is '[old-crate-name] plant-hygiene-crate-name.txt'. Two plants are refused before or after the scanner: 'extension story: scripts/verdict.sh differs' by the sync check, and plant-hygiene-node-test by test:scripts. That leaves 28 scanner-refused, which matches the corrected data-model scanner_refused (28) and the spec Background (30 of 31 runs reach the scanner). The D1 module set (9 modules, see boundaries) includes crate-names.mjs, which plan D6 now names. `node tooling/speckit/bin/sync-check.mjs` exits 0 at cdbfde85. The test-list inventory analysis from receipt 1 still holds (scripts/hygiene directory suite with index.js, the T004 top-level listing check, tooling/speckit/test not an installed copy)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Equivalence does not catch an anchor broken by the scanner change, because both scanners scan the same tree and would agree on a new old-crate-name finding. The hygiene gate catches it instead: `node scripts/check-hygiene.mjs` on the phase head (T018 runs the hygiene leg and the expected clean-tree exit 0) would report old-crate-name in rules.mjs or hygiene.test.mjs. So the D2 and D9 anchor rules are enforced by an existing gate as well as by review. Analysis U6, cross-checked against crate-names.mjs: crateNameFindings returns early only for whole-file entries that apply to the file's path, so a test moved out of crate-names.test.mjs loses item 7. The FR-014 rule that pins the whole file is sound. The receipt 2 resolution of ARCH-001 (contract leg at the default --jobs 1) still holds in T018, plan D4 and quickstart. The control rule private-host still has a single emitter in rules.mjs, so the D6 control is unaffected by the merge."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Ran at cdbfde85 on Node v22.24.0 (the repo pins 22.22.2 in .nvmrc). `node tooling/speckit/bin/sync-check.mjs` exited 0. `node scripts/check-hygiene.mjs` exited 0 with 0 findings, timed with bash time (/usr/bin/time is not installed here): 13.9 s real, 14.1 s user, 0.35 s sys. `node --test tooling/speckit/test/story-test-lists.test.mjs scripts/hygiene` exited 0 with 376 tests, 0 failed (348 at receipt 1; mission 005's crate-names tests account for the increase). Not run here: the pooled hygiene leg at jobs 4, the full test:scripts and test:contract, and the contract leg. They are phase 1 gate steps (T018), and research.md records a research-only pooled leg at 31f51699 (proven, leg 201.6 s, CPU 739 s) that this review did not reproduce. ARCH-002 is carried forward: docs/hygiene.md is still in no task or plan file list. Analysis U5 also records it."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipts 1 and 2, still unaddressed. T013 makes scripts/hygiene/equivalence-fixtures.test.mjs a permanent hygiene test bound to specs/028-hygiene-leg-cpu/evidence/baseline.json. A later intended rule change, such as mission 005's addition of old-crate-name, has no documented re-recording procedure.",
+      "evidence": "tasks.md T013; plan.md D4; `grep -n hygiene.md` on tasks.md and plan.md finds nothing; analysis-report.md U5.",
+      "remedy": "Before landing, document the re-recording of equivalence-expected.json in docs/hygiene.md, or bind the test to the expected file's own baseline record. Non-blocking."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipts 1 and 2. T024 and plan D9 still allow hygiene-suite tests to move into tooling/speckit/test/, which belongs to the Spec Kit flow tooling unit. The new FR-014 rule (path-exempt tests stay in place) narrows what can move but does not remove that destination.",
+      "evidence": "tasks.md T024 ('moving tests to a file under tooling/speckit/test/ or a top-level scripts/*.test.mjs'); plan.md D9 step 3.",
+      "remedy": "In phase 2, prefer a top-level scripts/*.test.mjs for tests moved out of scripts/hygiene. The phase review checks the destination. Non-blocking."
+    },
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The baseline revision is defined two ways. D1 and tasks.md L16 define it as the main commit merged before base.sh 1, while T011, data-model main_ci, plan D11 and T030 fix it to 31f51699 and its CI run. They agree today because origin/main is 31f51699 and is merged. If main moves and is merged again before base.sh 1, baseline.json revision and scanner blobs would name a new commit while main_ci still describes 31f51699.",
+      "evidence": "plan.md D1 (L88-92); tasks.md L16 and T011 (L111-113); data-model.md baseline.json main_ci; `git rev-parse origin/main` = 31f51699 after fetch.",
+      "remedy": "Run base.sh 1 from the current merge. If main moves first, stop and have the operator re-take the baseline, as was done for 31f51699, rather than mixing revisions. Non-blocking."
+    }
+  ]
+}

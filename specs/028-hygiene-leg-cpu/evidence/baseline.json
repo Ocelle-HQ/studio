@@ -1,0 +1,84 @@
+{
+  "revision": "31f51699861dfdfaaf269ee103414b3b691c3a03",
+  "note": "D1 baseline: the main commit holding PR #178 (and mission 005); scanner = scripts/check-hygiene.mjs and every module it imports under scripts/, blob ids at that revision",
+  "scanner": [
+    {
+      "path": "scripts/check-hygiene.mjs",
+      "blob": "b24dc6808bf6c001da1cc6af128832d9c0bca894"
+    },
+    {
+      "path": "scripts/hygiene/cargo-pins.mjs",
+      "blob": "6634d698ceaca7fe2841abe863c751eb699545e0"
+    },
+    {
+      "path": "scripts/hygiene/crate-names.mjs",
+      "blob": "c2e8382ee67549132b148ee6fbeb927273d36d3c"
+    },
+    {
+      "path": "scripts/hygiene/licence.mjs",
+      "blob": "275339beab92e6388d983bd39e9604b669005fd5"
+    },
+    {
+      "path": "scripts/hygiene/rules.mjs",
+      "blob": "f06eebb55d52eef3c518d6f065ced0f6912ac2df"
+    },
+    {
+      "path": "scripts/hygiene/rust-toolchain.mjs",
+      "blob": "8b0ca30395a790fca9c2de77da0eacaa03276631"
+    },
+    {
+      "path": "scripts/supply-chain/exceptions.mjs",
+      "blob": "16ed1e1f0a4b86859e4bb903673d1ae2124c65fa"
+    },
+    {
+      "path": "scripts/supply-chain/workspace.mjs",
+      "blob": "2256a90e60ea54b955a920900cb47a61040743aa"
+    },
+    {
+      "path": "scripts/vendor/integrity.mjs",
+      "blob": "f62b4751b1300a523b4bcc32d98106c7b8d868d2"
+    }
+  ],
+  "main_ci": [
+    {
+      "sha": "31f51699861dfdfaaf269ee103414b3b691c3a03",
+      "run_id": 52614443800,
+      "run_attempt": 1,
+      "job_id": 162812759095,
+      "job": "Gate: proof (hygiene)",
+      "conclusion": "success",
+      "leg_ms": 397149,
+      "clean_run_s": 294.712,
+      "node_test_plant_s": 295.614,
+      "run_sum_s": 1564.161
+    },
+    {
+      "sha": "31f51699861dfdfaaf269ee103414b3b691c3a03",
+      "run_id": 52614443800,
+      "run_attempt": 2,
+      "job_id": 162818079389,
+      "job": "Gate: proof (hygiene)",
+      "conclusion": "success",
+      "leg_ms": 311234,
+      "clean_run_s": 260.25,
+      "node_test_plant_s": 259.755,
+      "run_sum_s": 1220.909
+    }
+  ],
+  "main_ci_source": "operator decision (a), 2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck (spec Background)",
+  "pr178_ci": [
+    {
+      "sha": "b9883493",
+      "leg_ms": 341571,
+      "clean_run_s": 282,
+      "run_sum_s": 1322
+    },
+    {
+      "sha": "b9883493",
+      "leg_ms": 327506,
+      "clean_run_s": 263,
+      "run_sum_s": 1259
+    }
+  ],
+  "pr178_ci_note": "PR #178 landing head, 29 plants; a reference, not the baseline; job ids not relayed"
+}
