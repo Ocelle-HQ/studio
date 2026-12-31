@@ -444,6 +444,96 @@ test('row 7: a rule that was already answered does not say what a yes would take
   });
 });
 
+/** Every sentence and heading of the modal that speaks of a yes that can still come, or of what it does. */
+const TO_COME = [
+  'After your yes',
+  'after your yes',
+  'That rule stays when you say yes, so both would count.',
+  'Your yes ends these rules',
+  'This version waits there. It goes away too',
+  'That rule stays.',
+  'It can appear there later without another yes.',
+  'Public projects do not get this rule with your yes.',
+  'Studio asks you about',
+  'Until then no project gets the rule.',
+  LOSES,
+  'Public projects get this rule now:',
+  ...Object.values(AFTER),
+  OTHERS,
+  'a rule that your yes touches',
+  'so you cannot approve',
+  'You can approve it without the public project.',
+];
+const others = {
+  ends: [{ id: everyone.id, version: everyone, waiting: { id: 'v-everyone-2', version: approved({ id: 'v-everyone-2', state: 'waiting', text: 'The newer one of those.' }) } }],
+  clashes: [{ other: approved({ id: 'v-clash', rule: 'r-clash', text: 'Dates are numbers only.' }) }],
+  partly: [{ part: 'a part', other: approved({ id: 'v-part', rule: 'r-part', text: 'Dates and times.' }) }],
+};
+const leavesOut = [variant(own, { leftOut: [{ link: { kind: 'needs', rule: 'r-language', version: 'v-language-1', part: null }, canAppear: true }] })];
+for (const [what, of, content, before] of [
+  ['with the public statement', own, { ...others, inForce: approved({ id: 'v-old', rule: own.rule, project: { ...DOCS_SITE }, appliesToPublicProject: true, text: 'The text before.', priority: 'P0' }) }, ['After your yes', 'It can appear there later without another yes.', AFTER.covered]],
+  ['for one public project with a separate yes', own, { ...others, inForce: otherWhere }, ['After your yes', 'Studio asks you about it next.']],
+  ['for all projects', publicVersion({ project: null }), others, ['Studio asks you about them next.', AFTER.later]],
+]) {
+  test(`rows 7 and 8, ${what}: no word about a yes that can still come, or about what it would do`, async () => {
+    const base = view({ proposals: read([proposal(of)]), details: [detail(of, 5, content)], previews: [preview(of, 6, of === own ? leavesOut : [variant(of)])] });
+    await openScreen(gallery, { view: base }, async (page) => {
+      await openTile(page, of.text);
+      const open = (await look(page)).text;
+      assertSays(open, 'before the answer', 'That rule stays when you say yes, so both would count.', 'Your yes ends these rules', 'It goes away too', 'That rule stays.', LOSES, ...before);
+      // The names of the facts are not in the text.
+      const names = page.locator('studio-rules-screen ocelle-dialog ocelle-fact[label*="your yes"]');
+      assert.equal((await names.count()) > 0, content.inForce !== undefined, 'before the answer: the facts that are other ones after the yes');
+      const answered = (state, yes) => detail({ ...of, state, answer: { ...EVE, yes } }, 12 + Number(yes), content);
+      for (const [where, more, said] of [
+        ['row 7, a no', { details: [answered('rejected', false)] }, 'This rule was already answered'],
+        ['row 7, a yes', { details: [answered('in-force', true)] }, 'This rule was already answered'],
+        ['row 8, gone', { details: [detail(of, 14, 'gone')] }, 'This rule no longer waits for you'],
+      ]) {
+        await supply(page, { view: { ...base, ...more } });
+        const { text, actions } = await look(page);
+        assertSays(text, where, said, of.text);
+        assertSilent(text, where, ...TO_COME);
+        assert.doesNotMatch(text, /\byes\b/i, where);
+        assert.equal(await names.count(), 0, `${where}: a fact for the time after the yes`);
+        assert.deepEqual(actions, [], where);
+      }
+    });
+    // The refusal says that it was answered; the details are still those of a waiting rule.
+    await openScreen(gallery, { view: base }, async (page) => {
+      await openTile(page, of.text);
+      await press(page, 'Approve');
+      await supply(page, { view: { ...base, results: [result(of, 'approve', 9, refused('answered', { answer: EVE }))] } });
+      const { text } = await look(page);
+      assertSays(text, 'row 7, a refusal', BY_EVE);
+      assertSilent(text, 'row 7, a refusal', ...TO_COME);
+      assert.doesNotMatch(text, /\byes\b/i, 'row 7, a refusal');
+    });
+  });
+}
+
+test('the warning about a hidden character names no answer of a refusal that is not shown', async () => {
+  const WARNING = 'This rule has a character you cannot see';
+  const plain = version();
+  const base = view({ proposals: read([proposal(plain)]), details: [detail(plain, 5)] });
+  await openScreen(gallery, { view: base }, async (page) => {
+    await openTile(page, plain.text);
+    await press(page, 'Approve');
+    const data = { ...base, results: [result(plain, 'approve', 9, refused('answered', { answer: { ...EVE, by: 'A\u202Eda' } }))] };
+    await supply(page, { view: data });
+    assertSays((await look(page)).text, 'the refusal is shown', WARNING);
+    for (const [where, next] of [
+      ['row 3', { status: 'offline' }],
+      ['row 2', { status: 'signed-out' }],
+      ['row 7 by the details', { status: 'ready', view: { ...data, details: [detail({ ...plain, state: 'in-force', answer: EVE }, 12)] } }],
+    ]) {
+      await supply(page, next);
+      assertSilent((await look(page)).text, where, WARNING);
+    }
+    assertSays((await look(page)).text, 'row 7 by the details', BY_EVE);
+  });
+});
+
 test('the own project is private or not known: nothing says that anybody gets the new one later', async () => {
   for (const flag of [false, null]) {
     const data = view({ projects: projects({ [DOCS_SITE.id]: flag }), proposals: read([proposal(own)]), details: [detail(own, 5, ends(everyone))], previews: [preview(own, 6)] });

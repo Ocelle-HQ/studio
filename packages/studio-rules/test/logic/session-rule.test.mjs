@@ -512,7 +512,7 @@ for (const isClosed of [false, true]) {
     const it = lostApproval(waits, { isClosed });
     const now = byEve(waits, { reason: 'As it was read.' });
     it.supply({ proposals: read([]), rules: read([now]), details: [detail(now, 12)] });
-    assert.deepEqual([it.session.modal?.is, it.session.modal?.version, it.session.modal?.approved, it.session.modal?.takenAway], ['public', waits.id, EVE, false]);
+    assert.deepEqual([it.session.modal?.is, it.session.modal?.version, it.session.modal?.answer, it.session.modal?.takenAway], ['public', waits.id, EVE, false]);
     assert.deepEqual([it.focus, it.taken(), it.messages()], [START, [], []], 'nothing is sent by itself, and the message waits');
     assertOffer(it, 14, ['read-again']);
     it.supply({ previews: [preview(waits, 13)] });
@@ -567,6 +567,41 @@ test('no question: nothing was lost, a rejection was lost, or the loss was there
     it.taken();
     it.supply({ details: [detail(byEve(waits), 12)] });
     assertOffer(it, 7, [], name);
+  }
+});
+
+test('a loss that was there before the screen, and the rule was approved: row 7, and no message, with the modal open and closed', () => {
+  for (const isClosed of [false, true]) {
+    const it = screen(view({ proposals: read([proposal(waits)]), details: [detail(waits, 5)], results: [result(waits, 'approve', 9, { is: 'lost' })] }));
+    assert.deepEqual(it.messages(), [`9: ${waits.text}`], 'the loss is said');
+    if (!isClosed) it.open(waits);
+    it.supply({ details: [detail(byEve(waits), 12)] });
+    if (isClosed) {
+      assert.deepEqual(it.messages(), []);
+      it.open(waits);
+    }
+    it.taken();
+    assertOffer(it, 7, [], isClosed ? 'closed' : 'open');
+    it.close();
+    assert.deepEqual(it.messages(), [], isClosed ? 'closed' : 'open');
+  }
+});
+
+test('a refusal for a new state has ended: it does not make the next details of the question a change', () => {
+  for (const [start, of] of [[asked, own], [askedAfter, waits]]) {
+    const it = start();
+    it.press('give-to-public');
+    it.taken();
+    it.supply({ results: [result({ ...of, state: 'in-force' }, 'give-to-public', 20, refused('record-changed'))] });
+    assertOffer(it, 5, ['read-again']);
+    const now = { ...(of === own ? own : stored), reason: 'Another one.' };
+    it.supply({ details: [ruleDetail(now, 21)] });
+    assertOffer(it, 11, ['go-on']);
+    it.press('go-on');
+    assertOffer(it, 15, ['give-to-public']);
+    it.supply({ details: [ruleDetail(now, 22, 'reading')] });
+    it.supply({ details: [ruleDetail(now, 23)] });
+    assertOffer(it, 15, ['give-to-public'], 'the same details again');
   }
 });
 

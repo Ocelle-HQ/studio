@@ -77,6 +77,19 @@ test('an approved rule that is gone: a newer version, a stopped rule, and a list
   }
 });
 
+test('an approved rule that is gone, and the list is from before that: only this version is said not to count, or a newer one to count', async () => {
+  await openRule(gallery, rulesView(mine), mine, async (page) => {
+    for (const [which, items] of [['version', [forAll]], ['version', []], ['newer', [newerRule]]]) {
+      await supply(page, { view: rulesView(mine, { rules: { state: 'out-of-date', items }, details: [ruleDetail(mine, 12, 'gone')] }) });
+      const { text } = await look(page);
+      for (const [other, sentences] of Object.entries(GONE)) {
+        if (other === which) assertSays(text, which, ...sentences);
+        else assertSilent(text, which, ...sentences);
+      }
+    }
+  });
+});
+
 // ---- the preview is asked for ----
 
 test('"Give it to public projects" before the host says anything: one event, and no word about a failure', async () => {
@@ -240,6 +253,30 @@ test('the question for all projects, and the version applies to no public projec
       assert.deepEqual([now.line, now.title, now.actions], [`${isAfter ? `${YOU} ` : ''}No public project needs a yes for it.`, TITLE, []]);
       assertSays(now.text, 'row 10a', 'No public project needs this yes', of.text);
       assertSilent(now.text, 'row 10a', 'get this rule already', 'The project is private');
+    });
+  }
+});
+
+test('row 10a, and the version is not in force: no public project needs this yes, and nothing says that a project has the rule', async () => {
+  const NOBODY = 'No public project needs a yes for it.';
+  const none = { appliesToPublicProject: false };
+  for (const which of ['one', 'all']) {
+    await asks(which, true, async (page, of, data) => {
+      const ended = [
+        ['applies to none', { state: 'ended', ...none }],
+        ['applies to none, with the approval for public projects', { state: 'ended', ...none, publicApproval: PUBLIC_YES }],
+        ...(which === 'one' ? [['private', { state: 'ended' }, false], ['private, with the approval for public projects', { state: 'ended', publicApproval: PUBLIC_YES }, false]] : []),
+      ];
+      for (const [index, [where, over, flag = true]] of ended.entries()) {
+        await supply(page, { view: { ...data, projects: projects({ [DOCS_SITE.id]: flag }), details: [ruleDetail({ ...of, ...over }, 12 + index)] } });
+        const now = await look(page);
+        assert.deepEqual([now.line, now.title, now.actions], [`${YOU} ${NOBODY}`, TITLE, []], `${which}, ${where}`);
+        assertSays(now.text, `${which}, ${where}`, 'No public project needs this yes', of.text);
+        assertSilent(now.text, `${which}, ${where}`, 'gets it already', 'get it already', 'get this rule already', 'gets this rule', 'Approved for them by', 'The project is private');
+      }
+      // In force again: for one project it is said that this one has it.
+      await supply(page, { view: { ...data, details: [ruleDetail({ ...of, ...none }, 20)] } });
+      assertSays((await look(page)).text, `${which}, in force`, which === 'one' ? 'It gets this rule without a yes of its own.' : 'No public project needs this yes');
     });
   }
 });
