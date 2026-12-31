@@ -69,6 +69,8 @@ The host answers by setting `view` and `status` again. There is no reply through
    after a loss that such an approval was stored.
 10. Supply lists and details again when the public flag of a project changes, so that they and `projects` say the same.
     An approved rule shows what its details say and does not look at `projects`.
-11. After every result `stored`, read the list that it changes again, and the details of the item if it is still there.
+11. After every result `stored`, and after details that show that a lost answer was stored, read the list that it changes
+    again, and the details of the item if it is still there. If a list shows a yes for public projects that the supplied
+    details do not have, read these details again too: the open question goes by the details.
     Start both after the answer was stored: a read that began before it has a lower number and does not count. Until
     then the screen says only what the result says.

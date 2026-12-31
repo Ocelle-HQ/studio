@@ -228,7 +228,7 @@ A message is known by the `order` of its result. Closing a short message removes
   there, also in the same update as its result: an answer about this version that was sent after the approval, whatever
   comes of it, or any other result about it (a refusal that names a newer version too); newest details or a list, each
   read after the result, that show that the version is gone, is not in force, or (*not public yet*) has the yes for
-  public projects or needs none; for *not public yet* also an own flag in `view.projects` that is `false` or `null`.
+  public projects or needs none; a list that has a newer version of the same `rule`; for *not public yet* also an own flag in `view.projects` that is `false` or `null`.
   An item that left its list counts as gone, as in row 8. Data that are missing, being read or unread cut nothing. The
   comparison is by the version, never by the text. A message that is cut later is not announced again.
 - The message about a yes for public projects says only "Approved for public projects.", for one project and for all.
@@ -418,7 +418,7 @@ shows, so not a refusal that row 7 replaced. A loss that was there before the sc
 
 | Row | First line | Title |
 |---|---|---|
-| 9, 10, 11, 14, 15 | for all projects: the private projects follow it already; for one: no project gets it yet | the question |
+| 9, 10, 11, 14, 15 | for all projects: the private projects follow it already; for one: no project gets it yet | the question (rows 9 and 10: only while a yes can come, below) |
 | 10a | what row 10a says, in short | names public projects, asks nothing |
 | 1 to 8, 11a, 12 | names the rule, not who has it | names public projects, asks nothing |
 
@@ -455,14 +455,29 @@ answer". The label of the button that closes stays as the table of rows says. In
 no longer, its tile and R leave out everything in the form of "yet": the tags "Private projects only" and "No project
 gets it yet", the sentence that the project does not get it yet, and the value "Do not get it yet". What public
 projects have already stays. This is so for a yes for public projects and for a stop, on its way, stored, lost or
-refused. After a stored yes for public projects they stay away, whatever an older list or a new read without content
-says. Only details with content that were read after it and show no such yes bring them back. If the details or the list
-show the yes of somebody else, the tile and R leave them out too. After `newer-version` this also holds for the version
+refused. What was read about public projects stays known (next paragraph). After `newer-version` this also holds for the version
 that the refusal names, while the refusal decides. Row 7 of P follows the same rule for what it says about public
 projects. A refusal after which the answer did not
 count (`no-proof`, `wait`, `something-else`) brings them back when it no longer decides. Tests, by the words, for one
 project and for all: the tile and R after each result, before and after new data, with the list first and with the
 details first.
+
+**What was read about public projects stays known.** For each approved version Studio keeps in one place whether a yes
+for public projects can still come. It cannot come any more as soon as one of these says so: a stored yes for public
+projects, also one that details show after a loss; details with content in which the version has that yes, needs none or
+is not in force; details that are `gone`; the list, if it shows that yes or the version is not in force. It does not
+matter whose yes it is, or if a modal was open. Details or a list that are missing, being read or unread change nothing.
+Only details with content and a greater `order` than the last thing that was noted, which show that the yes is still
+needed, bring the question back; a list alone never does. What a list says is noted with the greatest `order` known when
+it came.
+
+The tile, R, row 7 of P and U all ask this one place before they say "yet". For U this is so in rows 9 and 10: if no yes
+can come, or the own flag is `false` or `null`, the first line and the title are those of rows 1 to 8, and what public
+projects would get is not shown. So the open question never takes back "Public projects get this rule already".
+
+Tests, by the words, for one project and for all, in the tile, R, row 7 of P and U: each way in which it can become
+known, with the modal open and closed; after each of them `reading`, `unread`, a missing detail, an old list, a list
+that is `unread`; then newer details that show the yes as needed again, which bring it back. The same after a stop.
 
 There
 
