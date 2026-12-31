@@ -143,10 +143,14 @@ output directly:
   svelte-check keeps its own vocabulary, produced by the same code and unchanged (a test compares the strings before
   and after the move): `tool exit <code>`, `no COMPLETED line in its output`, `<n> diagnostic lines could not be
   parsed`, `COMPLETED counts <n> diagnostics, <m> parsed`, `tool exit 1 with no diagnostic`. The `tsc` vocabulary is
-  new and closed: `could not start: tsc not found`, `could not start: typecheck script differs from the runner's
-  fixed command`, `could not start: no <script> script`, `could not start: typecheck does not cover <relative
-  path>`, `<n> diagnostic lines could not be parsed`, `tool exit <code>`, `tool exit 1 with no diagnostic`.
-  `story-ts-map.test.mjs` pins each string of the three vocabularies.
+  new and closed: `could not start: tsc not found`, `<n> diagnostic lines could not be parsed`, `tool exit <code>`,
+  `tool exit 1 with no diagnostic`. `story-ts-map.test.mjs` pins each string of the three vocabularies.
+- **Suite-level problems** (amended at the tasks stage, operator answer Q1 (a)): the script check, the coverage check
+  and workspace membership are the runner's own checks, not tool output, so their strings go to the suite's
+  `problems` (data-model.md "Run result file"), for `desktop` and `dashboard-web` alike: `could not start: no <script> script`, `could not start: typecheck script differs from the runner's fixed
+  command`, `could not start: typecheck does not cover <relative path>`, `could not start: not a pnpm workspace package`.
+  A tool the runner did not start because such a check failed has no entry; svelte-check's and tsc's vocabularies
+  keep tool output only.
 
 **Fixed command** (operator decisions on PLAN-SECURITY-1-001 (a) and PLAN-ARCHITECTURE-1-001 (b)): the runner never
 runs or parses the package's typecheck script. Per suite and variant it holds a pair (the package script text it

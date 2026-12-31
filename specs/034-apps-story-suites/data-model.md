@@ -36,8 +36,12 @@ Adds to 014/032's object:
 
 ## Run result file
 
-- `suites.desktop`: `{exit, tools: {typecheck: T, vitest: V}}`; `suites["dashboard-web"]`: `{exit, tools:
-  {typecheck: T, unit: V, integration: V | {"skipped": "no integration test file"}}}`.
+- `suites.desktop`: `{exit, problems?, tools: {typecheck?: T, vitest?: V}}`; `suites["dashboard-web"]`: `{exit,
+  problems?, tools: {typecheck?: T, unit?: V, integration?: V | {"skipped": "no integration test file"}}}`.
+- Suite-level `problems?: string[]` (amended at the tasks stage, operator answer Q1 (a)): the runner's own checks
+  around the tools, which are not tool output, go here: the typecheck script check, the coverage check and workspace
+  membership (plan D2, D3). A suite-level problem makes the suite 2. A tool the runner did not start because a
+  suite-level check failed has no entry in `tools`.
 - A not-run suite (FR-019): `{"not_run": "package absent"}`, no `exit`. A skipped tool has no `exit` either. Both
   are neutral: they add nothing to the run's exit and `countBase` neither refuses nor counts them (plan D10).
 - `V` (every vitest tool, mission-shell `logic` included): 014's `{exit, unhandled, files, outside}` plus
@@ -59,12 +63,13 @@ closed vocabularies (plan D3, contracts/exit-mapping.md):
   `report could not be parsed`.
 - **svelte-check** (unchanged): `tool exit <code>`, `no COMPLETED line in its output`, `<n> diagnostic lines could not
   be parsed`, `COMPLETED counts <n> diagnostics, <m> parsed`, `tool exit 1 with no diagnostic`.
-- **tsc** (new): `could not start: tsc not found`, `could not start: typecheck script differs from the runner's fixed
-  command`, `could not start: no <script> script`, `could not start: typecheck does not cover <relative path>`,
-  `<n> diagnostic lines could not be parsed`, `tool exit <code>`, `tool exit 1 with no diagnostic`.
+- **tsc** (new): `could not start: tsc not found`, `<n> diagnostic lines could not be parsed`, `tool exit <code>`,
+  `tool exit 1 with no diagnostic`.
+- **suite level** (`desktop`, `dashboard-web`; amended, Q1 (a)): `could not start: no <script> script`, `could not start: typecheck script differs from the runner's fixed
+  command`, `could not start: typecheck does not cover <relative path>`, `could not start: not a pnpm workspace package`. The same entry shape as a tool's
+  problem, in the suite's `problems`.
 
-Suite-level and leg causes use `could not start: <detail>` (for example `not a pnpm workspace package`,
-`webkit2gtk-4.1 not found`, `xvfb-run not found`, `no build:minimal script`).
+Leg causes use `could not start: <detail>` (for example `webkit2gtk-4.1 not found`, `xvfb-run not found`, `no build:minimal script`).
 
 ## tdd-check.json
 

@@ -20,9 +20,10 @@ Problem strings (plan D3, data-model.md "Problem entry"): the vitest tools' clos
 `no report`, `could not start[: detail]`, `tool exit <code>`, `report could not be parsed`); svelte-check's unchanged
 vocabulary (`tool exit <code>`, `no COMPLETED line in its output`, `<n> diagnostic lines could not be parsed`,
 `COMPLETED counts <n> diagnostics, <m> parsed`, `tool exit 1 with no diagnostic`); the `tsc` vocabulary (`could not
-start: tsc not found`, `could not start: typecheck script differs from the runner's fixed command`, `could not start:
-no <script> script`, `could not start: typecheck does not cover <relative path>`, `<n> diagnostic lines could not be
-parsed`, `tool exit <code>`, `tool exit 1 with no diagnostic`).
+start: tsc not found`, `<n> diagnostic lines could not be parsed`, `tool exit <code>`, `tool exit 1 with no
+diagnostic`); the suite-level strings of `desktop` and `dashboard-web`, in the suite's `problems` (amended, Q1 (a)):
+`could not start: no <script> script`, `could not start: typecheck script differs from the runner's fixed command`,
+`could not start: typecheck does not cover <relative path>`, `could not start: not a pnpm workspace package`).
 
 Log lines (fixed text, pinned by tests): `not run: package absent (selected by a shared input only)`;
 `integration: skipped: no test/integration/**/*.test.ts`; `<file>: covered by the typecheck only; runtime assertions

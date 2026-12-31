@@ -208,8 +208,9 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
   missing a test file → 2; the coverage check and every `desktop` result entry and log line hold worktree-relative
   paths only, with the stub `tsc --showConfig` printing absolute paths (FR-017); `typecheck:full` chosen only by `STORY_TEST_DESKTOP_TYPECHECK` (and, in a hand run, by
   `src/main.ts` existing); package not a workspace member → 2 with `could not
-  start: not a pnpm workspace package` in `tools.typecheck.problems` (data-model.md `T.problems`; the typecheck is the
-  suite's first tool and does not run), the vitest entry absent; `STORY_TEST_SHARED_ONLY=desktop` with the manifest
+  start: not a pnpm workspace package` in the suite's `problems` (data-model.md "Run result file" suite-level
+  `problems`) and no tool entries; script absent or differing, and coverage missing a file, likewise record their
+  strings in the suite's `problems`, with no `typecheck` entry for a script failure; `STORY_TEST_SHARED_ONLY=desktop` with the manifest
   absent → `{"not_run":"package absent"}`, exit from the other suites; `STORY_TEST_SHARED_ONLY` holding two
   suites (newline-separated) with one manifest absent → only that one not run; a test importing a package that is
   not installed → 2 (SC-001); every suite not run → 2; selected by an owned
@@ -236,7 +237,7 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
   if written and different, stop and report to the orchestrator).
 - [ ] T021 [US1] `story-test.sh`: `desktop` in `KNOWN` and the hand-run root list; the suite (plan D3 fixed command,
   the re-pin record's two pairs, `tsc --showConfig -p <the variant's tsconfig>` coverage check, D4 desktop, D2
-  not-run, workspace membership); the result entry (data-model.md `suites.desktop`, `T.tool`, `T.variant`, and `T.problems` for the script, coverage and workspace-membership causes); header
+  not-run, workspace membership); the result entry (data-model.md `suites.desktop`, `T.tool`, `T.variant`, and the suite-level `problems` for the script, coverage and workspace-membership causes); header
   paragraphs.
 - [ ] T022 [US1] `common.sh`, `red.sh`, `tdd-check.sh` (sources under `tooling/speckit/extensions/story/scripts/`):
   pass `STORY_TEST_SHARED_ONLY` (data-model.md "Runner environment" `STORY_TEST_SHARED_ONLY`, newline-separated) and
@@ -271,16 +272,16 @@ dashboard, D10 neutral skipped.
   green/red; typecheck: script absent, differing from the re-pin record's text, or holding `--noCheck`/`&&` → 2,
   the runner running only its fixed svelte-check argv; coverage check (plan D3, svelte-check's `--tsconfig`) missing
   a test file → 2. These two checks run before and after svelte-check and are recorded, as for `desktop`, in the
-  typecheck tool entry: data-model.md "Run result file" `T.problems` of `tools.typecheck`, with the strings
+  suite's `problems` (data-model.md "Run result file" suite-level `problems`), with the strings
   `could not start: no typecheck script`, `could not start: typecheck script differs from the runner's fixed
-  command`, `could not start: typecheck does not cover <relative path>` (plan D3's check strings; they occur only in
-  the new suites, so mission-shell's svelte-check entries and strings stay unchanged, SC-003); integration: no file with and without the config → skipped, no build, not 2, no problem; file present
+  command`, `could not start: typecheck does not cover <relative path>` (plan D3's suite-level strings; svelte-check's own
+  entry and vocabulary and mission-shell's entries stay unchanged, SC-003); integration: no file with and without the config → skipped, no build, not 2, no problem; file present
   and config absent → 2; build failure → 2 with errors; file collecting zero tests → 2 `no tests ran`; the build
   command is `cargo build --locked --offline --workspace --bins --message-format=json` with the cargo suite's
   `CARGO_TARGET_DIR`; e2e spec logged with the fixed line and never collected, and a type error located in the e2e
   spec → 1 through the typecheck (SC-001); package absent with shared input only
   → not run; with `apps/dashboard/fixtures/a.json` changed and the package absent → 2; the package present but not a
-  workspace member (as on main today, plan D2) → 2; every `dashboard-web` result
+  workspace member (as on main today, plan D2) → 2 with `could not start: not a pnpm workspace package` in the suite's `problems`; every `dashboard-web` result
   entry and log line holds worktree-relative paths only, the stub tools emitting absolute paths (FR-017).
 - [ ] T026 [US3] A test that runs each recorded run of 017 T001 (c2) (phase 1 red/base/HEAD, phase 5, phase 6 base,
   red and HEAD, phase 7 red) as a fixture state and asserts the integration tool never adds a 2.
@@ -294,7 +295,7 @@ dashboard, D10 neutral skipped.
   with `cargo`); `countBase` treats a skipped tool as neutral. `story-config.yml`: add `:(glob)apps/dashboard/web/test/**`.
 - [ ] T029 [US3] `story-test.sh`: `dashboard-web` in `KNOWN` and the hand-run list; typecheck (the re-pin record's fixed argv, the
   script check against its expected text, the coverage check of plan D3), workspace membership (plan D2), unit tool,
-  integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`, with the script and coverage causes in `tools.typecheck` `T.problems`); header.
+  integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`, with the script, coverage and membership causes in the suite-level `problems`); header.
 - [ ] T030 [US3] Sync; `sync-check.mjs` green; `test:scripts` timing note in `reviews/phase-4/notes.md`. (The
   integration-build measurement is T048's, once, in phase 6; analysis D1.)
 
