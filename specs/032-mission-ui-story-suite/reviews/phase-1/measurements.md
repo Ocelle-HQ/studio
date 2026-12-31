@@ -24,6 +24,18 @@ D6) has no finite figure; a full `tdd-check` of a mission-ui phase on the real t
 until this is settled. With a filled cache the suite takes 27.5 s, below the target; that figure is not the plan's
 "warm fresh worktree" (which also starts with an empty `.vite`) and is a lower bound.
 
+## Fix round 1 (T017c): the cold suite with the bound (plan D9, D12)
+
+| Figure | Cold (empty `.vite`), default bound 300 s |
+|--------|-------------------------------------------|
+| mission-ui suite through the runner (browser start, `unit` ended at the bound, `perf`, mapping) | 313 s, exit 2; **includes a run ended at the bound** |
+
+This figure is not a time of the suite and not a lower bound against SC-004: 300 s of it is the bound on a `unit` run
+that does not end (`real-tree-run.md`, "Fix round 1"), and the other ~13 s are the browser start, the kill sequence,
+`perf` and the mapping. It is listed for the phase gate only. A fresh flow worktree on the real tree at this base
+pays it per worktree that selects mission-ui, and gets `mission-ui.unit` 2 `timeout`, not usable evidence (plan
+"Interface for 031"; vite warm-up is follow-up issue #216).
+
 ## The tooling's own test lists (plan D10)
 
 | List | Wall time | Tests |
@@ -33,3 +45,6 @@ until this is settled. With a filled cache the suite takes 27.5 s, below the tar
 | `story-browser-real.test.mjs` alone: 7 hand-run cases | 38.5 s | |
 | `story-browser-real.test.mjs` alone: 2 red.sh + tdd-check fixture flows | 67.4 s | |
 | `red.sh 1 phase` on the red commit (node, contract, cargo, mission-shell) | 11 min 30 s | |
+| fix 1: `pnpm test:scripts` (adds `story-bound.test.mjs`) | 2 min 17 s | 1687 pass |
+| fix 1: `pnpm test:story-flow` | 8 min 59 s | 73 pass |
+| fix 1: `red.sh 1 fix-1` on the red commit (node, contract, cargo, mission-shell) | 13 min 17 s | |

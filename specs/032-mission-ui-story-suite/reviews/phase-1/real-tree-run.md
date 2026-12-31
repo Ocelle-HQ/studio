@@ -249,3 +249,48 @@ story-test: mission-ui: perf: packages/mission-ui/test/sk-work-package-screen.pe
 story-test: mission-ui: perf: exit 2
 story-test: mission-ui: exit 2
 ```
+
+## Fix round 1 (T017c; ARCH-001, plan D12): the same cold run, now bounded
+
+- Tree: `988b7edf6ff1b38598cd0e47c27e06bf8a5e5868` again, in a new detached worktree (`git worktree add --detach`)
+  installed offline with `tooling/speckit/bin/story-setup.sh`; `packages/mission-ui/node_modules/.vite` absent before
+  the run.
+- Runner: the fix commit `1cd18f47` (`story-test.sh` with `story-bound.mjs`), from the main checkout, run from the
+  worktree root: `STORY_TEST_ONLY=mission-ui STORY_TEST_RESULT=<file> bash <repo>/tooling/speckit/bin/story-test.sh`,
+  `STORY_BROWSER_CACHE` and `STORY_BROWSER_TOOL_TIMEOUT` unset (so the default bound), the cache named only by
+  `PLAYWRIGHT_BROWSERS_PATH`. Same machine as above.
+
+Result: the run **ends**. Exit 2, wall time 313 s (from `date` around the command). `mission-ui.unit` is 2 with
+`cause: "timeout"` after the 300 s default bound, recorded `{"exit": 2, "cause": "timeout", "unhandled": [],
+"files": {}, "outside": []}` (its report and record are not read). `perf` still ran after it: exit 2, `cause: null`,
+3 files 0 and 6 files 2 with `missing-package` naming `@spec-kitty/…`, 0 unhandled, 0 outside, as in the warm run
+above. Browser `{"started":true,"pinned":"1234","launched":"1243","cause":null}`. After the run `ps` listed no
+vitest, Chromium or headless-shell process (two `chrome-headless` zombies reparented to PID 1 showed right after the
+run and were reaped shortly after; none was running).
+
+This is **not usable mission-ui red or green evidence** on the real tree: a vite-cold worktree, which every flow
+worktree is (plan D6), gives `unit` 2 `timeout`, never a per-file verdict. That is the limit plan "Interface for 031"
+states; warming vite's cache in the runner is follow-up issue #216, a precondition of nothing here. The bound turns
+the hang into a visible, fail-closed 2 within bound + grace + the rest of the suite.
+
+```text
+story-test: override STORY_TEST_ONLY=mission-ui honoured (restricts the run set to: mission-ui)
+story-test: run set: mission-ui
+story-test: browser tool bound: 300 s (default)
+story-test: mission-ui: browser: cache from $PLAYWRIGHT_BROWSERS_PATH
+story-test: mission-ui: browser: pinned 1234, launched 1243 (159.0.8154.112)
+story-test: mission-ui: unit: vitest run --project unit --reporter=json --reporter=story-vitest-reporter.mjs --browser.api.port=44973
+story-test: mission-ui: unit: unusable: tool timed out (300 s, default)
+story-test: mission-ui: unit: exit 2
+story-test: mission-ui: perf: vitest run --project perf --reporter=json --reporter=story-vitest-reporter.mjs --browser.api.port=40069
+story-test: mission-ui: perf: packages/mission-ui/test/sk-artifact-screen.perf.test.ts exit 2 (file-level error: the test file did not load: Failed to resolve import "@spec-kitty/tokens")
+story-test: mission-ui: perf: packages/mission-ui/test/sk-drift-screen.perf.test.ts exit 2 (file-level error: the test file did not load: Failed to resolve import "@spec-kitty/tokens")
+story-test: mission-ui: perf: packages/mission-ui/test/sk-missions-screen.perf.test.ts exit 2 (file-level error: the test file did not load; packages the run could not resolve: @spec-kitty/tokens, @spec-kitty/elements, and 10 @spec-kitty/styles/… ?inline specifiers)
+story-test: mission-ui: perf: packages/mission-ui/test/sk-ops-screen.perf.test.ts exit 2 (file-level error: the test file did not load: Failed to resolve import "@spec-kitty/tokens")
+story-test: mission-ui: perf: packages/mission-ui/test/sk-projects-screen.perf.test.ts exit 2 (file-level error: the test file did not load: Failed to resolve import "@spec-kitty/tokens")
+story-test: mission-ui: perf: packages/mission-ui/test/sk-work-package-screen.perf.test.ts exit 2 (file-level error: the test file did not load: Failed to resolve import "@spec-kitty/tokens")
+story-test: mission-ui: perf: exit 2
+story-test: mission-ui: exit 2
+```
+
+(The three `perf` files that loaded print `exit 0` lines, left out above; the sk-missions-screen line is shortened.)

@@ -205,7 +205,7 @@ because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping
   was interrupted (<signal>)`; the header gains the bound, the variable and the cause), `package.json`
   (`story-bound.test.mjs` in `test:scripts`). Run `node tooling/speckit/bin/sync-check.mjs` (exit 0) and the phase-1
   checkpoint commands; T017a's tests pass.
-- [ ] T017c [US4] Evidence for the bound (plan D12 "Not done here"; SC-004). Prerequisites: T017b. In a fresh
+- [X] T017c [US4] Evidence for the bound (plan D12 "Not done here"; SC-004). Prerequisites: T017b. In a fresh
   worktree at this mission's base with an empty `packages/mission-ui/node_modules/.vite`, run the mission-ui suite
   through the runner with the default bound: record (redacted, plan D1 "Redaction") that it ends, `mission-ui.unit` 2
   `timeout` after about 300 s, `perf` and its result, no vitest or browser process left, and the wall time; list the
