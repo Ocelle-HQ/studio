@@ -526,3 +526,44 @@ src/contract/spec-kit-port.ts, as the independent side of the FR-011 coverage te
 - **Rationale.** The gate guards vocabulary in screen and shell sources. Keeping it unchanged, and keeping vocabulary
   in the path it already allows, needs no recorded exception.
 - **Alternatives.** An `ALLOW_LIST` entry for `**/src/client/spec-kit/**` (option b) was not chosen by the operator.
+
+## R18. C-009 and Spec Kit's upstream term
+
+Found during phase 1: `scripts/terminology.mjs` (rule C-009) forbids the whole word "feature" (case-insensitive) in
+`packages/*/src`, in `.rs` files under `crates/*/src` and `crates/*/tests`, and in the mission quickstart. The contract
+uses Spec Kit's own term at the boundary (`FeatureSummary`, `featureId`, `listFeatures`, the resource types `feature`
+and `feature-list`), so the two generated phase-1 files gave 44 findings, and "the real tree has no finding" in
+`scripts/terminology.test.mjs` failed. Phases 2 and 4 would add more. Operator decision, option A, typed in session
+session_01PdRUzGZ2MN9Y3wkMF2MBmg.
+
+- **Decision.** A narrow C-009 exception that lists the exact paths of the Spec Kit read-model sources 018 creates in
+  the rule's scanned scope. Findings in a listed path are not reported. The list is an exported constant of
+  `scripts/terminology.mjs` (`SPEC_KIT_UPSTREAM_TERM_PATHS`) with a comment citing this entry. Every entry is a file,
+  except the one directory below, which 018 owns and which holds Spec Kit code only. No glob is widened:
+  - `packages/mission-ui/src/contract/spec-kit.types.generated.ts` (phase 1);
+  - `packages/mission-shell/src/contract/spec-kit.generated.ts` (phase 1);
+  - `packages/mission-shell/src/contract/spec-kit-port.ts` (phase 4);
+  - `packages/mission-shell/src/client/spec-kit/` (directory, phase 4);
+  - `crates/studio-core/src/spec_kit.rs` (phase 2);
+  - `crates/studio-core/tests/spec_kit_wire.rs` (phase 2).
+- **Scope.** The rule scans no file under `packages/*/test/`, so the phase-4 tests in
+  `packages/mission-shell/test/logic/spec-kit/` need no entry and get none. The rule never scans `contracts/` or
+  `scripts/`. The one-line edits to `packages/mission-shell/src/index.ts`, `packages/mission-shell/src/testing.ts` and
+  `crates/studio-core/src/lib.rs` are not listed and must stay clean. The exception covers no UI component and no
+  story: the UI still says "mission".
+- **Rationale.**
+  - Spec Kit names its units features. The contract mirrors Spec Kit's upstream vocabulary at the boundary, and
+    renaming it would make the read model diverge from upstream.
+  - Renaming to "mission" would collide with 008's Mission Status vocabulary (`MissionStatusClient` and its types),
+    which is a different model.
+  - Avoiding the word only in identifiers does not work: wire literals such as the resource types `feature` and
+    `feature-list` are values the contract fixes, and they appear in the generated files and in the Rust structs that
+    serialize them.
+- **Alternatives rejected.**
+  - **B, rename** the contract's terms to "mission" or another word: diverges from upstream and collides with 008.
+  - **C, identifier-only avoidance** (rename identifiers, keep wire values): fails on the wire literals and on the
+    generated doc comments, so findings remain.
+  - A glob such as `**/spec-kit*` or a per-package exception: wider than the operator allowed.
+- **Enforcement.** `scripts/terminology.test.mjs` asserts the exact list, that each listed path is exempt, that an
+  unlisted sibling (for example `packages/mission-shell/src/contract/other.ts`) holding the word still fails, and that
+  the real tree has no finding (tasks.md T015a).

@@ -8,7 +8,7 @@ description: "Tasks for the Spec Kit read model, contract and client port (missi
 
 - plan.md: Summary, Technical Context, Project Structure, Phases and the shared-path table;
 - spec.md: US1 to US3, FR-001 to FR-020, SC-001 to SC-007;
-- research.md: R1 to R17;
+- research.md: R1 to R18;
 - data-model.md;
 - contracts/client-port.md, contracts/stage-derivation.md and contracts/no-copy.md;
 - adr/0001-spec-kit-client-port.md;
@@ -200,6 +200,38 @@ lines.
 
   Each is an anchored overlay with the `expectFailPattern` R10 gives, and none names a raw-tree path. Keep 008's
   entries unchanged.
+- [ ] T015a [US1] Add the C-009 exception of research R18 to `scripts/terminology.test.mjs` and `scripts/terminology.mjs`.
+  Prerequisites: T010, T013 (the generated files exist). Found during phase 1 and decided by the operator (option A);
+  Spec Kit's upstream term "feature" is allowed only in the exact paths listed below, and nowhere else.
+  - **Test first.** In `scripts/terminology.test.mjs`, add these cases and see them fail against the current rule.
+    Build the word as the existing F-48 case does (`['fea', 'ture'].join('')`).
+    - The exported `SPEC_KIT_UPSTREAM_TERM_PATHS` equals exactly the six entries below, in order (widening it is
+      a reviewed change).
+    - In a temporary tree, a file holding the word at each listed path (a file under the listed directory for the
+      directory entry) gives no finding.
+    - In the same tree, an unlisted sibling holding the word still gives a finding:
+      `packages/mission-shell/src/contract/other.ts`, `packages/mission-shell/src/client/other.ts`, and
+      `crates/studio-core/src/other.rs`. A path that only shares a prefix with an entry, such as
+      `packages/mission-shell/src/client/spec-kit-extra.ts`, also gives a finding.
+    - The existing "the real tree has no finding" case stays and passes.
+  - **Then implement.** In `scripts/terminology.mjs`, export `SPEC_KIT_UPSTREAM_TERM_PATHS` with a comment citing
+    018 research R18, and make `scan` drop findings whose root-relative path, with `/` separators, equals a file entry
+    or starts with the directory entry (which ends in `/`). `scannedFiles`, `FORBIDDEN` and the CLI output format do
+    not change. The entries:
+    - `packages/mission-ui/src/contract/spec-kit.types.generated.ts`
+    - `packages/mission-shell/src/contract/spec-kit.generated.ts`
+    - `packages/mission-shell/src/contract/spec-kit-port.ts`
+    - `packages/mission-shell/src/client/spec-kit/`
+    - `crates/studio-core/src/spec_kit.rs`
+    - `crates/studio-core/tests/spec_kit_wire.rs`
+  - No other path is added. `packages/mission-shell/test/logic/spec-kit/` is not scanned by the rule, so it is not
+    listed. No UI component or story is covered.
+  - Phases 2 (T017, T018, T021, T029) and 4 (T039, T045 to T047) rely on this exception.
+  - Commit the test cases and the implementation as two signed-off commits, tests first (`test(scripts): …`, then
+    `fix(scripts): …`). Run `pnpm test:terminology` and `pnpm test:scripts`; both pass.
+
+  Paths: modifies `scripts/terminology.test.mjs` and `scripts/terminology.mjs`; adds, deletes or renames none. Serves
+  FR-007 and FR-009 (the gate stays green) and constitution VII (hygiene, C-009).
 - [ ] T016 First record the base figures: the contract gate step, the contract proof leg, and the mission-shell and
   rust legs from main's CI run at the phase-1 base (ab9a9b1's main parent, dbef07a), in the phase-1 measurements.
   Then run all of the following:
@@ -207,6 +239,7 @@ lines.
   - `pnpm contract:check && pnpm test:contract`;
   - `pnpm contract:drift` (no `contracts/spec-kit/` path in its output, FR-008);
   - `pnpm hygiene`;
+  - `pnpm test:terminology` (0 findings, after T015a);
   - `node scripts/gate-proof.mjs local --only contract`.
 
   Record the contract gate step time and the proof-leg time from the branch's pull-request CI run, and their growth
@@ -498,7 +531,7 @@ checks R13's dynamic-path caveat and SC-005.
 ## Dependencies & execution order
 
 - Phase 1 has no in-mission predecessor. Its preconditions are listed above.
-- Phase 2 needs phase 1's bundle and examples JSON.
+- Phase 2 needs phase 1's bundle and examples JSON, and T015a's C-009 exception (so does phase 4).
 - Phase 3 needs phase 1's scripts. Its T029 needs phase 2's structs.
 - Phase 4 needs phase 3's fixtures and changes JSON.
 - `.specify/extensions/story/scripts/base.sh N` refuses a phase while the previous one is incomplete.
@@ -540,3 +573,4 @@ checks R13's dynamic-path caveat and SC-005.
 | FR-019 | T026, T034 |
 | FR-020 | T019, T021, T026, every phase's review |
 | SC-006 | T016, T038, T051 |
+| FR-007, FR-009 (gate stays green), constitution VII (C-009, R18) | T015a |

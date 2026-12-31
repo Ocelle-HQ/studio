@@ -85,7 +85,8 @@ Further changes:
   - Constitution II: no Spec Kit file is parsed (FR-019).
   - Constitution III: the schema, the generated types, the Rust structs, the examples, the fixtures and the wire
     test change together.
-  - Constitution VII: hygiene.
+  - Constitution VII: hygiene. The C-009 terminology rule gets a narrow, exact-path exception for the Spec Kit
+    read-model sources, where "feature" is Spec Kit's upstream term at the boundary (R18).
   - Files that missions 008 and 009 rewrite are not touched (R16).
 - **Scale/Scope:**
   - 8 operations, about 25 component schemas;
@@ -106,7 +107,7 @@ and SPEC-3-01 to SPEC-3-04 are settled in [research.md](research.md), R5 to R15.
 | IV. Accessibility, keyboard and visual regression | N/A | No screen or story in this mission. The stub enables later stories. |
 | V. Design-system conventions | N/A | No UI. |
 | VI. Naming | Pass | Package scopes are unchanged. Rust names follow 005 (`studio-core`, `studio_core::spec_kit`), and no crate is added. The TypeScript names are `SpecKitClient` and `createSpecKitStub`. No `ocelle-` prefix is used. |
-| VII. Public-repository hygiene | Pass | Generation happens in a scratch directory outside the repository. `redact-sandbox-paths.sh` runs before the commit. `pnpm hygiene` scans the corpus, the no-copy check keeps Studio's own records out (FR-016, FR-017), the no-parse entry allow-list keeps agent-local state out, and `NOTICE` records the third-party Spec Kit files (R11). |
+| VII. Public-repository hygiene | Pass | Generation happens in a scratch directory outside the repository. `redact-sandbox-paths.sh` runs before the commit. `pnpm hygiene` scans the corpus, the no-copy check keeps Studio's own records out (FR-016, FR-017), the no-parse entry allow-list keeps agent-local state out, and `NOTICE` records the third-party Spec Kit files (R11). Terminology (C-009, `scripts/terminology.mjs`): Spec Kit's upstream term "feature" is exempt only in the six exact paths of R18 (the generated types and lists, the port's lists, `src/client/spec-kit/`, `spec_kit.rs` and `spec_kit_wire.rs`); no UI component or story is covered, and the UI says "mission". Found during phase 1 and decided by the operator (option A). |
 | VIII. Test-first, evidence-based acceptance | Pass | Every FR has a failing-first test or a plant, listed as red cases in R10, stage-derivation.md and no-copy.md. Every test runs in an active CI gate: the scripts in `contract`, the Rust test in `rust`, and the port and stub tests in the mission-shell `logic` project. A plant proves each of the three. SC-005 is the one manual check, named in the review checklist (R11). |
 | IX. Independent review | Pass | Phase reviews with the class lenses contract, frontend, rust-host, ci-perf and docs-hygiene. |
 | X. Signed-off, conventional commits | Pass | Flow rule. |
@@ -120,6 +121,11 @@ tags.
 
 **Re-check after plan squad round 1:** unchanged in status. Rows III, VII and VIII now name the mechanisms the round
 added, and no exception is introduced.
+
+**Re-check during phase 1 (C-009):** row VII gains one recorded exception. The terminology rule (C-009) found 44
+uses of Spec Kit's upstream term "feature" in the two generated phase-1 files, and phases 2 and 4 would add more. The
+operator chose option A: a narrow, exact-path-listed exception in `scripts/terminology.mjs`, tested in
+`scripts/terminology.test.mjs` (research R18, tasks.md T015a). No other principle changes status.
 
 ## Project Structure
 
@@ -183,6 +189,8 @@ package.json                                  # contract:generate / contract:che
 gates/plants/contract/plant.json              # + 4 plants (append; shared with 008)
 gates/plants/rust/plant.json                  # + 1 plant (append; targets already on studio-core)
 gates/plants/mission-shell/plant.json         # + 1 plant (append; shared with 009)
+scripts/terminology.mjs                       # + C-009 exact-path exception for Spec Kit's term (R18)
+scripts/terminology.test.mjs                  # + its cases
 eslint.config.mjs                             # ignore raw trees; stub.ts in the boundary ignores
 NOTICE                                        # Spec Kit section
 README.md                                     # contracts/fixtures/ contents; mission-shell layout row
@@ -211,6 +219,7 @@ module in the existing core crate.
 | `eslint.config.mjs` | none known | one ignore glob; one entry in the shell boundary block's `ignores` | — |
 | `docs/ci.md` | 008 (contract gate) | the `contract` gate row; performance table rows | after 008 |
 | `README.md` | none known | the `contracts/fixtures/` paragraph and table; the `packages/mission-shell` layout row | — |
+| `scripts/terminology.mjs`, `scripts/terminology.test.mjs` | none known | one exported path list and its use in `scan` (R18); new test cases | — |
 | `NOTICE` | none known | a Spec Kit section | — |
 
 **Not touched:**
@@ -249,7 +258,11 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
      `scripts/spec-kit-contract/{wiring,layout}.test.mjs`, `contracts/fixtures/spec-kit.{openapi,examples,routes}.json`,
      `packages/mission-ui/src/contract/spec-kit.types.generated.ts`,
      `packages/mission-shell/src/contract/spec-kit.generated.ts`, `package.json`,
-     `gates/plants/contract/plant.json`, `docs/ci.md`, `README.md`.
+     `gates/plants/contract/plant.json`, `docs/ci.md`, `README.md`, `scripts/terminology.mjs`,
+     `scripts/terminology.test.mjs`.
+   - The C-009 exception of R18 (found during phase 1, decided by the operator, option A): the exact list of Spec Kit
+     read-model paths where the upstream term "feature" is allowed, test-first in `scripts/terminology.test.mjs`.
+     Phases 2 and 4 rely on it for `spec_kit.rs`, `spec_kit_wire.rs`, `spec-kit-port.ts` and `src/client/spec-kit/`.
 2. **Rust side (US1, constitution III).**
    - The `spec_kit` module with the serialization-only structs and variant structs (R9).
    - The `spec_kit_wire` test over the bundle and the examples JSON: round trip, the field set from serde, the
