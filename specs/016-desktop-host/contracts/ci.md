@@ -32,7 +32,10 @@ Timing: the cross-target checks add an estimated 60–90 s cold (re-estimated fr
 phase 1). The rust job was 84 s (`docs/ci.md`), so it will pass the "revisit if the rust job passes 2 minutes" line:
 phase 1 measures the job and its leg (clean run plus seven plants), re-sizes the leg timeout (6 min today) to about
 2× the measured p95, and records in `docs/ci.md` "Rust caching" whether the rust job now takes a cache, with the
-numbers.
+numbers. Both the rust job and its proof leg run `cargo fetch --locked` over the whole `Cargo.lock`, which phase 2
+(`windows-sys`) and phase 3 (the Tauri tree) grow, so phase 3 re-measures the job and its leg with the same method
+(T109) and records the numbers; a later phase that changes `Cargo.lock` repeats it. A p95 past the job's 5-minute
+budget stops the run for a report (SC-006).
 
 ## `Gate: desktop` (job `desktop`, new, active from phase 3)
 
@@ -69,12 +72,13 @@ Rust toolchain" and "Fetch locked crates" conditions become `matrix.gate == 'rus
 step `uses: ./.github/actions/desktop-env` with `node: 'false'` runs `if: matrix.gate == 'desktop'`. `all` needs
 `desktop`.
 
-`ciCommand` (gate step and every plant in `gates/plants/desktop/plant.json` agree exactly; set in full in phase 3):
+`ciCommand` (gate step and every plant in `gates/plants/desktop/plant.json` agree exactly, changed together in one
+commit). Its final form, from phase 7:
 
 ```text
 cargo fmt -p studio-desktop --check
 && pnpm --filter @ocelle/studio-desktop build:minimal
-&& pnpm --filter @ocelle/studio-desktop typecheck
+&& pnpm --filter @ocelle/studio-desktop typecheck:full
 && RUSTFLAGS='-D warnings' cargo check -p studio-desktop --release --frozen --target x86_64-pc-windows-msvc
 && RUSTFLAGS='-D warnings' cargo check -p studio-desktop --release --frozen --target aarch64-apple-darwin
 && cargo clippy -p studio-desktop --all-targets --frozen -- -D warnings
@@ -83,7 +87,15 @@ cargo fmt -p studio-desktop --check
 && xvfb-run -a cargo test -p studio-desktop --frozen
 && xvfb-run -a cargo test -p studio-desktop --features e2e-faults --frozen --test exit_paths
 && pnpm --filter @ocelle/studio-desktop test
+&& node --test apps/desktop/e2e/run.test.mjs apps/desktop/scripts/check-release-binary.test.mjs
 ```
+
+How it grows: phase 3 sets it with `typecheck` in place of `typecheck:full` and without the last line; phase 5
+replaces `typecheck` by `typecheck:full` (T090); phase 6 appends `&& node --test apps/desktop/e2e/run.test.mjs`
+(T111); phase 7 adds `apps/desktop/scripts/check-release-binary.test.mjs` to that `node --test` (T112). The two Node
+tests (the e2e launcher's failures, the release-binary check of R10) are outside the vitest project over `test/` and
+outside the hygiene gate's fixed `test:scripts` list, so this gate is their active CI run while `desktop-e2e` and
+`desktop-bundle` are dormant.
 
 - `build:minimal` builds the web entry in Vite mode `minimal` (`index.html` plus `src/minimal.ts`, no `mission-shell`
   or `mission-ui` import), which is what `frontendDist` holds in this gate (R2).
@@ -109,7 +121,7 @@ Plants (`gates/plants/desktop/`), with the phase that adds each:
 | a field added to one side's wire type | `cargo test` (`ipc_fixtures`) | `plant_wire_field_desktop` | 3 |
 | a clippy warning in `studio-desktop` | first clippy | `plant_clippy_desktop` | 3 |
 | a Windows-only warning in `studio-desktop` | cross-target check (Windows) | `plant_windows_desktop` | 3 |
-| a decoder output type that no longer matches `mission-ui`'s `ProjectEntry` | `typecheck` | `plant_types_desktop` | 3 |
+| a decoder output type that no longer matches `mission-ui`'s `ProjectEntry` | `typecheck` (`typecheck:full` from phase 5) | `plant_types_desktop` | 3 |
 | an added `connect-src` origin | `cargo test` (`csp`) | `plant_csp_desktop` | 4 |
 | an added capability permission | `cargo test` (`capabilities`) | `plant_capability_desktop` | 4 |
 | an `emit` call in `src-tauri/src` | `cargo test` (`no_event_emit`) | `plant_emit_desktop` | 4 |

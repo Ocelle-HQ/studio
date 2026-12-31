@@ -20,7 +20,10 @@ longer the latest when it holds the lock is abandoned and answers `superseded`.
 
 Open: (under the lock) stop and await the previous session (unsubscribe all, `stop()`), check the folder (missing →
 `show_folder_missing`, answer `folder-missing`, no core), then `Core::start`, record the recent entry, answer
-`opened`. Close: same stop, then no session. Exit: the `ExitCoordinator` stops the current session (R19, FR-015).
+`opened`. `Core::start` only spawns the supervisor and returns, so the open answers while the core is still
+`Starting` (discovery, launch and the contract check run after it); a stop in that window goes through `stop()`, which
+ends any process already launched (spec Edge Cases). Close: same stop, then no session. Exit: the `ExitCoordinator`
+stops the current session (R19, FR-015).
 On each transition to `connected` the session reads `getProject` once for the recent entry, and every `studio_read`
 of `getProject` that answers `200` in the current session also stores its `Project` in that entry (R13).
 
@@ -82,6 +85,11 @@ production wraps `@tauri-apps/api`, R11).
   route not pushed; `popstate` → `setRoute`.
 - `refocus.ts`: `visibilitychange` (visible) and window `focus`, one call per return from a loss, none after
   unsubscribe.
+- `desktop-host.ts`: `listRecentProjects()` resolves the decoded entries of an `ok: true` projects listing and
+  `listFolders(location)` the `{ location, folders }` of an `ok: true` folders listing; on a wire `{ ok: false }` or a
+  decode failure each rejects (never resolves `[]` or an empty folder list), so the shell's `safeListRecentProjects`
+  and `safeListFolders` map it to `{ ok: false }` and the screen shows its listing error, not the empty view (spec Edge
+  Cases: corrupt recent-projects store, unreadable location; contracts/ipc.md).
 
 ## RecentProjects (native, `src-tauri/src/recent.rs`)
 

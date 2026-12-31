@@ -104,11 +104,18 @@ FolderEntryWire    { "name": string, "location": string, "kind": "parent" | "fol
 - These map onto `mission-ui`'s `ProjectEntry` and `FolderEntry` (`packages/mission-ui/src/project-types.ts`); a
   TypeScript type test asserts the decoder's output types are assignable to them, and the `typecheck` script fails
   otherwise.
+- `{ "ok": false }` and a listing that fails to decode make the web host's `ShellHost.listRecentProjects()` or
+  `listFolders()` reject; neither resolves an empty list. The shell turns the rejection into its listing error
+  (`{ ok: false }`, `packages/mission-shell/src/core/host.ts` `safeListRecentProjects`, `safeListFolders`), so a corrupt
+  store or an unreadable location shows the error view, never the empty view (spec Edge Cases; data-model.md "Web
+  host"; `apps/desktop/test/desktop-host.test.ts`).
 - `studio_list_folders` (R13): `""` resolves to the user's home directory (never logged); the answered `location` is
   the canonical form of the requested one; the first entry is `kind: "parent"` (`name: ".."`, `valid: false`) except
   at a filesystem root; the rest are sub-directories sorted by name, unreadable ones left out; `valid` is true when the
   folder contains both `.kittify/` and `kitty-specs/` directories. `valid` is an existence-only test: it checks that
-  the two directories exist and opens, reads or lists nothing under them (constitution II; spec 021 D3 (ii)). A
+  the two directories exist and opens, reads or lists nothing under them (constitution II). Spec 021 D3 (ii) rules
+  that checking a `.specify/` or `.kittify/` marker exists is not reading state; the `kitty-specs/` check is the same
+  existence-only kind of check. A
   location that cannot be read answers `{ ok: false }`.
   `location` strings are opaque to the webview.
 

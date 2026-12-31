@@ -108,11 +108,14 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   passes the same rule. Pins are `=x.y.z` in `[workspace.dependencies]`; npm pins are exact and pass
   `minimumReleaseAge`. The implementer re-checks the rule at phase 3's start and records any newer eligible version in
   the phase's commit.
-- **Transitive packages** (Cargo has no release-age setting; `docs/ci.md` "Supply chain"): phase 3 lists every
-  `Cargo.lock` package that the Tauri tree adds or changes, with its crates.io publish date; anything published less
-  than 14 days before the phase's date is pinned back with `cargo update -p <crate> --precise <version>` to the newest
-  version at least 14 days old. The list is committed as phase-3 evidence, redacted with
-  `tooling/speckit/bin/redact-sandbox-paths.sh`. No automated check is added (that would be a governance change).
+- **Transitive packages** (Cargo has no release-age setting; `docs/ci.md` "Supply chain"): the enforcement is the
+  active `supply-chain` gate on `main` (`node scripts/supply-chain/check.mjs --online`), which checks every crate in
+  `Cargo.lock` against the 14-day rule on every run, with exceptions only in `.github/security-age-exceptions.json`.
+  Phases 2 and 3 run it after updating the lockfile, and also list every `Cargo.lock` package that `windows-sys`
+  (phase 2) or the Tauri tree (phase 3) adds or changes, with its crates.io publish date, as evidence; anything
+  published less than 14 days before the phase's date is pinned back with `cargo update -p <crate> --precise
+  <version>` to the newest version at least 14 days old. The lists are committed as phase evidence, redacted with
+  `tooling/speckit/bin/redact-sandbox-paths.sh`. This mission adds no check of its own.
 - **Rationale**: the workspace pin policy (Cargo.toml comment, docs/ci.md "Supply chain").
 - **Alternatives**: `tauri 2.13.1` (2026-12-12, under 14 days).
 
@@ -196,8 +199,10 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
     app directly (its pid is known) in the active `desktop` gate (R19). Project switching's process count (SC-008) and the
     return to the picker (US3-2, FR-009: open over the stub, `studio_close_project`, zero stub and child processes)
     are `src-tauri/tests/session.rs` over the real core and the stub (active); the e2e asserts the data half. The stub
-    gains a test-only scenario that writes its pid and forks a child that writes its own pid under the scratch root;
-    the stub is not a default member, so no release build contains it (FR-019).
+    gains a test-only scenario that writes its pid and forks a child that writes its own pid under the scratch root,
+    with an optional serve delay before it accepts connections, so `session.rs` can stop the session while the core is
+    still `Starting` after the open has answered (spec Edge Cases); the stub is not a default member, so no release
+    build contains it (FR-019).
 - **Rationale**: the official Tauri route for Linux WebDriver; no browser substitute counts (spec).
 - **Alternatives**: Playwright against a plain browser (not the webview; rejected by FR-008); WebdriverIO (a large
   dependency tree for ~10 calls); reading the resource-timing list without a buffered observer (rejected: an empty or
@@ -371,11 +376,15 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   README limits, and the project is opened again through the shell's open-folder dialog or Open Folder…, after which
   a successful read stores its `Project`. `src-tauri/tests/session.rs` asserts both arms over the stub: a project
   opened while the stub answers is listed with its stored `Project`, and one opened while the service is missing is
-  listed without `project`. If the folder disappears between listing and opening, the open answers `folder-missing` (R12).
+  listed without `project`. A missing folder's entry (`state: "unavailable"`) is a plain row that `mission-ui` does not
+  let the user open; if the folder disappears between listing and opening, or an open names it by key or location,
+  the open answers `folder-missing` and the native message is shown (R12).
 - **Folders**: `studio_list_folders("")` resolves to the user's home directory (never logged); a leading `parent`
   entry except at a filesystem root; sub-directories only, sorted by name, unreadable ones skipped; `valid` when the
   folder holds `.kittify/` and `kitty-specs/` (the shell's own hint text), an existence-only test that opens, reads
-  or lists nothing under them (constitution II, spec 021 D3 (ii)); the answered `location` is the canonical
+  or lists nothing under them (constitution II; spec 021 D3 (ii) rules that checking a `.specify/` or `.kittify/`
+  marker exists is not reading state, and the `kitty-specs/` check is the same existence-only kind of check); the
+  answered `location` is the canonical
   form; an unreadable location fails (contracts/ipc.md). `src-tauri/tests/folders.rs` has one test per rule over a
   scratch tree.
 - **Open Folder…** (operator decision D1, option a): the native menu item calls `NativeUi::pick_folder`; a chosen

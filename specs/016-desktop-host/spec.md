@@ -359,8 +359,10 @@ installer job.*
   the same decoded value, and the test uses a body close to the cap; a body over the cap, a `200` whose body is not
   valid JSON, or any other transport failure becomes `{ ok: false, unavailable: 'transport' }`, never a rejection.
 - The OS clipboard is unavailable (headless Linux session): copy reports `manual`.
-- A recent project's folder was moved or deleted: it is still listed; opening it starts no core, the host shows a
-  native message that the folder is missing, the picker stays shown, and the app does not crash.
+- A recent project's folder was moved or deleted: it is still listed, as an unavailable entry that cannot be opened
+  from the list (US3 scenario 5). If the folder disappears after the listing (or an open names it by key or location),
+  opening it starts no core, the host shows a native message that the folder is missing, the picker stays shown, and
+  the app does not crash.
 - A folder in a `listFolders` location cannot be read: it is left out of the listing; a location that cannot be read
   at all makes the listing fail (US3 scenario 6).
 - The recent-projects store is corrupt or unreadable: listing recent projects fails so the shell shows its listing

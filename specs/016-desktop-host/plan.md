@@ -57,7 +57,9 @@ stream lifecycle over a scripted `ChangeSource`; sessions over the real stub) an
 under `xvfb-run` (R19); `cargo test -p studio-core` (PATHEXT resolver, reap decision table, `is_live`), Linux-runnable;
 the vitest Node project in `apps/desktop` (real adapter over a scripted IPC transport, decoder, copy selection, host
 session over a recording fake shell, history, refocus) reading the same `apps/desktop/ipc-fixtures/`; `tsc --noEmit`
-(`typecheck`) over `src`, `test` and `e2e`; the end-to-end run of the built app under `xvfb-run` over W3C WebDriver
+over `src`, `test` and `e2e` (`typecheck` in phases 3 and 4, `typecheck:full`, which adds `src/main.ts`, from phase 5);
+the Node tests `apps/desktop/e2e/run.test.mjs` and `apps/desktop/scripts/check-release-binary.test.mjs`, run by the
+active `desktop` gate (contracts/ci.md); the end-to-end run of the built app under `xvfb-run` over W3C WebDriver
 through `tauri-driver` (R8, dormant until #9–#14).
 
 **Target Platform**: desktop app for Linux (x86_64, AppImage), macOS (Apple silicon only), Windows (x86_64).
@@ -131,6 +133,8 @@ session_01PdRUzLLMTUsYhrGHpfXHck), after this branch took in `main` 36397b6:
   Phases 1 and 2 run now; T031 keeps phase 3 from starting until op 034 is on `main` and in this branch (R1).
 - **G2: option a.** The new crate is `studio-workspace-check`, the `studio-` prefix that constitution VI requires of
   every crate (R14; Constitution Check row VI).
+- **G3: option a.** It concerns mission 017 only: 017 drops 016 as a prerequisite. It changes nothing in 016's
+  artifacts, phases or tasks; it is listed here so that every drift-main decision in approvals.md has its entry.
 - **G4: option a.** Out of scope: mission 030's `ShellHost` settings members and `studio_core::settings` are not
   implemented by this host; they land with #79 and #80 (spec Assumptions). Vocabulary difference, pending #217: this
   mission's degraded cause `supervisor-panicked` stays its own cause (FR-011, contracts/ipc.md), while 030 maps a
@@ -143,7 +147,7 @@ session_01PdRUzLLMTUsYhrGHpfXHck), after this branch took in `main` 36397b6:
 | Principle | Status | How |
 |---|---|---|
 | I. Screens perform no I/O | pass | All I/O is in `apps/desktop` (web adapter) and `apps/desktop/src-tauri`, `crates/studio-core`. `packages/*` unchanged (FR-023); the no-io gate is unaffected. |
-| II. Host and app boundaries | pass | The webview reaches the service only through native commands and Channels; CSP `connect-src` allows only Tauri's IPC origins, with `form-action`, `base-uri` and `object-src` `'none'`, pinned by a test (R6); an `on_navigation` predicate keeps the window on the app's origins and new windows are denied (R6); capabilities grant only the 13 app commands to the main window and app origin, pinned exactly (R7); no credential reaches the webview. The folder listing's `valid` is an existence-only test of `.kittify/` and `kitty-specs/` that opens, reads or lists nothing under them (spec 021 D3 (ii); R13, contracts/ipc.md), so the host reads no Spec Kitty project data itself. No responsibility moves across a boundary. |
+| II. Host and app boundaries | pass | The webview reaches the service only through native commands and Channels; CSP `connect-src` allows only Tauri's IPC origins, with `form-action`, `base-uri` and `object-src` `'none'`, pinned by a test (R6); an `on_navigation` predicate keeps the window on the app's origins and new windows are denied (R6); capabilities grant only the 13 app commands to the main window and app origin, pinned exactly (R7); no credential reaches the webview. The folder listing's `valid` is an existence-only test of `.kittify/` and `kitty-specs/` that opens, reads or lists nothing under them (R13, contracts/ipc.md): spec 021 D3 (ii) rules that checking a `.specify/` or `.kittify/` marker exists is not reading state; it names `.kittify/`, and the `kitty-specs/` check is the same existence-only kind of check, parsing nothing, so the host reads no Spec Kitty project data itself. No responsibility moves across a boundary. |
 | III. Contracts stay compatible | pass, with a recorded gap | The IPC payloads are a new cross-runtime contract (contracts/ipc.md) pinned in both directions by one hand-written fixture directory read by a Rust test and a TypeScript test (FR-006, R5), with change data tied to the service contract's examples. The port (`MissionStatusClient`) and `contracts/` are unchanged. Gap: later changes to `apps/desktop/ipc-fixtures/**` and `apps/desktop/src/client/**` are not routed to the contract area until #125 (D3, R21). |
 | IV. Accessibility, keyboard, visual | pass (with recorded limits) | No new Studio UI element, story or baseline: About, the link confirmation and the folder-missing message are OS dialogs (spec gate, FR-013, FR-014). The native menu is defined per OS with submenus, mnemonics and accelerators, asserted by `tests/menu.rs` (R18); Zoom In, Zoom Out and Actual Size enlarge every screen (D5). One mounted shell with `setClient` keeps the shell's focus handling across switches (R11). `index.html` has `lang="en"` and a `<title>` (vitest). Recorded not run in CI: keyboard runs on the OS dialogs and keyboard operation of the native menu itself (FR-013, FR-014, FR-022, quickstart §7). |
 | V. Ocelle design-system conventions | pass | No Studio CSS or element is added, and no stand-in for `@spec-kitty/*` (F1 option A, no exception). |
@@ -277,10 +281,12 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    `typecheck`, `test`), `index.html` (`lang`, `<title>`), `src/minimal.ts`, `src/client/wire.ts` and `decode.ts`,
    `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test; Tauri dependencies with
    the transitive age list (R4); the cross-target feasibility probe for `studio-desktop` (D4; stop and ask if it
-   fails); `.github/actions/desktop-env`; the `desktop` job with the full `ciCommand` of contracts/ci.md, its proof-leg
-   entry and `all` dependency; plants for the wire field, clippy, the Windows-only warning and the decoder types;
-   measured gate, leg and cache numbers in `docs/ci.md` (F2). Rust and TypeScript share this phase because both sides
-   of a contract and their fixtures belong together.
+   fails); `.github/actions/desktop-env`; the `desktop` job with the phase-3 `ciCommand` of contracts/ci.md, its
+   proof-leg entry and `all` dependency (job and plants in one commit, so the hygiene gate's gate-proof test stays
+   green); plants for the wire field, clippy, the Windows-only warning and the decoder types; measured gate, leg and
+   cache numbers in `docs/ci.md` (F2), and the rust job and its leg re-measured after the lockfile grew (SC-006);
+   `apps/desktop/dist/` ignored for local lint runs. Rust and TypeScript share this phase because both sides of a
+   contract and their fixtures belong together.
 4. **Native host (FR-001 native side, FR-002–FR-007, FR-009, FR-011–FR-016, FR-024; Rust `src-tauri`). Needs 2, 3.**
    Red tests in `src-tauri/tests/` first (stream_lifecycle, session, seams, folders, menu, exit, exit_paths, csp,
    navigation, capabilities, no_event_emit, release_features); `session.rs` includes open over the stub then
@@ -300,15 +306,16 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    `apps/desktop/e2e/` (WebDriver client, expected-test list, buffered resource observation, loopback listener,
    degraded causes, project switches with keyboard focus, zoom), the `e2e` script with its missing-tool failures,
    `gates/plants/desktop-e2e/`, the `desktop-e2e` entry in `gates/dormant.json`, `docs/ci.md` dormant list, the
-   not-run record (R22).
+   not-run record (R22); the launcher's own test `e2e/run.test.mjs` joins the active `desktop` gate's `ciCommand`.
 7. **Installer prerequisites and docs (FR-021 partly, FR-022; CI + docs). Needs 3, 4.**
-   `apps/desktop/scripts/check-release-binary.mjs`, `gates/plants/desktop-bundle/` and its `gates/dormant.json`
-   entry, `docs/ci.md` dormant list; README limits (not run in CI: macOS/Windows native runtime, OS-dialog and
-   native-menu keyboard runs, unsigned binaries, Apple silicon only, the R22 criteria including SC-005 until #9–#14,
-   and the lasting never-read recent-entry limit of D2), how to run against `studio-stub`, the unit-tests note. Per
-   O1 (option a) this phase does not add `.github/workflows/desktop-installers.yml`,
-   `apps/desktop/test/installer-workflow.test.ts` or the installer cost and run-budget text in `docs/ci.md`; those
-   land, as contracts/ci.md specifies them, in the pull request that re-activates `desktop-bundle`.
+   `apps/desktop/scripts/check-release-binary.mjs` with its test, which joins the active `desktop` gate's `ciCommand`,
+   `gates/plants/desktop-bundle/` and its `gates/dormant.json` entry, `docs/ci.md` dormant list; README limits (not run
+   in CI: macOS/Windows native runtime, OS-dialog and native-menu keyboard runs, unsigned binaries, Apple silicon only,
+   the R22 criteria including SC-005 until #9–#14, and the lasting never-read recent-entry limit of D2), how to run
+   against `studio-stub`, the unit-tests note. Per O1 (option a) this phase does not add
+   `.github/workflows/desktop-installers.yml`, `apps/desktop/test/installer-workflow.test.ts` or the installer cost and
+   run-budget text in `docs/ci.md`; those land, as contracts/ci.md specifies them, in the pull request that re-activates
+   `desktop-bundle`.
 
 Order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 1 and 2 touch only Rust; 3 is the contract (both sides) and the gate; 4 is
 Rust; 5 and 6 are TypeScript; 7 is CI and docs (the installer workflow itself follows in the `desktop-bundle`

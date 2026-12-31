@@ -53,7 +53,8 @@ xvfb-run -a cargo test -p studio-desktop --features e2e-faults --frozen --test e
 ```
 
 Expected: every FR-024 outcome test (`stream_lifecycle`), the session tests (concurrent opens, ten switches leave one
-stub process, open then `studio_close_project` leaves zero stub and child processes, recent entries listed with their
+stub process, open then `studio_close_project` leaves zero stub and child processes, stop-all after the open has
+answered while the core is still `Starting` leaves zero stub and child processes, recent entries listed with their
 stored `Project` and a never-read entry without it), the seam tests (link parsing and confirmation, clipboard, folder missing, About text, licence files),
 the menu tests (structure, mnemonics, accelerators, Retry, zoom, Open Folder…), CSP, navigation, capabilities,
 no-event-emit, exit-sequence tests, and the four exit-path tests (zero stub and child processes).
@@ -67,14 +68,16 @@ pnpm --filter @ocelle/studio-desktop test
 
 Expected: the real `tauri-client.ts` over a scripted transport: fixture round-trips, decoder rejections, first-state
 handling, epoch drops and resets, unsubscribe before the id, stale reads never resolved; copy selection for linux,
-macos/aarch64, macos/x86_64, windows; `session.ts` over a recording fake shell (`setClient` only, close on
-`/projects`); history push/replace, hash start route and `popstate`; refocus once per return. No test imports the
-shell's run-time entry; `typecheck:full` typechecks `src/main.ts`, the web entry (FR-001), with no diagnostic but an
-unresolved `@spec-kitty/*` module inside `packages/mission-ui`.
+macos/aarch64, macos/x86_64, windows; `session.ts` over a recording fake shell (`setClient` only, close on `/projects`);
+history push/replace, hash start route and `popstate`; refocus once per return; `listRecentProjects` and `listFolders`
+reject on `{ ok: false }` and on a decode failure, so the shell shows its listing error. No test imports the shell's
+run-time entry; `typecheck:full` typechecks `src/main.ts`, the web entry (FR-001), with no diagnostic but an unresolved
+`@spec-kitty/*` module inside `packages/mission-ui`.
 
 ## 6. End-to-end (phase 6; dormant gate `desktop-e2e` until #9–#14)
 
 ```bash
+node --test apps/desktop/e2e/run.test.mjs  # launcher failures; active, in the desktop gate's ciCommand
 cargo build -p studio-stub --frozen
 pnpm --filter @ocelle/studio-desktop e2e   # full app with e2e-faults, tauri-driver under xvfb-run
 ```
@@ -97,8 +100,12 @@ last-seen data and cannot be opened from the list (research R13, R22). Until #9�
 
 ## 8. Installers (phase 7)
 
-Phase 7 lands only the dormant `desktop-bundle` gate, its plants and `check-release-binary.mjs`; the workflow, its
-vitest check and its `docs/ci.md` cost text land in the pull request that re-activates `desktop-bundle` (operator
-decision O1, option a), and SC-005 is recorded as not run until then. In that pull request, run
-`desktop-installers.yml` by `workflow_dispatch`. Expected: three unsigned artifacts; the `sign` job skipped (not a push to `main`); the
-release-binary check passes.
+```bash
+node --test apps/desktop/scripts/check-release-binary.test.mjs   # active, in the desktop gate's ciCommand
+```
+
+Phase 7 lands only the dormant `desktop-bundle` gate, its plants and `check-release-binary.mjs` with its test; the
+workflow, its vitest check and its `docs/ci.md` cost text land in the pull request that re-activates `desktop-bundle`
+(operator decision O1, option a), and SC-005 is recorded as not run until then. In that pull request, run
+`desktop-installers.yml` by `workflow_dispatch`. Expected: three unsigned artifacts; the `sign` job skipped (not a push
+to `main`); the release-binary check passes.

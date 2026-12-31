@@ -8,8 +8,9 @@ description: "Task list for the desktop host, a Tauri 2 app over studio-core (St
 **Input**: Design documents from `specs/016-desktop-host/` (spec.md with its plan-gate amendments, including the
 F1 and O1 deferrals, plan.md with the operator decisions F1, F2, D1–D6 and O1, research.md R1–R22, data-model.md,
 contracts/ipc.md, contracts/rust-api.md, contracts/ci.md, quickstart.md, reviews/plan/round-1, analysis-report.md),
-and the operator's drift-main gate decisions G1, G2 and G4 (recorded at 2af74bf, plan.md "Decisions at the
-drift-main gate") with the drift fixes against `main` 36397b6.
+and the operator's drift-main gate decisions G1 to G4 (recorded at 2af74bf, plan.md "Decisions at the drift-main
+gate"; G3 concerns mission 017 only) with the drift fixes against `main` 36397b6 and the fixes of the fourth analysis
+(cf2e7e5: I5, I7, I9, I10, I11, C4, C5, U4 to U8).
 
 **Prerequisites** (research R1, spec Assumptions):
 
@@ -136,16 +137,19 @@ fail as declared (quickstart §1).
   the toolchain step installs both targets from `rust-toolchain.toml`; the job stays pnpm-free with no apt step
   (FR-017, FR-020, SC-006). Accepted interval (analysis U4): from this task until T047 adds the `desktop` gate in
   phase 3, no gate compiles, lints or tests `studio-desktop`; the crate is the existing empty placeholder until
-  phase 3, and the interval lies inside this branch, never on `main`
+  phase 3, and the interval lies inside this branch, never on `main`. T010 and T011 land in one commit: the hygiene
+  gate's `scripts/gate-proof/gate-proof.test.mjs` requires the gate step to equal every plant's `ciCommand`, so a
+  commit with only one of them leaves that gate red (analysis I7)
 - [ ] T011 [US7] In `gates/plants/rust/plant.json` change the three existing plants' `ciCommand` to that exact string,
   and add the four plants of contracts/ci.md: a workspace member missing from the expected list of
   `crates/studio-workspace-check/tests/members.rs` (the overlay edits that list, so the root `Cargo.toml` and
   `Cargo.lock` stay valid under `--frozen` and the check itself still runs; `plant_member_rust`), a `[[bin]]` added to a
   default member (`plant_release_bin_rust`), a Windows-only warning in `studio-core` (`plant_windows_rust`), a
   `studio-core` test file using `std::os::unix` without its `cfg` gate (`plant_unix_test_rust`); add the plant source
-  files under `gates/plants/rust/` (FR-018, FR-020)
+  files under `gates/plants/rust/`; commit together with T010, then run
+  `node --test scripts/gate-proof/gate-proof.test.mjs` on that commit (FR-018, FR-020, analysis I7)
 - [ ] T012 [US7] Run the `Gate: rust` command and the rust gate's proof (clean run, then each of the seven plants,
-  with the proof leg's runner, `docs/ci.md` "Gate proof"); every plant fails with its pattern. Run
+  with the proof leg's runner, `docs/ci.md` "The proof leg (specs/027)"); every plant fails with its pattern. Run
   `node scripts/gate-proof.mjs coverage` (FR-018, FR-020)
 - [ ] T013 [P] [US7] In `README.md` (testing section) state which packages run in `Gate: unit-tests` and that any
   `apps/*` package with a `test` script joins it (FR-022 first half, US7-7)
@@ -206,7 +210,10 @@ fail on the phase base; the Windows cross-target check is clean (quickstart §2)
   `<project-root>/.studio-stub/fixtures`, for each scenario the host tests need: a malformed stream frame, malformed
   change data, a malformed read body, an unknown event kind, per-request sequencing (a malformed body on the first
   read, a valid one on the next), and pid-and-child (the stub writes its pid and forks a child that writes its own
-  pid under the scratch root). Scratch roots from the tests' temp helpers (research R8)
+  pid under the scratch root; with the scenario's optional serve delay it waits that long after writing both pid files
+  before it accepts connections, so a test can act while the core is still `Starting`, T055; asserted: both pid files
+  exist and a connection attempt is refused before the delay ends). Scratch roots from the tests' temp helpers
+  (research R8)
 - [ ] T022 [US6] [US1] [US3] Commit T018–T021 alone, signed off: `test(016): phase 2 red — PATHEXT, reap table,
   is_live, stub scenarios`. Run `red.sh 2 phase`; it must report `"red":true`
 
@@ -219,7 +226,8 @@ fail on the phase base; the Windows cross-target check is clean (quickstart §2)
   `crates/studio-core/Cargo.toml` with the features of contracts/rust-api.md (`Win32_Foundation`, `Win32_Security`,
   `Win32_System_JobObjects`, `Win32_System_Threading`, `Win32_System_Diagnostics_ToolHelp`); update `Cargo.lock`; record
   its publish date and every new transitive package's in `specs/016-desktop-host/reviews/phase-2/cargo-lock-ages.md`
-  (research R4)
+  as evidence, and run `node scripts/supply-chain/check.mjs --online`, the active `supply-chain` gate that enforces
+  the 14-day rule over every `Cargo.lock` crate (research R4, analysis I11)
 - [ ] T025 [US6] Implement `reap_actions` (pure) and make `stop()` and `finish()` in
   `crates/studio-core/src/supervisor/process.rs` follow it (FR-016)
 - [ ] T026 [US6] Implement the Windows Job Object in `crates/studio-core/src/supervisor/process.rs` (cfg(windows)):
@@ -232,8 +240,9 @@ fail on the phase base; the Windows cross-target check is clean (quickstart §2)
   event-stream head, false for a stream that ended at open (the ones the private `ChangeStream::ended` builds: a refused
   connection, a timeout, any non-stream answer) (FR-024)
 - [ ] T028 [P] [US1] [US3] [US6] Implement the stub scenarios of T021 in `crates/studio-stub/src/` (scenario files in
-  the per-project fixtures directory, per-request sequencing, the pid-and-child scenario as test-only behaviour of a
-  crate that is not a default member, FR-019) and document them in the stub's crate docs (research R8)
+  the per-project fixtures directory, per-request sequencing, the pid-and-child scenario with its optional serve delay
+  as test-only behaviour of a crate that is not a default member, FR-019) and document them in the stub's crate docs
+  (research R8)
 - [ ] T029 [P] [US6] Add host guidance to `crates/studio-core/README.md` (contracts/rust-api.md): on macOS await
   `stop()` in the exit hook; on Windows the job ends the tree; a macOS GUI host should prefer
   `STUDIO_MISSION_STATUS_SERVICE` (minimal `PATH`); `ChangeStream::is_live` tells whether a reopen succeeded; the
@@ -290,7 +299,8 @@ plants fail as declared (quickstart §3).
   eligible); `apps/desktop/src-tauri/Cargo.toml` uses them, has `tauri` with feature `test` as a dev-dependency,
   `studio-core` as a dependency and `[features] e2e-faults = []` (off by default). Update `Cargo.lock` and write
   `specs/016-desktop-host/reviews/phase-3/cargo-lock-ages.md`: every new `Cargo.lock` package with its publish date,
-  each at least 14 days old (research R4)
+  each at least 14 days old, as evidence; the enforcement is the active `supply-chain` gate, so run
+  `node scripts/supply-chain/check.mjs --online` and record that it passes (research R4, analysis I11)
 - [ ] T034 [US7] Cross-target feasibility probe (decision D4): with T033 in place, run
   `RUSTFLAGS='-D warnings' cargo check -p studio-desktop --release --frozen --target x86_64-pc-windows-msvc` and
   `--target aarch64-apple-darwin` on Linux and record the result in
@@ -362,27 +372,48 @@ plants fail as declared (quickstart §3).
   install through `./.github/actions/node` unless input `node` is `'false'` (default `'true'`; the proof leg sets
   `'false'` because its own node step installs) (F2, research R3)
 - [ ] T047 [US7] In `.github/workflows/ci.yml` add the `desktop` job (job id = gate id, one `id: gate` step running the
-  full `desktop` `ciCommand` of contracts/ci.md, `uses: ./.github/actions/desktop-env`, initial timeout 20 min). Add
-  `desktop` to the proof-leg matrix's `gate` list and an `include` entry with `gate: desktop`, `timeout: 60` (initial),
+  phase-3 `desktop` `ciCommand` of contracts/ci.md: its final form with `typecheck` in place of `typecheck:full` and
+  without the last `node --test` line; `uses: ./.github/actions/desktop-env`, initial timeout 20 min). Add `desktop`
+  to the proof-leg matrix's `gate` list and an `include` entry with `gate: desktop`, `timeout: 60` (initial),
   `pnpm: 'true'`, `fetch: ''`, `install: 'true'`, `jobs: 1` and `deadline_ms: ''`: since 028 every entry sets `jobs` and
   `deadline_ms`, and `scripts/gate-proof/gate-proof.test.mjs` requires `jobs: 1` and `deadline_ms: ''` for every gate
   but `hygiene`, so the desktop leg stays serial (its clean run and plants one after another over the shared cache, F2).
   Make the toolchain and fetch steps' conditions `matrix.gate == 'rust' || matrix.gate == 'desktop'` and add the
-  `desktop-env` step `if: matrix.gate == 'desktop'` with `node: 'false'`; let `all` need `desktop`;
-  `node --test scripts/gate-proof/gate-proof.test.mjs` passes (FR-020, F2, D4)
+  `desktop-env` step `if: matrix.gate == 'desktop'` with `node: 'false'`; let `all` need `desktop`. No commit of its
+  own: T047 and T048 land in one commit, because the hygiene gate's `scripts/gate-proof/gate-proof.test.mjs` requires
+  the gate jobs, the matrix gates and the plant directories to match, and fails while `gates/plants/desktop/` is
+  missing (T048 runs it; FR-020, F2, D4, analysis I7)
 - [ ] T048 [US7] Add `gates/plants/desktop/plant.json` (every `ciCommand` equal to the gate step's) with the four
   phase-3 plants of contracts/ci.md and their sources: a field added to one side's wire type
   (`plant_wire_field_desktop`), a clippy warning (`plant_clippy_desktop`), a Windows-only warning
-  (`plant_windows_desktop`), a decoder output type no longer matching `ProjectEntry` (`plant_types_desktop`); run
-  `node scripts/gate-proof.mjs coverage` and the gate's proof (FR-020)
+  (`plant_windows_desktop`), a decoder output type no longer matching `ProjectEntry` (`plant_types_desktop`). Commit it
+  together with T047 (`ci(016): desktop gate, proof leg and plants`), then on that commit run
+  `node --test scripts/gate-proof/gate-proof.test.mjs` (passes), `node scripts/gate-proof.mjs coverage` and the gate's
+  proof (FR-020, analysis I7). Prerequisites: T046, T047. Paths: adds `gates/plants/desktop/plant.json` and the four
+  plant sources under `gates/plants/desktop/`
 - [ ] T049 [US7] Measure the `desktop` gate (cold and with the cache), its proof leg (clean run plus four plants) and
   the compressed size of the `desktop` cache entry (at least three runs); in `docs/ci.md` add the gate to the gate
   table, its budget and the leg's (each about 2× the measured p95, also set as the job and leg timeouts in `ci.yml`),
   restate "Normal PR completion" on the `proof (desktop)` path, and add to "Rust caching" the `desktop` shared cache,
   its size, its share of the 10 GB quota and the rationale (F2 option A, contracts/ci.md)
+- [ ] T109 [US7] Re-measure the rust gate in `docs/ci.md` and `.github/workflows/ci.yml` after the lockfile grew:
+  `Cargo.lock` now holds phase 2's `windows-sys` tree and phase 3's Tauri tree, and the rust job and its proof leg
+  both run `cargo fetch --locked` over the whole lockfile. Measure the rust job and its proof leg (clean run plus
+  seven plants, at least three runs) with T014's method; record the numbers in `docs/ci.md` beside T014's and restate
+  the "Rust caching" line with them; re-size the leg timeout to about 2× the measured p95 in `ci.yml` if it moved. If
+  the job's p95 passes its 5-minute budget, stop and report (SC-006; plan.md "Performance Goals"). A later phase that
+  changes `Cargo.lock` repeats this measurement in its evidence task (SC-006, contracts/ci.md, analysis C5).
+  Prerequisites: T033, T049. Paths: modifies `docs/ci.md`, and `.github/workflows/ci.yml` only if the leg timeout
+  moves
+- [ ] T110 [P] [US7] Ignore the built web entry for local lint runs in `eslint.config.mjs` and `.gitignore`: add
+  `'apps/desktop/dist/**'` to the top-level `ignores` of `eslint.config.mjs` and `apps/desktop/dist/` to `.gitignore`
+  (beside `apps/desktop/src-tauri/gen/`), each with a comment that it is the `build:minimal` and `build` output
+  (ESLint does not read `.gitignore`, so a local `pnpm lint` after a build would lint the built files; CI's `eslint`
+  job builds nothing) (analysis U6). Prerequisites: T036. Paths: modifies `eslint.config.mjs`, `.gitignore`
 - [ ] T050 [US1] [US7] Complete `specs/016-desktop-host/reviews/phase-3/evidence.md` (redacted): quickstart §3 output,
-  the exact gate command passing, the plant results, the numbers of T049, links to the age list (T033) and the probe
-  (T034)
+  the exact gate command passing, `pnpm lint` (the active `eslint` gate, over every new `apps/desktop` `.ts` and
+  `.mjs` file) passing after `build:minimal`, the plant results, the numbers of T049 and T109, links to the age list
+  and the `supply-chain` run (T033) and the probe (T034)
 
 **Checkpoint**: the IPC contract is pinned in both directions; `desktop` is a required, proven gate.
 
@@ -451,9 +482,14 @@ navigation and exact capabilities.
   `studio_read` of `getProject` answers `{ ok: true, value }` (contracts/ipc.md `ReadResultWire`, row "`Answer` 200,
   body JSON"), never a panic answer and no crash; the stub has no notion of a non-project folder, so a real service's
   refusal of it maps through the row "declared problem status, body JSON" (`refusal`), tested with the other rows of
-  that mapping; stop-all issued while an open is inside `Core::start` (issued as soon as the pid-and-child scenario's
-  pid file appears, before the open answers) waits for that open under the session lock and leaves zero stub and child
-  processes (spec Edge Cases; FR-009, FR-015)
+  that mapping. Quit during the core's start-up (spec Edge Cases; analysis U4): `Core::start` only spawns the
+  supervisor and returns, and discovery, launch and the contract check run after the open has answered, so over the
+  pid-and-child scenario with its serve delay (T021) the test waits for the open's `opened` answer and for both pid
+  files, checks that the session's state is still the start-up one (the core still `Starting`, no `connected` state
+  message yet), issues stop-all, and asserts zero stub and child processes once it returns. The session lock: an open
+  of a second project that is still waiting for the first session's `stop()` when stop-all is issued is waited for
+  under the session lock, and the session it started is stopped too, again leaving zero stub and child processes
+  (FR-009, FR-015)
 - [ ] T056 [P] [US4] [US5] Add `apps/desktop/src-tauri/tests/seams.rs` over the recording `NativeUi`: link decline opens
   nothing; confirm opens the serialised URL exactly once; the prompt shows the ASCII host on its own line then the full
   URL (data-model.md `LinkPrompt.host_ascii`, `LinkPrompt.url`); userinfo shows the real host; a bidi override, a
@@ -515,8 +551,9 @@ navigation and exact capabilities.
   to `connected` read `getProject` once and store it in the recent entry, and store every 200 `getProject` read of the
   current session (data-model.md `SessionManager.id`, `SessionManager.root` — the canonical path of the opened folder,
   never logged or put in an error text —, `.seq`, `.current_state`, `.core`, `.subscriptions`, `.connections`); stop-all
-  takes the same lock, so an open inside `Core::start` is stopped after it answers (spec Edge Cases; FR-009, FR-012,
-  FR-015, D2)
+  takes the same lock, so an open in progress is stopped after it answers, and a session whose core is still
+  `Starting` (the open has answered; discovery, launch or the contract check still running) is stopped through
+  `stop()`, which ends any process already launched (spec Edge Cases; FR-009, FR-012, FR-015, D2)
 - [ ] T065 [US1] Implement `apps/desktop/src-tauri/src/stream.rs` (data-model.md "SubscriptionTask"; research R9): the
   `ChangeSource` production wrapper over `studio_core::Core`, the state machine, `is_live` as open ok, the ready wait,
   backoff with `StreamTimings`, one `resync` per outage, epochs and `studio_stream_reset`, cursor rules, the
@@ -567,9 +604,9 @@ navigation and exact capabilities.
 - [ ] T075 [US1] [US6] Re-measure the `desktop` gate and leg (ten plants now) and update their budgets and timeouts in
   `docs/ci.md` and `ci.yml` (about 2× the measured p95; contracts/ci.md "Budgets")
 - [ ] T076 [US1] [US2] [US3] [US4] [US5] [US6] Write `specs/016-desktop-host/reviews/phase-4/evidence.md` (redacted):
-  quickstart §4 output, the exact gate command passing, plant results, numbers, and the not-run record: keyboard runs on
-  the OS About, link-confirmation, folder-picker and folder-missing dialogs; keyboard operation of the native menu; the
-  macOS exit hook and Windows session end at run time (FR-013, FR-014, FR-016, quickstart §7)
+  quickstart §4 output, the exact gate command passing, `pnpm lint` passing, plant results, numbers, and the not-run
+  record: keyboard runs on the OS About, link-confirmation, folder-picker and folder-missing dialogs; keyboard operation
+  of the native menu; the macOS exit hook and Windows session end at run time (FR-013, FR-014, FR-016, quickstart §7)
 
 **Checkpoint**: the native host is complete and gated; everything but the webview's rendering is tested on Linux.
 
@@ -627,9 +664,12 @@ runs over a scripted transport fed from `ipc-fixtures`; no test imports the shel
   round-trip (FR-010, research R11) — and `apps/desktop/test/refocus.test.ts` over a fake event target: one call per
   return from a loss even when both events fire, none without a loss, none after unsubscribe (FR-013 `onWindowRefocus`)
 - [ ] T083 [P] [US3] [US4] Add `apps/desktop/test/desktop-host.test.ts`: the `ShellHost` members over a scripted
-  transport: `openProject` per `OpenOutcome` arm; `listRecentProjects` and `listFolders` decode the listings
-  (including `ok: false`); `copyText` answers per `copied`/`manual`; `openExternalLink` re-validates the scheme and
-  calls `studio_open_link` once without navigating; no browser storage is used (FR-013, US4)
+  transport: `openProject` per `OpenOutcome` arm; `listRecentProjects` and `listFolders` resolve the decoded entries for
+  an `ok: true` listing, and reject on a wire `{ ok: false }` and on a decode failure (never resolve `[]` or an empty
+  folder list), and the shell's `safeListRecentProjects` and `safeListFolders` turn that rejection into `{ ok: false }`,
+  its listing error (contracts/ipc.md listings, data-model.md "Web host", analysis U5); `copyText` answers per
+  `copied`/`manual`; `openExternalLink` re-validates the scheme and calls `studio_open_link` once without navigating; no
+  browser storage is used (FR-013, US4)
 - [ ] T084 [US1] [US2] [US3] [US4] Commit T079–T083 alone, signed off: `test(016): phase 5 red — web adapter and
   host`. Run `red.sh 5 phase`; it must report `"red":true`
 
@@ -648,7 +688,8 @@ runs over a scripted transport fed from `ipc-fixtures`; no test imports the shel
 - [ ] T087 [US3] [US2] Implement `apps/desktop/src/host/session.ts`, `apps/desktop/src/host/history.ts` and
   `apps/desktop/src/host/refocus.ts` per data-model.md "Web host" (FR-009, FR-010, FR-011, FR-013)
 - [ ] T088 [US3] [US4] Implement `apps/desktop/src/host/desktop-host.ts` (the desktop `ShellHost` members over the
-  commands) (FR-013)
+  commands; `listRecentProjects` and `listFolders` reject on a wire `{ ok: false }` and on a decode failure,
+  data-model.md "Web host") (FR-013, spec Edge Cases)
 - [ ] T089 [US1] Write `apps/desktop/src/main.ts`: the only module with a run-time import of
   `@moes-media/mission-shell/shell`; registers the `mission-ui` elements, reads `studio_platform` once, opens
   `studio_app_events`, mounts the shell in desktop mode through `apps/desktop/src/host/session.ts`; it is built only by
@@ -669,7 +710,7 @@ runs over a scripted transport fed from `ipc-fixtures`; no test imports the shel
   them. Prerequisites: T089. Paths: modifies `.github/workflows/ci.yml`, `gates/plants/desktop/plant.json`,
   `docs/ci.md`; adds the two overlay sources under `gates/plants/desktop/`
 - [ ] T091 [US1] [US2] [US3] [US4] Write `specs/016-desktop-host/reviews/phase-5/evidence.md` (redacted): quickstart §5
-  output, the gate command passing (with `typecheck:full`), the T089 probe, plant results
+  output, the gate command passing (with `typecheck:full`), `pnpm lint` passing, the T089 probe, plant results
 
 **Checkpoint**: every adapter and host rule is tested in Node now; only the bundled run waits on #9–#14.
 
@@ -727,12 +768,19 @@ scripts/gate-proof.mjs coverage` accepts the dormant entry; the run itself is re
   `mission-ui` bundle, `@spec-kitty/*` until #9–#14); add it to `docs/ci.md` "Dormant gates" with the re-activation
   steps (job using `desktop-env` with `e2e: 'true'`, proof-leg entry, `all` dependency); run `node
   scripts/gate-proof.mjs coverage` (F1, contracts/ci.md)
-- [ ] T100 [US1] [US2] [US3] [US5] Confirm `pnpm --filter @ocelle/studio-desktop typecheck` covers `apps/desktop/e2e/`
-  and passes; write `specs/016-desktop-host/reviews/phase-6/evidence.md` (redacted) with the not-run record of research
-  R22, deferred by the spec's plan-gate amendment F1: SC-001; SC-002's request-record and listener half; SC-003's
-  running-app half; SC-008's data half; US1's independent test and scenarios 1, 2, 6. Also record as exercised only by
-  the dormant e2e (clippy under `e2e-faults` is their only active check, analysis U5): the
-  `STUDIO_DESKTOP_E2E_FAULT=supervisor-panic` hook of T072 and the resource-timing initialization script of T095
+- [ ] T111 [US1] Launcher test in the active gate: `.github/workflows/ci.yml`, `gates/plants/desktop/plant.json`.
+  Append `&& node --test apps/desktop/e2e/run.test.mjs` to the `desktop` gate's `ciCommand`, in the gate step and in
+  every plant entry alike, in one commit (the hygiene gate's `gate-proof.test.mjs` requires them equal); run
+  `node --test scripts/gate-proof/gate-proof.test.mjs`, `node scripts/gate-proof.mjs coverage` and the gate's proof
+  (every plant still fails with its pattern) (FR-008, contracts/ci.md, analysis C4). Prerequisites: T094, T099.
+  Paths: modifies `.github/workflows/ci.yml`, `gates/plants/desktop/plant.json`
+- [ ] T100 [US1] [US2] [US3] [US5] Confirm `pnpm --filter @ocelle/studio-desktop typecheck:full` (the `desktop` gate's
+  typecheck since T090) covers `apps/desktop/e2e/` and passes, and that `pnpm lint` passes; write
+  `specs/016-desktop-host/reviews/phase-6/evidence.md` (redacted) with the not-run record of research R22, deferred by
+  the spec's plan-gate amendment F1: SC-001; SC-002's request-record and listener half; SC-003's running-app half;
+  SC-008's data half; US1's independent test and scenarios 1, 2, 6. Also record as exercised only by the dormant e2e
+  (clippy under `e2e-faults` is their only active check, analysis U5): the `STUDIO_DESKTOP_E2E_FAULT=supervisor-panic`
+  hook of T072 and the resource-timing initialization script of T095
 
 **Checkpoint**: the end-to-end run exists, typechecks and is proven by a plant the day it is re-activated.
 
@@ -761,6 +809,13 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
 
 - [ ] T103 [US7] Implement `apps/desktop/scripts/check-release-binary.mjs` (the release binary path from Tauri's
   target directory, or an argument) (research R10, R16)
+- [ ] T112 [US7] Release-binary test in the active gate: `.github/workflows/ci.yml`, `gates/plants/desktop/plant.json`.
+  Add `apps/desktop/scripts/check-release-binary.test.mjs` to the `node --test` that T111 appended to the `desktop`
+  gate's `ciCommand` (final form in contracts/ci.md), in the gate step and every plant entry alike, in one commit; run
+  `node --test scripts/gate-proof/gate-proof.test.mjs`, `node scripts/gate-proof.mjs coverage` and the gate's proof, so
+  the check that keeps `e2e-faults` out of release binaries stays guarded while `desktop-bundle` is dormant (research
+  R10, contracts/ci.md, analysis C4). Prerequisites: T103, T111. Paths: modifies `.github/workflows/ci.yml`,
+  `gates/plants/desktop/plant.json`
 - [ ] T104 [US7] Add `gates/plants/desktop-bundle/plant.json` (`ciCommand` of contracts/ci.md: `typecheck:full`,
   `build`, `tauri build --bundles appimage`, the release-binary check) with its two plants (`e2e-faults` enabled in
   the release build, failing at the `compile_error!`; the guard removed and the feature enabled,
@@ -774,14 +829,16 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
   not run until #9–#14, as the spec's plan-gate amendments F1 and O1 defer them; the `supervisor-panic` hook and the
   resource-timing script exercised only by the dormant e2e (T100); the lasting never-read recent-entry limit of D2
   (FR-022, quickstart §7, research R22)
-- [ ] T106 [US7] Confirm the O1 boundary: this branch adds no `.github/workflows/desktop-installers.yml`, no
-  `apps/desktop/test/installer-workflow.test.ts` and no installer cost text in `docs/ci.md`; contracts/ci.md keeps
-  their specification for the re-activation pull request (spec plan-gate amendment O1, FR-021, SC-005)
+- [ ] T106 [US7] Confirm the O1 boundary: the installer workflow, its vitest check and its cost text are absent.
+  This branch adds no `.github/workflows/desktop-installers.yml`, no `apps/desktop/test/installer-workflow.test.ts`
+  and no installer cost text in `docs/ci.md`; contracts/ci.md keeps their specification for the re-activation pull
+  request (spec plan-gate amendment O1, FR-021, SC-005; analysis I9: the paths stay off the first line so they are
+  not routed as phase paths)
 - [ ] T107 [US7] Confirm FR-023 and D3: `git diff --stat "$(cat specs/016-desktop-host/reviews/phase-1/base.sha)"..HEAD
   -- packages/mission-ui packages/mission-shell tooling/speckit/governance/classes.json` is empty, and record it
-- [ ] T108 [US7] [US5] Run both gate commands (`rust`, `desktop`) and `node scripts/gate-proof.mjs coverage` on the
-  phase head; write `specs/016-desktop-host/reviews/phase-7/evidence.md` (redacted): outputs, T106 and T107 results, and
-  the mission's complete not-run list (quickstart §7, research R22)
+- [ ] T108 [US7] [US5] Run both gate commands (`rust`, `desktop`), `pnpm lint` and
+  `node scripts/gate-proof.mjs coverage` on the phase head; write `specs/016-desktop-host/reviews/phase-7/evidence.md`
+  (redacted): outputs, T106 and T107 results, and the mission's complete not-run list (quickstart §7, research R22)
 
 **Checkpoint**: the mission's deliverables are in place; the bundle, the end-to-end run and the installers wait on
 #9–#14 behind proven dormant gates.
@@ -796,7 +853,9 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
   006 and 014 before phase 1 (T001); op 034 (#225) before phase 3 (T031).
 - **Within a phase**: preconditions → (fixtures, phase 3) → scaffold → red commit → green → plants → measurements →
   evidence. In phase 3 the fixtures commit (T032) precedes every type (T036). In phase 4 the `src/lib.rs` edits
-  (T070, T071, T072) run in that order, and T073 follows T071 (`tauri.conf.json`).
+  (T070, T071, T072) run in that order, and T073 follows T071 (`tauri.conf.json`). A change to a gate step and to its
+  plants' `ciCommand` is one commit (T010 with T011, T047 with T048, T090, T111, T112), so no commit leaves the hygiene
+  gate's `gate-proof.test.mjs` red (analysis I7).
 - **User stories**: US7 is phases 1, 3 (gate) and 7; US6 is phases 2 and 4; US1 runs through phases 2–6; US2, US3 and
   US4 are phases 4 and 5 (and 6 for US2, US3); US5 is phases 4, 6 and 7. No story is complete before phase 5 (P1
   stories) or phase 7; US7's installer half (FR-021, US7-4, SC-005) is deferred by the spec's plan-gate amendment
@@ -807,12 +866,13 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
 - Phase 1: T004 ∥ T005 (red); T008 ∥ T013 alongside T007, T009–T011.
 - Phase 2: T018 ∥ T019 ∥ T020 ∥ T021 (red); T027 ∥ T028 ∥ T029 alongside the supervisor chain T023 → T024 → T025 →
   T026.
-- Phase 3: T037 ∥ T038 ∥ T039 ∥ T040 (red); T045 ∥ T046 alongside T042–T044.
+- Phase 3: T037 ∥ T038 ∥ T039 ∥ T040 (red); T045 ∥ T046 ∥ T110 alongside T042–T044; T047 and T048 in one
+  commit; T109 after T049.
 - Phase 4: T053–T062 all in parallel (red, separate files); T067 ∥ T068 ∥ T069 ∥ T070 after T064–T066; T073 after
   T071 (both edit `tauri.conf.json`).
 - Phase 5: T079–T083 in parallel (red); T086 alongside T085, then T087 ∥ T088.
-- Phase 6: T095 ∥ T096 ∥ T097 ∥ T098 after T094.
-- Phase 7: T105 alongside T103–T104.
+- Phase 6: T095 ∥ T096 ∥ T097 ∥ T098 after T094; T111 after T099.
+- Phase 7: T105 alongside T103–T104; T112 after T103.
 
 ## Implementation strategy
 
@@ -837,7 +897,8 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
   the opt-in `e2e-faults` leg under `xvfb-run`). T031 stops the run until op 034 is on `origin/main` and in this
   branch, and records how a phase opts in to each leg; phases 3, 4 and 5 opt in as recorded. Phases 6 and 7 red-test
   with `*.test.mjs` files (014's `node` suite) after a scaffold commit (T093, T102); their `apps/desktop` source changes
-  select op 034's suites in `tdd-check`.
+  select op 034's suites in `tdd-check`. In CI those two files run in the active `desktop` gate, appended to its
+  `ciCommand` by T111 and T112 (analysis C4); the vitest project over `test/` does not reach them.
 - **Red commits** (plan.md phases 1 and 3, research R15, aligned after the analysis, finding I4). Phase 1 records the
   failing cross-target checks with the probe (T002) before the cfg gates fix them (T009); its red commit is the
   `studio-workspace-check` tests (T004–T006), because neither `.github/workflows/ci.yml` nor a cross-target check is
