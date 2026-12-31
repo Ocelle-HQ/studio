@@ -1,0 +1,9 @@
+state: known
+value: planned
+evidence:
+  - kind: document-present
+    document: spec
+    path: specs/002-trip-planner/spec.md
+  - kind: document-present
+    document: plan
+    path: specs/002-trip-planner/plan.md

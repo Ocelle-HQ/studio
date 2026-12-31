@@ -1,0 +1,18 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: UnknownEntry
+description: Something the model does not recognize, with its location and raw kind; the raw text is never copied
+  (data-model.md § Unknown entries, FR-004).
+type: object
+additionalProperties: false
+required:
+  - path
+  - rawKind
+properties:
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: "The file (data-model.md: UnknownEntry.path)."
+  rawKind:
+    $ref: ./_defs.yaml#/RawKind
+  line:
+    $ref: ./_defs.yaml#/Count
+    description: "The line, when the content is a line or a section (data-model.md: UnknownEntry.line)."

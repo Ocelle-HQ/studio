@@ -1,0 +1,29 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: NotFound
+description: "The 404 application/problem+json body of getFeature, listDocuments, getDocumentContent and getTasks.
+  resource is a feature resource for an unknown feature id, and a document resource for an unknown path of a known
+  feature; the contract check rejects any other (data-model.md § Errors: NotFound.type, NotFound.title,
+  NotFound.resource)."
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - type
+  - title
+  - resource
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  type:
+    type: string
+    const: not-found
+    description: "The problem type (data-model.md: NotFound.type)."
+  title:
+    type: string
+    minLength: 1
+    maxLength: 256
+    description: "A short human-readable summary (data-model.md: NotFound.title)."
+  resource:
+    $ref: ./ResourceRef.yaml
+    description: "The resource not found: feature or document (data-model.md: NotFound.resource)."

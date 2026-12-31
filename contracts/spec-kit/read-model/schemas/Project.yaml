@@ -1,0 +1,39 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: Project
+description: The Spec Kit project as Studio sees it, the answer of getProject (data-model.md § Project).
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - kind
+  - specKitVersion
+  - integration
+  - constitution
+  - featureDirectory
+  - featureCount
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  kind:
+    type: string
+    enum:
+      - spec-kit
+    description: "The project kind (data-model.md: Project.kind, research R6). A new value is a schema change (R2)."
+  specKitVersion:
+    $ref: ./StringValue.yaml
+    description: "The Spec Kit version, or unknown with reason no-marker or unreadable (data-model.md: Project.specKitVersion)."
+  integration:
+    $ref: ./StringValue.yaml
+    description: "The integration chosen at init, or unknown with reason not-recorded or unreadable (data-model.md:
+      Project.integration)."
+  constitution:
+    $ref: ./Constitution.yaml
+    description: "Whether a constitution is present (data-model.md: Project.constitution)."
+  featureDirectory:
+    $ref: ./_defs.yaml#/RelPath
+    description: "The directory that holds the features, normally specs (data-model.md: Project.featureDirectory)."
+  featureCount:
+    $ref: ./_defs.yaml#/Count
+    description: "The number of features, equal to the length of listFeatures features (data-model.md: Project.featureCount;
+      § Coherence rule 2)."

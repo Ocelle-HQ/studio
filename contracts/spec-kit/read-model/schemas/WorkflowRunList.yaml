@@ -1,0 +1,17 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: WorkflowRunList
+description: The answer of listWorkflowRuns (data-model.md § Workflow runs).
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - runs
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  runs:
+    type: array
+    items:
+      $ref: ./WorkflowRun.yaml
+    description: The recorded runs.

@@ -1,0 +1,13 @@
+id: run-20261201-01
+workflow: speckit
+state: completed
+featureId: 001-photo-albums
+startedAt: 2026-12-01T09:12:00Z
+endedAt: 2026-12-01T09:47:30Z
+steps:
+  - id: specify
+    state: completed
+  - id: plan
+    state: completed
+  - id: tasks
+    state: completed

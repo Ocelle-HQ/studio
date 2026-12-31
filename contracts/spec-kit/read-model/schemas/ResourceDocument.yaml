@@ -1,0 +1,17 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ResourceDocument
+description: "getDocumentContent of one document of one feature (data-model.md: ResourceRef.path)."
+type: object
+additionalProperties: false
+required:
+  - type
+  - featureId
+  - path
+properties:
+  type:
+    type: string
+    const: document
+  featureId:
+    $ref: ./_defs.yaml#/FeatureId
+  path:
+    $ref: ./_defs.yaml#/RelPath

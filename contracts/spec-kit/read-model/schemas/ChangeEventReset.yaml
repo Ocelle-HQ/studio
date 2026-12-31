@@ -1,0 +1,29 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ChangeEventReset
+description: "Read everything again. Every subscription opens with a reset at seq 1, reason opened (or provider-restart)
+  (data-model.md: ChangeEvent.reason)."
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - kind
+  - seq
+  - reason
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  kind:
+    type: string
+    const: reset
+  seq:
+    $ref: ./_defs.yaml#/Seq
+    description: "Previous seq + 1 within the subscription, 1 for the opening reset (data-model.md: ChangeEvent.seq)."
+  reason:
+    type: string
+    enum:
+      - opened
+      - gap
+      - provider-restart
+      - overflow
+    description: "Why the consumer must read everything again (data-model.md: ChangeEvent.reason)."

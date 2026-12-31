@@ -1,0 +1,12 @@
+schemaVersion: "0.1"
+kind: spec-kit
+specKitVersion:
+  state: unknown
+  reason: no-marker
+integration:
+  state: unknown
+  reason: not-recorded
+constitution:
+  state: absent
+featureDirectory: specs
+featureCount: 0

@@ -1,0 +1,261 @@
+openapi: 3.1.0
+info:
+  title: Spec Kit read model
+  version: 0.1.0
+  summary: What Studio can show about a GitHub Spec Kit project, read-only.
+  description: >-
+    The Studio-owned read model of a Spec Kit project (FR-001): the project, the feature list, feature detail,
+    document listing and content, tasks, workflow runs and a change stream. It is neither vendored nor pinned to an
+    upstream contract. Every document carries schemaVersion, the major.minor of info.version. While the major is 0,
+    every schema change is breaking and raises the minor; a consumer accepts only the exact major.minor it was built
+    for (CHANGELOG.md, contracts/spec-kit/README.md, research R2). A feature's stage follows the normative table in
+    stage-derivation.md (FR-003a). The objects are closed, nothing is null, every union has a string discriminator and
+    every integer a range, so the Rust structs of studio_core::spec_kit express the schema without custom code (R9).
+tags:
+  - name: Project
+    description: The project and its features.
+  - name: Documents
+    description: The documents of a feature.
+  - name: Tasks
+    description: The tasks of a feature.
+  - name: Workflows
+    description: Recorded workflow runs.
+  - name: Changes
+    description: The change stream.
+paths:
+  /project:
+    get:
+      operationId: getProject
+      summary: Read the project.
+      tags: [Project]
+      responses:
+        '200':
+          description: The project.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+  /features:
+    get:
+      operationId: listFeatures
+      summary: List the features, ordered by id ascending.
+      tags: [Project]
+      responses:
+        '200':
+          description: The features; may be empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureList'
+  /features/{featureId}:
+    get:
+      operationId: getFeature
+      summary: Read one feature with its stage, evidence, documents, unknown entries and checklists.
+      tags: [Project]
+      parameters:
+        - $ref: '#/components/parameters/FeatureId'
+      responses:
+        '200':
+          description: The feature.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /features/{featureId}/documents:
+    get:
+      operationId: listDocuments
+      summary: List the documents of one feature.
+      tags: [Documents]
+      parameters:
+        - $ref: '#/components/parameters/FeatureId'
+      responses:
+        '200':
+          description: The documents, the same list as the feature's documents.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentList'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /features/{featureId}/documents/content:
+    get:
+      operationId: getDocumentContent
+      summary: Read one document of one feature, truncated at DOCUMENT_TEXT_CAP UTF-8 bytes.
+      tags: [Documents]
+      parameters:
+        - $ref: '#/components/parameters/FeatureId'
+        - name: path
+          in: query
+          required: true
+          description: The document path, one of the feature's listed documents.
+          schema:
+            $ref: './schemas/_defs.yaml#/RelPath'
+      responses:
+        '200':
+          description: The document content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentContent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /features/{featureId}/tasks:
+    get:
+      operationId: getTasks
+      summary: Read the tasks of one feature, grouped as the document groups them.
+      tags: [Tasks]
+      parameters:
+        - $ref: '#/components/parameters/FeatureId'
+      responses:
+        '200':
+          description: The tasks, or absent for a feature with no tasks document (a success, not a refusal).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tasks'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /workflow-runs:
+    get:
+      operationId: listWorkflowRuns
+      summary: List the recorded workflow runs.
+      tags: [Workflows]
+      responses:
+        '200':
+          description: The runs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowRunList'
+  /changes:
+    get:
+      operationId: streamChanges
+      summary: Subscribe to the change stream.
+      description: >-
+        Each event carries seq, scoped to the subscription: every subscription opens with a reset at seq 1 (reason
+        opened, or provider-restart), and seq increases by exactly 1 per event. A consumer reads everything again on
+        any reset and treats any other seq than previous + 1 as a gap (research R5).
+      tags: [Changes]
+      responses:
+        '200':
+          description: The change events.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/ChangeEvent'
+components:
+  parameters:
+    FeatureId:
+      name: featureId
+      in: path
+      required: true
+      description: The feature id, the feature directory name.
+      schema:
+        $ref: './schemas/_defs.yaml#/FeatureId'
+  responses:
+    NotFound:
+      description: >-
+        No such feature (resource type feature), or no such document of a known feature (resource type document).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/NotFound'
+  schemas:
+    Project:
+      $ref: ./schemas/Project.yaml
+    StringValue:
+      $ref: ./schemas/StringValue.yaml
+    KnownString:
+      $ref: ./schemas/KnownString.yaml
+    UnknownValue:
+      $ref: ./schemas/UnknownValue.yaml
+    Constitution:
+      $ref: ./schemas/Constitution.yaml
+    ConstitutionPresent:
+      $ref: ./schemas/ConstitutionPresent.yaml
+    ConstitutionAbsent:
+      $ref: ./schemas/ConstitutionAbsent.yaml
+    FeatureList:
+      $ref: ./schemas/FeatureList.yaml
+    FeatureSummary:
+      $ref: ./schemas/FeatureSummary.yaml
+    TaskCount:
+      $ref: ./schemas/TaskCount.yaml
+    FeatureDetail:
+      $ref: ./schemas/FeatureDetail.yaml
+    Stage:
+      $ref: ./schemas/Stage.yaml
+    StageKnown:
+      $ref: ./schemas/StageKnown.yaml
+    StageUnknown:
+      $ref: ./schemas/StageUnknown.yaml
+    Evidence:
+      $ref: ./schemas/Evidence.yaml
+    EvidenceDocumentPresent:
+      $ref: ./schemas/EvidenceDocumentPresent.yaml
+    EvidenceSectionPresent:
+      $ref: ./schemas/EvidenceSectionPresent.yaml
+    EvidenceTaskCount:
+      $ref: ./schemas/EvidenceTaskCount.yaml
+    EvidenceChecklistState:
+      $ref: ./schemas/EvidenceChecklistState.yaml
+    EvidenceWorkflowRun:
+      $ref: ./schemas/EvidenceWorkflowRun.yaml
+    EvidenceUnknownContent:
+      $ref: ./schemas/EvidenceUnknownContent.yaml
+    DocumentRef:
+      $ref: ./schemas/DocumentRef.yaml
+    DocumentList:
+      $ref: ./schemas/DocumentList.yaml
+    DocumentContent:
+      $ref: ./schemas/DocumentContent.yaml
+    DocumentContentText:
+      $ref: ./schemas/DocumentContentText.yaml
+    DocumentContentBinary:
+      $ref: ./schemas/DocumentContentBinary.yaml
+    Tasks:
+      $ref: ./schemas/Tasks.yaml
+    TasksPresent:
+      $ref: ./schemas/TasksPresent.yaml
+    TasksAbsent:
+      $ref: ./schemas/TasksAbsent.yaml
+    TaskGroup:
+      $ref: ./schemas/TaskGroup.yaml
+    Task:
+      $ref: ./schemas/Task.yaml
+    UnknownEntry:
+      $ref: ./schemas/UnknownEntry.yaml
+    ChecklistSummary:
+      $ref: ./schemas/ChecklistSummary.yaml
+    WorkflowRunList:
+      $ref: ./schemas/WorkflowRunList.yaml
+    WorkflowRun:
+      $ref: ./schemas/WorkflowRun.yaml
+    WorkflowStep:
+      $ref: ./schemas/WorkflowStep.yaml
+    ChangeEvent:
+      $ref: ./schemas/ChangeEvent.yaml
+    ChangeEventChanged:
+      $ref: ./schemas/ChangeEventChanged.yaml
+    ChangeEventReset:
+      $ref: ./schemas/ChangeEventReset.yaml
+    ResourceRef:
+      $ref: ./schemas/ResourceRef.yaml
+    ResourceProject:
+      $ref: ./schemas/ResourceProject.yaml
+    ResourceFeatureList:
+      $ref: ./schemas/ResourceFeatureList.yaml
+    ResourceFeature:
+      $ref: ./schemas/ResourceFeature.yaml
+    ResourceDocuments:
+      $ref: ./schemas/ResourceDocuments.yaml
+    ResourceDocument:
+      $ref: ./schemas/ResourceDocument.yaml
+    ResourceTasks:
+      $ref: ./schemas/ResourceTasks.yaml
+    ResourceWorkflowRuns:
+      $ref: ./schemas/ResourceWorkflowRuns.yaml
+    NotFound:
+      $ref: ./schemas/NotFound.yaml

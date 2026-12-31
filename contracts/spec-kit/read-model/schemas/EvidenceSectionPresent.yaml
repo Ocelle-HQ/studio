@@ -1,0 +1,31 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: EvidenceSectionPresent
+description: "The spec has a level-2 heading Clarifications (stage-derivation.md: section-present)."
+type: object
+additionalProperties: false
+required:
+  - kind
+  - document
+  - section
+  - path
+  - line
+properties:
+  kind:
+    type: string
+    const: section-present
+  document:
+    type: string
+    enum:
+      - spec
+    description: The document that holds the section.
+  section:
+    type: string
+    enum:
+      - clarifications
+    description: The section.
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: The file.
+  line:
+    $ref: ./_defs.yaml#/Count
+    description: The heading line.

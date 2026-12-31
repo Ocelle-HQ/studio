@@ -1,0 +1,9 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: StringValue
+description: "A known string or an explicit unknown, discriminated on state (data-model.md: Project.specKitVersion,
+  Project.integration, FeatureSummary.title; research R6)."
+oneOf:
+  - $ref: ./KnownString.yaml
+  - $ref: ./UnknownValue.yaml
+discriminator:
+  propertyName: state

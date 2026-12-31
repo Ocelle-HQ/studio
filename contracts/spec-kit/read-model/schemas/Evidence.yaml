@@ -1,0 +1,12 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: Evidence
+description: One fact a stage was derived from, discriminated on kind (contracts/stage-derivation.md § Inputs).
+oneOf:
+  - $ref: ./EvidenceDocumentPresent.yaml
+  - $ref: ./EvidenceSectionPresent.yaml
+  - $ref: ./EvidenceTaskCount.yaml
+  - $ref: ./EvidenceChecklistState.yaml
+  - $ref: ./EvidenceWorkflowRun.yaml
+  - $ref: ./EvidenceUnknownContent.yaml
+discriminator:
+  propertyName: kind

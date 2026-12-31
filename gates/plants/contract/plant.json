@@ -169,5 +169,53 @@
         ]
       }
     ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "violates Project at /featureCount: type",
+    "overlays": [
+      {
+        "target": "contracts/spec-kit/read-model/examples/Project.example.yaml",
+        "edits": [
+          {
+            "find": "featureCount: 3",
+            "replace": "featureCount: \"3\""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "/components/schemas/NotFound/properties/title: type-array",
+    "overlays": [
+      {
+        "target": "contracts/spec-kit/read-model/schemas/NotFound.yaml",
+        "edits": [
+          {
+            "find": "  title:\n    type: string\n",
+            "replace": "  title:\n    type: [string, \"null\"]\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "invariant 1: expected specified (row 8), found planned",
+    "overlays": [
+      {
+        "target": "contracts/spec-kit/read-model/examples/FeatureDetail.specified.yaml",
+        "edits": [
+          {
+            "find": "  value: specified\n",
+            "replace": "  value: planned\n"
+          }
+        ]
+      }
+    ]
   }
 ]

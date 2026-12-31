@@ -1,0 +1,22 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: EvidenceUnknownContent
+description: "Content the model does not recognize (FR-004), listed so a consumer sees the uncertainty
+  (stage-derivation.md: unknown-content)."
+type: object
+additionalProperties: false
+required:
+  - kind
+  - path
+  - rawKind
+properties:
+  kind:
+    type: string
+    const: unknown-content
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: The file.
+  line:
+    $ref: ./_defs.yaml#/Count
+    description: The line, when the content is a line or a section.
+  rawKind:
+    $ref: ./_defs.yaml#/RawKind

@@ -273,7 +273,9 @@ dependency is pinned exactly (`=x.y.z`) in `[workspace.dependencies]`, and `Carg
 
 ### Shared contract data
 
-`contracts/fixtures/` holds four JSON files, derived only from the pinned contract under `contracts/spec-kitty/`:
+`contracts/fixtures/` holds two sets of JSON files. The `mission-status.*` files are derived only from the pinned
+contract under `contracts/spec-kitty/`; the `spec-kit.*` files are generated from Studio's own Spec Kit read model under
+`contracts/spec-kit/read-model/` (`contracts/spec-kit/README.md`):
 
 | File | Source | Content |
 |---|---|---|
@@ -281,10 +283,14 @@ dependency is pinned exactly (`=x.y.z`) in `[workspace.dependencies]`, and `Carg
 | `mission-status.fixtures.json` | generated | the `valid` fixtures of `scripts/contract/registry.mjs` |
 | `mission-status.routes.json` | generated | one entry per contract operation: path, kind, success schema, default example and the allowed refusal statuses per schema |
 | `mission-status.changes.json` | hand-authored | the scripted change sequence: a status transition, a lifecycle event and a log-truncated marker, in a fixed order, on one Mission |
+| `spec-kit.openapi.json` | generated | the Spec Kit read model with every `$ref` inlined, and its count of component schemas under `x-count` |
+| `spec-kit.examples.json` | generated | every Spec Kit example, keyed `<Schema>.<name>`, with their `count` |
+| `spec-kit.routes.json` | generated | one entry per Spec Kit operation: path, kind, success schema and the refusal statuses per schema, with their `count` |
 
-Never edit the three generated files by hand: run `pnpm contract:generate`. `Gate: contract` fails when they are stale,
+Never edit the generated files by hand: run `pnpm contract:generate`. `Gate: contract` fails when they are stale,
 checks `examples.json` against an independent parse of the YAML, and validates every item of `changes.json` against the
-contract.
+contract. For the Spec Kit files it validates every example against its schema and runs the construct, stage-derivation
+and coherence checks (`scripts/spec-kit-contract/`).
 
 ### Run the stub
 

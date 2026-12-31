@@ -1,0 +1,88 @@
+schemaVersion: "0.1"
+features:
+  - id: 001-photo-albums
+    title:
+      state: known
+      value: Photo albums
+    path: specs/001-photo-albums
+    stage:
+      state: known
+      value: implementing
+      evidence:
+        - kind: document-present
+          document: spec
+          path: specs/001-photo-albums/spec.md
+        - kind: section-present
+          document: spec
+          section: clarifications
+          path: specs/001-photo-albums/spec.md
+          line: 58
+        - kind: document-present
+          document: plan
+          path: specs/001-photo-albums/plan.md
+        - kind: document-present
+          document: tasks
+          path: specs/001-photo-albums/tasks.md
+        - kind: task-count
+          path: specs/001-photo-albums/tasks.md
+          total: 12
+          checked: 5
+          unknownLines: 1
+        - kind: checklist-state
+          path: specs/001-photo-albums/checklists/requirements.md
+          total: 16
+          checked: 16
+        - kind: workflow-run
+          runId: run-20261201-01
+          state: completed
+        - kind: unknown-content
+          path: specs/001-photo-albums/tasks.md
+          line: 31
+          rawKind: task-line
+    documentCount: 5
+    taskCount:
+      total: 12
+      checked: 5
+  - id: 002-trip-planner
+    title:
+      state: known
+      value: Trip planner
+    path: specs/002-trip-planner
+    stage:
+      state: known
+      value: tasked
+      evidence:
+        - kind: document-present
+          document: spec
+          path: specs/002-trip-planner/spec.md
+        - kind: document-present
+          document: plan
+          path: specs/002-trip-planner/plan.md
+        - kind: document-present
+          document: tasks
+          path: specs/002-trip-planner/tasks.md
+        - kind: task-count
+          path: specs/002-trip-planner/tasks.md
+          total: 9
+          checked: 0
+          unknownLines: 0
+    documentCount: 3
+    taskCount:
+      total: 9
+      checked: 0
+  - id: 003-recipe-box
+    title:
+      state: unknown
+      reason: not-recorded
+    path: specs/003-recipe-box
+    stage:
+      state: known
+      value: specified
+      evidence:
+        - kind: document-present
+          document: spec
+          path: specs/003-recipe-box/spec.md
+    documentCount: 1
+    taskCount:
+      total: 0
+      checked: 0

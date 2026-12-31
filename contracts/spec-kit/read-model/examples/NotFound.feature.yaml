@@ -1,0 +1,6 @@
+schemaVersion: "0.1"
+type: not-found
+title: No such feature
+resource:
+  type: feature
+  featureId: 099-missing

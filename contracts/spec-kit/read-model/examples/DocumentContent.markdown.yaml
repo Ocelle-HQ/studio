@@ -1,0 +1,9 @@
+schemaVersion: "0.1"
+encoding: utf-8
+path: specs/003-recipe-box/spec.md
+size: 94
+truncated: false
+text: |
+  # Feature Specification: Recipe box
+
+  Keep family recipes in one place, with a photo for each.

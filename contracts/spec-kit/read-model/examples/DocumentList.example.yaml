@@ -1,0 +1,17 @@
+schemaVersion: "0.1"
+documents:
+  - kind: spec
+    path: specs/001-photo-albums/spec.md
+    size: 8421
+  - kind: plan
+    path: specs/001-photo-albums/plan.md
+    size: 12093
+  - kind: research
+    path: specs/001-photo-albums/research.md
+    size: 5310
+  - kind: tasks
+    path: specs/001-photo-albums/tasks.md
+    size: 6702
+  - kind: checklist
+    path: specs/001-photo-albums/checklists/requirements.md
+    size: 2214

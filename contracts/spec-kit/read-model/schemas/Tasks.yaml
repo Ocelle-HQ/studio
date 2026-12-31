@@ -1,0 +1,9 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: Tasks
+description: "The answer of getTasks, discriminated on state: present, or absent for a feature with no tasks document;
+  absent is a success, not a refusal (data-model.md § Tasks)."
+oneOf:
+  - $ref: ./TasksPresent.yaml
+  - $ref: ./TasksAbsent.yaml
+discriminator:
+  propertyName: state

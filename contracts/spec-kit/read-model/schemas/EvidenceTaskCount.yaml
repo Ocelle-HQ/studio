@@ -1,0 +1,27 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: EvidenceTaskCount
+description: "Counts over the tasks document (stage-derivation.md: task-count)."
+type: object
+additionalProperties: false
+required:
+  - kind
+  - path
+  - total
+  - checked
+  - unknownLines
+properties:
+  kind:
+    type: string
+    const: task-count
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: The tasks document.
+  total:
+    $ref: ./_defs.yaml#/Count
+    description: All tasks.
+  checked:
+    $ref: ./_defs.yaml#/Count
+    description: Checked tasks.
+  unknownLines:
+    $ref: ./_defs.yaml#/Count
+    description: Lines the model reports as unknown task lines.

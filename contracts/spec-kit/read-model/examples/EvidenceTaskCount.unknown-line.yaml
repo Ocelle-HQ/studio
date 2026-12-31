@@ -1,0 +1,5 @@
+kind: task-count
+path: specs/001-photo-albums/tasks.md
+total: 12
+checked: 5
+unknownLines: 1

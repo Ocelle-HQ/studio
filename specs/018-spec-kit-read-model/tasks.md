@@ -78,11 +78,11 @@ lines.
 
 ### Red: tests first (one tests-only commit, then `red.sh 1 phase`)
 
-- [ ] T001 [US1] Scaffold: create `scripts/spec-kit-contract/{generate,check,rust-safe,derivation,coherence}.mjs` with
+- [X] T001 [US1] Scaffold: create `scripts/spec-kit-contract/{generate,check,rust-safe,derivation,coherence}.mjs` with
   their exported function signatures (research R10) and no behaviour: each returns no findings, and each CLI entry
   exits 0. Commit alone (`chore(contract): scaffold …`, signed off), then run
   `.specify/extensions/story/scripts/scaffold.sh 1`. No test file changes.
-- [ ] T002 [P] [US1] Create `scripts/spec-kit-contract/check.test.mjs` with the red cases R10 lists for the check
+- [X] T002 [P] [US1] Create `scripts/spec-kit-contract/check.test.mjs` with the red cases R10 lists for the check
   (FR-007, FR-009, SC-001). Each runs `check.mjs` on a scratch copy built in a temp directory:
   - a missing required field, a wrong type, and an unknown `Stage.state` (data-model.md `Stage.state`) each fail,
     naming file and rule;
@@ -96,18 +96,18 @@ lines.
     bytes, so `check.mjs` adds this rule.
   - Besides running `check.mjs` as a command, the file imports `check.mjs` directly, so that before the phase the
     missing module is raised in-process (analysis U6).
-- [ ] T003 [P] [US1] Create `scripts/spec-kit-contract/rust-safe.test.mjs`: one failing schema per rejected construct
+- [X] T003 [P] [US1] Create `scripts/spec-kit-contract/rust-safe.test.mjs`: one failing schema per rejected construct
   of R9, plus a passing schema that uses every allowed construct (FR-005).
   - The rejected constructs include a boolean discriminator, matching data-model.md `Project.constitution`'s string
     `state`.
   - Each case names the construct and the JSON pointer.
-- [ ] T004 [P] [US1] Create `scripts/spec-kit-contract/derivation.test.mjs` with every red case of
+- [X] T004 [P] [US1] Create `scripts/spec-kit-contract/derivation.test.mjs` with every red case of
   contracts/stage-derivation.md § Red cases (FR-003, FR-003a, SC-004):
   - rows 1 to 8 with a wrong stage, and rows 2 to 8 with one required item removed;
   - a known stage with empty evidence (data-model.md `Stage.evidence`);
   - unknown content without an `unknown-content` item (data-model.md `UnknownEntry.rawKind`);
   - invariants 6 to 8.
-- [ ] T005 [P] [US1] Create `scripts/spec-kit-contract/coherence.test.mjs` with the per-document cases of
+- [X] T005 [P] [US1] Create `scripts/spec-kit-contract/coherence.test.mjs` with the per-document cases of
   data-model.md § Coherence, rule 5, plus the R10 cases that use in-test situations:
   - an `UnknownValue.reason` outside its field's set (data-model.md `Project.specKitVersion`, `Project.integration`,
     `FeatureSummary.title`);
@@ -117,20 +117,20 @@ lines.
   - a missing or extra read under rule 6.
 
   Each failure names the rule, the file and the feature.
-- [ ] T006 [P] [US1] Create `scripts/spec-kit-contract/wiring.test.mjs` and `scripts/spec-kit-contract/layout.test.mjs`
+- [X] T006 [P] [US1] Create `scripts/spec-kit-contract/wiring.test.mjs` and `scripts/spec-kit-contract/layout.test.mjs`
   as R10 specifies (FR-008, FR-009):
   - **wiring:** `package.json`'s `contract:generate`, `contract:check` and `test:contract` contain the spec-kit
     commands in the R10 order;
   - **layout:** no path that `scripts/contract/common.mjs` `LAYOUT` resolves for the pin, drift or verify-remote code
     lies under `contracts/spec-kit/`. `LAYOUT.typesDir` is handled as R10 states.
-- [ ] T007 Commit T002 to T006 alone: tests only, subject `test(contract): …`, signed off. Then run
+- [X] T007 Commit T002 to T006 alone: tests only, subject `test(contract): …`, signed off. Then run
   `.specify/extensions/story/scripts/red.sh 1 phase`. The result must be `red: true`, and every test file must load:
   the scaffold provides every module, so failures come from assertions, never from syntax errors or missing
   modules (analysis I10).
 
 ### Green: implementation
 
-- [ ] T008 [US1] Write the contract under `contracts/spec-kit/read-model/` per R1, R2, R6, R7 and data-model.md:
+- [X] T008 [US1] Write the contract under `contracts/spec-kit/read-model/` per R1, R2, R6, R7 and data-model.md:
   - `openapi.yaml` with the 8 operations of data-model.md § Operations;
   - `schemas/*.yaml` for every component, citing data-model.md:
     - `Project.kind`, `Project.specKitVersion`, `Project.integration`, `Project.constitution`,
@@ -159,11 +159,11 @@ lines.
   - `CHANGELOG.md` at 0.1.0.
 
   Serves FR-001 to FR-004, FR-006 and SC-001.
-- [ ] T009 [P] [US1] Write `contracts/spec-kit/read-model/stage-derivation.md` (the human table, copied from
+- [X] T009 [P] [US1] Write `contracts/spec-kit/read-model/stage-derivation.md` (the human table, copied from
   contracts/stage-derivation.md) and `stage-derivation.yaml` (its machine form, the input to `derivation.mjs`).
   Write `contracts/spec-kit/README.md` (ownership, the version policy of R2, the layout of plan.md § Project
   Structure). Serves FR-003a and FR-006.
-- [ ] T010 [US1] Implement `scripts/spec-kit-contract/generate.mjs` per R10, writing:
+- [X] T010 [US1] Implement `scripts/spec-kit-contract/generate.mjs` per R10, writing:
   - `contracts/fixtures/spec-kit.openapi.json`: the dereferenced bundle, with the document count under an `x-` key
     (verify-1 note on PLAN-CI-PERF-1-002);
   - `contracts/fixtures/spec-kit.examples.json` and `spec-kit.routes.json`, each with its count;
@@ -171,12 +171,12 @@ lines.
   - `packages/mission-shell/src/contract/spec-kit.generated.ts`: the schema-derived lists of R17, and no port list.
 
   Export the pure generators for `check.mjs`. Serves FR-007.
-- [ ] T011 [US1] Implement `scripts/spec-kit-contract/rust-safe.mjs`, `derivation.mjs` and `coherence.mjs`.
+- [X] T011 [US1] Implement `scripts/spec-kit-contract/rust-safe.mjs`, `derivation.mjs` and `coherence.mjs`.
   `coherence.mjs` implements all six rules of data-model.md § Coherence as functions over a view, which the phase-1
   red tests exercise with in-test situations. In phase 1, `check.mjs` applies only rule 5 to the examples; phase 3
   applies the rest to the fixtures and the change script (analysis A1). Follow, per R9, contracts/stage-derivation.md and data-model.md
   § Coherence. Serves FR-003a, FR-005 and SC-004.
-- [ ] T012 [US1] Implement `scripts/spec-kit-contract/check.mjs` per R10. It:
+- [X] T012 [US1] Implement `scripts/spec-kit-contract/check.mjs` per R10. It:
   - regenerates in memory and byte-compares;
   - validates every example with ajv and ajv-formats;
   - runs rust-safe, derivation and coherence;
@@ -184,16 +184,16 @@ lines.
   - exits 2 on n = 0.
 
   Serves FR-007, FR-009 and SC-001.
-- [ ] T013 [US1] Chain the scripts in `package.json` exactly as R10 gives:
+- [X] T013 [US1] Chain the scripts in `package.json` exactly as R10 gives:
   - `contract:generate`, `contract:check` and `test:contract`;
   - `no-copy` and `no-parse` are added to `contract:check` in phase 3, so wiring.test.mjs asserts the phase-1 form
     now and the full form after T035.
 
   Run `pnpm contract:generate` and commit the generated files. Serves FR-007 and FR-008.
-- [ ] T014 [P] [US1] Update `docs/ci.md` (the `contract` gate row now names the Spec Kit check) and `README.md` (the
+- [X] T014 [P] [US1] Update `docs/ci.md` (the `contract` gate row now names the Spec Kit check) and `README.md` (the
   `contracts/fixtures/` paragraph and table list the three spec-kit JSON files), per plan.md Phase 1 "Docs made
   untrue here".
-- [ ] T015 [US1] Append plants 1 to 3 of R10 to `gates/plants/contract/plant.json` (FR-007, FR-005, FR-003a):
+- [X] T015 [US1] Append plants 1 to 3 of R10 to `gates/plants/contract/plant.json` (FR-007, FR-005, FR-003a):
   1. an example that violates the schema;
   2. a `type: [string, "null"]` construct;
   3. a stage flipped against the table.

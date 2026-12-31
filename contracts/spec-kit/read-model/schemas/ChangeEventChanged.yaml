@@ -1,0 +1,24 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ChangeEventChanged
+description: The files of a resource changed. The event covers every read data-model.md "Reads a change covers" lists
+  for its resource type.
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - kind
+  - seq
+  - resource
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  kind:
+    type: string
+    const: changed
+  seq:
+    $ref: ./_defs.yaml#/Seq
+    description: "Previous seq + 1 within the subscription (data-model.md: ChangeEvent.seq)."
+  resource:
+    $ref: ./ResourceRef.yaml
+    description: "The resource whose files changed (data-model.md: ChangeEvent.resource)."
