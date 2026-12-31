@@ -27,11 +27,11 @@ the guard pins both.
 
 ### Red: guard first (one tests-only commit, then `red.sh 1 phase`)
 
-- [ ] T001 [US1] [US2] [US3] Extend `tooling/speckit/test/constitution-ii.test.mjs` as plan.md P3 says: change G8 and G13,
+- [X] T001 [US1] [US2] [US3] Extend `tooling/speckit/test/constitution-ii.test.mjs` as plan.md P3 says: change G8 and G13,
   add G14, and correct the header and names. The lens strings are literals copied from plan.md P2. Compute the new digest
   of G13 from a temporary copy of the record, outside the repository, with both edits of spec.md put in as plan.md P1 says.
   G14 also fails when edit 1 or the heading of edit 2 is missing or there twice. No other assertion changes.
-- [ ] T002 Run `npm run hygiene` (0 findings), commit T001 alone (tests only, `test(governance): …`, signed off) and run
+- [X] T002 Run `npm run hygiene` (0 findings), commit T001 alone (tests only, `test(governance): …`, signed off) and run
   `.specify/extensions/story/scripts/red.sh 1 phase`. The result must be `red: true`, with assertion failures only, on G8,
   G13 and G14; every other check passes.
 
