@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — see note 3
+- [x] No [NEEDS CLARIFICATION] markers remain — see note 3
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details) — see note 1
@@ -36,9 +36,14 @@
    choices. The mechanism of the phase opt-in record (FR-010) and the exact leg names are left to the plan.
 2. The opt-in mechanism, ownership of the shared fixtures directories and the absent-package rule (FR-012) are the
    design points the spec check and plan squad should test hardest.
-3. Spec fix 1 (check 1) left one `[NEEDS CLARIFICATION]` in FR-008 for the operator: which workspace members form the
-   cargo suite's scope once `default-members` is set (016's pin leaves out `studio-stub` and `workspace-check`, not
-   only `studio-desktop`). The rest of the spec is complete without it.
+3. Spec fix 1 (check 1) left one `[NEEDS CLARIFICATION]` in FR-008. Spec fix 2 replaced it with the operator's
+   answer to SPEC-2-01 (2026-12-31): the cargo suite's scope is every member except those only an opt-in leg runs
+   (`studio-desktop`), whatever `default-members` says. No marker remains. SC-003 states the one intended change on
+   `main` this brings (the cargo suite no longer tests `studio-desktop`).
 4. Spec fix 1 also defined the problem entry as svelte-check's existing string shape (FR-013, closed list of causes),
    the shared-input rule for absent packages (FR-019, narrowing 014 US3-10), the absent-package rule's quantifier
    (FR-012) and the cargo outcome for desktop-crate changes outside the scope (FR-008, US4 scenarios 3-5).
+5. Spec fix 2 (check 2) also made `apps/desktop/ipc-fixtures/**` an input of `studio-desktop` (FR-007, FR-008, US4
+   scenario 4), added FR-020 for files only the `e2e-faults` leg compiles (US4 scenario 9; recognition left to the
+   plan), counted FR-007 selection as an owned path for FR-019, aligned FR-002's causes of 2 with FR-013, and fixed
+   US1 scenario 3 (a test-located type error is 1, new US1 scenario 9). 016's crate is named `studio-workspace-check`.
