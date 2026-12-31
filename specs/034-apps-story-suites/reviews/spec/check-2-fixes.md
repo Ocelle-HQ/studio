@@ -52,3 +52,31 @@ planned phases at its pin):
    that makes the crate leg-only and opts in to `e2e-faults`). The answer names only the `studio-desktop` leg's
    skip of `build:minimal` and the webkit2gtk check; say whether the `e2e-faults` leg skips them too (it still needs
    `xvfb-run`), or keeps them and is 2 there.
+
+## Operator answers to the open questions (SPEC-2-01d, SPEC-2-01e)
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| SPEC-2-01d | answered | Operator (2026-12-31), option (a), gate `spec-2-01d` in approvals.md (recorded at `cb043d80`). spec.md FR-008 (the reverse case, a phase whose HEAD is not leg-only while some worktree is, fails closed: the cargo suite builds the crate there with no `build:minimal`, a build failure is 2, on base unless 014 FR-016 accepts it; documented in `story-test.sh`'s header and `docs/development-workflow.md`, which say such a phase needs its own operator decision or `tdd-exempt.md`), new User Story 4 scenario 15, Independent Test, Edge Cases; checklists/requirements.md note 8 |
+| SPEC-2-01e | answered | Operator (2026-12-31), option (a), gate `spec-2-01e` in approvals.md (recorded at `041daffe`). spec.md FR-009 `e2e-faults` bullet (in a worktree not leg-only by its own tree, in a phase whose HEAD is leg-only, the leg skips `build:minimal` and the webkit2gtk check, logs it, still requires `xvfb-run`; base compile errors through 014 FR-016), new User Story 4 scenario 16, Edge Cases; checklists/requirements.md note 8 |
+
+Both open questions raised by SPEC-2-01c are closed by these answers.
+
+## Hosts-lane requirements and re-pin
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| PIN-016 | fixed | spec.md Context: 016 pinned at `ddae5e08` (`claude/w2-design-hosts-016`); crate named `studio-workspace-check` at the pin; its R1 and Notes still say "default-members scope", superseded by FR-008 (operator answer to SPEC-2-01); T031's items (vitest suite for `apps/desktop/**` running every `apps/desktop/test/**/*.test.ts`, `studio-desktop` leg with `build:minimal` first and webkit2gtk present, `e2e-faults` leg under `xvfb-run`, the opt-in stated in `story-test.sh`'s header and `docs/development-workflow.md`) are met by FR-002, FR-009, FR-010, with no change needed |
+| PIN-017 | fixed | spec.md Context: 017 pinned at `9ce6ee97` (`claude/w2-design-hosts-017`); 016 and 017 call this work "op 034 (#225)"; 017 no longer depends on 016 (its decision G3); T001's four named requirements listed with the FR that meets each |
+| 017-T001-1 | fixed | spec.md FR-004 (no 2 when no `apps/dashboard/web/test/integration/**/*.test.ts` exists, with or without `vitest.integration.config.ts`, with or without the package; judged per worktree after overlay), User Story 3 scenario 3 (every run T001 (c2) lists) and new scenario 6 (`apps/dashboard/web` absent), Independent Test. Already stated in substance before; now explicit |
+| 017-T001-2 | fixed | spec.md FR-004 (zero integration tests collected for want of a file is not 2, adds no problem entry, is no unusable signal for FR-012). An integration test file that collects zero tests stays 2 (FR-002; new User Story 3 scenario 7); see the open question below |
+| 017-T001-3 | fixed | spec.md FR-007 (`apps/dashboard/fixtures/*.json` has an owner selecting `cargo` and `dashboard-web`; never unowned or `uncovered`; tests pin a `*.json` there). Already stated as `apps/dashboard/fixtures/**`; now explicit |
+| 017-T001-4 | fixed | spec.md FR-006 (`test_pathspec` matches `apps/dashboard/web/test/integration/launcher.ts`; tests pin the match). Already implied by `apps/dashboard/web/test/**`; now explicit |
+| 017-T001-a | fixed | spec.md FR-011 (a relative import of a file the scaffold adds, such as a JSON fixture, counts as FR-018's missing module; T001 (a) says "modules or files") |
+
+Open question for the operator (raised by applying 017 T001's requirement 2, not answered here): the spec reads
+"zero integration tests collected is allowed" as T001 (c2) scopes it, the case where no integration test file
+exists. Where an integration test file exists and the leg collects zero tests from it (for example every test
+skipped), the spec keeps FR-002's rule: 2 with a `no tests ran` problem entry (constitution VIII). Confirm, or
+say that zero collected is never 2 for the integration leg.
+

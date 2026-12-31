@@ -58,3 +58,15 @@
    compile errors from the `tauri` dependency missing on base, or states that it does not. User Story 4 gained
    scenarios 12-14 (appended, so earlier numbers are unchanged); the per-worktree edge case and the "Leg-only member"
    entity were rewritten.
+8. The SPEC-2-01d and SPEC-2-01e pass (operator, 2026-12-31, option a each): the reverse case (phase HEAD not
+   leg-only, some worktree leg-only) fails closed and is documented, such a phase needing its own decision or
+   `tdd-exempt.md` (FR-008, User Story 4 scenario 15, Edge Cases); the `e2e-faults` leg mirrors the `studio-desktop`
+   leg's skip of `build:minimal` and the webkit2gtk check and still requires `xvfb-run` (FR-009, User Story 4
+   scenario 16). Scenarios are appended, so earlier numbers are unchanged.
+9. The same pass re-pinned 016 at `ddae5e08` and 017 at `9ce6ee97` and states 017 T001's four named requirements
+   explicitly: no 2 for zero integration tests when no integration test file exists, in every run T001 (c2) lists,
+   the package absent included (FR-004, User Story 3 scenarios 3 and 6; a file that collects zero tests stays 2,
+   scenario 7); an owner of `apps/dashboard/fixtures/*.json` selecting `cargo` and `dashboard-web` (FR-007);
+   `test_pathspec` matching `apps/dashboard/web/test/integration/launcher.ts` (FR-006). FR-011 covers files a
+   scaffold adds, not only modules (T001 (a)). Context records that 016 and 017 call this work "op 034", that 017 no
+   longer depends on 016, and that 016's "default-members scope" wording is superseded by FR-008.
