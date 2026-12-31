@@ -8,7 +8,8 @@
 // and 'paused-given' (R: that yes, and a state that nobody knows).
 // `previews[1] = { order, is }` is the same with 'a' and 'b'. `own` and `other` are the public flags of the rule's project
 // and of another one in the preview.
-// `yes` in `supply` names approved versions that the list shows with a yes for public projects.
+// `says` in `supply` tells what the list shows of approved versions: 'given', 'none' or 'paused'. The list is a new one with
+// `isNewList`; with `isUnread` there is none.
 // With `isForAll` each rule is for all projects: then the first flag is that of one more project in the preview.
 
 /** Without content. 'away' is only on the screen: a preview that was there and that the host took away; it is missing. */
@@ -28,9 +29,12 @@ export function answersModel({ isForAll = false } = {}) {
   const heard = {};
   /** The approvals that were stored, by number, and whether their message is short: once it is, it stays so. */
   const approvals = {};
-  /** The stored yeses for public projects by version, and the approved versions that the list shows with one. */
-  const gave = {};
-  const listedYes = new Set();
+  /** By approved version: `{ canCome, order }`, whether a yes for public projects can still come, and what said so last. */
+  const known = {};
+  /** What the list shows of approved versions, where that is not 'a'. */
+  const listed = {};
+  /** The greatest number that was supplied. */
+  let top = 0;
   /** `{ is: 'item' | 'public', kind, id, step, isByLoss }`; `isByLoss`: a lost approval was stored, and the question followed. */
   let modal = null;
   /** What is on the screen, and what the person goes on with: `{ detail, preview, own, other }`. */
@@ -173,6 +177,27 @@ export function answersModel({ isForAll = false } = {}) {
     return all.sort((a, b) => b.order - a.order)[0];
   }
 
+  /** What was read about public projects stays known: only content with a greater number takes it back. */
+  function learn(id, order, canCome) {
+    if (order > (known[id]?.order ?? 0)) known[id] = { canCome, order };
+  }
+  function learnAll(isNewList) {
+    for (const [item, { id, order, is }] of Object.entries(world.details)) {
+      if (item.startsWith('rule')) {
+        if (['a', 'b', 'missing'].includes(is)) learn(id, order, true);
+        if (['given', 'none', 'paused', 'paused-given', 'gone'].includes(is)) learn(id, order, false);
+      } else {
+        if (is === 'approved') learn(id, order, true);
+        if (is === 'approved-given' || is === 'answered') learn(id, order, false);
+      }
+    }
+    if (!isNewList) return;
+    for (const item of Object.keys(world.lists)) {
+      const id = Number(item.split(':')[1]);
+      if (item.startsWith('rule') && item in listed) known[id] = { canCome: false, order: Math.max(top, known[id]?.order ?? 0) };
+    }
+  }
+
   /** A message about an approval becomes short as soon as anything else is known of the rule. */
   function shorten() {
     for (const each of Object.values(approvals)) {
@@ -181,9 +206,12 @@ export function answersModel({ isForAll = false } = {}) {
       const newest = newestOf(id);
       const isNew = newest?.order > order;
       const counts = newest?.isWaiting ? ['approved', 'approved-given'] : ['a', 'b', 'missing', 'given', 'none'];
+      const inList = world.isUnread || !world.lists[item] ? undefined : listed[item];
+      const isReplaced = !world.isUnread && Object.keys(world.lists).some((other) => other.startsWith('rule') && Number(other.split(':')[1]) > id);
       each.isShort ||=
+        isReplaced || inList === 'paused' ||
         isOnItsWay(answers[item]) || item in heard || heard[`proposal:${id}`] > order || (item in left && (isThere(world.details[item]) ? world.details[item].order : 0) <= left[item]) || (isNew && !counts.includes(newest.is)) ||
-        (needsYes && ((isNew && ['given', 'none', 'approved-given'].includes(newest.is)) || (world.lists[item] && listedYes.has(item)) || (!isForAll && world.own !== true)));
+        (needsYes && ((isNew && ['given', 'none', 'approved-given'].includes(newest.is)) || inList !== undefined || (!isForAll && world.own !== true)));
     }
   }
 
@@ -207,7 +235,7 @@ export function answersModel({ isForAll = false } = {}) {
       return;
     }
     answers[item] = each;
-    if (is === 'stored' && action === 'give-to-public') gave[id] = order;
+    if (is === 'stored' && action === 'give-to-public') learn(id, order, false);
     const isAsking = isOpen && modal.kind === 'proposal' && each.action === 'approve' && needsPublic;
     if (is === 'stored' && action === 'approve') approvals[order] = { id, order, needsYes: needsPublic, isShort: isAsking };
     if (is !== 'stored' || !isOpen) return;
@@ -237,17 +265,15 @@ export function answersModel({ isForAll = false } = {}) {
       const item = `rule:${id}`;
       if (answers[item] !== undefined) return false;
       if (Object.values(answers).some((each) => each.is === 'newer-version' && !each.isOver && each.old === item)) return false;
-      const detail = newestOf(id);
-      if (['given', 'none', 'paused', 'paused-given'].includes(is) || ['given', 'paused-given', 'approved-given'].includes(detail?.is) || (world.lists[item] && listedYes.has(item))) return false;
-      return gave[id] === undefined || (has(detail) && detail.order > gave[id]);
+      return !['given', 'none', 'paused', 'paused-given'].includes(is) && known[id]?.canCome !== false;
     },
     /** The content of the approved rule in the open modal; null without one. */
     get readRule() {
       return modal?.is === 'item' && modal.kind === 'rule' && has(eyes.detail) ? eyes.detail.is : null;
     },
     /** The host supplies something, and results after it. */
-    supply({ results = [], details = {}, previews = {}, leaves = [], enters = [], yes = [], ...more }) {
-      Object.assign(world, more);
+    supply({ results = [], details = {}, previews = {}, leaves = [], enters = [], says = {}, isNewList = true, isUnread = false, ...more }) {
+      Object.assign(world, more, { isUnread });
       Object.assign(world.details, details);
       Object.assign(world.previews, previews);
       for (const item of enters) {
@@ -260,13 +286,15 @@ export function answersModel({ isForAll = false } = {}) {
         const isSeen = modal !== null && key() === item ? (eyes?.detail?.order ?? 0) : 0;
         left[item] = Math.max(isSeen, world.details[item]?.order ?? 0);
       }
-      for (const item of yes) listedYes.add(item);
+      Object.assign(listed, says);
+      top = Math.max(top, ...[...Object.values(details), ...Object.values(previews), ...results].map(({ order }) => order));
       results.forEach(hear);
       end();
       for (const each of Object.values(answers)) {
         if (world.status === 'signed-out') each.wasOut = true;
         if (world.status === 'ready' && each.wasOut) each.isIn = true;
       }
+      learnAll(isNewList && !isUnread);
       shorten();
       look();
       settle();

@@ -72,8 +72,10 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
   const lists = { proposal: new Set(), rule: new Set() };
   const [details, previews, results] = [new Map(), new Map(), new Map()];
   const flags = { own: true, other: false };
-  /** The approved versions that the list shows with a yes for public projects. */
-  const listedYes = new Set();
+  /** What the list shows of approved versions: 'given', 'none' or 'paused'; the others need a yes for public projects. */
+  const listed = {};
+  let rules = null;
+  let isUnread = false;
   /** The reads that are under way, by item and by preview: they end under the number that they began with. */
   const reads = new Map();
   /** The numbers of the reads that were under way when the person asked for the same. */
@@ -82,9 +84,9 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
   const log = [];
 
   /** The host supplies all of this in one update. */
-  function supply({ status, news = [], shows = [], heard = [], leaves = [], enters = [], yes = [], ...changed }) {
-    log.push(JSON.stringify({ status, news, shows, heard, leaves, enters, yes, ...changed }));
-    const told = { leaves, enters, yes, details: {}, previews: {}, results: heard, ...changed };
+  function supply({ status, news = [], shows = [], heard = [], leaves = [], enters = [], says = {}, isUnread: isLost = false, ...changed }) {
+    log.push(JSON.stringify({ status, news, shows, heard, leaves, enters, says, isUnread: isLost, ...changed }));
+    const told = { leaves, enters, says, isUnread: isLost, details: {}, previews: {}, results: heard, ...changed };
     if (status) told.status = status;
     for (const [key, each] of [...news.map(({ kind, ...each }) => [`${kind}:${each.id}`, each]), ...shows.map((each) => [`preview:${each.id}`, each])]) {
       if (each.is === 'reading') reads.set(key, each.order);
@@ -107,21 +109,25 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     }
     for (const item of leaves) lists[item.split(':')[0]].delete(Number(item.split(':')[1]));
     for (const item of enters) lists[item.split(':')[0]].add(Number(item.split(':')[1]));
-    for (const item of yes) listedYes.add(item);
+    Object.assign(listed, says);
     Object.assign(flags, changed);
+    // A host can supply the list that it has once more, or make a new one of the same items.
+    told.isNewList = rules === null || isUnread || leaves.length + enters.length + Object.keys(says).length > 0 || roll(3) === 0;
+    if (told.isNewList) rules = read([...lists.rule].map(listedRule).concat(approved()));
+    isUnread = isLost;
     model.supply(told);
     it.supply({
       ...(status ? { status } : {}),
       projects: projects({ [DOCS_SITE.id]: flags.own, [WEBSHOP.id]: flags.other }),
       proposals: read([...lists.proposal].map((id) => proposal(waitingVersion(id, 'a', more)))),
-      rules: read([...lists.rule].map(listedRule).concat(approved())),
+      rules: isUnread ? { state: 'unread' } : rules,
       details: [...details.values()],
       previews: [...previews.values()],
       results: [...results.values()],
     });
   }
 
-  const listedRule = (id) => ruleVersion(id, listedYes.has(`rule:${id}`) ? 'given' : 'a', more);
+  const listedRule = (id) => ruleVersion(id, listed[`rule:${id}`] ?? 'a', more);
   /** What the messages about approvals, the tiles of approved rules and the open one of them say of what is still to come. */
   function compareWords() {
     const { session } = it;
@@ -133,9 +139,9 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
       if (isCut && wasLong.delete(number)) counts['a message, cut'] = (counts['a message, cut'] ?? 0) + 1;
       if (!isCut) wasLong.set(number, Number(subject.id.slice(2)));
     }
-    for (const id of lists.rule) {
-      const expected = model.saysYet(id);
-      if (!listedYes.has(`rule:${id}`)) counts[`yet ${expected}`] = (counts[`yet ${expected}`] ?? 0) + 1;
+    for (const id of isUnread ? [] : lists.rule) {
+      const expected = model.saysYet(id, listed[`rule:${id}`]);
+      if (!(`rule:${id}` in listed)) counts[`yet ${expected}`] = (counts[`yet ${expected}`] ?? 0) + 1;
       assert.equal(saysYet(listedRule(id), session, it.view), expected, `whether the tile of ${idOf(id)} says who does not get it yet, ${where()}`);
     }
     const is = model.readRule;
@@ -200,6 +206,7 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     else if (what === 1) supply({ shows: [shows()] });
     else if (what === 2) supply({ news: [news()], shows: [shows()] });
     else if (what === 3) supply({ [one(['own', 'other'])]: one([true, false, null]) });
+    else if (what === 4 && roll(3) === 0) supply({ isUnread: true });
     else if (what === 4) supply({ status: one(['ready', 'ready', 'ready', 'offline', 'signed-out']) });
     // A read that began long ago arrives late.
     else if (what === 5) {
@@ -211,7 +218,7 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     else if (what === 6) {
       const { kind, id } = isClosing ? someItem() : { kind: one(kinds), id: one(VERSIONS) };
       const item = `${kind}:${id}`;
-      if (item.startsWith('rule') && lists.rule.has(Number(item.split(':')[1])) && roll(4) === 0) supply({ yes: [item] });
+      if (item.startsWith('rule') && lists.rule.has(Number(item.split(':')[1])) && roll(4) === 0) supply({ says: { [item]: one(['given', 'given', 'none', 'paused']) } });
       else supply(lists[item.split(':')[0]].has(Number(item.split(':')[1])) ? { leaves: [item] } : { enters: [item] });
     } else if (what <= 11 && model.onTheirWay.length > 0) {
       const { item, action } = one(model.onTheirWay);
@@ -226,7 +233,7 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     } else if (what <= 14 && !model.isOpen) {
       const kind = one(kinds);
       const [id] = [...lists[kind]].filter(() => roll(2) === 0);
-      if (id === undefined || flagsOf(it) !== 'ready') continue;
+      if (id === undefined || flagsOf(it) !== 'ready' || (kind === 'rule' && isUnread)) continue;
       log.push(`open ${kind}:${id}`);
       it.tab(`${kind}s`);
       it.open({ id: idOf(id) }, kind);

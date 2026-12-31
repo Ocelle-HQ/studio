@@ -9,7 +9,8 @@ const tocome = await import('../../src/logic/tocome.ts').catch(() => ({}));
 /** Whether the tile or the modal of this approved version may say who does not get it yet. */
 export function saysYet(version, session, data) {
   assert.equal(typeof tocome.saysYet, 'function', 'src/logic/tocome.ts decides whether the tile and the modal of an approved rule say who does not get it yet: saysYet(version, session, view)');
-  return tocome.saysYet(version, session, data);
+  // It took the data too, until the session kept what was read of them.
+  return tocome.saysYet(version, session, ...(tocome.saysYet.length > 2 ? [data] : []));
 }
 
 function frozen(value) {
