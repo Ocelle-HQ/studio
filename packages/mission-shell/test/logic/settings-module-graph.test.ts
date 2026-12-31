@@ -128,3 +128,38 @@ describe('settings module graph (research R1, R2)', () => {
     expect([...graph.files].filter((href) => href.includes('/elements/'))).toEqual([]);
   });
 });
+
+// ---- The External tools modules (029 T030; research R1, R2, R7; data-model "Where types live") ----
+
+const VIEW_TYPES = '@moes-media/mission-ui/src/logic/external-tools-types';
+
+/** The specifiers of the type-only import and export declarations of a TypeScript source. */
+function typeOnlySpecifiers(text: string): string[] {
+  return [...text.matchAll(/(?:^|[;\n])\s*(?:import|export)\s+type\s+[^;]*?\s+from\s+['"]([^'"]+)['"]/g)].map((match) => match[1] ?? '');
+}
+
+describe('settings module graph: the External tools modules', () => {
+  it('the session reaches external-tools.ts, subjects.ts and the late-result helper at runtime, and the view types never', () => {
+    const graph = walk([new URL('settings/session.ts', SHELL_SRC)], disk.read, disk.exists);
+    const shellFiles = [...graph.files].filter((href) => href.startsWith(SHELL_SRC.href)).map((href) => href.slice(SHELL_SRC.href.length));
+    expect(shellFiles).toContain('settings/external-tools.ts');
+    expect(shellFiles).toContain('settings/subjects.ts');
+    expect(shellFiles).toContain('core/late-results.ts');
+    expect(shellFiles.filter((file) => file.startsWith('ui/') || file.startsWith('controller/') || file.endsWith('.svelte'))).toEqual([]);
+    expect([...graph.files].filter((href) => href.includes('/logic/'))).toEqual([]);
+    expect([...graph.deep]).toEqual(['@moes-media/mission-ui/src/contract/settings/index']);
+    expect([...graph.files].filter((href) => href.includes('/elements/'))).toEqual([]);
+  });
+
+  it('the view types are reached type-only by their deep path, from the session and from the controller', () => {
+    for (const path of ['settings/external-tools.ts', 'settings/session.ts', 'controller/settings-port.ts', 'controller/snapshot.ts']) {
+      const text = disk.read(new URL(path, SHELL_SRC));
+      expect(typeOnlySpecifiers(text), path).toContain(VIEW_TYPES);
+      expect(runtimeSpecifiers(text).filter((specifier) => specifier.startsWith('@moes-media/mission-ui') && !specifier.endsWith('/contract/settings/index')), path).toEqual([]);
+    }
+    // The types module itself has no runtime edge: it reaches the contract vocabulary by type only.
+    const types = disk.read(new URL('logic/external-tools-types.ts', UI_SRC));
+    expect(runtimeSpecifiers(types)).toEqual([]);
+    expect(typeOnlySpecifiers(types)).toEqual(['../contract/settings/index.js']);
+  });
+});

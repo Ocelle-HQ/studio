@@ -18,6 +18,7 @@ import {
   type SettingsResult,
 } from '@moes-media/mission-ui/src/contract/settings/index';
 import { describe, expect, it } from 'vitest';
+import type { ExternalToolsView } from '../../../mission-ui/src/logic/external-tools-types';
 import { createFixtureClient, setConnectionState } from '../../src/client/fixture';
 import { createSettingsFixtureHost } from '../../src/client/settings-fixture';
 import {
@@ -396,5 +397,132 @@ describe('the controllable host: an inventory of fewer than four rows (FR-026)',
     host.inventoryRows(null);
     const full = await CALL.inventory(host.host, { requestId: 'all' });
     expect(full.outcome.ok && decodeInventory(full.outcome.value).ok && (full.outcome.value as { tools: unknown[] }).tools).toHaveLength(4);
+  });
+});
+
+// ---- External tools composed with the controller (029 T030; FR-035, FR-041; data-model "Controller settings state"
+// `tools`, "Client change while External tools is shown") ----
+
+type ReadMember = 'readToolInventory' | 'readPreferences';
+
+/** `base` with the envelopes of its two External tools reads recorded. */
+function countingReads(base: ShellHost): { host: ShellHost; reads: Record<ReadMember, RequestEnvelope[]> } {
+  const reads: Record<ReadMember, RequestEnvelope[]> = { readToolInventory: [], readPreferences: [] };
+  const host: ShellHost = {
+    ...base,
+    readToolInventory: (envelope) => {
+      reads.readToolInventory.push(envelope);
+      return base.readToolInventory?.(envelope) ?? Promise.reject(new Error('no inventory member'));
+    },
+    readPreferences: (envelope) => {
+      reads.readPreferences.push(envelope);
+      return base.readPreferences?.(envelope) ?? Promise.reject(new Error('no snapshot member'));
+    },
+  };
+  return { host, reads };
+}
+
+/** The controller's `settings.tools`, read through a structural view of the settings state. */
+function toolsOf(controller: ShellController): ExternalToolsView | null | undefined {
+  const state: { readonly offer: unknown; readonly tools?: ExternalToolsView | null } = controller.snapshot().settings;
+  return state.tools;
+}
+
+/** The real session and the controller with a project identity, as MissionShell.svelte composes them. */
+function composeWithProject(host: ShellHost, route: string, projectId: string | undefined): { controller: ShellController; fake: FakeScheduler } {
+  const fake = createFakeScheduler();
+  const controller = createShellController({
+    client: createFixtureClient({ scheduler: fake }),
+    mode: 'desktop',
+    route,
+    scheduler: fake,
+    host,
+    settings: { inDevelopment: true },
+    ...(projectId === undefined ? {} : { projectId }),
+    settingsPort: createSettingsSession(host, { inDevelopment: true }),
+  });
+  return { controller, fake };
+}
+
+describe('External tools on the fixture host: one entry read (FR-035)', () => {
+  it('entering reads the inventory and the snapshot once, under the project identity, and the snapshot carries the view', async () => {
+    const { host, reads } = countingReads(createSettingsFixtureHost());
+    const { controller } = composeWithProject(host, '/missions', 'project-1');
+    await flushMicrotasks();
+    expect(toolsOf(controller)).toBeNull();
+    expect(reads.readToolInventory).toEqual([]);
+    controller.navigate(settings('tools'));
+    expect(reads.readToolInventory).toHaveLength(1);
+    expect(reads.readPreferences).toHaveLength(1);
+    expect(reads.readToolInventory[0]?.projectId).toBe('project-1');
+    expect(toolsOf(controller)?.status).toBe('loading');
+    await flushMicrotasks();
+    expect(toolsOf(controller)?.status).toBe('ready');
+    expect(toolsOf(controller)?.inventory?.tools).toHaveLength(4);
+    expect(toolsOf(controller)?.diagnosticsLink).toBe(true);
+  });
+
+  it('a route change within External tools reads nothing and moves the expanded row; leaving clears the view; re-entry reads again', async () => {
+    const { host, reads } = countingReads(createSettingsFixtureHost());
+    const { controller } = composeWithProject(host, '/settings/tools/git', 'project-1');
+    await flushMicrotasks();
+    expect(reads.readToolInventory).toHaveLength(1);
+    expect(toolsOf(controller)?.expandTool).toBe(GIT);
+    expect(toolsOf(controller)?.expandSeq).toBe(1);
+    controller.setRoute('/settings/tools/mission-status');
+    controller.navigate(settings('tools'));
+    expect(reads.readToolInventory).toHaveLength(1);
+    expect(toolsOf(controller)?.expandTool).toBeNull();
+    expect(toolsOf(controller)?.expandSeq).toBe(3);
+    controller.navigate(settings('general'));
+    expect(toolsOf(controller)).toBeNull();
+    controller.navigate(settings('tools', SPEC_KITTY));
+    expect(reads.readToolInventory).toHaveLength(2);
+    expect(toolsOf(controller)?.expandSeq).toBe(0);
+    await flushMicrotasks();
+    expect(toolsOf(controller)?.expandTool).toBe(SPEC_KITTY);
+    expect(toolsOf(controller)?.expandSeq).toBe(1);
+  });
+
+  it('a route waiting for the capabilities reads once they resolve', async () => {
+    const controllable = createControllableSettingsHost(createSettingsFixtureHost());
+    controllable.hold('capabilities');
+    const { host, reads } = countingReads(controllable.host);
+    const { controller } = composeWithProject(host, '/settings/tools', undefined);
+    await flushMicrotasks();
+    expect(reads.readToolInventory).toEqual([]);
+    await controllable.release('capabilities');
+    await flushMicrotasks();
+    expect(reads.readToolInventory).toHaveLength(1);
+    expect(reads.readToolInventory[0]?.projectId).toBeUndefined();
+    expect(toolsOf(controller)?.status).toBe('ready');
+  });
+});
+
+describe('External tools on the fixture host: a project change (FR-035)', () => {
+  it('setClient with a new project identity reads both again under it; a null client reads with none', async () => {
+    const { host, reads } = countingReads(createSettingsFixtureHost());
+    const { controller, fake } = composeWithProject(host, '/settings/tools', 'project-1');
+    await flushMicrotasks();
+    expect(reads.readToolInventory.map((envelope) => envelope.projectId)).toEqual(['project-1']);
+    controller.setClient(createFixtureClient({ scheduler: fake }), undefined, 'project-2');
+    expect(shown(controller)).toBe('/settings/tools');
+    expect(reads.readToolInventory.map((envelope) => envelope.projectId)).toEqual(['project-1', 'project-2']);
+    expect(reads.readPreferences.map((envelope) => envelope.projectId)).toEqual(['project-1', 'project-2']);
+    await flushMicrotasks();
+    expect(toolsOf(controller)?.status).toBe('ready');
+    controller.setClient(null);
+    expect(shown(controller)).toBe('/settings/tools');
+    expect(reads.readToolInventory).toHaveLength(3);
+    expect(reads.readToolInventory[2]?.projectId).toBeUndefined();
+  });
+
+  it('setClient with a route outside External tools ends the visit', async () => {
+    const { host, reads } = countingReads(createSettingsFixtureHost());
+    const { controller, fake } = composeWithProject(host, '/settings/tools', 'project-1');
+    await flushMicrotasks();
+    controller.setClient(createFixtureClient({ scheduler: fake }), '/missions', 'project-2');
+    expect(toolsOf(controller)).toBeNull();
+    expect(reads.readToolInventory).toHaveLength(1);
   });
 });
