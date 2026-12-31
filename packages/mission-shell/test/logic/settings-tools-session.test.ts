@@ -9,58 +9,20 @@ import {
   SCHEMA_VERSION,
   TOOL_IDS,
   type Capability,
-  type RequestEnvelope,
   type ToolId,
 } from '@moes-media/mission-ui/src/contract/settings/index';
 import { describe, expect, it } from 'vitest';
-import type { ExternalToolsView, RowState } from '../../../mission-ui/src/logic/external-tools-types';
+import type { RowState } from '../../../mission-ui/src/logic/external-tools-types';
 import { createControllableSettingsHost, type ControllableSettingsHost, type SettingsMember } from '../../src/client/settings-controllable';
 import { createSettingsFixtureHost, settingsFixtures } from '../../src/client/settings-fixture';
 import type { SettingsPort } from '../../src/controller/settings-port';
 import type { ShellHost } from '../../src/core/host';
 import { createSettingsSession, type SettingsSessionOptions } from '../../src/settings/session';
 import { flushMicrotasks } from '../support/fake-scheduler';
+import { RESCAN, applyDetail, recorded, testDetail, view, type Recorded } from './support/settings-tools';
 
 const [SETTINGS_READ, , TOOLS_OBSERVE, , TOOLS_TEST, , TOOLS_EDIT_PATH, DIAGNOSTICS_READ] = CAPABILITIES;
 const [GIT, SPEC_KITTY, MISSION_STATUS, SPECIFY] = TOOL_IDS;
-
-type HostMember = 'readPreferences' | 'applyPreferencesPatch' | 'readToolInventory' | 'rescanTools' | 'testTool' | 'browseExecutable';
-const HOST_MEMBERS: readonly HostMember[] = ['readPreferences', 'applyPreferencesPatch', 'readToolInventory', 'rescanTools', 'testTool', 'browseExecutable'];
-
-interface Call {
-  readonly member: HostMember;
-  readonly envelope: RequestEnvelope;
-  readonly request: unknown;
-}
-
-interface Recorded {
-  readonly host: ShellHost;
-  readonly calls: Call[];
-  count(member: HostMember): number;
-  of(member: HostMember): Call[];
-}
-
-/** `base` with every settings call recorded (member, envelope, request); presence follows `base` at call time. */
-function recorded(base: ShellHost): Recorded {
-  const calls: Call[] = [];
-  const host: ShellHost = {};
-  Object.defineProperty(host, 'capabilities', { enumerable: true, get: () => base.capabilities });
-  for (const member of HOST_MEMBERS) {
-    Object.defineProperty(host, member, {
-      enumerable: true,
-      get: () => {
-        const call = base[member] as ((...args: unknown[]) => unknown) | undefined;
-        if (call === undefined) return undefined;
-        return (...args: unknown[]) => {
-          calls.push({ member, envelope: args[0] as RequestEnvelope, request: args[1] });
-          return call(...args);
-        };
-      },
-    });
-  }
-  const of = (member: HostMember): Call[] => calls.filter((call) => call.member === member);
-  return { host, calls, count: (member) => of(member).length, of };
-}
 
 interface Started {
   readonly session: SettingsPort;
@@ -75,22 +37,8 @@ async function start(base: ShellHost, options: SettingsSessionOptions = {}): Pro
   return { session, rec };
 }
 
-function view(session: SettingsPort): ExternalToolsView {
-  const current = session.toolsView?.();
-  if (current === undefined) throw new Error('the session has no toolsView');
-  return current;
-}
-
 const EMPTY_ROW: RowState = { pending: null, pendingCandidate: null, test: null, browsed: null, failure: null, applied: 0, resetToAutomatic: 0 };
 const EMPTY_ROWS = Object.fromEntries(TOOL_IDS.map((tool) => [tool, EMPTY_ROW])) as Record<ToolId, RowState>;
-
-const testDetail = (tool: string, location?: string): unknown => ({
-  schemaVersion: SCHEMA_VERSION,
-  tool,
-  candidate: location === undefined ? { kind: 'automatic' } : { kind: 'custom', location },
-});
-const RESCAN = { schemaVersion: SCHEMA_VERSION };
-const applyDetail = (tool: string, location: string): unknown => ({ schemaVersion: SCHEMA_VERSION, scope: 'device', set: { [`tools.${tool}.customLocation`]: location } });
 
 /**
  * The failure codes a host can cause on every request kind (SC-009): `not-permitted` and `host-failed` (030's
@@ -118,7 +66,6 @@ function withInventory(base: ShellHost, inventory: unknown): ShellHost {
       ),
   };
 }
-
 
 /** Releases a held call, asserting first that the session made it (so a missing call fails on an assertion). */
 async function released(controllable: ControllableSettingsHost, member: SettingsMember, index = 0): Promise<void> {

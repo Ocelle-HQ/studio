@@ -4,77 +4,19 @@
 // destination, close to the return destination, Back and Forward as host routes, the return point and its token, the
 // close target and label, one routeChanged per change, the synchronous callback order, the null-client exemption,
 // project sections without a project, and the pending route while the offer is unresolved.
-import { TOOL_IDS } from '@moes-media/mission-ui/src/contract/settings/index';
 import { describe, expect, it } from 'vitest';
 import { createFixtureClient } from '../../src/client/fixture';
 import { createShellController, type ShellController } from '../../src/controller/shell-controller';
-import type { OfferState, SectionOffer, SettingsPort } from '../../src/controller/settings-port';
+import type { SectionOffer } from '../../src/controller/settings-port';
 import type { ShellHost } from '../../src/core/host';
 import { formatRoute, type Destination, type SettingsSection, type ShellMode } from '../../src/core/routes';
 import { M } from '../support/expected-recording';
 import { createFakeScheduler, flushMicrotasks } from '../support/fake-scheduler';
+import { ALL_SECTIONS, fakeSettingsPort, type FakeSettingsPort } from './support/fake-settings-port';
 
 type Recorded = readonly [route: string, change: unknown];
 const PUSH = { replace: false } as const;
 const REPLACE = { replace: true } as const;
-
-// A fake SettingsPort (research R2): the offer is set by the test (null while pending), project sections drop out
-// while no project is open, and every state the controller asks with is recorded. It lives in this file, not in
-// test/support, so that its import of the phase's port module is red only inside a test file (review round 1, R1-01).
-/** Every section, in sidebar order. */
-const ALL_SECTIONS: SectionOffer = ['general', 'appearance', 'tools', 'diagnostics', 'project', 'dashboard-layout'];
-const PROJECT_SECTIONS: readonly SettingsSection[] = ['project', 'dashboard-layout'];
-
-interface FakeSettingsPort {
-  readonly port: SettingsPort;
-  /** Settles the offer (the first capability resolution) and calls the offer listeners. */
-  resolve(offer: SectionOffer): void;
-  /** Every state `offer` was asked with, oldest first. */
-  readonly states: OfferState[];
-  /** The offer listeners currently registered. */
-  offerListeners(): number;
-  /** The session listeners currently registered. */
-  sessionListeners(): number;
-  destroyed(): boolean;
-}
-
-function fakeSettingsPort(initial: SectionOffer | null = ALL_SECTIONS): FakeSettingsPort {
-  let offer: SectionOffer | null = initial;
-  let destroyed = false;
-  const offerListeners = new Set<() => void>();
-  const sessionListeners = new Set<() => void>();
-  const states: OfferState[] = [];
-  const port: SettingsPort = {
-    isKnownTool: (id) => (TOOL_IDS as readonly string[]).includes(id),
-    offer(state) {
-      states.push(state);
-      if (offer === null) return null;
-      return offer.filter((section) => state.projectOpen || !PROJECT_SECTIONS.includes(section));
-    },
-    onOfferChange(listener) {
-      offerListeners.add(listener);
-      return () => void offerListeners.delete(listener);
-    },
-    subscribe(listener) {
-      sessionListeners.add(listener);
-      return () => void sessionListeners.delete(listener);
-    },
-    destroy() {
-      destroyed = true;
-    },
-  };
-  return {
-    port,
-    resolve(next) {
-      offer = next;
-      for (const listener of [...offerListeners]) listener();
-    },
-    states,
-    offerListeners: () => offerListeners.size,
-    sessionListeners: () => sessionListeners.size,
-    destroyed: () => destroyed,
-  };
-}
 
 const settings = (section: SettingsSection, tool?: string): Destination =>
   (tool === undefined ? { screen: 'settings', section } : { screen: 'settings', section, tool }) as Destination;

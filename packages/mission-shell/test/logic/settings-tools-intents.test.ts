@@ -10,62 +10,18 @@ import {
   SCHEMA_VERSION,
   TOOL_IDS,
   type Capability,
-  type RequestEnvelope,
   type ToolObservation,
 } from '@moes-media/mission-ui/src/contract/settings/index';
 import { describe, expect, it } from 'vitest';
-import type { ExternalToolsView } from '../../../mission-ui/src/logic/external-tools-types';
 import { createControllableSettingsHost, type ControllableSettingsHost, type SettingsMember } from '../../src/client/settings-controllable';
 import { createSettingsFixtureHost, settingsFixtures } from '../../src/client/settings-fixture';
 import type { SettingsPort } from '../../src/controller/settings-port';
-import type { ShellHost } from '../../src/core/host';
 import { createSettingsSession } from '../../src/settings/session';
 import { flushMicrotasks } from '../support/fake-scheduler';
+import { RESCAN, applyDetail, browseDetail, recorded, resetDetail, testDetail, view, type Recorded } from './support/settings-tools';
 
 const [, , , , , , TOOLS_EDIT_PATH] = CAPABILITIES;
 const [GIT, SPEC_KITTY, MISSION_STATUS, SPECIFY] = TOOL_IDS;
-
-type HostMember = 'readPreferences' | 'applyPreferencesPatch' | 'readToolInventory' | 'rescanTools' | 'testTool' | 'browseExecutable';
-const HOST_MEMBERS: readonly HostMember[] = ['readPreferences', 'applyPreferencesPatch', 'readToolInventory', 'rescanTools', 'testTool', 'browseExecutable'];
-/** The host members an intent can call (the reads are the visit's). */
-const INTENT_MEMBERS: readonly HostMember[] = ['applyPreferencesPatch', 'rescanTools', 'testTool', 'browseExecutable'];
-
-interface Call {
-  readonly member: HostMember;
-  readonly envelope: RequestEnvelope;
-  readonly request: unknown;
-}
-
-interface Recorded {
-  readonly host: ShellHost;
-  readonly calls: Call[];
-  count(member: HostMember): number;
-  of(member: HostMember): Call[];
-  /** The calls an intent made: everything but the reads. */
-  intentCalls(): Call[];
-}
-
-/** `base` with every settings call recorded; presence follows `base` at call time. */
-function recorded(base: ShellHost): Recorded {
-  const calls: Call[] = [];
-  const host: ShellHost = {};
-  Object.defineProperty(host, 'capabilities', { enumerable: true, get: () => base.capabilities });
-  for (const member of HOST_MEMBERS) {
-    Object.defineProperty(host, member, {
-      enumerable: true,
-      get: () => {
-        const call = base[member] as ((...args: unknown[]) => unknown) | undefined;
-        if (call === undefined) return undefined;
-        return (...args: unknown[]) => {
-          calls.push({ member, envelope: args[0] as RequestEnvelope, request: args[1] });
-          return call(...args);
-        };
-      },
-    });
-  }
-  const of = (member: HostMember): Call[] => calls.filter((call) => call.member === member);
-  return { host, calls, count: (member) => of(member).length, of, intentCalls: () => calls.filter((call) => INTENT_MEMBERS.includes(call.member)) };
-}
 
 interface Visit {
   readonly session: SettingsPort;
@@ -84,22 +40,6 @@ async function visit(capabilities: 'desktop' | 'dashboard' | readonly Capability
   return { session, rec, controllable };
 }
 
-function view(session: SettingsPort): ExternalToolsView {
-  const current = session.toolsView?.();
-  if (current === undefined) throw new Error('the session has no toolsView');
-  return current;
-}
-
-const testDetail = (tool: string, location?: string): unknown => ({
-  schemaVersion: SCHEMA_VERSION,
-  tool,
-  candidate: location === undefined ? { kind: 'automatic' } : { kind: 'custom', location },
-});
-const browseDetail = (tool: string): unknown => ({ schemaVersion: SCHEMA_VERSION, tool });
-const applyDetail = (tool: string, location: string): unknown => ({ schemaVersion: SCHEMA_VERSION, scope: 'device', set: { [`tools.${tool}.customLocation`]: location } });
-const resetDetail = (tool: string): unknown => ({ schemaVersion: SCHEMA_VERSION, scope: 'device', reset: [`tools.${tool}.customLocation`] });
-const RESCAN = { schemaVersion: SCHEMA_VERSION };
-
 /**
  * The failure codes a host can cause on every request kind (SC-009): `not-permitted` and `host-failed` (030's
  * `hostMayAnswer`), `not-available` (the member is absent) and `malformed-answer` (the answer does not decode). A patch
@@ -115,7 +55,6 @@ async function fire(session: SettingsPort, name: Parameters<NonNullable<Settings
 }
 
 const rowOf = (session: SettingsPort, tool: string): ToolObservation | undefined => view(session).inventory?.tools.find((row) => row.tool === tool);
-
 
 /** Releases a held call, asserting first that the session made it (so a missing call fails on an assertion). */
 async function released(controllable: ControllableSettingsHost, member: SettingsMember, index = 0): Promise<void> {

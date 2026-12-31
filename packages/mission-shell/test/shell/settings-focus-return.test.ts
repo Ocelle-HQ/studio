@@ -106,25 +106,16 @@ describe('record on entry, restore on the return (plain DOM)', () => {
     expect(contentCalls()).toBe(0);
   });
 
-  it('a removed element: focus goes to the content region', () => {
+  it.each<[string, (action: HTMLElement) => void]>([
+    ['a removed element: focus goes to the content region', (action) => action.remove()],
+    ['an element that can no longer take focus: focus goes to the content region', (action) => void (action.hidden = true)],
+  ])('%s', (_name, unfocus) => {
     const { focusReturn, contentCalls } = rig();
     const action = attach(button('Settings'));
     focusReturn.observe(at(MISSIONS));
     action.focus();
     focusReturn.observe(at(TOOLS, { destination: MISSIONS, token: 1 }));
-    action.remove();
-    focusReturn.observe(at(MISSIONS));
-    expect(focusReturn.restore()).toBe('content');
-    expect(contentCalls()).toBe(1);
-  });
-
-  it('an element that can no longer take focus: focus goes to the content region', () => {
-    const { focusReturn, contentCalls } = rig();
-    const action = attach(button('Settings'));
-    focusReturn.observe(at(MISSIONS));
-    action.focus();
-    focusReturn.observe(at(TOOLS, { destination: MISSIONS, token: 1 }));
-    action.hidden = true;
+    unfocus(action);
     focusReturn.observe(at(MISSIONS));
     expect(focusReturn.restore()).toBe('content');
     expect(contentCalls()).toBe(1);

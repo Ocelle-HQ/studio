@@ -4,20 +4,15 @@
 // the document holds only those intents (a positive control proves the list records); expanding and collapsing,
 // including the disclosure's own `click()`, emits nothing; a busy control sends no second intent. The element and its
 // fixtures are imported by relative specifiers; no `@ocelle/elements`, no `lit` (research R9).
-import type { ToolId } from '@moes-media/mission-ui/src/contract/settings/index';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {
   DEGRADED_INVENTORY,
-  DESKTOP_CAPABILITIES,
   EMPTY_ROW,
   EMPTY_ROWS,
   GIT_SAVED,
-  HEALTHY_INVENTORY,
-  NONE_SAVED,
 } from '../../../mission-ui/src/elements/studio-external-tools-screen/fixtures';
-import { StudioExternalToolsScreen } from '../../../mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen';
-import type { ExternalToolsView } from '../../../mission-ui/src/logic/external-tools-types';
+import { controlOf, must, root, rowOf, screenMounter, settle } from './studio-external-tools-screen.fixture';
 
 const INTENTS = ['studio-tool-test', 'studio-tool-browse', 'studio-settings-patch', 'studio-tools-rescan', 'studio-open-diagnostics', 'studio-open-setup-guidance'];
 // Every event an Ocelle element this screen renders can dispatch, and the native events an interaction makes.
@@ -29,21 +24,6 @@ const OCELLE_EVENTS = [
   'ocelle-link-activate',
   'ocelle-pill-tag-activate',
 ];
-
-const READY: ExternalToolsView = {
-  status: 'ready',
-  inventory: HEALTHY_INVENTORY,
-  saved: NONE_SAVED,
-  capabilities: DESKTOP_CAPABILITIES,
-  notice: null,
-  expandTool: null,
-  expandSeq: 0,
-  rows: EMPTY_ROWS,
-  rescanPending: false,
-  patchPending: false,
-  announcements: [],
-  diagnosticsLink: false,
-};
 
 const live: HTMLElement[] = [];
 /** Every intent or Ocelle event that reached the document, in order, with its flags. */
@@ -59,46 +39,8 @@ afterEach(() => {
   reached.splice(0);
 });
 
-function apply(el: StudioExternalToolsScreen, view: ExternalToolsView): void {
-  el.status = view.status;
-  el.inventory = view.inventory;
-  el.saved = view.saved;
-  el.capabilities = view.capabilities;
-  el.notice = view.notice;
-  el.expandTool = view.expandTool;
-  el.expandSeq = view.expandSeq;
-  el.rows = view.rows;
-  el.rescanPending = view.rescanPending;
-  el.patchPending = view.patchPending;
-  el.announcements = view.announcements;
-  el.diagnosticsLink = view.diagnosticsLink;
-}
+const mountScreen = screenMounter(live, settle);
 
-const settle = async (el: StudioExternalToolsScreen): Promise<void> => {
-  await el.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await el.updateComplete;
-};
-
-async function mountScreen(view: Partial<ExternalToolsView> = {}): Promise<StudioExternalToolsScreen> {
-  const el = document.createElement('studio-external-tools-screen') as StudioExternalToolsScreen;
-  apply(el, { ...READY, ...view });
-  document.body.append(el);
-  live.push(el);
-  await settle(el);
-  return el;
-}
-
-const root = (el: HTMLElement): ShadowRoot => {
-  if (el.shadowRoot === null) throw new Error('the screen has no shadow root');
-  return el.shadowRoot;
-};
-const must = <T,>(value: T | null | undefined, what: string): T => {
-  if (value === null || value === undefined) throw new Error(`${what} is not rendered`);
-  return value;
-};
-const rowOf = (el: HTMLElement, tool: ToolId): HTMLElement => must(root(el).querySelector<HTMLElement>(`ocelle-disclosure[data-tool="${tool}"]`), `the ${tool} row`);
-const controlOf = (el: HTMLElement, tool: ToolId, name: string): HTMLElement => must(rowOf(el, tool).querySelector<HTMLElement>(`[data-control="${name}"]`), `${tool} ${name}`);
 const inner = (host: HTMLElement): HTMLElement => must(host.shadowRoot?.querySelector<HTMLElement>('.control, [part="anchor"]'), 'the inner control');
 const intents = (): { type: string; detail: unknown }[] => reached.filter((event) => INTENTS.includes(event.type)).map(({ type, detail }) => ({ type, detail }));
 

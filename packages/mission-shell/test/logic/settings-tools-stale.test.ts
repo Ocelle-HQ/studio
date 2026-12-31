@@ -4,18 +4,14 @@
 // for a project no longer open is dropped and changes nothing; an answer whose visit ended is settled by the helper but
 // changes nothing shown and adds no announcement, except that a settled device patch clears patchPending.
 import {
-  SCHEMA_VERSION,
   SCOPES,
   SUBJECT_NAMES,
   TOOL_IDS,
-  type RequestEnvelope,
 } from '@moes-media/mission-ui/src/contract/settings/index';
 import { describe, expect, it } from 'vitest';
-import type { ExternalToolsView } from '../../../mission-ui/src/logic/external-tools-types';
 import { createControllableSettingsHost, type ControllableSettingsHost, type SettingsMember } from '../../src/client/settings-controllable';
 import { createSettingsFixtureHost } from '../../src/client/settings-fixture';
 import type { SettingsPort } from '../../src/controller/settings-port';
-import type { ShellHost } from '../../src/core/host';
 import { createLateResults, type LateResults, type ProjectBinding } from '../../src/core/late-results';
 import { createSettingsSession } from '../../src/settings/session';
 import {
@@ -27,6 +23,7 @@ import {
   testSubject,
 } from '../../src/settings/subjects';
 import { flushMicrotasks } from '../support/fake-scheduler';
+import { RESCAN, applyDetail, browseDetail, recorded, testDetail, view, type Call } from './support/settings-tools';
 
 const [GIT, SPEC_KITTY, , SPECIFY] = TOOL_IDS;
 const [, DEVICE] = SCOPES;
@@ -68,52 +65,22 @@ interface Visit {
   readonly controllable: ControllableSettingsHost;
   readonly issued: Issued[];
   readonly accepted: Accepted[];
-  readonly calls: { member: string; envelope: RequestEnvelope }[];
+  readonly calls: Call[];
 }
 
 /** The real session on a controllable fixture host, with the spied helper, in a visit whose reads are answered. */
 async function visit(): Promise<Visit> {
   const controllable = createControllableSettingsHost(createSettingsFixtureHost());
-  const calls: { member: string; envelope: RequestEnvelope }[] = [];
-  const host: ShellHost = {};
-  Object.defineProperty(host, 'capabilities', { enumerable: true, get: () => controllable.host.capabilities });
-  for (const member of ['readPreferences', 'applyPreferencesPatch', 'readToolInventory', 'rescanTools', 'testTool', 'browseExecutable'] as const) {
-    Object.defineProperty(host, member, {
-      enumerable: true,
-      get: () => {
-        const call = controllable.host[member] as ((...args: unknown[]) => unknown) | undefined;
-        if (call === undefined) return undefined;
-        return (...args: unknown[]) => {
-          calls.push({ member, envelope: args[0] as RequestEnvelope });
-          return call(...args);
-        };
-      },
-    });
-  }
+  const rec = recorded(controllable.host);
   const spy = spiedLate();
-  const session = createSettingsSession(host, { late: spy.late });
+  const session = createSettingsSession(rec.host, { late: spy.late });
   await flushMicrotasks();
   session.enterTools?.('project-1');
   await flushMicrotasks();
-  return { session, controllable, issued: spy.issued, accepted: spy.accepted, calls };
+  return { session, controllable, issued: spy.issued, accepted: spy.accepted, calls: rec.calls };
 }
 
-function view(session: SettingsPort): ExternalToolsView {
-  const current = session.toolsView?.();
-  if (current === undefined) throw new Error('the session has no toolsView');
-  return current;
-}
-
-const testDetail = (tool: string, location?: string): unknown => ({
-  schemaVersion: SCHEMA_VERSION,
-  tool,
-  candidate: location === undefined ? { kind: 'automatic' } : { kind: 'custom', location },
-});
-const browseDetail = (tool: string): unknown => ({ schemaVersion: SCHEMA_VERSION, tool });
-const applyDetail = (tool: string, location: string): unknown => ({ schemaVersion: SCHEMA_VERSION, scope: 'device', set: { [`tools.${tool}.customLocation`]: location } });
-const RESCAN = { schemaVersion: SCHEMA_VERSION };
 const count = (calls: Visit['calls'], member: string): number => calls.filter((call) => call.member === member).length;
-
 
 /** Releases a held call, asserting first that the session made it (so a missing call fails on an assertion). */
 async function released(controllable: ControllableSettingsHost, member: SettingsMember, index = 0): Promise<void> {

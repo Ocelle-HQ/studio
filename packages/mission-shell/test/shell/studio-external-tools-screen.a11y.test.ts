@@ -4,36 +4,20 @@
 // spoken twice), notices without `announce`, a keyboard tab-through of the dashboard presentation with 0 focusable
 // mutating or probing controls (with the desktop presentation as the positive control), and the focus outline in light
 // and dark. The element and its fixtures are imported by relative specifiers; no `@ocelle/elements`, no `lit`.
-import type { ToolId } from '@moes-media/mission-ui/src/contract/settings/index';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {
   DASHBOARD_CAPABILITIES,
   DASHBOARD_INVENTORY,
-  DESKTOP_CAPABILITIES,
   EMPTY_ROW,
   EMPTY_ROWS,
   GIT_SAVED,
   HEALTHY_INVENTORY,
-  NONE_SAVED,
 } from '../../../mission-ui/src/elements/studio-external-tools-screen/fixtures';
 import { StudioExternalToolsScreen } from '../../../mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen';
 import type { Announcement, ExternalToolsView } from '../../../mission-ui/src/logic/external-tools-types';
+import { controlOf, must, root, screenMounter, settle } from './studio-external-tools-screen.fixture';
 
-const READY: ExternalToolsView = {
-  status: 'ready',
-  inventory: HEALTHY_INVENTORY,
-  saved: NONE_SAVED,
-  capabilities: DESKTOP_CAPABILITIES,
-  notice: null,
-  expandTool: null,
-  expandSeq: 0,
-  rows: EMPTY_ROWS,
-  rescanPending: false,
-  patchPending: false,
-  announcements: [],
-  diagnosticsLink: false,
-};
 const MUTATING = ['test', 'browse', 'apply', 'reset', 'rescan', 'mode', 'draft'];
 
 const live: Element[] = [];
@@ -42,46 +26,8 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-theme');
 });
 
-function apply(el: StudioExternalToolsScreen, view: ExternalToolsView): void {
-  el.status = view.status;
-  el.inventory = view.inventory;
-  el.saved = view.saved;
-  el.capabilities = view.capabilities;
-  el.notice = view.notice;
-  el.expandTool = view.expandTool;
-  el.expandSeq = view.expandSeq;
-  el.rows = view.rows;
-  el.rescanPending = view.rescanPending;
-  el.patchPending = view.patchPending;
-  el.announcements = view.announcements;
-  el.diagnosticsLink = view.diagnosticsLink;
-}
+const mountScreen = screenMounter(live, settle);
 
-const settle = async (el: StudioExternalToolsScreen): Promise<void> => {
-  await el.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await el.updateComplete;
-};
-
-async function mountScreen(view: Partial<ExternalToolsView> = {}): Promise<StudioExternalToolsScreen> {
-  const el = document.createElement('studio-external-tools-screen') as StudioExternalToolsScreen;
-  apply(el, { ...READY, ...view });
-  document.body.append(el);
-  live.push(el);
-  await settle(el);
-  return el;
-}
-
-const root = (el: HTMLElement): ShadowRoot => {
-  if (el.shadowRoot === null) throw new Error('the screen has no shadow root');
-  return el.shadowRoot;
-};
-const must = <T,>(value: T | null | undefined, what: string): T => {
-  if (value === null || value === undefined) throw new Error(`${what} is not rendered`);
-  return value;
-};
-const rowOf = (el: HTMLElement, tool: ToolId): HTMLElement => must(root(el).querySelector<HTMLElement>(`ocelle-disclosure[data-tool="${tool}"]`), `the ${tool} row`);
-const controlOf = (el: HTMLElement, tool: ToolId, name: string): HTMLElement => must(rowOf(el, tool).querySelector<HTMLElement>(`[data-control="${name}"]`), `${tool} ${name}`);
 const inner = (host: HTMLElement): HTMLElement => must(host.shadowRoot?.querySelector<HTMLElement>('.control'), 'the inner control');
 const nameOf = (control: HTMLElement): string => (control.getAttribute('aria-label') ?? control.textContent ?? '').replace(/\s+/g, ' ').trim();
 /**

@@ -9,14 +9,11 @@ import {
   DASHBOARD_CAPABILITIES,
   DASHBOARD_INVENTORY,
   DEGRADED_INVENTORY,
-  DESKTOP_CAPABILITIES,
-  EMPTY_ROWS,
   HEALTHY_INVENTORY,
-  NONE_SAVED,
   PARTIAL_INVENTORY,
 } from '../../../mission-ui/src/elements/studio-external-tools-screen/fixtures';
 import { StudioExternalToolsScreen } from '../../../mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen';
-import type { ExternalToolsView } from '../../../mission-ui/src/logic/external-tools-types';
+import { firstRender, root, screenMounter, text } from './studio-external-tools-screen.fixture';
 
 const OCELLE_TAGS = [
   'ocelle-disclosure',
@@ -33,56 +30,13 @@ const OCELLE_TAGS = [
   'ocelle-link',
 ] as const;
 
-const READY: ExternalToolsView = {
-  status: 'ready',
-  inventory: HEALTHY_INVENTORY,
-  saved: NONE_SAVED,
-  capabilities: DESKTOP_CAPABILITIES,
-  notice: null,
-  expandTool: null,
-  expandSeq: 0,
-  rows: EMPTY_ROWS,
-  rescanPending: false,
-  patchPending: false,
-  announcements: [],
-  diagnosticsLink: false,
-};
-
 const live: HTMLElement[] = [];
 afterEach(() => {
   for (const el of live.splice(0)) el.remove();
 });
 
-/** Sets every property of the view on the element. */
-function apply(el: StudioExternalToolsScreen, view: ExternalToolsView): void {
-  el.status = view.status;
-  el.inventory = view.inventory;
-  el.saved = view.saved;
-  el.capabilities = view.capabilities;
-  el.notice = view.notice;
-  el.expandTool = view.expandTool;
-  el.expandSeq = view.expandSeq;
-  el.rows = view.rows;
-  el.rescanPending = view.rescanPending;
-  el.patchPending = view.patchPending;
-  el.announcements = view.announcements;
-  el.diagnosticsLink = view.diagnosticsLink;
-}
+const mountScreen = screenMounter(live, firstRender);
 
-async function mountScreen(view: Partial<ExternalToolsView> = {}): Promise<StudioExternalToolsScreen> {
-  const el = document.createElement('studio-external-tools-screen') as StudioExternalToolsScreen;
-  apply(el, { ...READY, ...view });
-  document.body.append(el);
-  live.push(el);
-  await el.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  return el;
-}
-
-const root = (el: HTMLElement): ShadowRoot => {
-  if (el.shadowRoot === null) throw new Error('the screen has no shadow root');
-  return el.shadowRoot;
-};
 const rows = (el: HTMLElement): HTMLElement[] => [...root(el).querySelectorAll<HTMLElement>('ocelle-disclosure[data-tool]')];
 const rowOf = (el: HTMLElement, tool: ToolId): HTMLElement => {
   const found = root(el).querySelector<HTMLElement>(`ocelle-disclosure[data-tool="${tool}"]`);
@@ -93,7 +47,6 @@ const rowOf = (el: HTMLElement, tool: ToolId): HTMLElement => {
 const facts = (row: HTMLElement): Record<string, string> =>
   Object.fromEntries([...row.querySelectorAll('ocelle-fact')].map((fact) => [fact.getAttribute('label') ?? '', (fact.textContent ?? '').replace(/\s+/g, ' ').trim()]));
 const pill = (row: HTMLElement): string => (row.querySelector('ocelle-pill-tag')?.textContent ?? '').trim();
-const text = (node: Node): string => (node.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 describe('registration (research R7)', () => {
   it.each(OCELLE_TAGS)('importing the element module defines %s', (tag) => {

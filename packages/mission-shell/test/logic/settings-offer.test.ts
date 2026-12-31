@@ -2,77 +2,19 @@
 // and offer; FR-002, FR-007, FR-008, FR-011; US2 AS4, AS5): the table, the in-development switch, the offer the
 // controller asks the port for and shows, the Settings action mounted only for a resolved non-empty offer, the offer
 // recomputed on setClient, and a controller with no port (empty offer, settings routes fall back).
-import { CAPABILITIES, TOOL_IDS, capabilitySet, emptyCapabilitySet } from '@moes-media/mission-ui/src/contract/settings/index';
+import { CAPABILITIES, capabilitySet, emptyCapabilitySet } from '@moes-media/mission-ui/src/contract/settings/index';
 import { describe, expect, it } from 'vitest';
 import { createFixtureClient } from '../../src/client/fixture';
 import { createShellController, type ShellController, type ShellControllerOptions } from '../../src/controller/shell-controller';
 import type { ShellHost } from '../../src/core/host';
-import type { OfferState, SectionOffer, SettingsPort } from '../../src/controller/settings-port';
-import { formatRoute, type SettingsSection } from '../../src/core/routes';
+import { formatRoute } from '../../src/core/routes';
 import { SECTION_TABLE, sectionOffer } from '../../src/settings/sections';
 import { createFakeScheduler, flushMicrotasks } from '../support/fake-scheduler';
+import { ALL_SECTIONS, fakeSettingsPort } from './support/fake-settings-port';
 
 const [SETTINGS_READ, , TOOLS_OBSERVE, , , , , DIAGNOSTICS_READ] = CAPABILITIES;
 const ALL = capabilitySet(CAPABILITIES);
 const OPEN_DEV = { projectOpen: true, inDevelopment: true } as const;
-
-// A fake SettingsPort (research R2): the offer is set by the test (null while pending), project sections drop out
-// while no project is open, and every state the controller asks with is recorded. It lives in this file, not in
-// test/support, so that its import of the phase's port module is red only inside a test file (review round 1, R1-01).
-/** Every section, in sidebar order. */
-const ALL_SECTIONS: SectionOffer = ['general', 'appearance', 'tools', 'diagnostics', 'project', 'dashboard-layout'];
-const PROJECT_SECTIONS: readonly SettingsSection[] = ['project', 'dashboard-layout'];
-
-interface FakeSettingsPort {
-  readonly port: SettingsPort;
-  /** Settles the offer (the first capability resolution) and calls the offer listeners. */
-  resolve(offer: SectionOffer): void;
-  /** Every state `offer` was asked with, oldest first. */
-  readonly states: OfferState[];
-  /** The offer listeners currently registered. */
-  offerListeners(): number;
-  /** The session listeners currently registered. */
-  sessionListeners(): number;
-  destroyed(): boolean;
-}
-
-function fakeSettingsPort(initial: SectionOffer | null = ALL_SECTIONS): FakeSettingsPort {
-  let offer: SectionOffer | null = initial;
-  let destroyed = false;
-  const offerListeners = new Set<() => void>();
-  const sessionListeners = new Set<() => void>();
-  const states: OfferState[] = [];
-  const port: SettingsPort = {
-    isKnownTool: (id) => (TOOL_IDS as readonly string[]).includes(id),
-    offer(state) {
-      states.push(state);
-      if (offer === null) return null;
-      return offer.filter((section) => state.projectOpen || !PROJECT_SECTIONS.includes(section));
-    },
-    onOfferChange(listener) {
-      offerListeners.add(listener);
-      return () => void offerListeners.delete(listener);
-    },
-    subscribe(listener) {
-      sessionListeners.add(listener);
-      return () => void sessionListeners.delete(listener);
-    },
-    destroy() {
-      destroyed = true;
-    },
-  };
-  return {
-    port,
-    resolve(next) {
-      offer = next;
-      for (const listener of [...offerListeners]) listener();
-    },
-    states,
-    offerListeners: () => offerListeners.size,
-    sessionListeners: () => sessionListeners.size,
-    destroyed: () => destroyed,
-  };
-}
 
 describe('the section-to-capability table', () => {
   it('has one row per section, in sidebar order, with its capability, project need and in-development flag', () => {

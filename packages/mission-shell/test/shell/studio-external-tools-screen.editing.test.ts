@@ -7,7 +7,6 @@ import type { ToolId } from '@moes-media/mission-ui/src/contract/settings/index'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {
-  DESKTOP_CAPABILITIES,
   EMPTY_ROW,
   EMPTY_ROWS,
   GIT_BROWSED_ROWS,
@@ -16,24 +15,10 @@ import {
   NONE_SAVED,
 } from '../../../mission-ui/src/elements/studio-external-tools-screen/fixtures';
 import { StudioExternalToolsScreen } from '../../../mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen';
-import type { ExternalToolsView, RowState } from '../../../mission-ui/src/logic/external-tools-types';
+import type { RowState } from '../../../mission-ui/src/logic/external-tools-types';
+import { must, root, screenMounter, settle } from './studio-external-tools-screen.fixture';
 
 const TYPED = '/opt/Tool Kit/bïn/git';
-
-const READY: ExternalToolsView = {
-  status: 'ready',
-  inventory: HEALTHY_INVENTORY,
-  saved: NONE_SAVED,
-  capabilities: DESKTOP_CAPABILITIES,
-  notice: null,
-  expandTool: null,
-  expandSeq: 0,
-  rows: EMPTY_ROWS,
-  rescanPending: false,
-  patchPending: false,
-  announcements: [],
-  diagnosticsLink: false,
-};
 
 const live: HTMLElement[] = [];
 const received: CustomEvent[] = [];
@@ -45,50 +30,14 @@ afterEach(() => {
   received.splice(0);
 });
 
-function apply(el: StudioExternalToolsScreen, view: ExternalToolsView): void {
-  el.status = view.status;
-  el.inventory = view.inventory;
-  el.saved = view.saved;
-  el.capabilities = view.capabilities;
-  el.notice = view.notice;
-  el.expandTool = view.expandTool;
-  el.expandSeq = view.expandSeq;
-  el.rows = view.rows;
-  el.rescanPending = view.rescanPending;
-  el.patchPending = view.patchPending;
-  el.announcements = view.announcements;
-  el.diagnosticsLink = view.diagnosticsLink;
-}
+const mountScreen = screenMounter(live, settle);
 
-const settle = async (el: StudioExternalToolsScreen): Promise<void> => {
-  await el.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await el.updateComplete;
-};
-
-async function mountScreen(view: Partial<ExternalToolsView> = {}): Promise<StudioExternalToolsScreen> {
-  const el = document.createElement('studio-external-tools-screen') as StudioExternalToolsScreen;
-  apply(el, { ...READY, ...view });
-  document.body.append(el);
-  live.push(el);
-  await settle(el);
-  return el;
-}
-
-const root = (el: HTMLElement): ShadowRoot => {
-  if (el.shadowRoot === null) throw new Error('the screen has no shadow root');
-  return el.shadowRoot;
-};
 const rowOf = (el: HTMLElement, tool: ToolId): HTMLElement & { open?: boolean } => {
   const found = root(el).querySelector<HTMLElement>(`ocelle-disclosure[data-tool="${tool}"]`);
   if (found === null) throw new Error(`no row for ${tool}`);
   return found;
 };
 const controlOf = (el: HTMLElement, tool: ToolId, name: string): HTMLElement | null => rowOf(el, tool).querySelector<HTMLElement>(`[data-control="${name}"]`);
-const must = <T,>(value: T | null | undefined, what: string): T => {
-  if (value === null || value === undefined) throw new Error(`${what} is not rendered`);
-  return value;
-};
 /** The native input of the row's draft field. */
 const draftInput = (el: HTMLElement, tool: ToolId): HTMLInputElement => must(controlOf(el, tool, 'draft')?.shadowRoot?.querySelector('input'), 'the draft field');
 /** The inner control of an ocelle-button. */

@@ -6,7 +6,6 @@
 // settings vocabulary, architecture note ARCH-013, so this test does).
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import * as settings from '@moes-media/mission-ui/src/contract/settings/index';
 import { createLateResults } from '../../src/core/late-results';
 import {
   safeApplyPreferencesPatch,
@@ -17,6 +16,7 @@ import {
   safeRescanTools,
   safeTestTool,
 } from '../../src/settings/host-settings';
+import { settingsVocabulary, stringLiterals } from './support/settings-literals';
 
 const ROOT = new URL('../../../../', import.meta.url);
 const SHELL = new URL('packages/mission-shell/', ROOT);
@@ -177,61 +177,6 @@ describe('settings surface: guards', () => {
     }
   });
 });
-
-/** Every string value (and object key) held by the non-function exports of the settings constants. */
-function settingsVocabulary(): Set<string> {
-  const words = new Set<string>();
-  const collect = (value: unknown): void => {
-    if (typeof value === 'string') words.add(value);
-    else if (Array.isArray(value)) value.forEach(collect);
-    else if (typeof value === 'object' && value !== null) {
-      for (const [key, inner] of Object.entries(value)) {
-        words.add(key);
-        collect(inner);
-      }
-    }
-  };
-  for (const value of Object.values(settings)) if (typeof value !== 'function') collect(value);
-  return words;
-}
-
-/** The string literals of a TypeScript source (quoted and template text), comments excluded. */
-function stringLiterals(text: string): string[] {
-  const literals: string[] = [];
-  let i = 0;
-  while (i < text.length) {
-    const c = text[i];
-    const next = text[i + 1];
-    if (c === '/' && next === '/') {
-      i = text.indexOf('\n', i);
-      if (i < 0) break;
-    } else if (c === '/' && next === '*') {
-      i = text.indexOf('*/', i + 2) + 2;
-      if (i < 2) break;
-    } else if (c === "'" || c === '"' || c === '`') {
-      let j = i + 1;
-      let value = '';
-      while (j < text.length && text[j] !== c) {
-        if (text[j] === '\\') {
-          value += text[j + 1] ?? '';
-          j += 2;
-        } else if (c === '`' && text[j] === '$' && text[j + 1] === '{') {
-          literals.push(value);
-          value = '';
-          j = text.indexOf('}', j) + 1;
-        } else {
-          value += text[j];
-          j += 1;
-        }
-      }
-      literals.push(value);
-      i = j + 1;
-    } else {
-      i += 1;
-    }
-  }
-  return literals;
-}
 
 describe('settings surface: no phase 4 shell source spells a settings literal (ARCH-013)', () => {
   it('the vocabulary is collected from the constants module', () => {

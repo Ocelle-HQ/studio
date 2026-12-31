@@ -5,71 +5,26 @@
 // fixtures are imported by relative specifiers; no `@ocelle/elements`, no `lit` (research R9).
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  DESKTOP_CAPABILITIES,
   EMPTY_ROW,
   EMPTY_ROWS,
   GIT_SAVED,
-  HEALTHY_INVENTORY,
   NEVER_SCANNED_INVENTORY,
   NONE_SAVED,
   PARTIAL_INVENTORY,
   RUNNING_INVENTORY,
 } from '../../../mission-ui/src/elements/studio-external-tools-screen/fixtures';
-import { StudioExternalToolsScreen } from '../../../mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen';
 import type { ExternalToolsView } from '../../../mission-ui/src/logic/external-tools-types';
+import { firstRender, root, screenMounter, text } from './studio-external-tools-screen.fixture';
 
 const SCAN_LABELS = ['Never scanned', 'Scanning', 'Partial scan', 'Scan complete'];
-
-const READY: ExternalToolsView = {
-  status: 'ready',
-  inventory: HEALTHY_INVENTORY,
-  saved: NONE_SAVED,
-  capabilities: DESKTOP_CAPABILITIES,
-  notice: null,
-  expandTool: null,
-  expandSeq: 0,
-  rows: EMPTY_ROWS,
-  rescanPending: false,
-  patchPending: false,
-  announcements: [],
-  diagnosticsLink: false,
-};
 
 const live: HTMLElement[] = [];
 afterEach(() => {
   for (const el of live.splice(0)) el.remove();
 });
 
-function apply(el: StudioExternalToolsScreen, view: ExternalToolsView): void {
-  el.status = view.status;
-  el.inventory = view.inventory;
-  el.saved = view.saved;
-  el.capabilities = view.capabilities;
-  el.notice = view.notice;
-  el.expandTool = view.expandTool;
-  el.expandSeq = view.expandSeq;
-  el.rows = view.rows;
-  el.rescanPending = view.rescanPending;
-  el.patchPending = view.patchPending;
-  el.announcements = view.announcements;
-  el.diagnosticsLink = view.diagnosticsLink;
-}
+const mountScreen = screenMounter(live, firstRender);
 
-async function mountScreen(view: Partial<ExternalToolsView> = {}): Promise<StudioExternalToolsScreen> {
-  const el = document.createElement('studio-external-tools-screen') as StudioExternalToolsScreen;
-  apply(el, { ...READY, ...view });
-  document.body.append(el);
-  live.push(el);
-  await el.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  return el;
-}
-
-const root = (el: HTMLElement): ShadowRoot => {
-  if (el.shadowRoot === null) throw new Error('the screen has no shadow root');
-  return el.shadowRoot;
-};
-const text = (node: Node): string => (node.textContent ?? '').replace(/\s+/g, ' ').trim();
 const rows = (el: HTMLElement): Element[] => [...root(el).querySelectorAll('ocelle-disclosure[data-tool]')];
 const scanText = (el: HTMLElement): string | null => {
   const scan = root(el).querySelector('[data-scan]');
