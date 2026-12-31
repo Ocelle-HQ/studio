@@ -365,7 +365,9 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   `could not start: frontendDist refused: is apps/desktop itself`; a directory holding a tracked file (`../src`,
   with `apps/desktop/src/main.ts` committed in the fixture's git tree) →
   `could not start: frontendDist refused: holds tracked files`; and a green case where `frontendDist` names an
-  untracked `dist` strictly below `apps/desktop` that the clear removes. No refusal string or log line holds the
+  untracked `dist` strictly below `apps/desktop` that the clear removes, run twice: once in a plain temporary
+  worktree and once with the worktree reached through a symlinked parent directory created at test time (both remove
+  `dist` and refuse nothing; T038's realpath rule). No refusal string or log line holds the
   configured value or the resolved target (FR-017); not leg-only in this tree → skip line and cargo alone; leg-only nowhere but opted in → full
   prerequisites; opted in, nothing required → the fixed log line; `--features` refused → 2; `STORY_TEST_ONLY` dropping
   an opted-in leg → 2; unknown leg → 2; with both legs opted in and every prerequisite present, the stub tools'
