@@ -276,7 +276,7 @@ dashboard, D10 neutral skipped.
   `could not start: no typecheck script`, `could not start: typecheck script differs from the runner's fixed
   command`, `could not start: typecheck does not cover <relative path>` (plan D3's suite-level strings; svelte-check's own
   entry and vocabulary and mission-shell's entries stay unchanged, SC-003); integration: no file with and without the config → skipped, no build, not 2, no problem; file present
-  and config absent → 2; build failure → 2 with errors; file collecting zero tests → 2 `no tests ran`; the build
+  and config absent → 2; build failure → 2 with `tools.integration.build_errors` (data-model.md "Run result file", integration `build_errors`) and no vitest run; coverage-check failure → 2 with the unit and integration tools still run and recorded; script-check or membership failure → `tools` empty; file collecting zero tests → 2 `no tests ran`; the build
   command is `cargo build --locked --offline --workspace --bins --message-format=json` with the cargo suite's
   `CARGO_TARGET_DIR`; e2e spec logged with the fixed line and never collected, and a type error located in the e2e
   spec → 1 through the typecheck (SC-001); package absent with shared input only

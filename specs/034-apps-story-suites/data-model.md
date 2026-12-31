@@ -40,8 +40,13 @@ Adds to 014/032's object:
   problems?, tools: {typecheck?: T, unit?: V, integration?: V | {"skipped": "no integration test file"}}}`.
 - Suite-level `problems?: string[]` (amended at the tasks stage, operator answer Q1 (a)): the runner's own checks
   around the tools, which are not tool output, go here: the typecheck script check, the coverage check and workspace
-  membership (plan D2, D3). A suite-level problem makes the suite 2. A tool the runner did not start because a
-  suite-level check failed has no entry in `tools`.
+  membership (plan D2, D3). A suite-level problem makes the suite 2. Workspace membership and the script check run
+  before any tool: when either fails, no tool of the suite runs and `tools` is empty. The coverage check runs after
+  the typecheck; when it fails, the suite's other tools (vitest, unit, integration with its build) still run and
+  record their entries.
+- `dashboard-web` `integration` when it ran: `V` plus `build_errors?` (the cargo entry's `build_errors[]` shape,
+  `{code, files, targets}`, plan D4) when the binary build failed; then the vitest run does not start and `V` holds
+  `exit: 2` and no files.
 - A not-run suite (FR-019): `{"not_run": "package absent"}`, no `exit`. A skipped tool has no `exit` either. Both
   are neutral: they add nothing to the run's exit and `countBase` neither refuses nor counts them (plan D10).
 - `V` (every vitest tool, mission-shell `logic` included): 014's `{exit, unhandled, files, outside}` plus
