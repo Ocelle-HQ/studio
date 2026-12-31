@@ -187,7 +187,7 @@ exact `Gate: rust` command of contracts/ci.md passes; its seven plants fail as d
   `studio-core` test file using `std::os::unix` without its `cfg` gate (`plant_unix_test_rust`); add the plant source
   files under `gates/plants/rust/`; commit together with T010, then run
   `node --test scripts/gate-proof/gate-proof.test.mjs` on that commit (FR-018, FR-020, analysis I7)
-- [ ] T012 [US7] Run the `Gate: rust` command and the rust gate's proof (clean run, then each of the seven plants,
+- [X] T012 [US7] Run the `Gate: rust` command and the rust gate's proof (clean run, then each of the seven plants,
   with the proof leg's runner, `docs/ci.md` "The proof leg (specs/027)"); every plant fails with its pattern. Run
   `node scripts/gate-proof.mjs coverage` (FR-018, FR-020)
 - [X] T013 [P] [US7] In `README.md` (testing section) state which packages run in `Gate: unit-tests` and that any
@@ -195,7 +195,7 @@ exact `Gate: rust` command of contracts/ci.md passes; its seven plants fail as d
   #9–#14, that `apps/desktop` joins it on its re-activation, and that until then the `desktop` gate runs
   `apps/desktop`'s tests in CI (principle VIII: a dormant gate is not described as a CI run) (FR-022 first half,
   US7-7, analysis I13)
-- [ ] T014 [US7] Measure the rust job and its proof leg (clean run plus seven plants, at least three runs), with
+- [X] T014 [US7] Measure the rust job and its proof leg (clean run plus seven plants, at least three runs), with
   T113's `cross_target` test in its `cargo test` step, and note that test's own time; in
   `docs/ci.md` record the new rust gate command, the measured timings, the leg timeout re-sized to about 2× the
   measured p95 (and set it in `ci.yml`'s proof-leg matrix), and the "Rust caching" re-evaluation against the

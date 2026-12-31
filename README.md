@@ -492,17 +492,27 @@ goes quiet, re-enable the workflow from the Actions tab (or run it by hand), or 
 
 ### The Rust gate
 
-`Gate: rust` runs `rustup toolchain install` and `cargo fetch --locked` as separate steps, then the gate step, which
-downloads nothing:
+`Gate: rust` runs `rustup toolchain install` (which also installs the `x86_64-pc-windows-msvc` and
+`aarch64-apple-darwin` std listed in `rust-toolchain.toml`) and `cargo fetch --locked` as separate steps, then the gate
+step, which downloads nothing:
 
 ```bash
-cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen
+cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen
 ```
 
-There is no Cargo build cache in CI. Its three plants under `gates/plants/rust/` are an unformatted line
-(`plant_fmt_rust`), a clippy `bool_comparison` (`plant_clippy_rust`) and a failing test (token
-`test plant_test_rust ... FAILED`, a line cargo prints only when that test fails), each an anchored edit of, or a test
-file in, `crates/studio-core`, so none can be skipped by the compiler.
+The two cross-target checks are `studio-core`'s compile proof for Windows and Apple silicon (Studio #20); a test file
+that needs Unix or Linux carries a file-level `cfg` gate. `studio-desktop` is excluded: only the desktop host's own
+gate compiles it. `crates/studio-workspace-check` holds the workspace checks (Studio #27): the members and their paths,
+the `default-members` (`studio-core` and the dashboard server, so `cargo build --release` builds no stub, fake-service,
+test or desktop binary) and `studio-core`'s library for both extra targets.
+
+There is no Cargo build cache in CI. Its seven plants under `gates/plants/rust/` are an unformatted line
+(`plant_fmt_rust`), a clippy `bool_comparison` (`plant_clippy_rust`), a failing test (token
+`test plant_test_rust ... FAILED`, a line cargo prints only when that test fails), a member dropped from the expected
+list (`plant_member_rust`), a `[[bin]]` in `studio-core` (`plant_release_bin_rust`), a Windows-only warning in
+`studio-core` (`plant_windows_rust`) and a `studio-core` test file that uses `std::os::unix` without its gate
+(`plant_unix_test_rust`), each an anchored edit of, or a file in, the crate it tests, so none can be skipped by the
+compiler.
 
 The existing gates reach the new code too: `typecheck` runs `svelte-check` over the shell, `eslint`, `stylelint`,
 `no-io` and `data-driven` read `.svelte` files, `manifest` checks the generated element typings, `contract` checks the
@@ -535,7 +545,7 @@ Every gate evaluates whole packages, never only the changed files.
 | `Gate: storybook-build` | `pnpm build-storybook` | the static Storybook builds (341 stories, 11 of them the shell's), then the output is scanned for tokens |
 | `Gate: unit-tests` | `pnpm test` | every workspace package's `test`, one package at a time and without stopping at the first failing package (`pnpm -r --no-bail --workspace-concurrency=1 test`; any failure still fails the gate). mission-ui: Vitest browser-mode tests in two projects run one after the other, `unit` and then `perf` (the wall-clock ceiling tests, one file at a time; see below): one test per emitted event and payload, plus the host composition test (both screens rendered from contract-shaped data with no I/O). mission-shell: the binding check, the port coverage test and the fixture-client tests, plus the `logic` project (Node: routes, the refresh engine, the controller and the host wrappers) and the Chromium shell tests (mounted routing, banners and bindings) |
 | `Gate: visual` | `pnpm visual` | screenshots of every story (341) against the committed baselines (341, one per story), inside the pinned Playwright container |
-| `Gate: rust` | the canonical Rust command (see [The Rust gate](#the-rust-gate)) | `cargo fmt`, `clippy -D warnings` and `cargo test` over the Rust workspace, offline (`--frozen`) after separate toolchain-install and fetch steps |
+| `Gate: rust` | the canonical Rust command (see [The Rust gate](#the-rust-gate)) | `cargo fmt`, `studio-core`'s cross-target checks for Windows and Apple silicon (`-D warnings`), `clippy -D warnings` and `cargo test` over the Rust workspace without `studio-desktop`, offline (`--frozen`) after separate toolchain-install and fetch steps |
 | `Gate: proof (<gate>)` | `pnpm gate-proof` | one leg per gate: passes clean, fails with the plant (see below) |
 | `Gate: proof` | (CI only) | checks coverage, assembles and schema-validates the proof record |
 | `Gate: all` | (CI only) | fails unless every job above succeeded; skipped or cancelled counts as failed |

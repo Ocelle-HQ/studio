@@ -16,7 +16,7 @@ credential, so every gate that only needed the install is active again:
 | Gate | What it checks | Needs |
 |---|---|---|
 | `hygiene` | The repository scan (paths, tokens, e-mail, identity and the other content rules). Workflow security: SHA-pinned actions in workflows and in composite actions, digest-pinned images, least-privilege permissions, no `continue-on-error`. Gate structure and the dormant list. Exact pins in `package.json`, Cargo and the toolchain. No committed `.npmrc`, and no committed symbolic link except a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`, relative, to a tracked regular file inside the repository, not under `vendor/` or `.git/`); the lockfile, parsed as pnpm reads it, resolves every package from the default registry with integrity, `@ocelle/*` only from `vendor/ocelle/`, and holds no YAML anchor, alias or `<<` merge key. The vendored files against `vendor/ocelle/VENDOR.json`. The old crate-owned names (`old-crate-name`, `scripts/hygiene/crate-names.mjs`, default scan only). The terminology check. The script suites that need no workspace package. | Node, pnpm (runs scripts only), `yaml` and `ajv` from the locked fetch |
-| `rust` | `cargo fmt --check`, `clippy -D warnings` and `cargo test` over the workspace, offline (`--frozen`) | the pinned toolchain, locked crates |
+| `rust` | `cargo fmt --check`, `studio-core`'s cross-target checks for `x86_64-pc-windows-msvc` and `aarch64-apple-darwin` (`-D warnings`), `clippy -D warnings` and `cargo test` over the workspace without `studio-desktop`, offline (`--frozen`) | the pinned toolchain with both extra targets (`rust-toolchain.toml`), locked crates |
 | `contract` | The vendored Mission Status contract against its pin, generated types and fixtures fresh, fixtures valid | frozen install |
 | `mission-shell` | `svelte-check` over `packages/mission-shell` and its Node `logic` vitest project (338 tests; the shell's plants of the dormant `typecheck` and `unit-tests` gates) | frozen install |
 | `eslint` | `pnpm lint`: eslint over the workspace, `vendor/**` ignored | frozen install |
@@ -217,7 +217,7 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
 | `hygiene` | 25 s | 251-327 s at the final code head (30 plants, `--jobs 4`; jobs 162771679052, 162777905047), down from 592 s serial after #150 (job 161872978759) | 10 min |
-| `rust` | 84 s | 97 s | 6 min |
+| `rust` | 84 s (before 016; see "`rust` with the cross-target checks" below) | 97 s (3 plants; 7 plants since 016: 199-203 s local) | 7 min |
 | `contract` | 163 s | 374 s (9 plants) | 10 min |
 | `mission-shell` | 28 s | 65 s (5 plants) | 8 min |
 | `eslint` | 45 s | 308 s (12 plants) | 12 min |
@@ -266,6 +266,29 @@ one long-lived process would reuse TypeScript state between runs. The contract g
 pnpm store cache would save part of the 14 cold installs; not added yet. Before #8 the run was 6 jobs, 102 s and about
 3.9 job-minutes (run 50682034395), with only `hygiene` and `rust` active.
 
+**`rust` with the cross-target checks (specs/016 phase 1, Studio #20, Studio #27).** The gate step is now
+`cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target
+x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target
+aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings &&
+cargo test --workspace --exclude studio-desktop --frozen`, with seven plants. Measured locally, not in CI (the branch
+is not pushed during the run): a 4-vCPU Linux machine (2.3 GHz Xeon, 15 GB), toolchain and both targets installed,
+crates fetched, each run with an empty target directory as in CI (no cache):
+
+| Run | Gate step (cold) | Proof leg, `--jobs 1` (clean run + 7 plants) |
+|---|---|---|
+| 1 | 100.5 s | 200.6 s (clean 94.8 s) |
+| 2 | 97.2 s | 202.8 s (clean 98.1 s) |
+| 3 | 97.2 s | 199.1 s (clean 93.5 s) |
+
+Per plant (the three legs): `plant_fmt_rust` 0.5-0.6 s and `plant_windows_rust`, `plant_unix_test_rust` 0.8-0.9 s
+(refused at fmt and at the Windows check), `plant_clippy_rust` 2.5-2.7 s, `plant_test_rust` 24-25 s,
+`plant_member_rust` 31-32 s and `plant_release_bin_rust` 44-45 s (refused by `cargo test`). The
+`studio-workspace-check` test `cross_target` (two nested `cargo check -p studio-core --lib` runs) takes 5.2-5.4 s of
+the test step. The gate step grew from about 55 s to about 100 s cold (p95 of three: 100.5 s); with checkout,
+`rustup toolchain install` (now also two target std downloads) and `cargo fetch --locked`, the job is estimated at
+about 2 to 2.5 minutes, inside its 5-minute timeout. The leg's p95 of three is 202.8 s, so its timeout is re-sized
+from 6 to 7 minutes (about 2 x 3.4 min). A CI run replaces these local numbers when the branch is pushed.
+
 The timeouts are budgets: the gates have 5 minutes each (`contract` 8, `supply-chain` 3), and the legs those above.
 Re-size each to about twice its measured p95. The hygiene leg grows with every plant.
 
@@ -311,6 +334,15 @@ the 8-minute budget, and the hygiene leg, at 105 s for 23 plants (84 s for 17 in
   adds a third-party action to pin and review.
 
 Revisit if the rust job passes 2 minutes.
+
+**Re-evaluated in specs/016 phase 1 (Studio #20).** The cross-target checks bring the cold gate step to about 100 s
+(local measurement above; 97.2-100.5 s over three runs), so the job, with checkout, toolchain install and the locked
+fetch, is estimated just past the 2-minute line (about 2 to 2.5 minutes). Still no target cache: the job keeps about
+half of its 5-minute budget, the first useful feedback of a run comes from faster gates (21-25 s), and the rust leg
+(about 3.4 minutes) is not on `all`'s critical path, which `proof (contract)` sets. The cost side is unchanged (a
+target directory of about 2 GB uncompressed, now also with the Windows and macOS check artifacts, saved on every
+lockfile change, and one more third-party action). Re-measure in CI; revisit when the job's CI p95 passes 3 minutes,
+or when phase 3 of specs/016 re-measures it with the Tauri tree in `Cargo.lock` (its `cargo fetch --locked` grows).
 
 ## Supply chain
 
@@ -472,7 +504,7 @@ pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/m
 pnpm lint                                                                       # Gate: eslint
 pnpm vendor:check                                                               # Gate: vendor
 node scripts/supply-chain/check.mjs --online                                    # Gate: supply-chain
-cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen   # Gate: rust
+cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen   # Gate: rust
 node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/fragments    # one proof leg, one plant after another (commit first: it restores from HEAD)
 node scripts/gate-proof.mjs leg --gate hygiene --jobs 4 --out proof-output/fragments    # as in CI: a pool of 4 worktrees (commit first: it refuses a dirty checkout)
 node scripts/gate-proof.mjs coverage

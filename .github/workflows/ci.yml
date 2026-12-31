@@ -290,7 +290,7 @@ jobs:
             jobs: 4
             deadline_ms: 480000
           - gate: rust
-            timeout: 6
+            timeout: 7
             pnpm: 'false'
             fetch: ''
             install: 'false'
