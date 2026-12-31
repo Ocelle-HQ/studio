@@ -575,7 +575,8 @@ passes; the five supplementary element files pass when run focused.
 
 **Test-first**: yes. Scaffold T053, then red evidence: `external-tools-row`, `external-tools-copy`,
 `settings-intent-table`, `external-tools-manifest` and the extended `settings-module-graph` fail on their assertions.
-`scripts/check-manifest.test.mjs` fails on the `studio-x` plant, and the five supplementary element files (T046, in
+`scripts/check-manifest.test.mjs` fails on the `studio-x` plant through T053's side-effect-free
+`scripts/manifest-rules.mjs` (research R12), and the five supplementary element files (T046, in
 `packages/mission-shell/test/shell/`) fail when run focused, as additional red (not recorded by `red.sh`; recorded in
 the evidence); against the scaffold they also carry svelte-check diagnostics (tasks header).
 
@@ -586,8 +587,8 @@ the evidence); against the scaffold they also carry svelte-check diagnostics (ta
 `packages/mission-ui/src/index.ts`, `packages/mission-ui/custom-elements.json`, `packages/mission-ui/CHANGELOG.md`,
 `packages/mission-shell/src/generated/elements.d.ts`, `packages/mission-shell/src/intents/table.ts`,
 `packages/mission-shell/src/controller/shell-controller.ts`, `packages/mission-shell/src/ui/MissionShell.svelte`,
-`packages/mission-shell/src/stories/settings.stories.ts`, `scripts/check-manifest.mjs`,
-`scripts/check-manifest.test.mjs`, `scripts/settings-story-catalogue.test.mjs`, `package.json` (`test:scripts`, in
+`packages/mission-shell/src/stories/settings.stories.ts`, `scripts/manifest-rules.mjs` (new in T053, changed in
+T044), `scripts/check-manifest.mjs` (uses the rules module, T053), `scripts/check-manifest.test.mjs`, `scripts/settings-story-catalogue.test.mjs`, `package.json` (`test:scripts`, in
 T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 found 030's selectors flag the intent literals),
 `packages/mission-shell/test/shell/studio-external-tools-screen.render.test.ts`,
 `packages/mission-shell/test/shell/studio-external-tools-screen.states.test.ts`,
@@ -613,7 +614,16 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   `StudioExternalToolsScreen`, exported and registered under `studio-external-tools-screen`, rendering nothing, with no public properties, no Ocelle
   registration imports and no events, so T046's files are red on the scaffold by svelte-check diagnostics); and
   `packages/mission-ui/src/elements/studio-external-tools-screen/fixtures.ts` (the element-local fixtures: data only,
-  typed by `external-tools-types.ts`, which T046 imports). Do not export the element from
+  typed by `external-tools-types.ts`, which T046 imports). Create `scripts/manifest-rules.mjs`, the seam T040's
+  `scripts/check-manifest.test.mjs` imports (research R12 "Manifest gate"; analysis U3): it exports the gate's two
+  event rules as pure functions, `eventPrefixProblem(elementName, eventName)` (a problem string, or `null` when the
+  name is allowed) and `scanDispatches(file, sourceText)` (returns `{ names, problems }`: the literal
+  `CustomEvent` names found with their `file:line`, and the literal-dispatch problems), with no top-level side effects
+  (no file or process access, no module-level state, no `process.exit`; it may import `typescript`). This is an
+  extraction of the rules `scripts/check-manifest.mjs` has today, with today's behaviour (`sk-` only, the same
+  dispatch rules and messages), not new behaviour: change `scripts/check-manifest.mjs` to call these two functions
+  instead of its inline prefix check and `scanSource`, keeping its regeneration, drift check, file listing, failure
+  list and exit code, so `pnpm manifest:check` passes on the scaffold. Do not export the element from
   `packages/mission-ui/src/index.ts` yet. If `pnpm manifest:check` needs it, regenerate
   `packages/mission-ui/custom-elements.json` and `packages/mission-shell/src/generated/elements.d.ts` in this commit.
   Every pre-existing test passes. Commit, signed off: `chore(029-shell-settings-tools): phase 4 scaffold`; run
@@ -621,9 +631,10 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   Prerequisites: T036.
   Adds: `packages/mission-ui/src/logic/external-tools-row.ts`, `packages/mission-ui/src/logic/external-tools-copy.ts`,
   `packages/mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen.ts`,
-  `packages/mission-ui/src/elements/studio-external-tools-screen/fixtures.ts`,
+  `packages/mission-ui/src/elements/studio-external-tools-screen/fixtures.ts`, `scripts/manifest-rules.mjs`,
   `specs/029-shell-settings-tools/reviews/phase-4/scaffold.sha` (by `scaffold.sh`).
-  Modifies (only if `manifest:check` needs it): `packages/mission-ui/custom-elements.json`,
+  Modifies: `scripts/check-manifest.mjs` (uses `scripts/manifest-rules.mjs`, behaviour unchanged); only if
+  `manifest:check` needs it, `packages/mission-ui/custom-elements.json`,
   `packages/mission-shell/src/generated/elements.d.ts`.
 - [ ] T037 [P] [US3] [US4] Create `packages/mission-shell/test/logic/external-tools-row.test.ts` importing
   `packages/mission-ui/src/logic/external-tools-row.ts` by its file path as a relative specifier
@@ -670,8 +681,15 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
 - [ ] T040 [P] [US3] Create `packages/mission-shell/test/logic/external-tools-manifest.test.ts`: the element's
   events in `packages/mission-ui/custom-elements.json` equal 030's constants for the five fired intents and omit
   `studio-open-setup-guidance` (research R12). Extend `packages/mission-shell/test/logic/settings-module-graph.test.ts`
-  to the mission-ui logic modules. Create `scripts/check-manifest.test.mjs` (plants `studio-x` passes, `other-x`
-  fails, a non-literal dispatch name fails). Do not change `package.json` here: it is not in the story configuration's
+  to the mission-ui logic modules. Create `scripts/check-manifest.test.mjs`, which imports `eventPrefixProblem` and
+  `scanDispatches` from T053's rules module by the relative specifier `./manifest-rules.mjs` and never imports
+  `scripts/check-manifest.mjs` (importing it runs the whole gate and exits the process). Its plants are in-memory
+  inputs, never files written into `packages/`: an element event `studio-x` is allowed (`eventPrefixProblem` returns
+  `null`; passes after T044), an event `other-x` is refused (returns a problem), and a source text whose
+  `dispatchEvent` uses a non-literal `CustomEvent` name gives a `scanDispatches` problem; a literal
+  `new CustomEvent('studio-x')` passed to `dispatchEvent` is a positive control (name found, no problem). On the
+  scaffold the `studio-x` case fails on its assertion (exit 1); on the phase base the missing relative module is
+  module-not-found alone, which FR-018 accepts (analysis U3). Do not change `package.json` here: it is not in the story configuration's
   `test_pathspec`, so it would make T041's red commit not tests-only (`red.sh` would record nothing). The story
   tooling's `node` suite runs every `*.test.mjs`, so the new file is red evidence without being listed; T044 adds it
   to `test:scripts`.
@@ -758,8 +776,10 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   Modifies: `packages/mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen.ts`,
   `packages/mission-ui/src/elements/studio-external-tools-screen/fixtures.ts`, `packages/mission-ui/src/index.ts`,
   `packages/mission-ui/custom-elements.json`, `packages/mission-ui/CHANGELOG.md`.
-- [ ] T044 [US3] [US4] Accept the `studio-` prefix beside `sk-` in `scripts/check-manifest.mjs`, keeping the
-  literal-name rule, and add `scripts/check-manifest.test.mjs` (T040) to `test:scripts` in `package.json`. Regenerate `packages/mission-shell/src/generated/elements.d.ts`; add the table entries to
+- [ ] T044 [US3] [US4] Accept the `studio-` prefix beside `sk-` in `eventPrefixProblem` of `scripts/manifest-rules.mjs`
+  (T053), keeping the literal-name rule in `scanDispatches`, so `scripts/manifest-rules.mjs` and through it
+  `scripts/check-manifest.mjs` accept `studio-` (change `scripts/check-manifest.mjs` itself only if its message or
+  wiring needs it), and add `scripts/check-manifest.test.mjs` (T040) to `test:scripts` in `package.json`. Regenerate `packages/mission-shell/src/generated/elements.d.ts`; add the table entries to
   `packages/mission-shell/src/intents/table.ts` (`satisfies` 030's intent-name type) and give `HostingTag`, declared
   in that file, the element's tag; add `settingsIntent` and `openDiagnostics` to
   `packages/mission-shell/src/controller/shell-controller.ts`; render the
@@ -767,7 +787,8 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   found 030's data-driven selectors flag the element file or `table.ts`, add a narrow allow-list entry for exactly
   those files to `eslint.data-driven.config.mjs` and record it.
   Prerequisites: T043.
-  Modifies: `scripts/check-manifest.mjs`, `package.json`, `packages/mission-shell/src/generated/elements.d.ts`,
+  Modifies: `scripts/manifest-rules.mjs`, `scripts/check-manifest.mjs` (only if needed), `package.json`,
+  `packages/mission-shell/src/generated/elements.d.ts`,
   `packages/mission-shell/src/intents/table.ts`, `packages/mission-shell/src/controller/shell-controller.ts`,
   `packages/mission-shell/src/ui/MissionShell.svelte`, `eslint.data-driven.config.mjs` (conditional).
 - [ ] T045 [P] [US3] [US4] [US5] Stories SET-S-01 to SET-S-15 in

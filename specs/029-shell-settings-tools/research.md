@@ -511,6 +511,20 @@ The approved spec predated two inputs; round 1's fix step applied them to `spec.
   accept the `studio-` prefix beside `sk-` (constitution VI) and keeps the literal-name dispatch rule. A new
   `scripts/check-manifest.test.mjs`, added to the root `test:scripts`, plants an element event `studio-x` (passes), an
   event `other-x` (fails) and a non-literal dispatch name (fails).
+- **Test seam for the gate** (analysis U3): `scripts/check-manifest.mjs` exports nothing and runs the whole gate at
+  import time (it regenerates the manifest, scans every source file under a fixed repository root into module-level
+  state and calls `process.exit`), so a test cannot import it, and a test importing a named export it lacks fails to
+  link (a `syntax` result for `story-test.sh`, an unusable red run and a base run FR-018 does not accept). The rules
+  therefore move to a new module, `scripts/manifest-rules.mjs`, created in the phase 4 scaffold (T053): it exports
+  `eventPrefixProblem(elementName, eventName)` and `scanDispatches(file, sourceText)` as pure functions with no
+  top-level side effects, extracted with today's behaviour (`sk-` only), and `check-manifest.mjs` calls them, so the
+  scaffold passes `manifest:check`. The test imports the module by the relative specifier `./manifest-rules.mjs` and
+  plants its cases as in-memory names and source text, never as files in `packages/`. On the scaffold the `studio-x`
+  case fails on its assertion (exit 1, usable red); on the phase base the missing relative module is module-not-found
+  alone, which FR-018 accepts. The green change (T044) is in `eventPrefixProblem`.
+  - *Alternatives rejected*: adding exports to `check-manifest.mjs` (importing it still runs the gate and exits, and
+    a missing export at base is a link error, not module-not-found); adding the seam in green (the red run would be
+    `syntax`); planting files in the real `packages/` tree (mutates the repository during a test).
 - **Data-driven gate**: T001 (phase 1 entry check) checks 030's landed `eslint.data-driven.config.mjs`. If any settings selector
   flags these three files, the phase adds a narrow allow-list entry for exactly the element file and `table.ts` and
   records it; otherwise nothing changes. Every other settings literal in the shell comes from 030's constants.
