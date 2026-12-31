@@ -207,7 +207,9 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
   with `no tests ran`; script absent, script differing, script with `--noCheck`/`--listFilesOnly`/`&&` → 2; coverage
   missing a test file → 2; the coverage check and every `desktop` result entry and log line hold worktree-relative
   paths only, with the stub `tsc --showConfig` printing absolute paths (FR-017); `typecheck:full` chosen only by `STORY_TEST_DESKTOP_TYPECHECK` (and, in a hand run, by
-  `src/main.ts` existing); package not a workspace member → 2; `STORY_TEST_SHARED_ONLY=desktop` with the manifest
+  `src/main.ts` existing); package not a workspace member → 2 with `could not
+  start: not a pnpm workspace package` in `tools.typecheck.problems` (data-model.md `T.problems`; the typecheck is the
+  suite's first tool and does not run), the vitest entry absent; `STORY_TEST_SHARED_ONLY=desktop` with the manifest
   absent → `{"not_run":"package absent"}`, exit from the other suites; `STORY_TEST_SHARED_ONLY` holding two
   suites (newline-separated) with one manifest absent → only that one not run; a test importing a package that is
   not installed → 2 (SC-001); every suite not run → 2; selected by an owned
@@ -234,7 +236,7 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
   if written and different, stop and report to the orchestrator).
 - [ ] T021 [US1] `story-test.sh`: `desktop` in `KNOWN` and the hand-run root list; the suite (plan D3 fixed command,
   the re-pin record's two pairs, `tsc --showConfig -p <the variant's tsconfig>` coverage check, D4 desktop, D2
-  not-run, workspace membership); the result entry (data-model.md `suites.desktop`, `T.tool`, `T.variant`); header
+  not-run, workspace membership); the result entry (data-model.md `suites.desktop`, `T.tool`, `T.variant`, and `T.problems` for the script, coverage and workspace-membership causes); header
   paragraphs.
 - [ ] T022 [US1] `common.sh`, `red.sh`, `tdd-check.sh` (sources under `tooling/speckit/extensions/story/scripts/`):
   pass `STORY_TEST_SHARED_ONLY` (data-model.md "Runner environment" `STORY_TEST_SHARED_ONLY`, newline-separated) and
@@ -268,10 +270,11 @@ dashboard, D10 neutral skipped.
 - [ ] T025 [P] [US3] In `story-test-exit.test.mjs`, runner cases with stub `svelte-check`, `vitest`, `cargo`: unit
   green/red; typecheck: script absent, differing from the re-pin record's text, or holding `--noCheck`/`&&` → 2,
   the runner running only its fixed svelte-check argv; coverage check (plan D3, svelte-check's `--tsconfig`) missing
-  a test file → 2. These two checks run before and after svelte-check and are recorded as suite-level causes in
-  `suites["dashboard-web"].problems` with the strings `could not start: no typecheck script`, `could not start:
-  typecheck script differs from the runner's fixed command`, `could not start: typecheck does not cover <relative
-  path>` (data-model.md "Problem entry", suite-level causes); svelte-check's own entry and vocabulary stay unchanged; integration: no file with and without the config → skipped, no build, not 2, no problem; file present
+  a test file → 2. These two checks run before and after svelte-check and are recorded, as for `desktop`, in the
+  typecheck tool entry: data-model.md "Run result file" `T.problems` of `tools.typecheck`, with the strings
+  `could not start: no typecheck script`, `could not start: typecheck script differs from the runner's fixed
+  command`, `could not start: typecheck does not cover <relative path>` (plan D3's check strings; they occur only in
+  the new suites, so mission-shell's svelte-check entries and strings stay unchanged, SC-003); integration: no file with and without the config → skipped, no build, not 2, no problem; file present
   and config absent → 2; build failure → 2 with errors; file collecting zero tests → 2 `no tests ran`; the build
   command is `cargo build --locked --offline --workspace --bins --message-format=json` with the cargo suite's
   `CARGO_TARGET_DIR`; e2e spec logged with the fixed line and never collected, and a type error located in the e2e
@@ -290,7 +293,7 @@ dashboard, D10 neutral skipped.
   with `cargo`); `countBase` treats a skipped tool as neutral. `story-config.yml`: add `:(glob)apps/dashboard/web/test/**`.
 - [ ] T029 [US3] `story-test.sh`: `dashboard-web` in `KNOWN` and the hand-run list; typecheck (the re-pin record's fixed argv, the
   script check against its expected text, the coverage check of plan D3), unit tool,
-  integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`); header.
+  integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`, with the script and coverage causes in `tools.typecheck` `T.problems`); header.
 - [ ] T030 [US3] Sync; `sync-check.mjs` green; `test:scripts` timing note in `reviews/phase-4/notes.md`. (The
   integration-build measurement is T048's, once, in phase 6; analysis D1.)
 
@@ -358,7 +361,9 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
 - [ ] T038 [US4] Add phase 5's new test files to the `package.json` lists. `story-test.sh`: cargo scope (D5), reverse case, not-built log, never-silent rules (D7), the two
   legs with prerequisites and result entries (data-model.md "Run result file" `suites["studio-desktop"]` and
   `suites["e2e-faults"]` with `prerequisites` keys `webkit2gtk`, `build_minimal`, `bundle`, `stub_build`, `xvfb_run`,
-  each `"ok" | "missing" | "failed" | "skipped"`; top-level `legs`, `leg_only`, `leg_only_source`); `studio-desktop` and `e2e-faults` in `KNOWN` (never `SUITES`); header with the quotable wording.
+  each `"ok" | "missing" | "failed" | "skipped"`, where `"skipped"` means either not checked because an earlier
+  prerequisite failed or skipped under the 2-01c rule (not leg-only in this tree); the log line tells which, and
+  the header and T046's docs say so; top-level `legs`, `leg_only`, `leg_only_source`); `studio-desktop` and `e2e-faults` in `KNOWN` (never `SUITES`); header with the quotable wording.
 - [ ] T039 [US4] Add `tooling/speckit/extensions/story/scripts/legs.sh` and the `story-legs` command (both
   `extension.yml` copies, the registry), the `legs` step in both `workflow.yml` copies, `legs_record` in
   `tooling/speckit/bin/scope-check.sh`; `common.sh`, `red.sh`, `tdd-check.sh` pass `STORY_TEST_LEGS`,
