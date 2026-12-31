@@ -2372,6 +2372,29 @@ for (const [files, gates, want] of [[1, 0, 1], [0, 2, 2], [1, 2, 2], [0, 1, 1]])
   });
 }
 
+// Review round 1, R1-01: the node entry keeps its files part's own exit (files_exit) beside the gates tool, so the
+// files part's 2 is not lost when the suite's exit becomes the worst of the files and the tool.
+for (const [files, gates] of [[0, 0], [1, 0], [1, 2], [0, 2]]) {
+  test(`gates (R1-01): node files ${files} and gates ${gates} record the files part's own exit ${files} as files_exit`, () => {
+    const fx = gatesRepo({ files: files ? { 'b.test.mjs': FAILING_NODE } : {} });
+    gatesStub(fx, { 0: {}, 2: { unhandled: null } }[gates]);
+    const { out, result } = gatesRun(fx);
+    assert.equal(nodeEntry(result)?.files_exit, files, `${out}\n${JSON.stringify(nodeEntry(result))}`);
+    assert.equal(nodeEntry(result)?.tools?.gates?.exit, gates);
+  });
+}
+
+test('gates (R1-01): no node file ran and gates 0 record the files part as 2 (files_exit 2, files {}), the suite 2', () => {
+  const fx = gatesRepo();
+  rmSync(join(fx.d, 'a.test.mjs'));
+  gatesStub(fx);
+  const { r, out, result } = gatesRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual({ exit: nodeEntry(result)?.exit, files_exit: nodeEntry(result)?.files_exit, files: nodeEntry(result)?.files }, { exit: 2, files_exit: 2, files: {} }, out);
+  assert.equal(nodeEntry(result)?.tools?.gates?.exit, 0);
+  assert.match(out, /^story-test: node: unusable: no files ran/m);
+});
+
 test('gates: STORY_TEST_GATES=1 with no gates/vitest.config.ts is 2, naming the config', () => {
   const fx = gatesRepo({ config: false });
   gatesStub(fx);

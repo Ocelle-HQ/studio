@@ -798,3 +798,46 @@ test('countBase (D11): a part that gave 2 without its own accepting verdict keep
 test('countBase (D11): node files 2 and gates 2, both accepted under node and node.gates, count 1 with every reason', () => {
   assert.deepEqual(countBase(nodeWithGates(2, 2), GATES_SCAFFOLD, { node: accepts('node files accepted'), 'node.gates': accepts('gates accepted') }), { exit: 1, reasons: ['node files accepted', 'gates accepted'] });
 });
+
+// Review round 1, R1-01: the node files part's own 2 when no file entry gave 2 ("no files ran" writes `files: {}`; a
+// mapping that wrote no result leaves no `files`) is refused with a reason, never covered by a `node.gates` verdict.
+const nodeFilesTwoNoEntry = (shape) => ({
+  suites: {
+    node: {
+      exit: 2,
+      ...shape,
+      tools: { gates: { exit: 2, unhandled: [], files: { [D11_GATE_T]: { exit: 2, signals: ['module-not-found'] } }, outside: [] } },
+    },
+  },
+});
+for (const [name, shape] of [
+  ['files: {} (no files ran)', { files: {} }],
+  ['no files (the node mapping wrote no result)', {}],
+  ['files: {} with the files part recorded as 2', { files: {}, files_exit: 2 }],
+  ['no files with the files part recorded as 2', { files_exit: 2 }],
+]) {
+  test(`countBase (D11, R1-01): node files part 2 with no file at 2, ${name}, gates 2 and only node.gates accepted stays 2`, () => {
+    const got = countBase(nodeFilesTwoNoEntry(shape), GATES_SCAFFOLD, { 'node.gates': accepts('gates accepted') });
+    assert.equal(got.exit, 2, JSON.stringify(got));
+    assert.ok(got.reasons.some((r) => /^node: the files part gave 2 with no file that gave 2/.test(r)), JSON.stringify(got));
+  });
+}
+
+test('countBase (D11, R1-01): a files part recorded as 0 or 1 with gates 2 accepted under node.gates counts 1', () => {
+  for (const filesExit of [0, 1]) {
+    const base = { suites: { node: { exit: 2, files_exit: filesExit, files: { [D11_NODE_T]: { exit: filesExit, signals: [], module_errors: [] } }, tools: nodeFilesTwoNoEntry({}).suites.node.tools } } };
+    assert.deepEqual(countBase(base, GATES_SCAFFOLD, { 'node.gates': accepts('gates accepted') }), { exit: 1, reasons: ['gates accepted'] });
+  }
+});
+
+test('countBase (D11, R1-01): a files part recorded as 2 whose file entries gave no 2 is refused even with node accepted', () => {
+  const base = { suites: { node: { exit: 2, files_exit: 2, files: { [D11_NODE_T]: { exit: 0, signals: [], module_errors: [] } }, tools: { gates: { exit: 0, unhandled: [], files: {}, outside: [] } } } } };
+  const got = countBase(base, GATES_SCAFFOLD, { node: accepts('node accepted') });
+  assert.equal(got.exit, 2, JSON.stringify(got));
+  assert.ok(got.reasons.some((r) => /^node: the files part gave 2 with no file that gave 2/.test(r)), JSON.stringify(got));
+});
+
+test('countBase (D11, R1-01): mission-shell, a suite with tools only, is still judged per tool', () => {
+  const base = { suites: { 'mission-shell': { exit: 2, tools: { logic: { exit: 2, files: {} }, svelte_check: { exit: 0 } } } } };
+  assert.deepEqual(countBase(base, GATES_SCAFFOLD, { 'mission-shell.logic': accepts('logic accepted') }), { exit: 1, reasons: ['logic accepted'] });
+});
