@@ -821,6 +821,9 @@ details>summary{cursor:pointer;font-weight:600;color:var(--ocelle-color-link)}de
 @media(max-width:1000px){.mosaic{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.mosaic{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}.mo.big{grid-column:auto}.mo.big strong{font-size:19px}#modal header,.mbody,#modal footer{padding-inline:16px}}
 #modal{outline:none}
+:root{--ocelle-figures:normal}*{font-variant-numeric:normal!important}
+.getbar{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end}.getbar ocelle-form-select{min-width:240px}
+.chline{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--muted)}.getsum{margin:0;color:var(--muted)}.getsum strong{color:var(--ink)}
 </style></head><body><div id="studio"></div><footer id="review"></footer><dialog id="modal"></dialog><div role="status" id="toast" hidden></div>
 <script type="module">/*! @ocelle/elements, Apache-2.0. Includes Lit (lit, lit-html, lit-element, @lit/reactive-element), Copyright Google LLC, BSD-3-Clause. Full notices: THIRD_PARTY_NOTICES in the @ocelle/elements package. */
 // ../../node_modules/.pnpm/@lit+reactive-element@2.1.2/node_modules/@lit/reactive-element/css-tag.js
@@ -15789,7 +15792,7 @@ const tag=(s,t,i)=>`<ocelle-pill-tag status="${s}">${i?I(i,15,'icon'):''}${t}</o
 const note=(s,t,h='')=>`<ocelle-notice size="compact" tone="${s}">${h?'<strong slot="heading">'+h+'</strong>':''}${t}</ocelle-notice>`
 const head=(t,d,a='')=>`<ocelle-page-header><h1 slot="heading">${t}</h1><p slot="description">${d}</p>${a?'<div slot="actions" class="actions">'+a+'</div>':''}</ocelle-page-header>`
 const facts=l=>`<dl class="facts">${l.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
-const names=['','Connect a Kiblet','The mosaic','A new rule','A change to a rule','Your password','Public projects','Approved rules','An approved rule','Add a rule','A question','Nothing waits','Kiblet offline']
+const names=['','Connect a Kiblet','The mosaic','A new rule','A change to a rule','Your password','Public projects','Approved rules','An approved rule','Add a rule','A question','Nothing waits','Kiblet offline','What agents get','What agents get: one kind of work','What agents get: charter behind']
 const LAST=names.length-1
 const HID='<span class="hid">zero-width space</span>'
 const seed=()=>[
@@ -15798,23 +15801,23 @@ const seed=()=>[
 {id:'c',t:'Ask before you add a dependency. Say what it does and what it would replace.',why:'Two libraries for the same job were added in one month.',where:'All projects',all:true,pr:'P2',kinds:'Code',paths:'Everywhere',by:'Claude Code on webshop',when:'Yesterday, 11:05',src:'Decision record 12'},
 {id:'d',t:'Always give .sort() a compare function.',why:'Without one, numbers are sorted as text: 10 comes before 9.',where:'All projects',all:true,pr:'P2',kinds:'Code',paths:'Everywhere',by:'Claude Code on starter-kit',when:'28 December, 15:20',src:'Review of pull request 38'},
 {id:'e',t:'An error message says what went wrong and what the reader can do next.',why:'Support got the same question about “Something went wrong” all week.',where:'webshop',pr:'P2',kinds:'Code, Text',paths:'Everywhere',by:'Codex on webshop',when:'28 December, 10:02',src:'docs/style-guide.md'}]
-const R=(id,t,why,where,pr,pubOk,on,v=1)=>({id,t,why,where,pr,pubOk,on,v,all:where==='All projects'})
+const R=(id,t,why,where,pr,pubOk,on,v=1,kind='')=>({id,t,why,where,pr,pubOk,on,v,kind,all:where==='All projects'})
 const approvedSeed=()=>[
 R('r1','Never put a password, key or token in a file that is committed.','A key in the history stays readable, also after you delete the file.','All projects','P0',true,'12 December'),
 R('r3','Never use two date formats in one project.','Readers lose time when dates look different on each page.','All projects','P2',false,'3 December',2),
 R('r2','Dates are written as 2026-12-30.','Dates have to sort.','docs-site','P2',true,'3 December'),
-R('r4','Text for customers is in plain English, with short sentences.','Many customers do not have English as their first language.','webshop','P2',null,'28 November',3),
-R('r5','One pull request does one thing.','A reviewer can follow it, and it can be undone on its own.','All projects','P2',true,'20 November'),
-R('r6','Prices are stored in cents, never as a decimal number.','Decimals gave totals that were one cent off.','webshop','P2',null,'14 November'),
-R('r7','Every image has a text that says what is on it.','Some visitors cannot see the image.','docs-site','P2',true,'9 November'),
-R('r8','Write down why, not only what, in a commit message.','A year later the reason is what people look for.','All projects','P2',true,'2 November')]
+R('r4','Text for customers is in plain English, with short sentences.','Many customers do not have English as their first language.','webshop','P2',null,'28 November',3,'Text'),
+R('r5','One pull request does one thing.','A reviewer can follow it, and it can be undone on its own.','All projects','P2',true,'20 November',1,'Code'),
+R('r6','Prices are stored in cents, never as a decimal number.','Decimals gave totals that were one cent off.','webshop','P2',null,'14 November',1,'Code'),
+R('r7','Every image has a text that says what is on it.','Some visitors cannot see the image.','docs-site','P2',true,'9 November',1,'Text'),
+R('r8','Write down why, not only what, in a commit message.','A year later the reason is what people look for.','All projects','P2',true,'2 November',1,'Code')]
 let page=2,tab='wait',theme='Light',wait=seed(),appr=approvedSeed(),proof=false,asked=null,quest=true,reach='One project',form=null,back=null
 const nav=(a,t,i,cur)=>`<ocelle-nav-item href="#rul" data-a="${a}" label="${t}" ${cur?'current="page"':''}>${I(i,20,'icon')}</ocelle-nav-item>`
-const offline=()=>page===LAST
+const offline=()=>page===12
 const side=()=>page===1?`<ocelle-context-sidebar slot="sidebar" label="Settings"><div slot="head" class="side-top"><span class="eyebrow">Ocelle Studio</span><h2>Settings</h2></div><div><span class="side-label">Application</span>${nav('x','General','SlidersHorizontal')}${nav('x','Appearance','Palette')}${nav('x','External tools','Plug')}${nav('go:1','Kiblet','ListChecks',true)}${nav('x','Diagnostics','Activity')}</div><div slot="footer">${nav('go:2','Back to missions','ArrowLeft')}</div></ocelle-context-sidebar>`
 :`<ocelle-context-sidebar slot="sidebar" label="Project"><div class="side-top" slot="head"><span class="eyebrow">Project</span><h2>webshop</h2><p class="line">${I('GitBranch',15)}main · 6 missions</p></div><div>${nav('x','Missions','Layers')}${nav('x','Drift','GitFork')}${nav('x','Ops','Terminal')}</div><div><span class="side-label">All projects</span>${nav('tab:wait',!offline()&&wait.length+quest?`Rules (${wait.length+(quest?1:0)})`:'Rules','ListChecks',true)}</div><div slot="footer">${nav('x','All projects','FolderOpen')}</div></ocelle-context-sidebar>`
 const chrome=()=>`<div class="line chrome" slot="actions"><span class="tag"><i class="statusDot ${offline()||page===1?'warn':''}"></i>${offline()?'Kiblet offline':page===1?'No Kiblet yet':'Kiblet connected'}</span><span class="divider"></span>${ib('theme','Switch theme',theme==='Dark'?'Sun':'Moon')}${ib('go:1','Settings','Settings',page===1)}</div>`
-const top=()=>head('Rules','What your agents have to follow. Nothing counts until you approve it.',btn('add','Add a rule','ClipboardList'))+`<div class="tabs" role="tablist" aria-label="Rules">${[['wait','Waiting for you',wait.length],['appr','Approved',appr.length],['quest','Questions',quest?1:0]].map(([k,t,n])=>`<button role="tab" data-a="tab:${k}" aria-selected="${tab===k}">${t}<span>${n}</span></button>`).join('')}</div>`
+const top=()=>head('Rules','What your agents have to follow. Nothing counts until you approve it.',btn('add','Add a rule','ClipboardList'))+`<div class="tabs" role="tablist" aria-label="Rules">${[['wait','Waiting for you',wait.length],['appr','Approved',appr.length],['quest','Questions',quest?1:0],['gets','What agents get']].map(([k,t,n])=>`<button role="tab" data-a="tab:${k}" aria-selected="${tab===k}">${t}${n===undefined?'':`<span>${n}</span>`}</button>`).join('')}</div>`
 const place=r=>`<span class="tag">${I(r.all?'Layers':'FolderGit2',15)}${r.where}</span>`
 const pubTag=r=>r.all?tag('warning','Includes public projects','CircleAlert'):r.pub?tag('warning','Public project','CircleAlert'):''
 const tile1=(a,big,text,meta,tags)=>`<button class="mo ${big?'big':''}" data-a="${a}">${tags?`<span class="mt">${tags}</span>`:''}<strong>${text}</strong><span class="mm">${meta}</span></button>`
@@ -15822,7 +15825,16 @@ const waitTile=r=>tile1('rule:'+r.id,r.pr==='P0',r.plain||r.t,`${place(r)}<span>
 const apprTile=r=>tile1('done:'+r.id,r.pr==='P0',r.t,`${place(r)}<span>Approved ${r.on}</span>`,(r.pr==='P0'?tag('danger','High priority'):'')+(r.pubOk===false?tag('neutral','Private projects only'):''))
 const mosaic=l=>`<div class="mosaic">${l.join('')}</div>`
 const empty=()=>`<ocelle-empty-state variant="panel"><span slot="visual">${I('CheckCheck',36)}</span><h2 slot="heading">Nothing waits for you</h2><p>When an agent proposes a rule, it shows up here. Until then your agents follow the rules you approved.</p><div slot="actions" class="actions">${btn('tab:appr','See approved rules')}</div></ocelle-empty-state>`
-const rules=()=>top()+(tab==='wait'?wait.length?mosaic(wait.map(waitTile)):empty():tab==='appr'?mosaic(appr.map(apprTile)):quest?mosaic([tile1('question',false,'Decision record 12: how we choose libraries',`<span class="tag">${I('FileText',15)}0012-libraries.md</span>`,tag('info','Not clear','CircleHelp'))]):'<ocelle-empty-state variant="panel"><h2 slot="heading">No questions</h2><p>Kiblet asks here when it cannot tell if a decision record counts.</p></ocelle-empty-state>')
+let proj='webshop',kindOf='Any work',behind=false
+const PROJ={webshop:{pub:false,charter:true},'docs-site':{pub:true,charter:true},'starter-kit':{pub:true,charter:false}}
+const given=()=>{const p=PROJ[proj],mine=appr.filter(r=>r.all||r.where===proj),l=mine.filter(r=>!(p.pub&&r.all&&r.pubOk===false));return{l:l.filter(r=>kindOf==='Any work'||!r.kind||r.kind===kindOf),other:l.filter(r=>kindOf!=='Any work'&&r.kind&&r.kind!==kindOf).length,priv:mine.length-l.length}}
+const getTile=r=>tile1('done:'+r.id,r.pr==='P0',r.t,`<span>${r.why}</span>`,(r.pr==='P0'?tag('danger','High priority'):'')+tag('neutral',r.kind?'For '+r.kind.toLowerCase():'For all work'))
+const count=(n,one,many)=>n===1?'1 '+one:n+' '+many
+const charter=()=>!PROJ[proj].charter?'':behind?note('warning',`<div class="stack tight"><span>The charter service has not answered since 09:31. Agents that read the charter still get the rules from before that. Agents that ask Kiblet get the rules below. Kiblet keeps trying by itself.</span><div class="actions">${btn('sync','Try now','RefreshCw')}</div></div>`,'The charter is behind'):`<div class="chline">${tag('success','Charter up to date','CircleCheck')}<span>Updated today, 09:20. Changes follow by themselves.</span></div>`
+const gets=()=>{const g=given(),notes=[g.other?`${count(g.other,'rule is','rules are')} for other work.`:'',g.priv?`${count(g.priv,'rule is','rules are')} not given, because this project is public and you have not said yes to that.`:''].filter(Boolean).join(' ')
+return `<div class="getbar"><ocelle-form-select data-k="proj" label="Project">${Object.keys(PROJ).map(p=>`<option value="${p}" ${p===proj?'selected':''}>${p}${PROJ[p].pub?' (public)':''}</option>`).join('')}</ocelle-form-select><div class="stack tight"><strong>Kind of work</strong><ocelle-segmented-choice data-k="kind" label="Kind of work" value="${kindOf}">${['Any work','Code','Text'].map(k=>`<ocelle-segment value="${k}">${k}</ocelle-segment>`).join('')}</ocelle-segmented-choice></div></div>${charter()}
+<p class="getsum" aria-live="polite"><strong>An agent gets ${count(g.l.length,'rule','rules')}.</strong> ${notes}</p>`+mosaic(g.l.map(getTile))}
+const rules=()=>top()+(tab==='gets'?gets():tab==='wait'?wait.length?mosaic(wait.map(waitTile)):empty():tab==='appr'?mosaic(appr.map(apprTile)):quest?mosaic([tile1('question',false,'Decision record 12: how we choose libraries',`<span class="tag">${I('FileText',15)}0012-libraries.md</span>`,tag('info','Not clear','CircleHelp'))]):'<ocelle-empty-state variant="panel"><h2 slot="heading">No questions</h2><p>Kiblet asks here when it cannot tell if a decision record counts.</p></ocelle-empty-state>')
 const connect=()=>head('Kiblet','Kiblet keeps the rules for your agents. Connect yours to approve rules in Studio.')+`<ocelle-card class="formcard"><div class="stack form"><ocelle-form-input id="addr" label="Address of your Kiblet" value="http://localhost:8181" description="On this computer, or on your own server."></ocelle-form-input><ocelle-form-input id="cpw" label="Password" type="password" autocomplete="off" value="simulated" description="The password you chose when you set up Kiblet."></ocelle-form-input>${note('neutral','You do not need an Ocelle account. Studio keeps your sign-in in the safe storage of this computer.')}<div class="actions">${btn('connect','Connect','Plug','primary')}</div></div></ocelle-card>`
 const off=()=>head('Rules','What your agents have to follow. Nothing counts until you approve it.')+`<ocelle-notice tone="warning"><strong slot="heading">Studio cannot reach your Kiblet</strong><div class="stack"><span>No answer from http://localhost:8181. Your rules are safe, but you cannot see or approve them until it runs again.</span><div class="actions">${btn('retry','Try again','RefreshCw','primary')}${btn('go:1','Check the address')}</div></div></ocelle-notice>`
 const modal=(t,c,foot,sub='',small=false)=>{const d=$('#modal');d.className=small?'small':'';d.innerHTML=`<header class="between"><div><h2>${t}</h2>${sub?`<p class="line meta">${sub}</p>`:''}</div>${ib('close','Close','X')}</header><div class="mbody stack">${c}</div><footer class="actions">${foot}</footer>`;d.setAttribute('aria-label',t);if(!d.open)d.showModal();d.tabIndex=-1;d.focus();d.querySelector('.mbody').scrollTop=0}
@@ -15836,7 +15848,7 @@ ${r.pub&&!r.all?note('neutral','The project is public, so everyone can read the 
 btn('yes:'+id,'Approve','Check','primary')+btn('change:'+id,'Change the text')+btn('no:'+id,'Reject','','quiet'),
 `${place(r)}<span>Proposed by ${r.by}</span>${r.pr==='P0'?tag('danger','High priority'):''}${pubTag(r)}`)}
 function showDone(id){const r=appr.find(r=>r.id===id);back=()=>showDone(id)
-modal('Approved rule',`<div><span class="eyebrow">The rule, word for word</span><blockquote>${r.t}</blockquote></div><div><span class="eyebrow">Why</span><p class="ink">${r.why}</p></div>${facts([['Counts for',r.where],['Priority',r.pr==='P0'?'High (P0), given first':'Normal (P2)'],['Public projects',r.pubOk===true?'Get it too':r.pubOk===false?'Do not get it yet':'None'],['Version',r.v+(r.v>1?' · '+link('x','Earlier versions'):'')],['Approved by','You, '+r.on]])}`,
+modal('Approved rule',`<div><span class="eyebrow">The rule, word for word</span><blockquote>${r.t}</blockquote></div><div><span class="eyebrow">Why</span><p class="ink">${r.why}</p></div>${facts([['Counts for',r.where],['Priority',r.pr==='P0'?'High (P0), given first':'Normal (P2)'],['Kind of work',r.kind||'All'],['Public projects',r.pubOk===true?'Get it too':r.pubOk===false?'Do not get it yet':'None'],['Version',r.v+(r.v>1?' · '+link('x','Earlier versions'):'')],['Approved by','You, '+r.on]])}`,
 btn('edit:'+id,'Change')+(r.pubOk===false?btn('pub:'+id,'Give it to public projects'):'')+btn('stop:'+id,'Stop this rule','','quiet'),
 `${place(r)}${tag('success','Approved','CircleCheck')}${r.pr==='P0'?tag('danger','High priority'):''}`)}
 function showPub(id){const r=appr.find(r=>r.id===id);back=()=>showPub(id)
@@ -15874,7 +15886,8 @@ appr.unshift(n);appr.sort((a,b)=>a.pr<b.pr?-1:a.pr>b.pr?1:0);form=null;if(!w.id)
 if(w.all)showPub(n.id);else say('Approved. Your agents get it from now on.')}
 function go(n,fixture=false){$('#toast').hidden=true;shut()
 if(fixture){wait=seed();appr=approvedSeed();quest=true;proof=false;form=null;reach='One project'}
-page=n;tab=[6,7,8].includes(n)?'appr':n===10?'quest':'wait'
+page=n;if(fixture){proj='webshop';kindOf=n===14?'Text':'Any work';behind=n===15}
+tab=n>12?'gets':[6,7,8].includes(n)?'appr':n===10?'quest':'wait'
 if(fixture&&n===11){wait=[];quest=false}
 if(fixture&&n===6){const c=wait.splice(2,1)[0];appr.splice(1,0,R('c',c.t,c.why,c.where,c.pr,false,'today'))}
 render()
@@ -15883,7 +15896,7 @@ if(n===6)showPub('c');if(n===8)showDone('r3');if(n===9){form={};showForm()}if(n=
 function act(a){const [k,v]=a.split(':'),r=wait.find(r=>r.id===v),q=appr.find(r=>r.id===v)
 switch(k){
 case 'go':go(+v);break
-case 'tab':shut();tab=v;if(offline()||page===1)page=2;render();break
+case 'tab':shut();tab=v;if(offline()||page===1||v!=='gets'&&page>12)page=2;render();break
 case 'prev':case 'next':go((page-1+(k==='prev'?LAST-1:1))%LAST+1,true);break
 case 'restart':go(2,true);break
 case 'theme':theme=theme==='Dark'?'Light':'Dark';render(true);break
@@ -15910,10 +15923,12 @@ case 'qyes':ask({kind:'q',t:'Decision record 12: how we choose libraries'});brea
 case 'qno':shut();quest=false;render(true);say('Left out. Agents do not see it as a decision.');break
 case 'connect':go(2,true);say('Connected.');break
 case 'retry':go(2,true);say('Connected again.');break
+case 'sync':behind=false;render(true);say('The charter is up to date again.');break
 case 'x':say('Not part of this mockup.')}}
 document.addEventListener('click',e=>{if(e.target===$('#modal')){shut();return}const b=e.target.closest('[data-a]');if(!b)return;e.preventDefault();act(b.dataset.a)})
 document.addEventListener('change',e=>{if(e.target.id==='jump')go(+e.target.value,true)})
-document.addEventListener('ocelle-segmented-choice-change',e=>{if(e.target.dataset.k!=='reach')return;reach=e.detail.value;form={...form,t:$('#ftext').value,why:$('#fwhy').value};showForm()})
+document.addEventListener('ocelle-segmented-choice-change',e=>{if(e.target.dataset.k==='kind'){kindOf=e.detail.value;render(true);return}if(e.target.dataset.k!=='reach')return;reach=e.detail.value;form={...form,t:$('#ftext').value,why:$('#fwhy').value};showForm()})
+document.addEventListener('ocelle-form-select-change',e=>{if(e.target.dataset.k==='proj'){proj=e.detail.value;render(true);$('[data-k=proj]').focus()}})
 document.addEventListener('keydown',e=>{if(e.altKey&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();act(e.key==='ArrowRight'?'next':'prev')}})
 const m=/^#rul-(\d+)$/.exec(location.hash);go(m&&+m[1]>=1&&+m[1]<=LAST?+m[1]:2,true)
 </script><template id="licences">ocelle-components

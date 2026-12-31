@@ -24,6 +24,13 @@ screens and is not part of Studio. Use the restart button to reset the example d
 | [RUL-10 · A question](RUL-10.png) | A decision record whose status is unclear. A yes does not make a rule. |
 | [RUL-11 · Nothing waits](RUL-11.png) | The empty state. |
 | [RUL-12 · Kiblet offline](RUL-12.png) | The server does not answer. |
+| [RUL-13 · What agents get](RUL-13.png) | The rules an agent of one project gets, with their reasons. Its charter is up to date. |
+| [RUL-14 · What agents get: one kind of work](RUL-14.png) | Only the rules for that work, and how many are for other work. |
+| [RUL-15 · What agents get: charter behind](RUL-15.png) | The charter service does not answer. What agents get meanwhile. |
+
+RUL-13 to RUL-15 were approved on 31 December 2026. They need new parts of Kiblet
+([issue 24](https://github.com/Ocelle-HQ/kiblet/issues/24)). A charter is only a copy of the approved rules, so no
+screen changes one.
 
 ## The map, for later
 
