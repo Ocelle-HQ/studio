@@ -1,0 +1,32 @@
+{
+  "name": "result-snapshot-project-missing",
+  "document": "result:readPreferences",
+  "input": {
+    "issued": {
+      "requestId": "r1",
+      "projectId": "project-example-1"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "projectId": "project-example-1",
+      "outcome": {
+        "ok": true,
+        "value": {
+          "schemaVersion": 1,
+          "application": {
+            "appearance": {
+              "theme": "dark"
+            }
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "malformed-answer"
+    }
+  }
+}

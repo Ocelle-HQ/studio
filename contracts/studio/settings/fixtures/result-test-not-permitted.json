@@ -1,0 +1,32 @@
+{
+  "name": "result-test-not-permitted",
+  "document": "result:testTool",
+  "input": {
+    "issued": {
+      "requestId": "r1",
+      "projectId": "project-example-1"
+    },
+    "request": {
+      "tool": "git",
+      "candidate": {
+        "kind": "automatic"
+      }
+    },
+    "capabilities": "dashboard",
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "projectId": "project-example-1",
+      "outcome": {
+        "ok": false,
+        "code": "not-permitted"
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "not-permitted"
+    }
+  }
+}

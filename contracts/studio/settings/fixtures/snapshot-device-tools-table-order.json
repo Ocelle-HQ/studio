@@ -1,0 +1,22 @@
+{
+  "name": "snapshot-device-tools-table-order",
+  "document": "snapshot",
+  "input": {
+    "schemaVersion": 1,
+    "device": {
+      "tools": {
+        "mission-status": {
+          "customLocation": "mission-status"
+        },
+        "spec-kitty": {
+          "customLocation": "spec-kitty"
+        }
+      }
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/device/tools/spec-kitty/customLocation"
+  }
+}

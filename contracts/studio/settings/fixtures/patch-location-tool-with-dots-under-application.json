@@ -1,0 +1,16 @@
+{
+  "name": "patch-location-tool-with-dots-under-application",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "application",
+    "set": {
+      "tools.git.exe.customLocation": "/usr/bin/git"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-scope",
+    "path": "/set/tools.git.exe.customLocation"
+  }
+}

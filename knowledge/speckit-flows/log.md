@@ -4,6 +4,77 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-31
+
+- A merge of `main` into the branch during the run (5ba8b7a0) made 028 phase 1's approved round 2 stale, and a third
+  review round was needed. Evidence: 028 phase 1 rounds 2 and 3. Candidate: `base.sh` and `verdict.sh` warn when the
+  branch gained a merge commit after the phase base.
+- The phase reviews of 028 ran no `pnpm lint` until ARCH-003, and T029 did not list it (ARCH-005), so an eslint
+  failure reached CI first. Evidence: 028 phase 2 architecture-2, fix e08269f1. Candidate: the review procedure and
+  the tasks template run `pnpm lint` on every candidate.
+- The SonarCloud quality gate failed on 028 after two approving rounds; no review step reads it. Evidence: 028 phase 2
+  round 4 R4-01, fix 85cc09f7. Candidate: the review procedure checks the Sonar gate of the candidate's CI run.
+- In 028 an evidence record was committed between Architect Andy's phase receipt 4 and the review round that binds it.
+  `architecture-check.sh` counts `evidence/` as a non-review path, so this made a stale partial round (exit 3), and
+  the operator recovered it with a plain revert (2d11a5fc). This conflicts with operator ruling 6ca361cf, under which
+  record-only commits do not move the final head. Evidence: 028 phase 2 commits 1dc32589 and 2d11a5fc, rounds 5 and 6.
+  Candidate: `/ocelle-run` forbids commits between a phase receipt and its review round, and `evidence/` of the
+  feature counts as review-only.
+- `review-plan.mjs phase 2` dropped the `ci-perf` lens for 028's phase 2, although the class lists it and the phase
+  exists to shorten CI time. The operator had to decide it (ef8cd2bf). Evidence: 028 phase 2 rounds 1 to 6.
+  Candidate: a phase whose spec criteria measure CI time selects `ci-perf`.
+- A test helper added in a green commit could not load at the phase base, so `tdd-check.sh 1` refused the red
+  evidence (exit 2), and the fixer replaced it with a caught dynamic import. Evidence: 028 phase 1 fix 44656ff0.
+  Candidate: the implement procedure says a test file must load at the base, or have its imports guarded.
+- 028's equivalence test reads its expected output from the feature's own `evidence/baseline.json`, and
+  `docs/hygiene.md` gives no re-record procedure, so a later rule change fails that test (it fails closed) and forces
+  an edit to 028's evidence. Evidence: 028 ARCH-002, landing round 1 L1-01. Candidate: #215.
+- Under operator decision 95e8d6a7, 028 records `diff_check.ok: false`, although data-model.md requires true, and no
+  script validates the record. Evidence: 028 phase 2 round 6 R6-01, landing round 1 L1-03. Candidate: none; recorded
+  so a later reader does not mistake it for a defect.
+
+## 2026-12-30
+
+- 029's spec checks 1 and 2 found issues; check 3, the last one the cap allows, was clean with seven notes. Applying a
+  note would have made the clean check stale with no check left, so the notes went into the fixes of squad round 1.
+  Evidence: 029 `reviews/spec/check-1.md` to `check-3.md`, plan.md P4. Candidate: the spec-check step says that notes
+  of a clean last check go to the squad fix.
+- `review-plan.mjs phase 1` dropped the `rust-host` lens in 029, although the phase rewrote that lens and the Rust
+  profile: no path of the phase is a Rust path. The brief for the review had to name them. Evidence: 029 ARCH-003,
+  phase 1 round 1. Candidate: a change to a lens in `classes.json` or to a profile selects the lens it belongs to.
+- Ticking the task boxes changed the digest of `tasks.md`, so `analysis-status.sh` and `architecture-check.sh
+  execution-status` reported stale during phase 1 with no other change. Evidence: 029 commits c810ae08 to ce3d33d9,
+  phase 1 architecture receipt 1. Candidate: the tasks digest ignores the state of the check boxes.
+- A governance-text phase runs all four suites, cargo and mission-shell included, because `tooling/speckit/` is a shared
+  input of `story-suites.mjs`. In 029 `red.sh` took about 11 minutes and `tdd-check.sh` about 33 in a hosted session.
+  Evidence: 029 commits f8c7fea1 to c810ae08 and ce3d33d9 to 971038e4. Candidate: `classes.json`, the profiles and
+  `architecture-review.md` do not count as a shared input for cargo and mission-shell.
+- `tdd-check.sh` refuses base-red evidence when the red test reaches its missing target through a workspace-package
+  import: `story-test.sh` labels `@moes-media/mission-ui/src/contract/settings/index`, missing on base, as
+  missing-package, not module-not-found, although the plan (D6, T018) requires that import. Evidence: 030 phase 3
+  `tdd-check.json` (fail, "unusable red evidence (exit 2)"), round 1 R1-01, `operator-accepted.md` (8e08cc7e).
+  Candidate: #194.
+- A phase's `tdd-check.sh` run took about 50 minutes in 030 phase 3: it runs the full Rust and TypeScript suites four
+  times, and a shared cargo target left stale `studio-stub` binaries that bake in the paths of deleted worktrees. Two
+  background runs hit their time limits and left `/tmp` worktrees behind. Phase 4 took under a minute. Evidence: 030
+  phase 2 and 3 `evidence.md` (stale-binary note), phase 3 tdd-check runs. Candidate: give `tdd-check.sh` its own
+  cargo target and remove its worktree on exit.
+- Implementers named the wrong base in their evidence: the commit that records `base.sha` rather than the SHA it
+  holds. Evidence: 030 phase 2 R1-02 and R2-02, phase 3 R1-02 (fixed in 07725683). Candidate: the evidence template
+  takes the base from `base.sha`.
+- `scope-check.sh implement <base.sha>` always flags `reviews/phase-N/route.json`, because the routing commit comes
+  after the base the phase records. Each implementer reported it as noise. Evidence: 030 phases 1 to 4 implementer
+  reports. Candidate: scope-check allows the phase's own routing record in the implement role.
+- An operator decision relayed mid-phase (pin ARCH-010/011 with fixtures in phase 3) reached the implementer as a
+  message only, so Architect Andy's phase receipt could not verify it and routed it to the operator as blocking
+  (ARCH-012), costing a gate. Evidence: 030 phase 3 `architecture-1.json`, decision 3816f734. Candidate: record a
+  relayed operator decision that widens a phase's scope (an operator round or a decision record) before the
+  implementer acts on it.
+- A test-only fix for a "test cannot fail" review finding cannot have a red commit: the code is already correct.
+  The fixer replaced it with mutation evidence, and the next round accepted that. Evidence: 030 phase 2 R1-01,
+  `fix-1-mutations.log`, round 2 R2-01. Candidate: the fix procedure names mutation evidence as the accepted proof
+  for a finding about test strength.
+
 ## 2026-12-29
 
 - 027 estimated the pooled hygiene leg's CI time from a serial CI/local ratio (336/282, about 1.19). That predicted

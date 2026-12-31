@@ -1,0 +1,17 @@
+{
+  "name": "intent-patch-with-project-id",
+  "document": "intent:studio-settings-patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "project",
+    "projectId": "project-example-1",
+    "set": {
+      "provider": "spec-kit"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "malformed-patch",
+    "path": "/projectId"
+  }
+}

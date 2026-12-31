@@ -1,0 +1,78 @@
+{
+  "name": "observation-permission-denied",
+  "document": "observation",
+  "input": {
+    "tool": "specify",
+    "purpose": "spec-kit",
+    "kind": "cli",
+    "requirement": "optional",
+    "source": {
+      "kind": "custom"
+    },
+    "availability": "unavailable",
+    "reason": "permission-denied",
+    "lastCheckedAt": "2026-10-01T09:30:00Z",
+    "location": "/opt/spec-kit/bin/specify",
+    "actions": [
+      "test",
+      "browse",
+      "set-custom-path",
+      "reset-to-automatic",
+      "open-setup-guidance",
+      "open-diagnostics"
+    ]
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "actions": [
+        "test",
+        "browse",
+        "set-custom-path",
+        "reset-to-automatic",
+        "open-setup-guidance",
+        "open-diagnostics"
+      ],
+      "availability": "unavailable",
+      "kind": "cli",
+      "lastCheckedAt": "2026-10-01T09:30:00Z",
+      "location": "/opt/spec-kit/bin/specify",
+      "purpose": "spec-kit",
+      "reason": "permission-denied",
+      "requirement": "optional",
+      "source": {
+        "kind": "custom"
+      },
+      "tool": "specify"
+    },
+    "derived": {
+      "impact": {
+        "specify": "reduced"
+      },
+      "offer": {
+        "dashboard": {
+          "specify": [
+            "open-setup-guidance",
+            "open-diagnostics"
+          ]
+        },
+        "desktop": {
+          "specify": [
+            "test",
+            "browse",
+            "set-custom-path",
+            "reset-to-automatic",
+            "open-setup-guidance",
+            "open-diagnostics"
+          ]
+        },
+        "no-capabilities": {
+          "specify": [
+            "open-setup-guidance",
+            "open-diagnostics"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "result-shell-code-from-host",
+  "document": "result:readToolInventory",
+  "input": {
+    "issued": {
+      "requestId": "r1",
+      "projectId": "project-example-1"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "projectId": "project-example-1",
+      "outcome": {
+        "ok": false,
+        "code": "capability-missing"
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "malformed-answer"
+    }
+  }
+}

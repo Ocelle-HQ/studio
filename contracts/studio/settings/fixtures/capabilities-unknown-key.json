@@ -1,0 +1,16 @@
+{
+  "name": "capabilities-unknown-key",
+  "document": "capabilities",
+  "input": {
+    "schemaVersion": 1,
+    "capabilities": [
+      "settings.read"
+    ],
+    "hostKind": "desktop"
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/hostKind"
+  }
+}

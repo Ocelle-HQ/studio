@@ -1,0 +1,213 @@
+{
+  "name": "totals",
+  "document": "inventory",
+  "input": {
+    "schemaVersion": 1,
+    "scan": "complete",
+    "lastCompletedScanAt": "2026-10-01T09:30:00Z",
+    "tools": [
+      {
+        "tool": "git",
+        "purpose": "version-control",
+        "kind": "cli",
+        "requirement": "optional",
+        "source": {
+          "kind": "automatic",
+          "via": "search-path"
+        },
+        "version": "2.43.0",
+        "availability": "available",
+        "lastCheckedAt": "2026-10-01T09:30:00Z",
+        "location": "/usr/bin/git",
+        "actions": [
+          "test",
+          "browse"
+        ]
+      },
+      {
+        "tool": "spec-kitty",
+        "purpose": "mission-workflow",
+        "kind": "cli",
+        "requirement": "required",
+        "source": {
+          "kind": "automatic",
+          "via": "search-path"
+        },
+        "availability": "unavailable",
+        "reason": "cannot-execute",
+        "lastCheckedAt": "2026-10-01T09:30:00Z",
+        "location": "/usr/local/bin/spec-kitty",
+        "actions": [
+          "test",
+          "browse",
+          "set-custom-path",
+          "open-diagnostics"
+        ]
+      },
+      {
+        "tool": "mission-status",
+        "purpose": "mission-status",
+        "kind": "service",
+        "requirement": "required",
+        "source": {
+          "kind": "automatic",
+          "via": "default-location"
+        },
+        "availability": "pending",
+        "actions": [
+          "open-diagnostics"
+        ]
+      },
+      {
+        "tool": "specify",
+        "purpose": "spec-kit",
+        "kind": "cli",
+        "requirement": "optional",
+        "source": {
+          "kind": "automatic",
+          "via": "search-path"
+        },
+        "availability": "untested",
+        "actions": [
+          "test",
+          "open-setup-guidance"
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "lastCompletedScanAt": "2026-10-01T09:30:00Z",
+      "scan": "complete",
+      "schemaVersion": 1,
+      "tools": [
+        {
+          "actions": [
+            "test",
+            "browse"
+          ],
+          "availability": "available",
+          "kind": "cli",
+          "lastCheckedAt": "2026-10-01T09:30:00Z",
+          "location": "/usr/bin/git",
+          "purpose": "version-control",
+          "requirement": "optional",
+          "source": {
+            "kind": "automatic",
+            "via": "search-path"
+          },
+          "tool": "git",
+          "version": "2.43.0"
+        },
+        {
+          "actions": [
+            "test",
+            "browse",
+            "set-custom-path",
+            "open-diagnostics"
+          ],
+          "availability": "unavailable",
+          "kind": "cli",
+          "lastCheckedAt": "2026-10-01T09:30:00Z",
+          "location": "/usr/local/bin/spec-kitty",
+          "purpose": "mission-workflow",
+          "reason": "cannot-execute",
+          "requirement": "required",
+          "source": {
+            "kind": "automatic",
+            "via": "search-path"
+          },
+          "tool": "spec-kitty"
+        },
+        {
+          "actions": [
+            "open-diagnostics"
+          ],
+          "availability": "pending",
+          "kind": "service",
+          "purpose": "mission-status",
+          "requirement": "required",
+          "source": {
+            "kind": "automatic",
+            "via": "default-location"
+          },
+          "tool": "mission-status"
+        },
+        {
+          "actions": [
+            "test",
+            "open-setup-guidance"
+          ],
+          "availability": "untested",
+          "kind": "cli",
+          "purpose": "spec-kit",
+          "requirement": "optional",
+          "source": {
+            "kind": "automatic",
+            "via": "search-path"
+          },
+          "tool": "specify"
+        }
+      ]
+    },
+    "derived": {
+      "impact": {
+        "git": "none",
+        "mission-status": "unknown",
+        "spec-kitty": "blocked",
+        "specify": "unknown"
+      },
+      "offer": {
+        "dashboard": {
+          "git": [],
+          "mission-status": [
+            "open-diagnostics"
+          ],
+          "spec-kitty": [
+            "open-diagnostics"
+          ],
+          "specify": [
+            "open-setup-guidance"
+          ]
+        },
+        "desktop": {
+          "git": [
+            "test",
+            "browse"
+          ],
+          "mission-status": [
+            "open-diagnostics"
+          ],
+          "spec-kitty": [
+            "test",
+            "browse",
+            "set-custom-path",
+            "open-diagnostics"
+          ],
+          "specify": [
+            "test",
+            "open-setup-guidance"
+          ]
+        },
+        "no-capabilities": {
+          "git": [],
+          "mission-status": [
+            "open-diagnostics"
+          ],
+          "spec-kitty": [
+            "open-diagnostics"
+          ],
+          "specify": [
+            "open-setup-guidance"
+          ]
+        }
+      },
+      "totals": {
+        "attention": 1,
+        "available": 1,
+        "untested": 2
+      }
+    }
+  }
+}
