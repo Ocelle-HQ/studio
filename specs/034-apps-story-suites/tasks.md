@@ -8,7 +8,10 @@ tasks time: **016 = `46a422ba`** (`claude/w2-design-hosts-016`), **017 = `9ce6ee
 test files under `tooling/speckit/test/` (and fixtures there), proven by `red.sh N phase`; green commits follow; then
 `tdd-check.sh N`. Pure tests (recorded output, stub tools on `PATH`) join `test:scripts`; tests that need real tools
 or the store join `test:story-flow` (014 D13; the guard in `story-test-lists.test.mjs` keeps each file in exactly one
-list). Every test that starts the runner, `red.sh`, `tdd-check.sh` or `legs.sh` builds its environment with
+list). **The red commit holds only files under `tooling/speckit/test/`**: `package.json` does not match
+`test_pathspec`, so the `test:scripts`/`test:story-flow` list entries for a phase's new test files are made in the
+phase's first green commit (the node suite runs a changed `*.test.mjs` directly, so the red run needs no list entry;
+analysis X1). Every test that starts the runner, `red.sh`, `tdd-check.sh` or `legs.sh` builds its environment with
 `tooling/speckit/test/lib/story-env.mjs`.
 
 **Bootstrapping**: the runner comes from the main checkout's committed HEAD (014 D1). Each phase's red commit is
@@ -33,16 +36,32 @@ exceed the budget goes to `test:story-flow`.
 
 **Re-pin record (plan D3, R3)**, taken from the pins above for phase 3 and 4:
 
-- 016 `typecheck`/`typecheck:full` run `apps/desktop/scripts/typecheck.mjs` (016 T044, contracts/ci.md): `tsc --noEmit`
-  over `src`, `test` and `e2e` except `src/main.ts` (`typecheck`), including it (`typecheck:full`); no separate
-  tsconfig per variant. The exact `package.json` script strings are not spelled out at the pin. Therefore the runner's
-  fixed argv for `desktop` is `tsc --noEmit --pretty false -p <work>/desktop-<variant>.tsconfig.json`, a tsconfig the
-  runner writes outside the worktree that `extends` `apps/desktop/tsconfig.json` and sets `include` to the package's
-  `src`, `test` and `e2e` (and `exclude` `src/main.ts` for `typecheck`). The expected package script text is recorded
-  from 016's phase-3 commit at T031 time and confirmed by T020; until then the fixtures use
-  `node scripts/typecheck.mjs` and `node scripts/typecheck.mjs --full`.
-- 017 `typecheck` = `svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human-verbose` (017 T002); the
-  runner's argv is the same with `--output machine-verbose` in place of `--output human-verbose`.
+This record stands where plan D3 says "recorded in R3": implementation never edits research.md (Evidence files), so
+the texts live here and T020/T029 encode them in the runner.
+
+- **desktop.** At the pin, 016 describes the wrapper `apps/desktop/scripts/typecheck.mjs` (016 T044, contracts/ci.md:
+  `tsc --noEmit` over `src`, `test`, `e2e`, without `src/main.ts` for `typecheck`, with it for `typecheck:full`) but
+  writes no `package.json` script strings and no full-variant tsconfig name; 016 writes `apps/desktop/package.json`
+  only in its phase 3, after this mission lands. This mission therefore fixes the pairs of plan D3's table, and the
+  016 lane adopts them as a precondition of its T044 and T031 (R11):
+
+  | Variant | Expected package script (exact text) | Argv the runner runs (in `apps/desktop`) |
+  |---|---|---|
+  | `typecheck` | `node scripts/typecheck.mjs` | `tsc --noEmit -p tsconfig.json --pretty false` |
+  | `typecheck:full` | `node scripts/typecheck.mjs --full` | `tsc --noEmit -p tsconfig.full.json --pretty false` |
+
+  The precondition sent to 016: `apps/desktop/tsconfig.json` covers `src`, `test`, `e2e` without `src/main.ts`;
+  `apps/desktop/tsconfig.full.json` extends it and adds `src/main.ts`; the wrapper runs exactly the argv above for the
+  variant (`--full` selects the second) and filters nothing but the `@spec-kitty/*` suppression of plan D3. If 016
+  lands other texts, the desktop suite exits 2 with `could not start: typecheck script differs from the runner's
+  fixed command` until one side changes; 016's T031 check names this pair.
+- **dashboard-web.** 017 T002: `typecheck` = `svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output
+  human-verbose`; the runner runs `svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output
+  machine-verbose` (the same apart from the output flag, D3).
+
+**Terms**: "tool" is one tool of a suite (`typecheck`, `unit`, `integration`); "leg" is only an opt-in cargo run
+(`studio-desktop`, `e2e-faults`). Where the plan says "integration leg" for the dashboard, these tasks say
+"integration tool" (analysis I4).
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -54,7 +73,7 @@ exceed the budget goes to `test:story-flow`.
   the orchestrator confirmed merging `origin/main` into this branch; merge it (`git merge --no-edit origin/main`,
   never a rebase). Confirm `story-suites.mjs` `SUITES` lists `mission-ui` and `BROWSER_SUITES` exists, and record
   032's selection keys and skip variable (`STORY_TEST_BROWSER_SKIPPED` or what landed) in
-  `specs/034-apps-story-suites/reviews/phase-1/notes.md`; T009 and T019 align `shared_only` with them (plan D2). If
+  `specs/034-apps-story-suites/reviews/phase-1/notes.md`; T010, T012, T021 and T022 align `shared_only` with them (plan D2). If
   032 landed a different shape than the plan assumes for `SUITES`, the runner's `KNOWN` list or the skip variable,
   stop and report to the orchestrator.
 
@@ -84,12 +103,14 @@ the mission-shell result entries for every existing fixture are byte-equal befor
 - [ ] T003 [P] [US5] In `tooling/speckit/test/story-test-exit.test.mjs`, add mission-shell cases: vitest `logic` with
   zero tests → suite 2 and `tools.logic.problems` `["no tests ran"]`; no report → `["no report"]`; tool exit 3 with no
   failed test → 2 and `["tool exit 3"]` (rule `014`, exit unchanged). Use the existing stub-vitest fixtures.
-- [ ] T004 [US5] Add `story-ts-map.test.mjs` to `test:scripts` in `package.json`; commit T002–T004 alone
-  (`test(034): phase 1 red — TypeScript mapping and problems`), then `red.sh 1 phase` must report `"red":true`.
+- [ ] T004 [US5] Commit T002–T003 alone (only `tooling/speckit/test/` files;
+  `test(034): phase 1 red — TypeScript mapping and problems`), then `red.sh 1 phase` must report `"red":true` and
+  `"tests_only":true`.
 
 ### Implementation
 
-- [ ] T005 [US5] Create `tooling/speckit/bin/story-ts-map.mjs` with `mapVitest`, `mapTypecheck` (svelte-check only in
+- [ ] T005 [US5] Add `story-ts-map.test.mjs` to `test:scripts` in `package.json` (the guard in
+  `story-test-lists.test.mjs` keeps it in one list). Create `tooling/speckit/bin/story-ts-map.mjs` with `mapVitest`, `mapTypecheck` (svelte-check only in
   this phase), the `rel()` worktree-relative path helper and the problem vocabularies (plan D3); move `MS_MAP`'s logic
   there unchanged apart from the vitest `problems` entries.
 - [ ] T006 [US5] In `tooling/speckit/bin/story-test.sh`, replace the `MS_MAP` heredoc with a call to
@@ -177,34 +198,44 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
 - [ ] T017 [P] [US1] In `story-test-exit.test.mjs`, runner cases with stub tools on `PATH`: green → 0; failing test →
   1; test-located type error outside the unresolved set → 1; relative import of a missing module → 2; zero tests → 2
   with `no tests ran`; script absent, script differing, script with `--noCheck`/`--listFilesOnly`/`&&` → 2; coverage
-  missing a test file → 2; `typecheck:full` chosen only by `STORY_TEST_DESKTOP_TYPECHECK` (and, in a hand run, by
+  missing a test file → 2; the coverage check and every `desktop` result entry and log line hold worktree-relative
+  paths only, with the stub `tsc --showConfig` printing absolute paths (FR-017); `typecheck:full` chosen only by `STORY_TEST_DESKTOP_TYPECHECK` (and, in a hand run, by
   `src/main.ts` existing); package not a workspace member → 2; `STORY_TEST_SHARED_ONLY=desktop` with the manifest
   absent → `{"not_run":"package absent"}`, exit from the other suites; every suite not run → 2; selected by an owned
   path with the manifest absent → 2.
 - [ ] T018 [US1] In `tdd-check-counted-exit.test.mjs`, a base result file holding a not-run `desktop` entry and a
-  cargo 2 accepted by `compileRed` counts as 1 (`countBase` neutral, plan D10). Add the new test files to the lists in
-  `package.json`. Commit T014–T018 alone; `red.sh 3 phase` must report `"red":true`.
+  cargo 2 accepted by `compileRed` counts as 1 (`countBase` neutral, plan D10). In `tdd-check.test.mjs`, pin that
+  `red.sh` and `tdd-check.sh` compute `STORY_TEST_DESKTOP_TYPECHECK` once from the phase HEAD (red commit for
+  `red.sh`; data-model.md "Runner environment" `STORY_TEST_DESKTOP_TYPECHECK`) and pass the same value to the base,
+  scaffold and HEAD worktree runs, with a base tree lacking `src/main.ts` and a HEAD tree holding it (FR-008, analysis
+  C3); a stub runner on `PATH` records the environment it receives. Commit T014–T018 alone; `red.sh 3 phase` must
+  report `"red":true` and `"tests_only":true`.
 
 ### Implementation
 
-- [ ] T019 [US1] `story-ts-map.mjs`: the `tsc` parser and vocabulary, `rule` handling, the suppression (plan D3).
+- [ ] T019 [US1] `story-ts-map.mjs`: the `tsc` parser and vocabulary, `rule` handling, the suppression (plan D3); the
+  entry fields data-model.md `T.tool` (`"tsc"`), `T.variant` and `T.suppressed`. Add phase 3's new test files to the
+  `package.json` lists.
 - [ ] T020 [US1] `story-suites.mjs`: `desktop` joins `SUITES` and `PACKAGE_SUITES`; ownership and `runnerOf` rows;
   `countBase` treats `{"not_run": …}` as neutral. `.specify/extensions/story/story-config.yml` (source under
   `tooling/speckit/extensions/story/`): add `:(glob)apps/desktop/test/**` to `test_pathspec` and its prose. Record in
-  `reviews/phase-3/notes.md` the expected 016 script texts as fixed in the runner (re-pin record) and confirm them
-  against `claude/w2-design-hosts-016`'s latest commit if 016 has written `apps/desktop/package.json` by then.
+  `reviews/phase-3/notes.md` the pairs of the re-pin record as encoded in the runner, and the state of 016's
+  `apps/desktop/package.json` and tsconfig names at `claude/w2-design-hosts-016`'s latest commit (written or not yet;
+  if written and different, stop and report to the orchestrator).
 - [ ] T021 [US1] `story-test.sh`: `desktop` in `KNOWN` and the hand-run root list; the suite (plan D3 fixed command,
-  generated tsconfig per variant, coverage check, D4 desktop, D2 not-run, workspace membership); the result entry
-  (data-model.md `suites.desktop`); header paragraphs.
+  the re-pin record's two pairs, `tsc --showConfig -p <the variant's tsconfig>` coverage check, D4 desktop, D2
+  not-run, workspace membership); the result entry (data-model.md `suites.desktop`, `T.tool`, `T.variant`); header
+  paragraphs.
 - [ ] T022 [US1] `common.sh`, `red.sh`, `tdd-check.sh` (sources under `tooling/speckit/extensions/story/scripts/`):
-  pass `STORY_TEST_SHARED_ONLY` and compute `STORY_TEST_DESKTOP_TYPECHECK` from the phase HEAD (red commit for
+  pass `STORY_TEST_SHARED_ONLY` (data-model.md "Runner environment" `STORY_TEST_SHARED_ONLY`, newline-separated) and
+  compute `STORY_TEST_DESKTOP_TYPECHECK` from the phase HEAD (red commit for
   `red.sh`); clear both from the caller (014 D1). Sync; timing note.
 
 ---
 
 ## Phase 4: `dashboard-web` suite (US2 runner part, US3)
 
-**Goal**: the dashboard web package's typecheck, unit and integration legs, the e2e log, fixtures selecting both
+**Goal**: the dashboard web package's typecheck, unit and integration tools, the e2e log, fixtures selecting both
 readers.
 
 **Independent test**: runner fixtures for every run 017 T001 (c2) lists and for (c1), (c3); `tdd-check` counts a
@@ -228,23 +259,24 @@ dashboard, D10 neutral skipped.
   green/red; integration: no file with and without the config → skipped, no build, not 2, no problem; file present
   and config absent → 2; build failure → 2 with errors; file collecting zero tests → 2 `no tests ran`; the build
   command is `cargo build --locked --offline --workspace --bins --message-format=json` with the cargo suite's
-  `CARGO_TARGET_DIR`; e2e spec logged with the fixed line and never collected; package absent with shared input only
-  → not run; with `apps/dashboard/fixtures/a.json` changed and the package absent → 2.
-- [ ] T026 [US2] A test that runs each recorded run of 017 T001 (c2) (phase 1 red/base/HEAD, phase 5, phase 6 base,
-  red and HEAD, phase 7 red) as a fixture state and asserts the integration leg never adds a 2.
+  `CARGO_TARGET_DIR`; e2e spec logged with the fixed line and never collected, and a type error located in the e2e
+  spec → 1 through the typecheck (SC-001); package absent with shared input only
+  → not run; with `apps/dashboard/fixtures/a.json` changed and the package absent → 2; every `dashboard-web` result
+  entry and log line holds worktree-relative paths only, the stub tools emitting absolute paths (FR-017).
+- [ ] T026 [US3] A test that runs each recorded run of 017 T001 (c2) (phase 1 red/base/HEAD, phase 5, phase 6 base,
+  red and HEAD, phase 7 red) as a fixture state and asserts the integration tool never adds a 2.
 - [ ] T027 [US3] In `tdd-check-counted-exit.test.mjs`: a base result with a `{"skipped": …}` integration tool and a
-  unit-leg 2 accepted by its rule counts (neutral skipped). Commit T023–T027 alone; `red.sh 4 phase` must report
-  `"red":true`.
+  unit-tool 2 accepted by its rule counts (neutral skipped). Commit T023–T027 alone; `red.sh 4 phase` must report
+  `"red":true` and `"tests_only":true`.
 
 ### Implementation
 
-- [ ] T028 [US3] `story-suites.mjs`: `dashboard-web` joins `SUITES` and `PACKAGE_SUITES`; ownership rows (fixtures
+- [ ] T028 [US3] Add phase 4's new test files to the `package.json` lists. `story-suites.mjs`: `dashboard-web` joins `SUITES` and `PACKAGE_SUITES`; ownership rows (fixtures
   with `cargo`); `countBase` treats a skipped tool as neutral. `story-config.yml`: add `:(glob)apps/dashboard/web/test/**`.
-- [ ] T029 [US3] `story-test.sh`: `dashboard-web` in `KNOWN` and the hand-run list; typecheck (fixed argv), unit leg,
-  integration leg (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`); header.
-- [ ] T030 [US3] Measure in `reviews/phase-4/notes.md`: in an empty `CARGO_TARGET_DIR`, `cargo test --workspace
-  --locked --offline --no-run`, then the integration build, wall time and units not fresh (plan D12, quickstart 6
-  part). Sync; timing note.
+- [ ] T029 [US3] `story-test.sh`: `dashboard-web` in `KNOWN` and the hand-run list; typecheck (fixed argv), unit tool,
+  integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`); header.
+- [ ] T030 [US3] Sync; `sync-check.mjs` green; `test:scripts` timing note in `reviews/phase-4/notes.md`. (The
+  integration-build measurement is T048's, once, in phase 6; analysis D1.)
 
 ---
 
@@ -268,7 +300,8 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   `tooling/speckit/test/fixtures/stubs/`.
 - [ ] T032 [P] [US4] Add `tooling/speckit/test/story-legs.test.mjs` (contracts/legs-record.md): `legs.sh N` reads the
   phase's `**Legs**:` line from HEAD's `tasks.md` (none → `{"legs": []}`; both, any order → sorted; malformed, second
-  line, unknown leg → exit 2), commits the record alone with the fixed message, does nothing when HEAD holds it;
+  line, duplicate leg, unknown leg → exit 2; a committed `legs.json` that is not valid JSON, has an unknown key or
+  a duplicate entry → exit 2 in `legs.sh`, `red.sh` and `tdd-check`), commits the record alone with the fixed message, does nothing when HEAD holds it;
   `red.sh` reads the red commit's record; `tdd-check` applies HEAD's record to every run and lists differing red
   commits in `legs_differ_at` without failing.
 - [ ] T033 [P] [US4] In `scope-check.test.mjs`: `*/reviews/phase-*/legs.json` refused for the implement and review
@@ -283,22 +316,28 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   `build:minimal` script, `frontendDist` outside `apps/desktop`, pnpm non-zero, bundle, stub build, `xvfb-run`) → 2
   with the cause; not leg-only in this tree → skip line and cargo alone; leg-only nowhere but opted in → full
   prerequisites; opted in, nothing required → the fixed log line; `--features` refused → 2; `STORY_TEST_ONLY` dropping
-  an opted-in leg → 2; unknown leg → 2.
-- [ ] T036 [US4] Add to `test:story-flow` a real-pnpm case: pnpm 11.18 with the leg's exact `build:minimal` arguments
+  an opted-in leg → 2; unknown leg → 2; with both legs opted in and every prerequisite present, the stub tools'
+  call log shows `pnpm … build:minimal`, then the `studio-stub` build, then the leg's cargo run, in that order
+  (SC-001); the run result's top-level `legs` equals `STORY_TEST_LEGS`; the leg entries and log lines hold no absolute
+  path (FR-017).
+- [ ] T036 [US4] Add `tooling/speckit/test/story-legs-pnpm.test.mjs` (listed in `test:story-flow` at T038), a real-pnpm case: pnpm 11.18 with the leg's exact `build:minimal` arguments
   against a fixture workspace (matching package with the script, no matching package, package without the script),
   pinning the exits (research R7).
-- [ ] T037 [US4] Add the new files to the `package.json` lists. Commit T031–T037 alone; `red.sh 5 phase` must report
-  `"red":true`.
+- [ ] T037 [US4] Commit T031–T036 alone; `red.sh 5 phase` must report `"red":true` and `"tests_only":true`.
 
 ### Implementation
 
-- [ ] T038 [US4] `story-test.sh`: cargo scope (D5), reverse case, not-built log, never-silent rules (D7), the two legs
-  with prerequisites and result entries (data-model.md legs entries, top-level `legs`, `leg_only`,
-  `leg_only_source`); `studio-desktop` and `e2e-faults` in `KNOWN` (never `SUITES`); header with the quotable wording.
+- [ ] T038 [US4] Add phase 5's new test files to the `package.json` lists (`story-legs-pnpm.test.mjs` to
+  `test:story-flow`). `story-test.sh`: cargo scope (D5), reverse case, not-built log, never-silent rules (D7), the two
+  legs with prerequisites and result entries (data-model.md "Run result file" `suites["studio-desktop"]` and
+  `suites["e2e-faults"]` with `prerequisites` keys `webkit2gtk`, `build_minimal`, `bundle`, `stub_build`, `xvfb_run`,
+  each `"ok" | "missing" | "failed" | "skipped"`; top-level `legs`, `leg_only`, `leg_only_source`); `studio-desktop` and `e2e-faults` in `KNOWN` (never `SUITES`); header with the quotable wording.
 - [ ] T039 [US4] Add `tooling/speckit/extensions/story/scripts/legs.sh` and the `story-legs` command (both
   `extension.yml` copies, the registry), the `legs` step in both `workflow.yml` copies, `legs_record` in
   `tooling/speckit/bin/scope-check.sh`; `common.sh`, `red.sh`, `tdd-check.sh` pass `STORY_TEST_LEGS`,
-  `STORY_TEST_LEG_ONLY`, `STORY_TEST_LEG_INPUTS` and write `legs`, `legs_differ_at` (data-model.md "tdd-check.json").
+  `STORY_TEST_LEG_ONLY`, `STORY_TEST_LEG_INPUTS` in the formats of data-model.md "Runner environment"
+  (`STORY_TEST_LEGS` comma-separated and set even when empty in a flow run, `STORY_TEST_LEG_ONLY` `studio-desktop` or
+  empty, `STORY_TEST_LEG_INPUTS` JSON) and write `legs`, `legs_differ_at` (data-model.md "tdd-check.json").
 - [ ] T040 [US4] `.claude/skills/ocelle-run/SKILL.md`: the `legs.sh N` step after `route.sh` in "Implement, by phase".
 - [ ] T041 [US4] Record in `reviews/phase-5/notes.md` that the real legs were not run (no webkit2gtk-4.1 in the Linux
   cloud session, probed on the phase date). Sync; timing note.
@@ -315,7 +354,7 @@ FR-018 mapping.
 
 **Test-first**: red commit T042–T044.
 
-**Covers**: US2 2–5, US4 7, FR-011, FR-012, FR-014, FR-016 (per leg), FR-018, SC-004, SC-005, SC-006; plan D10–D13.
+**Covers**: US2 2–5, FR-011, FR-012, FR-014, FR-016 (per leg), FR-018, SC-004, SC-005, SC-006; plan D10–D13.
 
 ### Tests (red commit)
 
@@ -327,8 +366,9 @@ FR-018 mapping.
   module absent at HEAD → 2.
 - [ ] T044 [US4] FR-016 per leg: a `studio-desktop` entry with E0432/E0433 in an overlaid test (missing `tauri`) and
   the leg's scaffold entry red → counted; an unresolved macro error (no code), an error in a non-test file, a
-  `--features` refusal → 2 (plan D10 confirmation). Commit T042–T044 alone; `red.sh 6 phase` must report
-  `"red":true`.
+  `--features` refusal → 2 (plan D10 confirmation); an `e2e-faults` entry with E0425 in an overlaid
+  `#![cfg(feature = "e2e-faults")]` test file and its scaffold entry red → counted (SC-001). Commit T042–T044 alone;
+  `red.sh 6 phase` must report `"red":true` and `"tests_only":true`.
 
 ### Implementation
 
