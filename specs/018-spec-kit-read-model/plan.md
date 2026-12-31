@@ -125,7 +125,9 @@ added, and no exception is introduced.
 **Re-check during phase 1 (C-009):** row VII gains one recorded exception. The terminology rule (C-009) found 44
 uses of Spec Kit's upstream term "feature" in the two generated phase-1 files, and phases 2 and 4 would add more. The
 operator chose option A: a narrow, exact-path-listed exception in `scripts/terminology.mjs`, tested in
-`scripts/terminology.test.mjs` (research R18, tasks.md T015a). No other principle changes status.
+`scripts/terminology.test.mjs` (research R18, tasks.md T015a). R18's "Exception record" gives the scope, rationale
+and sunset criteria § Governance asks for, and a review at mission 019's design. The operator's id is recorded in
+`approvals.md` by `record-gate.sh` at the re-approval gate (VIII, IX). No other principle changes status.
 
 ## Project Structure
 
@@ -250,8 +252,9 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
      layout test, and plants 1 to 3 (schema violation, construct, stage flip). Over the examples, `coherence` applies
      its per-document rule (data-model.md § Coherence, rule 5); its red cases use in-test situations.
    - The generated types, runtime constants, bundle, examples and routes JSON.
-   - Docs made untrue here: the `contract` row of `docs/ci.md`, and the `contracts/fixtures/` paragraph and table of
-     `README.md`.
+   - Docs made untrue here: the `contract` row of `docs/ci.md`; the `contracts/fixtures/` paragraph and table of
+     `README.md`; and the `Gate: hygiene` row of `README.md`, whose terminology-scan clause must name the R18
+     exception (`SPEC_KIT_UPSTREAM_TERM_PATHS`) and the rule's `crates/*` scope (T015a).
    - Covers FR-001 to FR-009 (FR-003a included), SC-001, SC-004 and SC-006 (contract part).
    - Paths: `contracts/spec-kit/README.md`, `contracts/spec-kit/read-model/**` (not `changes.yaml`),
      `scripts/spec-kit-contract/{generate,check,rust-safe,derivation,coherence}.mjs` and their tests,

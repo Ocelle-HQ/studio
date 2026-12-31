@@ -567,3 +567,21 @@ session_01PdRUzGZ2MN9Y3wkMF2MBmg.
 - **Enforcement.** `scripts/terminology.test.mjs` asserts the exact list, that each listed path is exempt, that an
   unlisted sibling (for example `packages/mission-shell/src/contract/other.ts`) holding the word still fails, and that
   the real tree has no finding (tasks.md T015a).
+- **Exception record** (constitution § Governance: scope, rationale and sunset criteria, with operator approval; the
+  pull request description repeats this block):
+  - **Scope.** Rule C-009 of `scripts/terminology.mjs` only, and only the word "feature". It is exempt in the six
+    entries of `SPEC_KIT_UPSTREAM_TERM_PATHS` listed under Decision, and nowhere else. No glob is widened, no UI
+    component or story is covered, and the three one-line edits (`crates/studio-core/src/lib.rs`,
+    `packages/mission-shell/src/index.ts`, `packages/mission-shell/src/testing.ts`) stay under the rule.
+  - **Rationale.** "Feature" is Spec Kit's upstream name for its unit, and the contract mirrors it at the boundary,
+    wire literals included. Renaming diverges from upstream and collides with 008's Mission Status vocabulary, and
+    identifier-only avoidance leaves the wire literals (see Rationale and Alternatives rejected above).
+  - **Sunset.** The exception, the constant and its test cases are removed when any of these happens:
+    1. C-009 is retired, or rewritten to allow named upstream vocabularies generally;
+    2. Spec Kit renames "feature" upstream: the contract follows the rename, and the list shrinks to the paths that
+       still hold the old term (none, once the contract and the generated files follow);
+    3. a Studio-side mapping layer replaces Spec Kit's term at the boundary, so no listed path holds it.
+  - **Review.** The exception is reviewed again at mission 019's design. The 019 reader adds files: each new path
+    needs its own operator decision recorded the same way, never a silent extension of the list.
+  - **Approval.** The operator chose option A in session. The operator's id is recorded in `approvals.md` by
+    `tooling/speckit/bin/record-gate.sh` at the re-approval gate; this entry records no operator id itself.
