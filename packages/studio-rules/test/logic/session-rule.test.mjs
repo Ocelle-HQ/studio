@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runAnswers } from '../support/answers-run.mjs';
+import * as sessionHelpers from '../support/session.mjs';
 import { ACTIONS, screen } from '../support/session.mjs';
 import {
   DOCS_SITE,
@@ -25,6 +26,9 @@ import {
   version,
   view,
 } from '../support/data.mjs';
+
+// The scaffold of this phase does not have this helper. It is looked up when a test uses it, not while the file loads.
+const saysYet = (...of) => sessionHelpers.saysYet(...of);
 
 const plain = approved();
 const own = forDocs();
@@ -762,14 +766,210 @@ test('the question remembers whether public projects lost a rule with the approv
   assert.equal(it.session.modal?.takenAway, true, 'a flag that changes later does not change it');
 });
 
+// ---- a reading that fails after an answer ----
+
+test('details and preview, in each state and for each modal: a failure is a row with "Read it again", never one that waits for nothing', () => {
+  const waiting = () => {
+    const it = screen(view({ proposals: read([proposal(waits)]) }));
+    it.open(waits);
+    return it;
+  };
+  const of = (it, item, make, kind) => ({ it, item, make, kind });
+  const P = () => of(waiting(), waits, detail, 'proposal');
+  const R = () => {
+    const it = screen(view({ rules: read([own]) }));
+    it.tab('rules');
+    it.open(own, 'rule');
+    return of(it, own, ruleDetail, 'rule');
+  };
+  /** An answer came back under number 9, its modal closed, and the rule is opened again. */
+  const again = (outcome, action) => () => {
+    const isRule = action !== 'approve';
+    const it = isRule ? openedRule() : waiting();
+    if (!isRule) it.supply({ details: [detail(waits, 5)] });
+    const presses = { stop: ['stop', 'confirm-stop'], 'give-to-public': ['ask-public', 'give-to-public'], approve: ['approve'] }[action];
+    if (action === 'give-to-public') it.supply({ previews: [preview(own, 6)] });
+    const item = isRule ? own : waits;
+    for (const each of presses) it.press(each);
+    it.supply({ results: [result(item, action, 9, outcome)] });
+    if (it.offer() !== null) it.close();
+    it.open(item, isRule ? 'rule' : 'proposal');
+    return of(it, item, isRule ? ruleDetail : detail, isRule ? 'rule' : 'proposal');
+  };
+  const U = () => of(asked(), own, ruleDetail, 'rule');
+  const UNREAD = ['read-again'];
+  const ended = refused('rule-ended');
+  const given = { is: 'stored', version: null };
+  for (const [what, start, content, order, row, actions] of [
+    ['P, nothing', P, null, 0, 9, []],
+    ['P, being read', P, 'reading', 10, 9, []],
+    ['P, unread', P, 'unread', 10, 10, UNREAD],
+    ['P, gone', P, 'gone', 10, 8, []],
+    ['R, nothing', R, null, 0, 9, []],
+    ['R, being read', R, 'reading', 10, 9, []],
+    ['R, unread', R, 'unread', 10, 10, UNREAD],
+    ['R, gone', R, 'gone', 10, 8, []],
+    ['U, being read', U, 'reading', 10, 9, []],
+    ['U, unread', U, 'unread', 10, 10, UNREAD],
+    ['P after "rule-ended", unread', again(ended, 'approve'), 'unread', 10, 10, UNREAD],
+    ['P after "rule-ended", unread before it', again(ended, 'approve'), 'unread', 8, 9, []],
+    ['R after "rule-ended", unread', again(ended, 'stop'), 'unread', 10, 10, UNREAD],
+    ['R after "rule-ended", unread before it', again(ended, 'stop'), 'unread', 8, 9, []],
+    ['R after a stop that was stored, unread', again(given, 'stop'), 'unread', 10, 8, []],
+    ['P after an approval that was stored, unread', again(given, 'approve'), 'unread', 10, 8, []],
+    ['R after the yes for public projects, nothing new', again(given, 'give-to-public'), null, 0, 9, []],
+    ['R after the yes for public projects, being read', again(given, 'give-to-public'), 'reading', 10, 9, []],
+    ['R after the yes for public projects, unread', again(given, 'give-to-public'), 'unread', 10, 10, UNREAD],
+    ['R after the yes for public projects, unread before it', again(given, 'give-to-public'), 'unread', 8, 9, []],
+    ['R after the yes for public projects, content from before it', again(given, 'give-to-public'), {}, 8, 9, []],
+    ['R after the yes for public projects, gone', again(given, 'give-to-public'), 'gone', 10, 8, []],
+  ]) {
+    const { it, item, make } = start();
+    it.taken();
+    if (content !== null) it.supply({ details: [make(item, order, content)] });
+    assertOffer(it, row, actions, what);
+  }
+});
+
+test('after the yes for public projects reading the rule fails: "Read it again" asks for it, as often as it fails, and the change comes first', () => {
+  const it = asked();
+  it.press('give-to-public');
+  it.supply({ results: [result(own, 'give-to-public', 11, { is: 'stored', version: given })] });
+  it.open(own, 'rule');
+  it.taken();
+  for (const order of [20, 30]) {
+    it.supply({ details: [ruleDetail(own, order, 'reading')] });
+    assertOffer(it, 9, []);
+    it.supply({ details: [ruleDetail(own, order, 'unread')] });
+    assertOffer(it, 10, ['read-again']);
+    it.press('read-again');
+    assert.deepEqual(it.taken(), [OPEN(own)]);
+    assertOffer(it, 9, []);
+  }
+  it.supply({ details: [ruleDetail(given, 40)] });
+  assertOffer(it, 11, ['go-on']);
+  it.press('go-on');
+  assertOffer(it, 15, ['stop']);
+});
+
+// ---- who does not get it yet ----
+
+for (const [what, of] of [['for one project', own], ['for all projects', forDocs({ project: null })]]) {
+  const yes = { ...of, publicApproval: PUBLIC_YES };
+  const base = () => {
+    const it = screen(view({ rules: read([of]), details: [ruleDetail(of, 5)], previews: [preview(of, 6)] }));
+    it.tab('rules');
+    return it;
+  };
+  const PRESSES = { stop: ['stop', 'confirm-stop'], 'give-to-public': ['ask-public', 'give-to-public'] };
+  /** What the tile says, with the version of the list, and what the modal says when it is opened. */
+  const says = (it) => [saysYet(it.view.rules.items[0], it.session, it.view), saysYet(it.view.details.find(({ content }) => content.version)?.content.version ?? of, it.session, it.view)];
+
+  test(`an approved rule ${what}: from an answer until its result decides no longer, nothing says who does not get it yet`, () => {
+    assert.deepEqual(says(base()), [true, true], 'before any answer');
+    for (const action of ['stop', 'give-to-public']) {
+      for (const [name, outcome, isBackAfterClosing] of [
+        ['on its way', null, false],
+        ['sent', { is: 'sent' }, false],
+        ['proof', { is: 'proof' }, false],
+        ['lost', { is: 'lost' }, false],
+        ['signed-out', { is: 'signed-out' }, false],
+        ['stored', { is: 'stored', version: null }, false],
+        ['rule-ended', refused('rule-ended'), false],
+        ['answered', refused('answered', { answer: own.answer }), false],
+        ['newer-version', NEWER, false],
+        ['record-changed', refused('record-changed'), false],
+        ['no-proof', { is: 'no-proof' }, true],
+        ['wait', refused('wait', { seconds: 9 }), true],
+        ['something-else', refused('something-else'), true],
+      ]) {
+        for (const isClosed of [false, true]) {
+          const it = base();
+          it.open(of, 'rule');
+          for (const each of PRESSES[action]) it.press(each);
+          if (isClosed) it.close();
+          const where = `${action}, ${name}, ${isClosed ? 'closed before it' : 'open'}`;
+          assert.deepEqual(says(it), [false, false], `${where}: on its way`);
+          if (outcome !== null) it.supply({ results: [result(of, action, 9, outcome)] });
+          assert.deepEqual(says(it), [false, false], where);
+          if (it.offer() !== null) it.close();
+          assert.equal(says(it)[0], isBackAfterClosing && !isClosed, `${where}, then closed`);
+          for (const content of ['reading', 'unread']) {
+            it.supply({ details: [ruleDetail(of, content === 'reading' ? 20 : 21, content)] });
+            assert.equal(says(it)[0], isBackAfterClosing && !isClosed, `${where}, then ${content}`);
+          }
+        }
+      }
+    }
+  });
+
+  test(`an approved rule ${what}, and a refusal names a newer version: while it decides, neither of the two says who does not get it yet`, () => {
+    const newer = { ...of, id: next.id, number: 3, text: next.text };
+    for (const isClosed of [false, true]) {
+      const it = base();
+      it.supply({ rules: read([of, newer]), details: [ruleDetail(of, 5), ruleDetail(newer, 6)] });
+      const both = () => [of, newer].map((each) => saysYet(each, it.session, it.view));
+      it.open(of, 'rule');
+      for (const each of PRESSES.stop) it.press(each);
+      if (isClosed) it.close();
+      assert.deepEqual(both(), [false, true], 'nothing was said of the newer one yet');
+      it.supply({ results: [result(of, 'stop', 9, NEWER)] });
+      assert.deepEqual(both(), [false, false], `${isClosed ? 'closed' : 'open'}: the refusal decides`);
+      if (isClosed) it.open(of, 'rule');
+      it.taken();
+      assertOffer(it, 11, ['go-on']);
+      it.press('go-on');
+      assert.deepEqual(both(), [true, true], 'the person went on');
+    }
+  });
+
+  test(`an approved rule ${what}, after a stored yes for public projects: the list first and the details first; an older one of the two brings nothing back`, () => {
+    const answered = () => {
+      const it = base();
+      it.open(of, 'rule');
+      for (const each of PRESSES['give-to-public']) it.press(each);
+      it.supply({ results: [result(of, 'give-to-public', 9, { is: 'stored', version: yes })] });
+      return it;
+    };
+    const wrong = [];
+    for (const [order, ...steps] of [
+      ['the list first', { rules: read([yes]) }, { details: [ruleDetail(of, 20, 'reading')] }, { details: [ruleDetail(yes, 20)] }],
+      ['the details first', { details: [ruleDetail(yes, 20)] }, { rules: { ...read([of]), state: 'out-of-date' } }, { details: [ruleDetail(of, 8)] }, { details: [ruleDetail(of, 30, 'reading')] }, { details: [ruleDetail(of, 30, 'unread')] }, { details: [] }, { rules: read([yes]) }],
+    ]) {
+      const it = answered();
+      steps.forEach((step, index) => {
+        it.supply(step);
+        if (says(it).includes(true)) wrong.push(`${order}, step ${index + 1}: ${says(it)}`);
+      });
+    }
+    assert.deepEqual(wrong, []);
+    // Somebody else gave it, and only one of the two shows that.
+    for (const more of [{ rules: read([yes]) }, { details: [ruleDetail(yes, 20)] }]) {
+      const other = base();
+      other.supply(more);
+      assert.deepEqual(says(other), [false, false], `without an answer of this screen: ${Object.keys(more)}`);
+    }
+    // Newer details with content count, also those of the same version as a waiting rule.
+    const as = answered();
+    as.supply({ details: [ruleDetail(yes, 12), detail(yes, 20)] });
+    assert.deepEqual(says(as), [false, false]);
+    const it = answered();
+    it.supply({ details: [ruleDetail(of, 20)] });
+    assert.deepEqual(says(it), [true, true], 'newer details say that public projects do not have it');
+  });
+}
+
 // ---- random sequences beside the model ----
 
 test('in random sequences the screen offers and sends exactly what data-model.md says, for approved rules and the question', () => {
   const counts = {};
   for (let seed = 1; seed <= 1000; seed += 1) runAnswers(seed, ['rule'], 40, counts);
   for (let seed = 1; seed <= 400; seed += 1) runAnswers(seed, ['proposal', 'rule'], 60, counts);
+  // Approvals whose modal is closed, and then news about the rule: the messages stay for longer.
+  for (let seed = 1; seed <= 800; seed += 1) runAnswers(seed, ['proposal', 'rule'], 60, counts, { isClosing: true });
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15]) assert.ok(counts[`R${row}`] > 50, `row ${row} of an approved rule came up: ${JSON.stringify(counts)}`);
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, '10a', 11, '11a', 12, 14, 15]) assert.ok(counts[`U${row}`] > 50, `row ${row} of the question came up: ${JSON.stringify(counts)}`);
   assert.ok(counts.stop > 300 && counts['give-to-public'] > 500, JSON.stringify(counts));
+  for (const each of ['a message, short', 'a message, with more', 'a message, cut', 'yet true', 'yet false']) assert.ok(counts[each] > 50, `"${each}" came up: ${JSON.stringify(counts)}`);
   assert.ok(counts['joined, then ended'] > 20, `a read that was under way at the press ended: ${JSON.stringify(counts)}`);
 });

@@ -366,8 +366,31 @@ test('"Read it again" says that it is being read, and it is announced each time:
         await page.waitForFunction(([words, number]) => globalThis.rulesSaid.filter((each) => each.includes(words)).length > number, [during, before], { timeout: 4000 }).catch(() => {});
         assert.equal(await heardBefore(), before + 1, `"${during}" is announced`);
         await supply(page, { view: { ...data, details: [...base.details.filter(({ id }) => id !== of.id), detail(of, order, 'unread')] } });
-        assert.deepEqual((await look(page)).actions, ['Read it again'], 'it failed again: the action is back');
+        const failed = await look(page);
+        assert.deepEqual(failed.actions, ['Read it again'], 'it failed again: the action is back');
+        assertSays(failed.text, 'it failed again', 'The details could not be read', ...(stays === null ? [] : [stays]));
+        assertSilent(failed.text, 'it failed again', during);
       }
+    });
+  }
+});
+
+test('"Read it again" fails after a loss, in an approved rule and in the question: the sentence of the result stays, and the failure is said and announced', async () => {
+  const LOST = 'Studio does not know if your answer arrived';
+  const FAILED = 'The details could not be read';
+  for (const [action, name] of [['stop', 'Stop this rule'], ['give-to-public', 'Give it to public projects']]) {
+    const data = rulesView(mine, { results: [result(mine, action, 9, { is: 'lost' })] });
+    await openRule(gallery, rulesView(mine), mine, async (page) => {
+      await press(page, name);
+      await press(page, name);
+      await supply(page, { view: data });
+      assertSilent((await look(page)).text, 'before', FAILED);
+      await press(page, 'Read it again');
+      await supply(page, { view: { ...data, details: [ruleDetail(mine, 20, 'unread')] } });
+      const now = await look(page);
+      assertSays(now.text, action, LOST, FAILED);
+      assert.deepEqual(now.actions, ['Read it again']);
+      await hears(page, FAILED);
     });
   }
 });

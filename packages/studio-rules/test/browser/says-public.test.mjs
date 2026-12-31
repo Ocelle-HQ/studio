@@ -424,7 +424,9 @@ test('a lost approval was stored: the question follows, names who approved it, h
       await hears(page, 'What public projects get is not here yet');
       await press(page, CLOSES[which]);
       const [message = 'no message', ...rest] = await above(page);
-      assertSays(message, 'the short message', SAVED[which], 'Close this message');
+      // The question has said the rest.
+      assertSays(message, 'the short message', BY_EVE, 'Close this message');
+      assertSilent(message, 'the short message', 'yet', 'the tab');
       assert.deepEqual(rest, []);
     });
   }
@@ -450,8 +452,8 @@ test('a lost approval was stored, and then public projects get it: no message sa
     const given = { ...now, publicApproval: PUBLIC_YES };
     await supply(page, { view: { ...next, rules: read([given]), results: [...next.results, result(now, 'give-to-public', 15, { is: 'stored', version: given })] } });
     const words = (await above(page)).join(' | ');
-    assertSays(words, 'the messages', BY_EVE, 'Public projects get it from now on.');
-    assertSilent(words, 'the messages', 'do not get it yet');
+    assertSays(words, 'the messages', BY_EVE, 'Approved for public projects.');
+    assertSilent(words, 'the messages', 'do not get it yet', 'from now on');
   });
 });
 
@@ -472,7 +474,7 @@ test('two rules with the same text, one approved and the other given to public p
     const results = [result(waits, 'approve', 9, { is: 'stored', version: stored }), result(forAll, 'give-to-public', 10, { is: 'stored', version: given })];
     await supply(page, { view: { ...data, proposals: read([]), rules: read([given, stored]), results } });
     const words = (await above(page)).join(' | ');
-    assertSays(words, 'the messages', 'Public projects get it from now on.', 'Approved. Public projects do not get it yet.');
+    assertSays(words, 'the messages', 'Approved for public projects.', 'Approved. Public projects do not get it yet.');
   });
 });
 

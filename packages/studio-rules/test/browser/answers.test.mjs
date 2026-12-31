@@ -284,8 +284,8 @@ test('approved, and then given to public projects: no message says that they do 
     const given = { ...stored, publicApproval: PUBLIC_YES };
     await supply(page, { view: { ...approvedNow, rules: read([given]), results: [...approvedNow.results, result(own, 'give-to-public', 12, { is: 'stored', version: given })] } });
     const words = (await above(page)).join(' | ');
-    includes(words, 'Public projects get it from now on.', 'Approved.');
-    lacks(words, 'do not get it yet');
+    includes(words, 'Approved for public projects.', 'Approved.');
+    lacks(words, 'do not get it yet', 'from now on');
   });
 });
 

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dice, screen } from '../support/session.mjs';
-import { detail, five, forDocs, preview, proposal, publicVersion, read, refused, result, version, view } from '../support/data.mjs';
+import { DOCS_SITE, PUBLIC_YES, STARTER_KIT, approved, detail, five, forDocs, preview, projects, proposal, publicVersion, read, refused, result, ruleDetail, variant, version, view } from '../support/data.mjs';
 
 const [, first, second, third, fourth] = five();
 const OPEN = (of) => ({ name: 'studio-rules-open-item', detail: { kind: 'proposal', id: of.id } });
@@ -317,6 +317,332 @@ test('lost, and nothing is left to do: the message goes, and no short one comes'
     it.supply(settled(forEveryone, over));
     assert.deepEqual(it.messages(), [], what);
   }
+});
+
+// ---- what a message says, and what cuts it for good ----
+
+/** The two waiting rules that the tests below approve: for one public project, and for all projects. */
+const FOR = { one: publicVersion(), all: publicVersion({ project: null }) };
+/** The same version when it is approved. */
+const nowOf = (of, over = {}) => ({ ...of, state: 'in-force', answer: { yes: true, by: 'Ada', at: '2026-12-30T09:50:00Z' }, ...over });
+/** The message about this result: whether it says only what happened, and whether it was cut after it appeared. */
+function messageAt(it, order, where) {
+  const found = it.session.messages.filter(({ result: each }) => each.order === order);
+  assert.equal(found.length, 1, `${where}: one message about the result ${order}; there are ${it.messages()}`);
+  return { isCut: found[0].isCut === true, isOld: found[0].isOld === true };
+}
+const NEXT = forDocs({ id: 'v-dates-3', number: 3, text: 'Dates are written out.' });
+const NEWER = (kind = 'rule') => refused('newer-version', { next: { kind, id: NEXT.id } });
+
+/** By end of the question about public projects: the row that it ends in (null: it closes by itself), and how it comes to that. */
+const GIVES = (outcome, more = () => ({})) => (it, of) => {
+  it.press('give-to-public');
+  if (outcome !== null) it.supply({ results: [result(of, 'give-to-public', 21, outcome)], ...more(of) });
+};
+const READS = (content, over = {}) => (it, of) => it.supply({ details: [ruleDetail(nowOf(of, over), 22, content)] });
+const both = (...steps) => (it, of) => steps.forEach((each) => each(it, of));
+const ENDS = [
+  ['nothing is pressed', 15, () => {}],
+  ['the yes is on its way', 1, GIVES(null)],
+  ['the yes needs the password', 1, GIVES({ is: 'proof' })],
+  ['the sign-in ended without an answer', 2, (it) => it.supply({ status: 'signed-out' })],
+  ['the sign-in ended with the answer', 2, GIVES({ is: 'signed-out' })],
+  ['Kiblet does not answer', 3, (it) => it.supply({ status: 'offline' })],
+  ['lost', 4, GIVES({ is: 'lost' })],
+  ['lost, and reading it again fails', 4, both(GIVES({ is: 'lost' }), (it) => it.press('read-again'), READS('unread'))],
+  ['lost, then details without this yes', 15, both(GIVES({ is: 'lost' }), READS({}))],
+  ['lost, then details with it', null, both(GIVES({ is: 'lost' }), READS({}, { publicApproval: PUBLIC_YES }))],
+  ['lost, then gone', 8, both(GIVES({ is: 'lost' }), READS('gone'))],
+  ['a newer version, which is there', 11, GIVES(NEWER(), () => ({ details: [ruleDetail(NEXT, 20)] }))],
+  ['a newer version, which is not there', 5, GIVES(NEWER())],
+  ['a newer version, which waits', 11, GIVES(NEWER('proposal'), () => ({ details: [detail({ ...NEXT, state: 'waiting', answer: null }, 20)] }))],
+  ['stopped or replaced', 6, GIVES(refused('rule-ended'))],
+  ['answered with a yes', 7, GIVES(refused('answered', { answer: EVE }))],
+  ['answered with a no', 7, GIVES(refused('answered', { answer: { ...EVE, yes: false } }))],
+  ['gone, and a newer one is in the list', 8, both((it) => it.supply({ rules: read([NEXT]) }), READS('gone'))],
+  ['the details are being read', 9, READS('reading')],
+  ['the details could not be read', 10, READS('unread')],
+  ['given by Eve', '10a', READS({}, { publicApproval: { ...PUBLIC_YES, by: 'Eve' } })],
+  ['for no public project', '10a', READS({}, { appliesToPublicProject: false })],
+  ['its project is private', '10a', (it) => it.supply({ projects: projects({ [DOCS_SITE.id]: false }) }), 'one'],
+  ['another reason', 11, both(READS({}), (it, of) => it.supply({ details: [ruleDetail(nowOf(of, { reason: 'Another one.' }), 23)] }))],
+  ['not in force', 12, READS({}, { state: 'ended' })],
+  ['its project is not in the list', 11, (it) => it.supply({ projects: projects({ [DOCS_SITE.id]: null }) }), 'one'],
+  ['the same, and the person went on', '11a', both((it) => it.supply({ projects: projects({ [DOCS_SITE.id]: null }) }), (it) => it.press('go-on')), 'one'],
+  ['the flag of another project changed', 11, (it) => it.supply({ projects: projects({ [STARTER_KIT.id]: false }) }), 'all'],
+  ['the preview is being read', 14, (it, of) => it.supply({ previews: [preview(of, 23, 'reading')] })],
+  ['the preview could not be read', 14, (it, of) => it.supply({ previews: [preview(of, 23, 'unread')] })],
+  ['the preview is missing', 14, (it) => it.supply({ previews: [] })],
+  ...['no-proof', 'not-stored'].map((is) => [is, 15, GIVES({ is })]),
+  ...['something-else', 'something-new', 'wait', 'separate-yes', 'reach', 'replaced-not-in-force'].map((why) => [why, 15, GIVES(refused(why, { seconds: 9 }))]),
+  ['stored', null, GIVES({ is: 'stored', version: null })],
+];
+
+/** The question about public projects after an approval that was stored, or after a loss that was; its preview is there. */
+function askedAfter(which, isLost) {
+  const of = FOR[which];
+  const it = screen(view({ proposals: read([proposal(of)]), details: [detail(of, 5, { inForce: approved({ id: 'v-old', rule: of.rule }) })], previews: [preview(of, 6, [variant(of, { projects: [DOCS_SITE, STARTER_KIT] })])] }));
+  it.open(of);
+  it.press('approve');
+  it.supply({ results: [result(of, 'approve', 9, isLost ? { is: 'lost' } : { is: 'stored', version: nowOf(of) })] });
+  if (isLost) it.supply({ details: [detail(nowOf(of, { answer: EVE }), 10)] });
+  it.supply({ proposals: read([]), previews: [preview(of, 11, [variant(of, { projects: [DOCS_SITE, STARTER_KIT] })])] });
+  assert.deepEqual([it.session.modal?.is, it.row()], ['public', 15]);
+  return { it, of };
+}
+/** Data that would allow every sentence. */
+const ALLOWS = (of) => ({ status: 'ready', projects: projects(), rules: read([nowOf(of)]), details: [ruleDetail(nowOf(of), 90)] });
+
+for (const which of ['one', 'all']) {
+  for (const isLost of [false, true]) {
+    const after = `${isLost ? 'a lost approval that was stored' : 'an approval'}, for ${which === 'one' ? 'one project' : 'all projects'}`;
+    test(`after ${after}: however the question about public projects ends, the message is short, and stays so`, () => {
+      const wrong = [];
+      for (const [name, row, end, only = which] of ENDS) {
+        if (only !== which) continue;
+        const { it, of } = askedAfter(which, isLost);
+        end(it, of);
+        assert.equal(it.row() ?? null, row, `${name}: the row`);
+        if (row !== null) it.close();
+        it.supply({ status: 'ready' });
+        for (const [when, data] of [['closed', {}], ['newer data', ALLOWS(of)]]) {
+          it.supply(data);
+          const { isCut, isOld } = messageAt(it, 9, name);
+          if (!isCut || isOld) wrong.push(`${name}, ${when}: ${isCut ? 'it changed after it appeared' : 'it says more'}`);
+        }
+      }
+      assert.deepEqual(wrong, []);
+    });
+
+    test(`after ${after}: the question is closed while its yes is on its way, and the message is short with each result that comes later`, () => {
+      const wrong = [];
+      for (const outcome of [null, { is: 'sent' }, { is: 'proof' }, { is: 'no-proof' }, { is: 'signed-out' }, { is: 'lost' }, { is: 'stored', version: null }, refused('rule-ended'), refused('answered', { answer: EVE }), NEWER(), NEWER('proposal'), refused('record-changed'), refused('something-else')]) {
+        const { it, of } = askedAfter(which, isLost);
+        it.press('give-to-public');
+        it.close();
+        const name = JSON.stringify(outcome);
+        if (outcome !== null) it.supply({ results: [result(of, 'give-to-public', 21, outcome)] });
+        if (!messageAt(it, 9, name).isCut) wrong.push(name);
+        it.supply(ALLOWS(of));
+        if (!messageAt(it, 9, name).isCut) wrong.push(`${name}, with newer data`);
+      }
+      assert.deepEqual(wrong, []);
+    });
+  }
+}
+
+/** What cuts the message of a modal that was closed. `yet`: only one that says that public projects do not get it yet. */
+const about = (of, order, outcome, action = 'stop') => ({ results: [result(of, action, order, outcome)] });
+const CUTS = [
+  ['details: gone', (now) => ({ details: [ruleDetail(now, 30, 'gone')] })],
+  ['details: not in force', (now) => ({ details: [ruleDetail({ ...now, state: 'ended' }, 30)] })],
+  ['details: given to public projects', (now) => ({ details: [ruleDetail({ ...now, publicApproval: PUBLIC_YES }, 30)] }), 'yet'],
+  ['details: for no public project', (now) => ({ details: [ruleDetail({ ...now, appliesToPublicProject: false }, 30)] }), 'yet'],
+  ['details as a waiting rule: not in force', (now) => ({ details: [detail({ ...now, state: 'ended' }, 30)] })],
+  ['details as a waiting rule: given to public projects', (now) => ({ details: [detail({ ...now, publicApproval: PUBLIC_YES }, 30)] }), 'yet'],
+  ['list: not in force', (now) => ({ rules: read([{ ...now, state: 'ended' }]) })],
+  ['list: given to public projects', (now) => ({ rules: read([{ ...now, publicApproval: PUBLIC_YES }]) }), 'yet'],
+  ['list: for no public project', (now) => ({ rules: read([{ ...now, appliesToPublicProject: false }]) }), 'yet'],
+  ['it left its list', () => ({ rules: read([]) })],
+  ['its project is private', () => ({ projects: projects({ [DOCS_SITE.id]: false }) }), 'yet', 'one'],
+  ['its project is not in the list', () => ({ projects: projects({ [DOCS_SITE.id]: null }) }), 'yet', 'one'],
+  ['a stop on its way', (now) => about(now, 30, { is: 'sent' })],
+  ['a stop that was stored', (now) => about(now, 30, { is: 'stored', version: null })],
+  ['a stop that was lost', (now) => about(now, 30, { is: 'lost' })],
+  ['a stop that did not count', (now) => about(now, 30, { is: 'no-proof' })],
+  ['stopped or replaced', (now) => about(now, 30, refused('rule-ended'))],
+  ['a newer version', (now) => about(now, 30, NEWER())],
+  ['a yes for public projects', (now) => about(now, 30, { is: 'stored', version: null }, 'give-to-public')],
+  ['a second word about the approval', (now) => about(now, 30, refused('answered', { answer: EVE }), 'approve')],
+];
+/** These say nothing against it. */
+const LEAVES = [
+  ['details that are being read', (now) => ({ details: [ruleDetail(now, 30, 'reading')] })],
+  ['details that could not be read', (now) => ({ details: [ruleDetail(now, 30, 'unread')] })],
+  ['the same in newer details', (now) => ({ details: [ruleDetail(now, 30)] })],
+  ['older details: gone', (now) => ({ details: [ruleDetail(now, 8, 'gone')] })],
+  ['older details: not in force', (now) => ({ details: [ruleDetail({ ...now, state: 'ended' }, 8)] })],
+  ['it does not wait any more', (now) => ({ details: [detail(now, 30, 'gone')] })],
+  ['the same in newer details as a waiting rule', (now) => ({ details: [detail(now, 30)] })],
+  ['older details as a waiting rule: not in force', (now) => ({ details: [detail({ ...now, state: 'ended' }, 8)] })],
+  ['no list and no details', () => ({ rules: { state: 'unread' }, details: [], previews: [] })],
+  ['the flag of another project', () => ({ projects: projects({ [STARTER_KIT.id]: false }) })],
+  ['another rule with the same text was stopped', (now) => about({ ...now, id: 'v-twin' }, 30, { is: 'stored', version: null })],
+];
+/** By form: whether public projects still need a yes for the version that was stored. */
+const FORMS = [
+  ['yet', {}],
+  ['agents get it', { publicApproval: PUBLIC_YES }],
+];
+/** An approval is on its way, its modal is closed, and the version is in the list already. */
+function approvedAfterClosing(which) {
+  const of = FOR[which];
+  const it = screen(view({ proposals: read([proposal(of), second]), details: [detail(of, 1, { inForce: approved({ id: 'v-old', rule: of.rule }) }), detail(second, 2)], previews: [preview(of, 3)] }));
+  it.open(of);
+  it.press('approve');
+  it.close();
+  return { it, of };
+}
+const storedNow = (of, now) => result(of, 'approve', 9, { is: 'stored', version: now });
+
+for (const which of ['one', 'all']) {
+  for (const [form, over] of FORMS) {
+    test(`the message of a closed modal, "${form}", ${which}: each thing that says otherwise cuts it, alone, in the same update and behind another modal; nothing brings it back`, () => {
+      const wrong = [];
+      for (const [name, news, only, where = which] of CUTS) {
+        if (where !== which) continue;
+        const isCutting = only === undefined || form === only;
+        for (const when of ['alone', 'in the same update', 'behind another modal']) {
+          const { it, of } = approvedAfterClosing(which);
+          const now = nowOf(of, over);
+          it.supply({ rules: read([now]) });
+          const more = news(now);
+          const first_ = [storedNow(of, now)];
+          if (when === 'behind another modal') it.open(second);
+          if (when !== 'in the same update') it.supply({ results: first_ });
+          if (when === 'alone') assert.deepEqual(messageAt(it, 9, name), { isCut: false, isOld: false }, `${name}: before`);
+          it.supply({ ...more, results: [...first_, ...(more.results ?? [])] });
+          const allows = { ...ALLOWS(of), ...(over.publicApproval ? { rules: read([now]), details: [ruleDetail(now, 90)] } : {}) };
+          // It was cut before anybody saw it, and that stays so too.
+          if (when === 'behind another modal') {
+            it.supply(allows);
+            it.close();
+          }
+          const expected = { isCut: isCutting, isOld: isCutting && when === 'alone' };
+          for (const [what, data] of [['', {}], [', then data that would allow it', allows]]) {
+            it.supply(data);
+            const actual = messageAt(it, 9, name);
+            if (JSON.stringify(actual) !== JSON.stringify(expected)) wrong.push(`${name}, ${when}${what}: ${JSON.stringify(actual)}`);
+          }
+        }
+      }
+      assert.deepEqual(wrong, []);
+    });
+
+    test(`the message of a closed modal, "${form}", ${which}: what does not speak of this version, or says nothing, leaves it as it is`, () => {
+      for (const [name, news] of LEAVES) {
+        const { it, of } = approvedAfterClosing(which);
+        const now = nowOf(of, over);
+        it.supply({ rules: read([now]) });
+        const more = news(now);
+        it.supply({ ...more, results: [storedNow(of, now), ...(more.results ?? [])] });
+        assert.deepEqual(messageAt(it, 9, name), { isCut: false, isOld: false }, `${name}, in the same update`);
+        it.supply({ projects: projects() });
+        it.supply(more);
+        assert.deepEqual(messageAt(it, 9, name), { isCut: false, isOld: false }, name);
+      }
+    });
+  }
+
+  test(`an answer that was sent after the approval cuts its message, ${which}: while it is on its way, and with both results in one update`, () => {
+    for (const [action, ...presses] of [['stop', 'stop', 'confirm-stop'], ['give-to-public', 'ask-public', 'give-to-public']]) {
+      for (const isTogether of [false, true]) {
+        const { it, of } = approvedAfterClosing(which);
+        const now = nowOf(of);
+        const first_ = storedNow(of, now);
+        it.supply({ rules: read([now]), details: [ruleDetail(now, 7)], previews: [preview(of, 8)], ...(isTogether ? {} : { results: [first_] }) });
+        it.tab('rules');
+        it.open(now, 'rule');
+        for (const each of presses) it.press(each);
+        it.close();
+        const where = `${action}, ${isTogether ? 'together' : 'one after the other'}`;
+        if (isTogether) it.supply({ results: [first_, result(of, action, 31, refused('rule-ended'))] });
+        // The next message takes the place of one that was there before the person did something.
+        assert.deepEqual(messageAt(it, 9, where), { isCut: true, isOld: !isTogether }, where);
+      }
+    }
+  });
+}
+
+test('a loss that is settled after closing: its message is long only while the own project is public, and is cut like the others', () => {
+  for (const [flag, isCut] of [[true, false], [false, true], [null, true]]) {
+    const it = lostAfterClosing(publicVersion());
+    it.supply({ ...settled(publicVersion()), projects: projects({ [DOCS_SITE.id]: flag }) });
+    assert.deepEqual(messageAt(it, 9, `flag ${flag}`), { isCut, isOld: false }, `flag ${flag}`);
+    it.supply({ projects: projects() });
+    assert.equal(messageAt(it, 9, `flag ${flag}, then public`).isCut, isCut, `flag ${flag}, then public`);
+    it.supply({ details: [ruleDetail(nowOf(publicVersion()), 30, 'gone')] });
+    assert.equal(messageAt(it, 9, 'gone').isCut, true, 'gone');
+  }
+});
+
+test('an answer that did not count, about a rule for one project: the own flag ends what the person can do after a yes for public projects, not after a stop', () => {
+  const rule = nowOf(FOR.one);
+  for (const [action, ...presses] of [['give-to-public', 'ask-public', 'give-to-public'], ['stop', 'stop', 'confirm-stop']]) {
+    for (const [what, news, isOff] of [
+      ['private', { projects: projects({ [DOCS_SITE.id]: false }) }, true],
+      ['not in the list', { projects: projects({ [DOCS_SITE.id]: null }) }, true],
+      ['private, and the list and the details are not there', { projects: projects({ [DOCS_SITE.id]: false }), rules: { state: 'unread' }, details: [] }, true],
+      ['another project is private', { projects: projects({ [STARTER_KIT.id]: false }) }, false],
+    ]) {
+      for (const isTogether of [false, true]) {
+        const it = screen(view({ rules: read([rule]), details: [ruleDetail(rule, 5)], previews: [preview(rule, 6)] }));
+        it.tab('rules');
+        it.open(rule, 'rule');
+        for (const each of presses) it.press(each);
+        it.close();
+        const heard_ = { results: [result(rule, action, 9, { is: 'no-proof' })] };
+        const where = `${action}, ${what}, ${isTogether ? 'in the same update' : 'later'}`;
+        if (!isTogether) {
+          it.supply(heard_);
+          assert.equal(messageAt(it, 9, where).isCut, false, `${where}: before`);
+        }
+        it.supply({ ...news, ...heard_ });
+        const isCut = isOff && action === 'give-to-public';
+        assert.deepEqual(messageAt(it, 9, where), { isCut, isOld: isCut && !isTogether }, where);
+        it.supply({ projects: projects() });
+        assert.equal(messageAt(it, 9, where).isCut, isCut, `${where}, then public again`);
+      }
+    }
+  }
+});
+
+/** What the person can do, in a message about an answer that did not count: what ends it for good, and what does not. */
+test('an answer that did not count: what the person can do goes for good when newer details show that it is gone or answered, or when it left its list', () => {
+  const wrong = [];
+  const waits = FOR.all;
+  const rule = nowOf(waits);
+  const old = detail(waits, 1);
+  const cases = [
+    ['gone', { kind: 'proposal' }, { details: [detail(waits, 30, 'gone')] }, true],
+    ['approved', { kind: 'proposal' }, { details: [detail(rule, 30)] }, true],
+    ['rejected', { kind: 'proposal' }, { details: [detail({ ...waits, state: 'rejected', answer: { ...EVE, yes: false } }, 30)] }, true],
+    ['not in force', { kind: 'proposal' }, { details: [detail({ ...waits, state: 'ended' }, 30)] }, true],
+    ['not in force', { kind: 'rule' }, { details: [ruleDetail({ ...rule, state: 'ended' }, 30)] }, true],
+    ['answered, and its state is the old one', { kind: 'proposal' }, { details: [detail({ ...waits, answer: EVE }, 30)] }, true],
+    ['it left its list', { kind: 'proposal' }, { proposals: read([]) }, true],
+    ['older details: gone', { kind: 'proposal' }, { details: [detail(waits, 8, 'gone')] }, false],
+    ['being read', { kind: 'proposal' }, { details: [detail(waits, 30, 'reading')] }, false],
+    ['could not be read', { kind: 'proposal' }, { details: [detail(waits, 30, 'unread')] }, false],
+    ['the host takes the list and the details away', { kind: 'proposal' }, { proposals: { state: 'unread' }, details: [] }, false],
+    ['gone', { kind: 'rule' }, { details: [ruleDetail(rule, 30, 'gone')] }, true],
+    ['given to public projects', { kind: 'rule' }, { details: [ruleDetail({ ...rule, publicApproval: PUBLIC_YES }, 30)] }, true],
+    ['it left its list', { kind: 'rule' }, { rules: read([]) }, true],
+    ['old details of the waiting rule', { kind: 'rule' }, { details: [old] }, false],
+    ['newer ones as a waiting rule, not in force', { kind: 'rule' }, { details: [detail({ ...rule, state: 'ended' }, 30)] }, true],
+    ['newer ones as a waiting rule, given to public projects', { kind: 'rule' }, { details: [detail({ ...rule, publicApproval: PUBLIC_YES }, 30)] }, true],
+    ['newer ones as a waiting rule, the same', { kind: 'rule' }, { details: [detail(rule, 30)] }, false],
+    ['newer ones of the waiting rule: gone', { kind: 'rule' }, { details: [detail(waits, 30, 'gone')] }, false],
+    ['the host takes the list and the details away', { kind: 'rule' }, { rules: { state: 'unread' }, details: [] }, false],
+  ];
+  for (const outcome of [{ is: 'no-proof' }, refused('something-else'), refused('reach'), refused('separate-yes')]) {
+    for (const [name, { kind }, news, isCut] of cases) {
+      const isRule = kind === 'rule';
+      const it = screen(view({ proposals: read(isRule ? [] : [proposal(waits)]), rules: read(isRule ? [rule] : []), details: isRule ? [old, ruleDetail(rule, 5)] : [old], previews: [preview(waits, 6)] }));
+      it.tab(isRule ? 'rules' : 'proposals');
+      it.open(waits, kind);
+      for (const each of isRule ? ['ask-public', 'give-to-public'] : ['approve']) it.press(each);
+      it.close();
+      it.supply({ details: isRule ? [old] : [old], results: [result(waits, isRule ? 'give-to-public' : 'approve', 9, outcome)] });
+      const where = `${kind}, ${outcome.refusal?.why ?? outcome.is}, ${name}`;
+      assert.deepEqual(messageAt(it, 9, where), { isCut: false, isOld: false }, `${where}: before`);
+      it.supply(news);
+      if (messageAt(it, 9, where).isCut !== isCut) wrong.push(where);
+      it.supply({ proposals: read([proposal(waits)]), rules: read([rule]), details: [isRule ? ruleDetail(rule, 90) : detail(waits, 90)] });
+      if (messageAt(it, 9, where).isCut !== isCut) wrong.push(`${where}, then data that would allow it`);
+    }
+  }
+  assert.deepEqual(wrong, []);
 });
 
 // ---- the focus ----

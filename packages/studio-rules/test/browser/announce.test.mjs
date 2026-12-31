@@ -412,7 +412,7 @@ test('a refusal that comes while another modal is open is announced when that on
 test('a rule was stopped, and one was given to public projects: each is said', async () => {
   for (const [presses, action, words] of [
     [['Stop this rule', 'Stop this rule'], 'stop', 'Stopped. No project gets it any more.'],
-    [['Give it to public projects', 'Give it to public projects'], 'give-to-public', 'Public projects get it from now on.'],
+    [['Give it to public projects', 'Give it to public projects'], 'give-to-public', 'Approved for public projects.'],
   ]) {
     const of = forDocs();
     const data = view({ proposals: read([]), rules: read([of]), details: [ruleDetail(of, 5)], previews: [preview(of, 6)] });
