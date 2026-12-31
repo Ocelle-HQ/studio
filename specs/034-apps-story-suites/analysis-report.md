@@ -1,38 +1,41 @@
 ---
-analyzed_at: 2026-12-31T21:46:11Z
-input_digest: sha256:aa0c74350c0aee799ba18ec1c2ff5a0cd7f4511acb98b1b89035b2c2b3b4f107
+analyzed_at: 2026-12-31T21:47:06Z
+input_digest: sha256:7ecc33f22bca0fa8eb39ef39324882ee914d7135ac134d73089f7e88fbb430f2
 critical: 0
 high: 0
-medium: 2
+medium: 1
 low: 1
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature: `specs/034-apps-story-suites`, analysed at HEAD `ec79abe8`. The previous report (`902bfb65`, written
-against `7abb8e27`) had 0 critical, 0 high, 1 medium (I4) and 2 low (U9, U2) findings. Since then, only `ec79abe8`
-changed an analysed file: it amends T038 (tasks.md L399-402) so the `realpath` check compares against the worktree
-root's own `realpath` joined with the component's relative path, and it states that T035's green case runs with its
-worktree under a symlinked temporary directory. spec.md, plan.md, data-model.md, research.md, quickstart.md and the
-three contracts have not changed. The artifacts were checked against constitution 1.2.0. `.specify/extensions.yml`
-registers no `before_analyze` or `after_analyze` hooks.
+Feature: `specs/034-apps-story-suites`, analysed at HEAD `e6bc4120`. The previous report (`f7aeea1c`, written
+against `ec79abe8`) had 0 critical, 0 high, 2 medium (I4, U10) and 1 low (U2) findings. Since then, only `e6bc4120`
+changed an analysed file: it amends T035's green case (tasks.md L367-370) so it runs twice, once in a plain temporary
+worktree and once with the worktree reached through a symlinked parent directory created at test time, citing T038's
+realpath rule. spec.md, plan.md, data-model.md, research.md, quickstart.md and the three contracts have not changed
+since `7abb8e27`. The artifacts were checked against constitution 1.2.0. `.specify/extensions.yml` registers no
+`before_analyze` or `after_analyze` hooks.
 
 **State of the previous findings.**
 
-- U9 (LOW) is resolved in T038 (L399-402): the comparison is now relative to `realpath(worktree root)`.
+- U10 (MEDIUM) is resolved: T035 (L367-370) now pins the green case under a symlinked parent directory, created at
+  test time and never committed (consistent with T031 L336 and the hygiene gate), and T038 (L402-404) cross-refers
+  to it. The test is written in the red commit (T037) from T035's text, so a runner that compares absolute lexical
+  paths would now fail it. The amendment adds no new string, key or exit.
 - I4 (MEDIUM) is carried unchanged: plan D7 (L274-275), plan row VII (L78) and the exit-mapping leg row (L17) still
   state only "outside `apps/desktop`", and no approval row covers the stricter rule (the last `plan approve` row is
   bound to `b936d230`).
-- U2 (LOW) is carried unchanged.
+- U2 (LOW) is carried unchanged (spec.md L63-66 still holds the operator's direction as prose only).
 
-**New in `ec79abe8`.** T038 asserts that "T035's green case runs with its worktree under a symlinked temporary
-directory", but T035 (L351-381), the task that writes that test in the red commit, does not say so (U10).
+No new finding: the amended T035 text agrees with T038's `lstat`/`realpath` order (the symlinked parent lies above
+the worktree root, so the `lstat` walk from the root down does not reach it) and with FR-017 (no refusal string or
+log line carries a path).
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I4 | Inconsistency | MEDIUM | tasks.md:L351 (T035 cites "contracts/exit-mapping.md cargo and leg rows"), tasks.md:L356-369, tasks.md:L396-405; plan.md:L274-275 (D7); plan.md:L78 (Constitution Check VII); contracts/exit-mapping.md:L17; research.md:L88-99 (R7) | T035 and T038 now refuse four `frontendDist` cases (outside `apps/desktop`, a symlinked component, `apps/desktop` itself, a directory holding tracked files), each with its own `could not start: frontendDist refused: <cause>` string, and they require `lstat`, `realpath` and `git ls-files` checks before the `rm -rf`. The design still says only "resolved inside `apps/desktop` (a path outside it is 2)" in plan D7, the leg row of exit-mapping.md lists only "`frontendDist` outside `apps/desktop`", and plan's Constitution Check row VII says the clear "refuses any path outside `apps/desktop`". T035 cites the contract row as its source but pins more than that row holds. The tasks are stricter than the design, so nothing conflicts at run time, but a safety rule (the runner deleting files named by the judged tree) is defined only in tasks.md and is not part of any approved design, and 016 T031, which quotes the runner's wording, reads the contract. The new strings fit data-model.md L78 (`could not start: <detail>`), and refusal giving `build_minimal: "failed"` matches the existing T035 mapping. | Amend plan D7 (and the row VII text) and the `studio-desktop` leg row of contracts/exit-mapping.md to state the four refusal causes and their strings as T038 does, and seek the operator's plan approval of that amendment; or have the orchestrator name the `7abb8e27` design change in the tasks-gate note so that the operator approves it there. |
-| U10 | Underspecification | MEDIUM | tasks.md:L401-402 (T038); tasks.md:L367-368 (T035 green case); tasks.md:L336, L362 (links created at run time) | T038 now says the U9 fix is proved because "T035's green case runs with its worktree under a symlinked temporary directory", but T035 describes the green case only as "a green case where `frontendDist` names an untracked `dist` strictly below `apps/desktop` that the clear removes" and names no symlinked parent. T035 is written in the tests-only red commit (T037), so the test author follows T035, not T038. If T035 is written as stated, a runner that compares absolute lexical paths (the U9 defect) still passes the green case on a host whose temporary directory has no symlinked ancestor, and the edge case the amendment targets goes untested. | Add to T035's green case that the test places its temporary worktree copy under a directory reached through a symbolic link created at run time (never committed), and expects exit 0 with the `dist` removed; keep T038's sentence as the cross-reference. |
+| I4 | Inconsistency | MEDIUM | tasks.md:L351 (T035 cites "contracts/exit-mapping.md cargo and leg rows"), tasks.md:L356-370, tasks.md:L398-408; plan.md:L274-275 (D7); plan.md:L78 (Constitution Check VII); contracts/exit-mapping.md:L17; research.md:L88-99 (R7) | T035 and T038 now refuse four `frontendDist` cases (outside `apps/desktop`, a symlinked component, `apps/desktop` itself, a directory holding tracked files), each with its own `could not start: frontendDist refused: <cause>` string, and they require `lstat`, `realpath` and `git ls-files` checks before the `rm -rf`. The design still says only "resolved inside `apps/desktop` (a path outside it is 2)" in plan D7, the leg row of exit-mapping.md lists only "`frontendDist` outside `apps/desktop`", and plan's Constitution Check row VII says the clear "refuses any path outside `apps/desktop`". T035 cites the contract row as its source but pins more than that row holds. The tasks are stricter than the design, so nothing conflicts at run time, but a safety rule (the runner deleting files named by the judged tree) is defined only in tasks.md and is not part of any approved design, and 016 T031, which quotes the runner's wording, reads the contract. The new strings fit data-model.md L78 (`could not start: <detail>`), and refusal giving `build_minimal: "failed"` matches the existing T035 mapping. | Amend plan D7 (and the row VII text) and the `studio-desktop` leg row of contracts/exit-mapping.md to state the four refusal causes and their strings as T038 does, and seek the operator's plan approval of that amendment; or have the orchestrator name the `7abb8e27` design change in the tasks-gate note so that the operator approves it there. |
 | U2 | Underspecification | LOW | tasks.md:L72-78 (T001); spec.md:L63-66 (Sequencing, "relayed by the orchestrator"); approvals.md (no merge-in row) | Carried from the previous reports (and ARCH-004). T001 has an agent merge `origin/main` on the orchestrator's confirmation. The operator's direction exists only as spec prose, with no gate row in approvals.md. | Have the orchestrator record the merge-in decision with `record-gate.sh` before T001, or have T001 name the row it relies on. |
 
 **Coverage Summary Table:**
@@ -47,7 +50,7 @@ directory", but T035 (L351-381), the task that writes that test in the red commi
 | FR-006 test_pathspec | Yes | T016, T020, T024, T028 | |
 | FR-007 shared fixtures | Yes | T016, T024, T028 | |
 | FR-008 cargo scope, leg-only | Yes | T008, T012, T018, T032, T035, T038, T039 | |
-| FR-009 opt-in legs | Yes | T031, T035, T036, T038 | `frontendDist` clear pinned (T035, T038); see I4, U10 |
+| FR-009 opt-in legs | Yes | T031, T035, T036, T038 | `frontendDist` clear pinned (T035, T038), including the symlinked-parent green case; see I4 |
 | FR-010 opt-in record | Yes | T032–T035, T039, T040 | |
 | FR-011 FR-018 extension | Yes | T043, T045 | |
 | FR-012 absent package | Yes | T042, T045 | |
@@ -108,7 +111,7 @@ Every constrained field has an implementing-task citation. No task-stated constr
   committed symbolic link, `pnpm lint`), and each phase sync runs `pnpm hygiene` (VII: the hygiene gate passes on
   every commit that lands). The symbolic links T035 needs are created at run time, never committed.
 - `legs.json` is written by the orchestrator's script and denied to the implement role (IX).
-- U10 is a gap between two tasks, not a conflict with a principle. I4 is a gap between the tasks and the approved design, not a conflict: the tasks are stricter, and the operator
+- I4 is a gap between the tasks and the approved design, not a conflict: the tasks are stricter, and the operator
   approves the tasks at the tasks gate (IX).
 
 **Unmapped Tasks:** none. T001 (Phase 0 prerequisite) maps to the spec's Sequencing note, and T040 (ocelle-run
@@ -129,8 +132,6 @@ step) maps to FR-010.
 - I4 (MEDIUM): amend plan D7, plan's row VII and the `studio-desktop` leg row of contracts/exit-mapping.md to state
   the four `frontendDist` refusal causes (Planner, then a plan re-approval), or have the orchestrator name the
   `7abb8e27` design change in the tasks-gate note.
-- U10 (MEDIUM): add the symlinked-parent worktree to T035's green case so the test pins what T038 now claims
-  (manual edit of tasks.md).
 - U2 (LOW): the orchestrator records the merge-in decision with `record-gate.sh` before T001.
 - After any edit to spec, plan, design or tasks, re-run `/speckit-squad-analyze`; such an edit makes this report
   stale.
