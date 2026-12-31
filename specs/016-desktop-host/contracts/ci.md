@@ -116,15 +116,18 @@ CI run while `desktop-e2e` and `desktop-bundle` are dormant.
 
 - `build:minimal` builds the web entry in Vite mode `minimal` (`index.html` plus `src/minimal.ts`, no `mission-shell`
   or `mission-ui` import), which is what `frontendDist` holds in this gate (R2).
-- Scripts and configs (operator-approved precondition of op 034, whose desktop suite runs these names; relayed by
-  orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): `apps/desktop/package.json` `typecheck` = `node
+- Scripts and configs (operator-approved precondition of op 034, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck; op 034's desktop suite never runs or parses these scripts: it requires each script
+  text to equal its fixed pair, runs the paired `tsc` argv itself in `apps/desktop`, applies the suppression below
+  itself and checks with `tsc --showConfig` that the tsconfig covers every test file): `apps/desktop/package.json` `typecheck` = `node
   scripts/typecheck.mjs`, which runs `tsc --noEmit -p tsconfig.json --pretty false`; `typecheck:full` = `node
   scripts/typecheck.mjs --full`, which runs `tsc --noEmit -p tsconfig.full.json --pretty false`.
   `apps/desktop/tsconfig.json` covers `src`, `test` and `e2e` without `src/main.ts`; `apps/desktop/tsconfig.full.json`
   extends it and adds `src/main.ts`. The wrapper `apps/desktop/scripts/typecheck.mjs` filters only one suppression:
   an unresolved `@spec-kitty/*` specifier in a diagnostic located in `packages/mission-ui/**`. It lands complete in
-  phase 3's scaffold commit (operator decision OQ-1 a, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck),
-  because op 034's desktop suite runs `typecheck` on the scaffold and at the red commit.
+  phase 3's scaffold commit (operator decision OQ-1 a, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck), so
+  the package script resolves from the scaffold on and runs exactly what op 034's desktop suite runs itself on the
+  scaffold and at the red commit (the same argv and suppression).
 - `typecheck` is `tsc --noEmit` over `src`, `test` and `e2e` except `src/main.ts`, the one module whose run-time
   imports reach `mission-ui`; `typecheck:full` includes it (with the ambient `*.svelte` declaration
   `apps/desktop/src/svelte-modules.d.ts`, R2). Phase 5, which adds `src/main.ts`, replaces `typecheck` by

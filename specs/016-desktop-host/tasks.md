@@ -325,30 +325,64 @@ including its macOS and Windows cross-target checks, inside measured budgets.
 test` pass, and a field added on one side fails one of them; the `desktop` gate command passes and its four phase-3
 plants fail as declared (quickstart §3).
 
-**Legs**: `studio-desktop` and `e2e-faults` (op 034 story-suite legs, opted in as T031 records). `studio-desktop`:
-the phase adds the `tauri` dependency and `apps/desktop/package.json`, so the crate is leg-only for every run of the
-phase, and it changes `apps/desktop/src-tauri/` and `apps/desktop/ipc-fixtures/`. `e2e-faults`: T033's
-`apps/desktop/src-tauri/Cargo.toml` declares the `e2e-faults` feature, which makes it an `e2e-faults` input under
-op 034 (Notes, "Story runner coverage").
+**Legs**: studio-desktop, e2e-faults
+
+Why these legs (the line above is the one op 034's `legs.sh 3` reads; contracts/legs-record.md of op 034): op 034's
+`studio-desktop` leg, because the phase adds the `tauri` dependency and `apps/desktop/package.json`, so the crate is
+leg-only for every run of the phase, and it changes `apps/desktop/src-tauri/` and `apps/desktop/ipc-fixtures/`; op
+034's `e2e-faults` leg, because `apps/desktop/src-tauri/Cargo.toml` declares the `e2e-faults` feature, which makes it
+an `e2e-faults` input under op 034 (Notes, "Story runner coverage").
+
+**Pre-base step (operator decision I19 = (b), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck).** Before
+T031, and so before `base.sh 3` records phase 3's base, implementer-ivan makes one commit, signed off,
+`chore(016): declare the e2e-faults feature on the placeholder desktop crate`, that adds only `[features]
+e2e-faults = []` to `apps/desktop/src-tauri/Cargo.toml` (the placeholder crate of phase 2's end; no other line, no
+`Cargo.lock` change). Phase 3's base then already declares the feature, so `tdd-check.sh 3`'s final-tests-on-base
+run with `--features e2e-faults` is usable rather than refused (analysis I19; op 034 plan D10). It is not a numbered
+task of this phase: the commit precedes `base.sh 3`, so it falls in phase 2's range (phase 2 ends at phase 3's base)
+and outside the diff phase 3's review and `tdd-check.sh 3` judge; a ticked phase-3 task for it would record work that
+phase 3's range does not contain. T033 keeps the feature and does not add it again (Notes, "Decision I19 = (b)").
 
 ### Preconditions, fixtures, dependencies and scaffold
 
-- [ ] T031 [US1] [US7] Run `units.sh --require-phase 2` (exit 0). Run `git fetch origin` and confirm that op 034 (#225,
+- [ ] T031 [US1] [US7] Confirm that the pre-base commit of this phase (above; decision I19 = (b)) is in `HEAD` and that
+  `apps/desktop/src-tauri/Cargo.toml` at `HEAD` declares `e2e-faults = []` under `[features]`; if not, stop and
+  report. Run `units.sh --require-phase 2` (exit 0). Run `git fetch origin` and confirm that op 034 (#225,
   the follow-up op to 014) is on the fetched origin/main and in this branch's `HEAD` (Prerequisites; Notes, "Story
   runner coverage"): `tooling/speckit/bin/story-suites.mjs` selects the `apps/desktop` vitest suite for
-  `apps/desktop/**` and runs every `apps/desktop/test/**/*.test.ts` and the package's `typecheck` script; the cargo
+  `apps/desktop/**` and runs every `apps/desktop/test/**/*.test.ts`; for the typecheck it never runs the package's
+  `typecheck` script: it checks that script's text against its fixed pairs (`typecheck` = `node scripts/typecheck.mjs`
+  with the argv `tsc --noEmit -p tsconfig.json --pretty false`; `typecheck:full` = `node scripts/typecheck.mjs --full`
+  with the argv `tsc --noEmit -p tsconfig.full.json --pretty false`, the variant chosen by whether `src/main.ts`
+  exists at the phase HEAD), runs that argv itself in `apps/desktop`, applies the `@spec-kitty/*` suppression itself,
+  and checks with `tsc --showConfig` that the tsconfig covers every test file; the cargo
   suite tests every workspace member except an opt-in-only crate, and `studio-desktop` is opt-in-only once it depends
   on `tauri` or `apps/desktop/package.json` exists, judged on the phase HEAD's tree for every run of the phase (Notes,
   "Story runner coverage"); and it offers the opt-in `studio-desktop` leg (which builds `build:minimal` before cargo,
-  with the webkit2gtk packages present) and the opt-in `e2e-faults` leg (`xvfb-run`). Record in
+  with the webkit2gtk packages present) and the opt-in `e2e-faults` leg (`xvfb-run`). Confirm op 034's desktop
+  typecheck precondition as landed (op 034 tasks "Re-pin record" and its T049 mapping): the two pairs above, character
+  for character, against T035's script texts; `apps/desktop/tsconfig.json` (covers `src`, `test` and `e2e` without
+  `src/main.ts`) and `apps/desktop/tsconfig.full.json` (extends it and adds `src/main.ts`) as the tsconfig names; and
+  the suppression as T036's wrapper filters it. Confirm that this phase's section holds exactly one legs line, naming
+  `studio-desktop` and `e2e-faults` and nothing else, which op 034's `legs.sh 3` (run by the orchestrator before the red
+  commit, never by this task) records as `{"legs": ["e2e-faults", "studio-desktop"]}`. Check the run environment, where
+  `red.sh` and `tdd-check.sh` run (analysis U14): `pkg-config --exists webkit2gtk-4.1` exits 0, `xvfb-run` is on
+  `PATH` and `llvm-rc --version` runs; record with `dpkg-query -W` the versions of the desktop packages installed in
+  this session (the operator's choice: installed in-session only, outside this branch, and installed again after a
+  container restart), expected `libwebkit2gtk-4.1-dev 2.52.6-0ubuntu0.24.04.2`, `libayatana-appindicator3-dev
+  0.5.93-1build3`, `librsvg2-dev 2.58.0+dfsg-1ubuntu0.1`, `xvfb 2:21.1.12-1ubuntu1.9` and `llvm 1:18.0-59~exp2`; a
+  different installed version is recorded as found, not a stop; a missing package or a failing check stops the phase
+  and is reported, so that the packages are installed again (no task installs them, and no repository file records an
+  install). Record in
   `specs/016-desktop-host/reviews/phase-3/story-runner.md` op 034's commit on origin/main, the scope rule as op 034
-  states it, which `apps/desktop` scripts its desktop suite runs (T035), that `apps/desktop/scripts/typecheck.mjs`
+  states it, the typecheck pairs, tsconfig names and suppression as confirmed above, the environment check and the
+  package versions, that `apps/desktop/scripts/typecheck.mjs`
   matches no path of `test_pathspec` in `.specify/extensions/story/story-config.yml` (so T036's scaffold may carry it;
   Notes, "Decision OQ-1"; if it does match, stop and report), and how a phase opts in to each leg, as op
   034's `story-test.sh` header and `docs/development-workflow.md` state it. If op 034 is missing from either ref, or
-  offers the scope rule, the script names or either leg differently from this list, stop and report: the
-  change is under `tooling/speckit/` (class governance-security), owned by the 014 lane, and bringing it into this
-  branch is a step between runs, never a merge in this run. Then run `base.sh 3`
+  offers the scope rule, the typecheck pairs or tsconfig names, or either leg differently from this list, stop and
+  report: the change is under `tooling/speckit/` (class governance-security), owned by the 014 lane, and bringing it
+  into this branch is a step between runs, never a merge in this run. Then run `base.sh 3`
 - [ ] T032 [US1] Hand-write `apps/desktop/ipc-fixtures/` from contracts/ipc.md "Fixtures", one directory per message
   kind and one JSON file per case: the request directories (`req-open-project` key and location, `req-list-folders`
   a location and `""`, `req-copy-text`, `req-open-link`, `req-read` one per `ReadOp` including one number and one
@@ -367,14 +401,15 @@ op 034 (Notes, "Story runner coverage").
   `Cargo.toml` `[workspace.dependencies]` `tauri =2.13.0`, `tauri-build =2.8.0`, `tauri-plugin-dialog =2.9.0`,
   `tauri-plugin-clipboard-manager =2.5.0`, `tauri-plugin-opener =2.7.3`, `url` (the version Tauri resolves, if
   eligible); `apps/desktop/src-tauri/Cargo.toml` uses them, has `tauri` with feature `test` as a dev-dependency,
-  `studio-core` as a dependency and `[features] e2e-faults = []` (off by default). Update `Cargo.lock` and write
+  `studio-core` as a dependency, and keeps the `[features] e2e-faults = []` (off by default) that the pre-base commit
+  added (decision I19 = (b)); it does not add the feature again. Update `Cargo.lock` and write
   `specs/016-desktop-host/reviews/phase-3/cargo-lock-ages.md`: every new `Cargo.lock` package with its publish date,
   each at least 14 days old, as evidence; the enforcement is the active `supply-chain` gate, so run
   `node scripts/supply-chain/check.mjs --online` and record that it passes (research R4, analysis I11)
 - [ ] T035 [US1] [US7] Add the npm side: `apps/desktop/package.json`, private, with the scripts `build`,
   `build:minimal`, `typecheck`, `typecheck:full`, `test`; `typecheck` is exactly `node scripts/typecheck.mjs` and
-  `typecheck:full` exactly `node scripts/typecheck.mjs --full` (op 034's desktop suite runs them by these names;
-  operator-approved precondition, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the wrapper itself is
+  `typecheck:full` exactly `node scripts/typecheck.mjs --full` (op 034's desktop suite checks these texts against its
+  fixed pairs and runs the paired `tsc` argv itself; operator-approved precondition, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the wrapper itself is
   added by T036's scaffold commit, Notes, "Decision OQ-1"), the package name `@ocelle/studio-desktop`,
   `@tauri-apps/api 2.13.0`, `@tauri-apps/cli 2.13.0`, and the workspace's Vite, vitest, TypeScript and Svelte plugin
   versions, with `svelte`, where the package names it, at the root pin of `package.json`
@@ -396,8 +431,17 @@ op 034 (Notes, "Story runner coverage").
   tauri::Builder<R>) -> tauri::Builder<R>` registering the 13 commands with `generate_handler!` (phase 3 has no
   `deps` parameter, so none is left unused; phase 4's scaffold T052 adds `deps` with the seams that use it),
   `src/commands.rs` with the 13 command signatures of contracts/ipc.md and `unimplemented!("Studio #20: phase 4")`
-  bodies, and `src/wire.rs` with every wire type of contracts/ipc.md (fields and `serde` derives, but without the
-  wire attributes: no `rename_all`, `tag`, `deny_unknown_fields`). The command stubs keep the parameter names of
+  bodies, and `src/wire.rs`, declared `pub mod wire;` in `src/lib.rs` so that the integration test
+  `tests/ipc_fixtures.rs` imports it as `studio_desktop::wire`, with every wire type of contracts/ipc.md (fields and
+  `serde` derives, but without the wire attributes: no `rename_all`, `tag`, `deny_unknown_fields`) and the two public
+  request mappings that T037's request half calls, with neutral bodies (analysis U15): `pub fn read_pairs(op: ReadOp,
+  params: serde_json::Value) -> Result<ReadPairs, WireError>`, where `ReadPairs` is the owned form of
+  `studio_core::ReadRequest` (`operation_id`, `path` and `query` as owned string pairs, with `pub fn as_request(&self)
+  -> studio_core::ReadRequest<'_>` or an equivalent borrow the test can assert on) and `WireError` a public error type
+  holding a message, body `Err` with the message `Studio #20: phase 3`; and `pub fn stream_scope(scope: &ScopeWire) ->
+  Result<studio_core::StreamScope, studio_core::StreamOpenError>`, body `Ok(studio_core::StreamScope::All)`. These
+  signatures are the ones T037 calls and T042 fills in; a signature T042 needs to change is changed in the scaffold
+  before the red commit, never in the red commit. The command stubs keep the parameter names of
   contracts/ipc.md exactly (Tauri derives the IPC argument keys from them, so they are never renamed or prefixed
   with `_`), and each body uses its parameters before the `unimplemented!`, for example
   `let _ = (session, op, params);`, so `unused_variables` stays quiet under the `desktop` gate's `-D warnings`
@@ -408,8 +452,11 @@ op 034 (Notes, "Story runner coverage").
   `tsconfig.json` (covers `src`, `test` and `e2e`, without `src/main.ts`) and `tsconfig.full.json` (extends
   `tsconfig.json` and adds `src/main.ts`; it must not fail while `src/main.ts` is absent in phases 3 and 4, so it
   lifts `tsconfig.json`'s exclusion of the file rather than naming it in `files`) (operator-approved op 034
-  precondition, contracts/ci.md), `scripts/typecheck.mjs` (the complete wrapper, not a neutral body, because op 034's
-  desktop suite runs `typecheck` on the scaffold and at the red commit; operator decision OQ-1 = (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; per
+  precondition, contracts/ci.md), `scripts/typecheck.mjs` (the complete wrapper, not a neutral body, so that the
+  package's `typecheck` script resolves from the first commit that has `package.json`; op 034's desktop suite does
+  not run the wrapper: it checks the script text against its fixed pair, then runs the same `tsc` argv and the same
+  suppression itself, on the scaffold and at the red commit, so the wrapper and the runner must agree exactly;
+  operator decision OQ-1 = (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; per
   contracts/ci.md: without arguments it runs `tsc --noEmit -p tsconfig.json --pretty false` (`typecheck`), with
   `--full` it runs `tsc --noEmit -p tsconfig.full.json --pretty false` (`typecheck:full`), both from `apps/desktop`; it
   filters exactly one kind of diagnostic, an unresolved `@spec-kitty/*` module specifier in a diagnostic located in
@@ -450,7 +497,9 @@ op 034 (Notes, "Story runner coverage").
 
 - [ ] T037 [P] [US1] Add `apps/desktop/src-tauri/tests/ipc_fixtures.rs` (reads `apps/desktop/ipc-fixtures/` in place,
   located from the crate's manifest directory): for requests, deserialize each file with the request types and assert
-  the resulting `ReadRequest`, `StreamScope` or argument struct; for results, serialize a value built in Rust and
+  the resulting `ReadRequest` (through `studio_desktop::wire::read_pairs`), `StreamScope` or open error (through
+  `studio_desktop::wire::stream_scope`) or argument struct, calling only the signatures T036's scaffold declares; for
+  results, serialize a value built in Rust and
   compare canonical JSON with the file; every `invalid/request/` file is rejected; a fixture file not covered by this
   side (all but `invalid/result/`) and a directory with no case fail the test (FR-006, contracts/ipc.md "Fixtures")
 - [ ] T038 [P] [US1] Add `apps/desktop/test/ipc-fixtures.test.ts`: for requests, encode a typed value and compare
@@ -461,19 +510,25 @@ op 034 (Notes, "Story runner coverage").
   example of that file (contracts/ipc.md "Fixtures")
 - [ ] T040 [P] [US1] Add `apps/desktop/test/index-html.test.ts`: `index.html` has `lang="en"` and a `<title>` equal
   to the main window's title in `src-tauri/tauri.conf.json` (constitution IV, quickstart §3)
-- [ ] T041 [US1] Commit T037–T040 alone, signed off: `test(016): phase 3 red — IPC contract both sides`. With the
-  phase's legs (`studio-desktop` and `e2e-faults`, phase 3 **Legs**) opted in as T031 recorded, run `red.sh 3 phase`; it must report `"red":true`, with the cargo
-  leg failing on `ipc_fixtures` assertions and the `apps/desktop` vitest suite failing on assertions (the scaffold's
-  encoders and decoders throw `Studio #20: phase 3`), never on a missing module or package (exit 2). Op 034's desktop
-  suite also runs the package's `typecheck` script here, through the wrapper T036's scaffold added (Notes, "Decision
-  OQ-1"); the typecheck must be clean or show only test-located diagnostics
+- [ ] T041 [US1] Commit T037–T040 alone, signed off: `test(016): phase 3 red — IPC contract both sides`. Before
+  `red.sh`, confirm again that `pkg-config --exists webkit2gtk-4.1` exits 0 and `xvfb-run` is on `PATH` (the packages
+  T031 recorded are installed in-session only; after a container restart they are missing until installed again:
+  stop and report). With the phase's legs (`studio-desktop` and `e2e-faults`, the phase's legs line, recorded by the
+  orchestrator's `legs.sh 3` before this commit) in place, run `red.sh 3 phase`; it must report `"red":true`, with the
+  cargo leg failing on `ipc_fixtures` assertions and the `apps/desktop` vitest suite failing on assertions (the
+  scaffold's encoders and decoders throw `Studio #20: phase 3`), never on a missing module or package (exit 2). Op
+  034's desktop suite also typechecks here: it checks the `typecheck` script text against its fixed pair and runs
+  `tsc --noEmit -p tsconfig.json --pretty false` itself with the `@spec-kitty/*` suppression (the same argv and
+  suppression as T036's wrapper; Notes, "Decision OQ-1"); the typecheck must be clean or show only test-located
+  diagnostics
 
 ### Green
 
 - [ ] T042 [US1] Complete `apps/desktop/src-tauri/src/wire.rs` per contracts/ipc.md: camelCase field names,
   `deny_unknown_fields` on every request type, the tagged result and Channel message enums (`ReadResultWire`,
-  `ChannelMessage`, `AppMessage`, `OpenOutcome`), the `params` encoding and the mappings to `ReadRequest` and
-  `StreamScope` (FR-002–FR-006)
+  `ChannelMessage`, `AppMessage`, `OpenOutcome`), the `params` encoding and the bodies of the scaffold's mappings
+  `read_pairs` (to `ReadRequest`) and `stream_scope` (to `StreamScope` or `StreamOpenError`, per contracts/ipc.md
+  "Scope mapping") (FR-002–FR-006)
 - [ ] T043 [US1] Implement `apps/desktop/src/client/wire.ts` (types, encoder) and `apps/desktop/src/client/decode.ts`
   (decoder: unknown or missing fields rejected, a failure is malformed; change `data` checked against the port's
   `Change` shape for its kind), with the listing types checked against `mission-ui`'s `ProjectEntry` and `FolderEntry`
@@ -562,11 +617,30 @@ op 034 (Notes, "Story runner coverage").
   task as not run in phase 3's evidence, and run it in the evidence task of the first later phase (T076, T091, T100,
   T108) after such a run exists; T108 records it as not run if none exists by then (SC-006, contracts/ci.md).
   Prerequisites: T109. Paths: modifies `docs/ci.md`
+- [ ] T116 [P] [US7] `crates/studio-stub/src/lib.rs`: refactor `start_pid_and_child` to async I/O (operator decision
+  Sonar = (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; SonarCloud rust:S7493 and rust:S7487 on #127):
+  the removal of the stale child pid file and the stub pid file write use `tokio::fs`, the pid child starts with
+  `tokio::process::Command`, and the poll reads the child pid file through `tokio::fs`. Keep the behaviour: the same
+  argument, null stdio, the child returned and never waited for (no `kill_on_drop`, so it lives until something ends
+  the process tree), the 5 s deadline (`CHILD_PID_WAIT`) with the kill and reap of the child on failure, and errors
+  that name no path (only the file names and the I/O error kind). Enable the `tokio` features this needs (`fs`,
+  `process`) in `crates/studio-stub/Cargo.toml` only, not in the workspace entry; update `crates/studio-stub/src/main.rs`
+  only if the returned child type requires it. The library stays warning-free for both cross-target checks. No new
+  red test: no behaviour changes, and `crates/studio-stub/tests/scenarios.rs` (the pid-and-child scenario among
+  them) stays green unchanged. Commit it in phase 3's green stage, after T041, signed off, `refactor(016): studio-stub
+  pid child over tokio fs and process`. Evidence in T050: `cargo test -p studio-stub --test scenarios --frozen`
+  passing, the `Gate: rust` command of contracts/ci.md passing, and the SonarCloud analysis of #127 after this commit
+  is pushed showing neither rust:S7493 nor rust:S7487 on `crates/studio-stub/src/lib.rs` (read-only; if no analysis
+  has run for a pushed commit holding T116 when T050 runs, record it as not run). Prerequisites: T041. Paths: modifies
+  `crates/studio-stub/src/lib.rs`, `crates/studio-stub/Cargo.toml` and, if needed, `crates/studio-stub/src/main.rs`
 - [ ] T050 [US1] [US7] Complete `specs/016-desktop-host/reviews/phase-3/evidence.md` (redacted): quickstart §3 output,
   the exact phase-3 gate command of T047 passing (without the `exit_paths` line, which T074 adds), `pnpm lint` (the
   active `eslint` gate, over every new `apps/desktop` `.ts` and `.mjs` file) passing after `build:minimal`, the plant
   results, the numbers of T049 and T109, the rust proof with T114's pattern, T115's CI numbers or its not-run record,
-  links to the age list and the `supply-chain` run (T033) and the probe (T034)
+  T116's evidence (the `studio-stub` scenarios, `Gate: rust`, the SonarCloud re-run or its not-run record), the
+  run environment as T031 recorded it (`pkg-config --exists webkit2gtk-4.1` and the desktop package versions
+  installed in this session, re-checked on the day T050 runs), links to the age list and the `supply-chain` run
+  (T033) and the probe (T034)
 
 **Checkpoint**: the IPC contract is pinned in both directions; `desktop` is a required, proven gate.
 
@@ -582,7 +656,9 @@ navigation and exact capabilities.
 **Independent test**: `xvfb-run -a cargo test -p studio-desktop --frozen` and the `exit_paths` run with
 `e2e-faults` pass, and each fails on the phase base (quickstart §4).
 
-**Legs**: `studio-desktop` and `e2e-faults` (opted in as T031 records). The phase changes the crate's sources and
+**Legs**: studio-desktop, e2e-faults
+
+Why these legs (the line above is the one op 034's `legs.sh 4` reads): the phase changes the crate's sources and
 tests, adds `tests/exit_paths.rs` (compiled only with `e2e-faults`) and `src/faults.rs`, and changes `src/lib.rs`
 (the release guard, T072) and `tauri.conf.json`.
 
@@ -796,10 +872,15 @@ implements the desktop `ShellHost` members.
 **Independent test**: `pnpm --filter @ocelle/studio-desktop typecheck:full` and `test` pass; the real `tauri-client.ts`
 runs over a scripted transport fed from `ipc-fixtures`; no test imports the shell's run-time entry (quickstart §5).
 
-**Legs**: `studio-desktop` (opted in as T031 records; the crate stays leg-only and its frontend build is the one this
-phase changes). Not `e2e-faults`: no phase-5 task changes a file of `apps/desktop/src-tauri/` (no `.rs`, `Cargo.toml`
-or `build.rs` mentioning `e2e-faults`). If a change of this phase touches such a file, opt in to `e2e-faults` too
-before the red commit.
+**Legs**: studio-desktop
+
+Why this leg (the line above is the one op 034's `legs.sh 5` reads): the crate stays leg-only and its frontend build
+is the one this phase changes. Not `e2e-faults`: no phase-5 task changes a file of `apps/desktop/src-tauri/` (no
+`.rs`, `Cargo.toml` or `build.rs` mentioning `e2e-faults`). If a change of this phase turns out to touch such a file,
+the phase stops before its red commit: the legs line above is changed in `tasks.md` to name `e2e-faults` too, the
+operator approves that edit (a tasks-gate change), and the orchestrator runs `legs.sh 5` again so that the record the
+red commit and `tdd-check.sh 5` read names both legs (op 034 contracts/legs-record.md; the implementer never writes
+`legs.json`).
 
 ### Preconditions and scaffold
 
@@ -908,14 +989,17 @@ builds, and registered as the dormant gate `desktop-e2e` with its plant.
 scripts/gate-proof.mjs coverage` accepts the dormant entry; the run itself is recorded as not run until #9–#14
 (quickstart §6, research R22).
 
-**Legs**: `studio-desktop` and `e2e-faults` (opted in as T031 records). T095 changes
+**Legs**: studio-desktop, e2e-faults
+
+Why these legs (the line above is the one op 034's `legs.sh 6` reads): T095 changes
 `apps/desktop/src-tauri/src/faults.rs`, which is compiled only with `e2e-faults`, so without both legs the cargo
 suite is 2 for this phase under op 034.
 
 ### Preconditions, scaffold and red tests
 
 - [ ] T092 [US1] [US2] [US3] [US5] Run `units.sh --require-phase 5` (exit 0), then `base.sh 6`, and opt the phase in
-  to the `studio-desktop` and `e2e-faults` legs as T031 recorded (phase 6 **Legs**: T095 changes `faults.rs`)
+  to the `studio-desktop` and `e2e-faults` legs as T031 recorded (the phase's legs line names both, because T095
+  changes `faults.rs`)
 - [ ] T093 [US1] Scaffold commit (no test file): `apps/desktop/e2e/run.mjs` exporting the launcher with a body that
   returns exit 0 at once. Commit `chore(016): phase 6 scaffold — e2e launcher`, then `scaffold.sh 6`. Add
   `apps/desktop/e2e/run.test.mjs` (014's `node` suite): over injected `PATH`, environment and scratch directories, the
@@ -985,10 +1069,13 @@ against `studio-stub` and every limit of this mission. Per O1 the installer work
 **Independent test**: `apps/desktop/scripts/check-release-binary.test.mjs` passes and fails on the phase base;
 coverage accepts the dormant entry; the README lists every limit of quickstart §7 (quickstart §8).
 
-**Legs**: none. No phase-7 task changes a file of `apps/desktop/src-tauri/` (the release-binary check and its test
-are under `apps/desktop/scripts/`, the `desktop-bundle` plants under `gates/plants/`). If a change of this phase
-touches the crate, opt in to `studio-desktop`, and to `e2e-faults` too when the file is the crate's `src/lib.rs`,
-`Cargo.toml`, `build.rs` or any `.rs` file that mentions `e2e-faults`, before the red commit.
+This phase has no legs line, so op 034's `legs.sh 7` records no legs (`{"legs": []}`; no line means no legs, op 034
+contracts/legs-record.md). No phase-7 task changes a file of `apps/desktop/src-tauri/` (the release-binary check and
+its test are under `apps/desktop/scripts/`, the `desktop-bundle` plants under `gates/plants/`). If a change of this
+phase turns out to touch the crate, the phase stops before its red commit: a legs line naming `studio-desktop`, and
+`e2e-faults` too when the file is the crate's `src/lib.rs`, `Cargo.toml`, `build.rs` or any `.rs` file that mentions
+`e2e-faults`, is added to this section of `tasks.md`, the operator approves that edit (a tasks-gate change), and the
+orchestrator runs `legs.sh 7` again before the red commit (the implementer never writes `legs.json`).
 
 ### Preconditions, scaffold and red tests
 
@@ -1045,7 +1132,8 @@ touches the crate, opt in to `studio-desktop`, and to `e2e-faults` too when the 
 - **Phases are sequential** (plan § Phases): 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 3 needs 1 (workspace and toolchain
   targets) and, through the order, 2; phase 4 needs 2 (`is_live`, stub scenarios) and 3 (crate, wire types, gate);
   phase 5 needs 3 and 4 (the commands it calls); phase 6 needs 5; phase 7 needs 3 and 4. Outside the branch: 005,
-  006 and 014 before phase 1 (T001); op 034 (#225) before phase 3 (T031).
+  006 and 014 before phase 1 (T001); op 034 (#225) before phase 3 (T031), and phase 3's pre-base commit (the
+  `e2e-faults` feature on the placeholder crate, decision I19 = (b)) before `base.sh 3`.
 - **Within a phase**: preconditions → (fixtures, phase 3) → scaffold → red commit → green → plants → measurements →
   evidence. Phase 1 has a second red/green pair (T113, operator decision phase-1-scope = (a)) after its first green
   (T007, T008) and before T009. In phase 3 the fixtures commit (T032) precedes every type (T036), and the cross-target
@@ -1064,7 +1152,8 @@ touches the crate, opt in to `studio-desktop`, and to `e2e-faults` too when the 
   then T009–T011.
 - Phase 2: T018 ∥ T019 ∥ T020 ∥ T021 (red); T027 ∥ T028 ∥ T029 alongside the supervisor chain T023 → T024 → T025 →
   T026.
-- Phase 3: T037 ∥ T038 ∥ T039 ∥ T040 (red); T045 ∥ T046 ∥ T110 ∥ T114 alongside T042–T044; T047 and T048 in one
+- Phase 3: the pre-base commit (decision I19 = (b)) before T031; T037 ∥ T038 ∥ T039 ∥ T040 (red); T045 ∥ T046 ∥
+  T110 ∥ T114 ∥ T116 alongside T042–T044; T047 and T048 in one
   commit; T109 after T049; T115 after T109 (or later, once a CI run exists).
 - Phase 4: T053–T062 all in parallel (red, separate files); T067 ∥ T068 ∥ T069 ∥ T070 after T064–T066; T073 after
   T071 (both edit `tauri.conf.json`).
@@ -1090,7 +1179,8 @@ touches the crate, opt in to `studio-desktop`, and to `e2e-faults` too when the 
   commits are judged without those rules. Phases 1 and 2 need 014 only: their tests are under `crates/*/tests/`
   (014's `cargo` suite, `cargo test --workspace`; the placeholder `studio-desktop` still builds without Tauri) and
   `Cargo.toml` is a shared input. From phase 3 on, `apps/desktop/test/**/*.test.ts` and a Tauri `studio-desktop`
-  need op 034 (#225), the follow-up op to 014: its `apps/desktop` vitest suite (with the package's `typecheck`), its
+  need op 034 (#225), the follow-up op to 014: its `apps/desktop` vitest suite (with a typecheck the runner runs itself, from the fixed pair that matches the
+  package's `typecheck` script text; Notes, "Decision OQ-1"), its
   cargo suite and two opt-in legs, `studio-desktop` (with `build:minimal` and the webkit2gtk packages) and
   `e2e-faults` (under `xvfb-run`). Op 034's scope rule: the cargo suite tests every workspace member, whatever
   `default-members` says, except an opt-in-only crate; `studio-desktop` leaves the default scope (is run only by the
@@ -1099,8 +1189,9 @@ touches the crate, opt in to `studio-desktop`, and to `e2e-faults` too when the 
   Under op 034, any `apps/desktop/src-tauri` `.rs` file, `Cargo.toml` or `build.rs` that mentions `e2e-faults` is an
   `e2e-faults` input, so a phase that changes one (or the crate's `src/lib.rs` or `Cargo.toml`) opts in to that leg
   too. T031 stops the run until op 034 is on `origin/main` and in this branch, and records how a phase opts in to each
-  leg; each phase from 3 on states its legs in its **Legs** line (phase 3: both; 4: both; 5: `studio-desktop`; 6: both;
-  7: none) and opts in to them before its red commit. Phases 6 and 7 red-test
+  leg; each of phases 3 to 6 states its legs in its legs line, exactly in op 034's grammar (phase 3: both; 4: both;
+  5: `studio-desktop`; 6: both), and phase 7 has no legs line (no line means no legs); the orchestrator's `legs.sh N`
+  records them before the red commit. Phases 6 and 7 red-test
   with `*.test.mjs` files (014's `node` suite) after a scaffold commit (T093, T102); their `apps/desktop` source changes
   select op 034's suites in `tdd-check`. In CI those two files run in the active `desktop` gate, appended to its
   `ciCommand` by T111 and T112 (analysis C4); the vitest project over `test/` does not reach them.
@@ -1137,9 +1228,32 @@ touches the crate, opt in to `studio-desktop`, and to `e2e-faults` too when the 
   next step of its operation's scenario sequence, also when a fixture or example selection header then decides the
   answer (`crates/studio-stub/src/lib.rs` crate docs). Phase 4 and phase 6 host tests that mix selection headers with
   scenario sequences (T053, T055, T060, T096–T098) count those requests when they place the steps.
-- **Decision OQ-1 = (a)** (operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). Op 034's desktop
-  suite runs the package's `typecheck` script (`node scripts/typecheck.mjs`, T035) on every run that selects it,
-  including `tdd-check`'s final-tests run on the scaffold and `red.sh` at the red commit (T041). So the complete
-  wrapper `apps/desktop/scripts/typecheck.mjs` (the exact `tsc` commands and the one suppression of contracts/ci.md)
-  is part of T036's scaffold commit, and T044 keeps only the `ProjectEntry`/`FolderEntry` probe. The wrapper is a
-  build tool, not behaviour under test, and no path of `test_pathspec` matches it, so `scaffold.sh` accepts it.
+- **Decision OQ-1 = (a)** (operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; stands). Op 034's
+  desktop suite never runs or parses the package's `typecheck` script: on every run that selects it, including
+  `tdd-check`'s final-tests run on the scaffold and `red.sh` at the red commit (T041), it requires the script text to
+  equal its fixed pair (`node scripts/typecheck.mjs`, or `node scripts/typecheck.mjs --full` for the full variant,
+  T035), runs the paired argv itself (`tsc --noEmit -p tsconfig.json --pretty false`, or `tsconfig.full.json`),
+  applies the `@spec-kitty/*` suppression itself and checks with `tsc --showConfig` that the tsconfig covers every test
+  file (op 034 plan D3 "Fixed command" and tasks "Re-pin record"). The complete wrapper
+  `apps/desktop/scripts/typecheck.mjs` (exactly those `tsc` argvs and that one suppression, contracts/ci.md) is still
+  part of T036's scaffold commit: the package script T035 names resolves from the first commit that has
+  `package.json`, the `desktop` gate and local runs use it, and it agrees with the runner's pair from the scaffold on.
+  T044 keeps only the `ProjectEntry`/`FolderEntry` probe. The wrapper is a build tool, not behaviour under test, and no
+  path of `test_pathspec` matches it, so `scaffold.sh` accepts it. T031 confirms the pairs and tsconfig names as op
+  034 landed them.
+- **Decision I19 = (b)** (operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; analysis I19). Before
+  `base.sh 3` (phase 3's opening, "Pre-base step"), implementer-ivan makes one commit, `chore(016): declare the
+  e2e-faults feature on the placeholder desktop crate`, adding only `[features] e2e-faults = []` to
+  `apps/desktop/src-tauri/Cargo.toml`. Phase 3's base then declares the feature, so the `e2e-faults` leg's
+  `--features e2e-faults` is accepted in `tdd-check.sh 3`'s final-tests-on-base run (op 034 plan D10 refuses a
+  `--features` refusal on base as red evidence). T033 keeps the feature and does not add it again. The commit is a
+  pre-base step, not a numbered task: `base.sh` records the phase base once at `HEAD`, and `units.sh` and the router
+  read only numbered tasks of a phase's section, so a phase-3 task for a commit that precedes phase 3's base would be
+  ticked in phase 3 while its change lies in phase 2's range. Consequence for the tooling, for the orchestrator: the
+  commit falls in phase 2's range, and `base.sh 3` runs `units.sh --require-phase 2`, which needs phase 2's latest
+  review to be fresh at `HEAD` (or the operator's acceptance of that round). Phase 2's round 1 is already not fresh at
+  b8e7fbf6 (the design edits since its head count as code for `verdict.sh`), so phase 2 has to be made complete again
+  at a `HEAD` that holds this commit before `base.sh 3`. Open question for the operator (not decided here): whether
+  that is a new phase-2 review round with `tdd-check.sh 2` re-run, or an operator acceptance of phase 2's latest
+  round. A re-run of `tdd-check.sh 2` under op 034 would see this commit's `Cargo.toml`, which mentions `e2e-faults`,
+  as an `e2e-faults` input (op 034 plan D8 rule 1) while phase 2 has no legs line, so its cargo suite would exit 2.

@@ -58,8 +58,9 @@ under `xvfb-run` (R19); `cargo test -p studio-core` (PATHEXT resolver, reap deci
 the vitest Node project in `apps/desktop` (real adapter over a scripted IPC transport, decoder, copy selection, host
 session over a recording fake shell, history, refocus) reading the same `apps/desktop/ipc-fixtures/`; `tsc --noEmit`
 over `src`, `test` and `e2e` (`typecheck` in phases 3 and 4, `typecheck:full`, which adds `src/main.ts`, from phase 5;
-both through `apps/desktop/scripts/typecheck.mjs` with `tsconfig.json` and `tsconfig.full.json`, the names op 034's
-desktop suite runs, contracts/ci.md);
+both through `apps/desktop/scripts/typecheck.mjs` with `tsconfig.json` and `tsconfig.full.json`; op 034's desktop
+suite does not run that script: it checks the script text against its fixed pairs and runs the same `tsc` argv and
+suppression itself, contracts/ci.md);
 the Node tests `apps/desktop/e2e/run.test.mjs` and `apps/desktop/scripts/check-release-binary.test.mjs`, run by the
 active `desktop` gate (contracts/ci.md); the end-to-end run of the built app under `xvfb-run` over W3C WebDriver
 through `tauri-driver` (R8, dormant until #9–#14).
@@ -149,6 +150,16 @@ session_01PdRUzLLMTUsYhrGHpfXHck), after this branch took in `main` 36397b6:
   targets: `ChildGuard::pgid()` (`crates/studio-core/src/supervisor/process.rs`) is `#[cfg(target_os = "linux")]`,
   while `Supervisor::probe_owner` (mission 006) calls it on every target. Phase 1 fixes it: the `cfg` is removed, with
   no Linux behaviour change, as a second red/green pair before the test files are gated (R15, tasks T113, T009).
+- **OQ-1: option a** (operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). The complete typecheck
+  wrapper lands in phase 3's scaffold (tasks T036); op 034's desktop suite checks the package script text against its
+  fixed pairs and runs the paired `tsc` argv and the suppression itself, so wrapper and runner agree from the scaffold
+  on (contracts/ci.md).
+- **I19: option b** (operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). One `chore(016)` commit adds
+  `[features] e2e-faults = []` to the placeholder `studio-desktop` crate before `base.sh 3`, so phase 3's base declares
+  the feature and the `e2e-faults` leg's final-tests-on-base run is usable (tasks phase 3 "Pre-base step").
+- **Sonar: option a** (operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). Phase 3 moves
+  `studio-stub`'s `start_pid_and_child` to `tokio::fs` and `tokio::process` (SonarCloud rust:S7493, rust:S7487 on
+  #127), with no behaviour change (tasks T116).
 
 ## Constitution Check
 
@@ -291,13 +302,16 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    rust gate's cross-target checks; `crates/studio-core/README.md` host guidance.
 3. **Desktop crate, `desktop` gate and the IPC contract (FR-002–FR-007 wire, FR-020; Rust + TypeScript + CI). Needs
    1, and op 034 (#225, the follow-up op to 014: the `apps/desktop` vitest suite and the desktop cargo leg) on `main`
-   and in this branch (R1, G1).** First the hand-written `apps/desktop/ipc-fixtures/` (contracts/ipc.md), committed
+   and in this branch (R1, G1).** Before the phase base, one `chore` commit declares the empty `e2e-faults` feature
+   on the placeholder crate (operator decision I19 b), so the `e2e-faults` leg's run on base is usable. First the
+   hand-written `apps/desktop/ipc-fixtures/` (contracts/ipc.md), committed
    alone before either side's types; then a scaffold commit (the skeleton, the complete typecheck wrapper
-   `scripts/typecheck.mjs` that op 034's desktop suite runs from the scaffold on, decision OQ-1 a, and both sides'
-   wire types without their wire attributes); red commit: both sides' fixture tests (`src-tauri/tests/ipc_fixtures.rs`,
+   `scripts/typecheck.mjs`, decision OQ-1 a, whose script text and `tsc` argv match the fixed pairs op 034's desktop
+   suite checks and runs itself from the scaffold on, and both sides' wire types without their wire attributes, with
+   the request mapping signatures the red test calls); red commit: both sides' fixture tests (`src-tauri/tests/ipc_fixtures.rs`,
    `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test). The phase delivers: the
-   `studio-desktop` skeleton (`build_app`, the 13-command manifest, empty `e2e-faults` feature, release
-   guard, the app icons under `src-tauri/icons/`), `src-tauri/src/wire.rs` and `tests/ipc_fixtures.rs`;
+   `studio-desktop` skeleton (`build_app`, the 13-command manifest, the empty `e2e-faults` feature kept from the
+   pre-base commit, the app icons under `src-tauri/icons/`; the release guard is phase 4's, T072), `src-tauri/src/wire.rs` and `tests/ipc_fixtures.rs`;
    `apps/desktop` package (`build`, `build:minimal`,
    `typecheck`, `typecheck:full`, `test`; the typecheck scripts and configs as contracts/ci.md names them for op 034), `index.html` (`lang`, `<title>`), `src/minimal.ts`, `src/client/wire.ts` and `decode.ts`,
    `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test; Tauri dependencies with
@@ -307,7 +321,9 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    proof-leg entry and `all` dependency (job and plants in one commit, so the hygiene gate's gate-proof test stays
    green); plants for the wire field, clippy, the Windows-only warning and the decoder types; measured gate, leg and
    cache numbers in `docs/ci.md` (F2), and the rust job and its leg re-measured after the lockfile grew (SC-006);
-   `apps/desktop/dist/` ignored for local lint runs. Rust and TypeScript share this phase because both sides of a
+   `apps/desktop/dist/` ignored for local lint runs; the `studio-stub` pid child started over `tokio::fs` and
+   `tokio::process` (operator decision Sonar a, SonarCloud rust:S7493 and rust:S7487; no behaviour change, its scenario
+   tests unchanged). Rust and TypeScript share this phase because both sides of a
    contract and their fixtures belong together.
 4. **Native host (FR-001 native side, FR-002–FR-007, FR-009, FR-011–FR-016, FR-024; Rust `src-tauri`). Needs 2, 3.**
    Red tests in `src-tauri/tests/` first (stream_lifecycle, session, seams, folders, menu, exit, exit_paths, csp,

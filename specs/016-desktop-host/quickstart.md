@@ -2,7 +2,8 @@
 
 Run from the repository root on Linux (ubuntu-24.04 or equivalent) with the packages of
 `.github/actions/desktop-env` installed (research R3). Paths are relative; scratch roots come from the tests' own temp
-helpers.
+helpers. From phase 3 on, check before a run that `pkg-config --exists webkit2gtk-4.1` exits 0 and `xvfb-run` is on
+`PATH`: op 034's `studio-desktop` and `e2e-faults` legs exit 2 without them (tasks T031, T041).
 
 ## 1. Workspace and `Gate: rust` (phase 1)
 
