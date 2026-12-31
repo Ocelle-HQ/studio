@@ -38,8 +38,10 @@
    design points the spec check and plan squad should test hardest.
 3. Spec fix 1 (check 1) left one `[NEEDS CLARIFICATION]` in FR-008. Spec fix 2 replaced it with the operator's
    answer to SPEC-2-01 (2026-12-31): the cargo suite's scope is every member except those only an opt-in leg runs
-   (`studio-desktop`), whatever `default-members` says. No marker remains. SC-003 states the one intended change on
-   `main` this brings (the cargo suite no longer tests `studio-desktop`).
+   (`studio-desktop`), whatever `default-members` says. No marker remains. The operator's answer to SPEC-2-01b
+   (2026-12-31, option c) refines it: `studio-desktop` is outside the scope (leg-only) only once it depends on `tauri`
+   or `apps/desktop/package.json` exists, judged in the worktree the suite runs in; until then the cargo suite tests
+   it with no opt-in. SC-003 now holds with no intended change on `main`.
 4. Spec fix 1 also defined the problem entry as svelte-check's existing string shape (FR-013, closed list of causes),
    the shared-input rule for absent packages (FR-019, narrowing 014 US3-10), the absent-package rule's quantifier
    (FR-012) and the cargo outcome for desktop-crate changes outside the scope (FR-008, US4 scenarios 3-5).
@@ -47,3 +49,5 @@
    scenario 4), added FR-020 for files only the `e2e-faults` leg compiles (US4 scenario 9; recognition left to the
    plan), counted FR-007 selection as an owned path for FR-019, aligned FR-002's causes of 2 with FR-013, and fixed
    US1 scenario 3 (a test-located type error is 1, new US1 scenario 9). 016's crate is named `studio-workspace-check`.
+6. The SPEC-2-01b pass renumbered User Story 4: new scenario 2 (the two leg-only conditions); old scenarios 2-10 are
+   now 3-11, and scenarios 4-6 are conditioned on a leg-only `studio-desktop`. Key Entities gained "Leg-only member".

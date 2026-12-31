@@ -18,3 +18,18 @@ testing `studio-desktop`. A range that changes the crate before 016 phase 3 is t
 leg, and with it the leg is 2 too (`build:minimal` has no package to run, FR-009), so such a change has no path to a
 usable result until 016 phase 3 adds the package. SC-003 states the change; confirm it is intended, or name the rule
 for a `studio-desktop` that does not need the frontend yet.
+
+## Operator answer to the open question (SPEC-2-01b)
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| SPEC-2-01b | answered | Operator (2026-12-31), option (c), gate `spec-2-01b` in approvals.md. spec.md FR-008 (scope exclusion follows a fact about the member in the worktree the suite runs in, not a fixed name: `studio-desktop` is leg-only when its manifest declares a `tauri` dependency or `apps/desktop/package.json` exists, otherwise in the scope with no opt-in; detection left to the plan, fixtures pin both conditions and neither), FR-007 (cargo is 2 for `apps/desktop/ipc-fixtures/**` only while the crate is leg-only), FR-009 (the leg is the only run of the crate while leg-only; no opt-in needed before), US4 title, intro, Independent Test and scenarios (new 1-2 for in-scope and leg-only crates; 3 default-members; 4-6 conditioned on leg-only; old 6-10 now 7-11), Edge Cases (ipc-fixtures, per-worktree judgement, opt-in before leg-only), Key Entities ("Leg-only member"), SC-003 (no intended change on `main`: the cargo suite still tests `studio-desktop` there); checklists/requirements.md notes 3 and 6 |
+
+The open question above is closed by this answer.
+
+Open question for the operator (raised by applying SPEC-2-01b, not answered here): the spec judges "leg-only" in
+each worktree the suite runs in, the literal reading of "a fact about the crate". In a phase that makes the crate
+leg-only (016 phase 3), `tdd-check`'s final-tests-on-base run then tests `studio-desktop` in the default cargo
+suite on a base without `tauri`, where the overlaid Tauri tests do not compile (2 unless 014 FR-016 counts them;
+FR-012 covers only the `desktop` and `dashboard-web` suites). Confirm the per-worktree reading, or name the tree
+whose fact decides (for example HEAD's, for every run of the phase).
