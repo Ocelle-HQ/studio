@@ -68,7 +68,8 @@ The host answers by setting `view` and `status` again. There is no reply through
    about public projects then and sends no intent for it (data-model.md, row 14). Do the same with the details that show
    after a loss that such an approval was stored.
 10. Supply lists and details again when the public flag of a project changes, so that they and `projects` say the same.
-    An approved rule shows what its details say and does not look at `projects`.
+    An approved rule shows what its details say; `projects` only decides whether the screen may say that public
+    projects do not get it yet. Supply lists in the order in which they were read: a list has no number.
 11. After every result `stored`, and after details that show that a lost answer was stored, read the list that it changes
     again, and the details of the item if it is still there. If a list shows a yes for public projects that the supplied
     details do not have, read these details again too: the open question goes by the details. Do the same if a list

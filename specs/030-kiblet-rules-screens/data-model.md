@@ -228,7 +228,9 @@ A message is known by the `order` of its result. Closing a short message removes
   there, also in the same update as its result: an answer about this version that was sent after the approval, whatever
   comes of it, or any other result about it (a refusal that names a newer version too); newest details or a list, each
   read after the result, that show that the version is gone, is not in force, or (*not public yet*) has the yes for
-  public projects or needs none; a list that has a newer version of the same `rule`; for *not public yet* also an own flag in `view.projects` that is `false` or `null`.
+  public projects or needs none; a list that has a newer version of the same `rule`; for *not public yet* also an own flag in `view.projects` that is `false` or `null`,
+  or for all projects that none is public; for *agents get it* also a list, or details read after the result, that show
+  that the version needs a yes for public projects.
   An item that left its list counts as gone, as in row 8. Data that are missing, being read or unread cut nothing. The
   comparison is by the version, never by the text. A message that is cut later is not announced again.
 - The message about a yes for public projects says only "Approved for public projects.", for one project and for all.
@@ -464,12 +466,25 @@ details first.
 
 **What was read about public projects stays known.** For each approved version Studio keeps in one place whether a yes
 for public projects can still come. It cannot come any more as soon as one of these says so: a stored yes for public
-projects, also one that details show after a loss; details with content in which the version has that yes, needs none or
-is not in force; details that are `gone`; the list, if it shows that yes or the version is not in force. It does not
+projects, also one that details show after a loss; details with content in which the version has that yes or is not in
+force; details that are `gone`; the list, if it shows that yes or the version is not in force. It does not
 matter whose yes it is, or if a modal was open. Details or a list that are missing, being read or unread change nothing.
 Only details with content and a greater `order` than the last thing that was noted, which show that the yes is still
 needed, bring the question back; a list alone never does. What a list says is noted with the greatest `order` known when
 it came.
+
+Final are only that yes and the end of a version. That a version needs *no* yes for public projects is not final: a
+project can become public at any time. So it is never kept, whether a list or details say it. Studio asks
+`view.projects` each time: for a version for one project its own flag, for one for all projects whether any project
+there is public.
+
+- If the own flag is `false`, or no project is public, nothing says "yet": not the tile, R, row 7 of P, or rows 9 and
+  10 of U.
+- Otherwise the version that is shown decides, if no yes and no end is known: on the tile that of the list; in R that of
+  the details, and before any were read that of the list. An own flag `null` hides nothing on the tile and in R. Row 7
+  of P, U and the messages need `true`.
+- If the content that U showed last needs no yes, U asks nothing in rows 9 and 10.
+- R leaves out "Public projects: None" while a public project is there for the version.
 
 The tile, R, row 7 of P and U all ask this one place before they say "yet". For U this is so in rows 9 and 10: if no yes
 can come, or the own flag is `false` or `null`, the first line and the title are those of rows 1 to 8, and what public
@@ -477,7 +492,10 @@ projects would get is not shown. So the open question never takes back "Public p
 
 Tests, by the words, for one project and for all, in the tile, R, row 7 of P and U: each way in which it can become
 known, with the modal open and closed; after each of them `reading`, `unread`, a missing detail, an old list, a list
-that is `unread`; then newer details that show the yes as needed again, which bring it back. The same after a stop.
+that that is `unread`; then newer details that show the yes as needed again, which bring it back. The same after a stop.
+Also a project that becomes public, and one that becomes private, with the host's duties kept: the rule was never opened,
+or was read before; the new list first and the details of before the change after it, and the other way round; the new
+read is `reading`, `unread` or missing; the old list as a new object in between.
 
 **What was read of a version stays known.** The same holds for the version itself, in the same place in the code: whether
 a waiting one can still be answered, and whether an approved one still counts. It cannot be answered, or does not count,
@@ -500,6 +518,10 @@ known of one never hides newer data about another.
 
 Known limits: these do not end a waiting version until its own details or its list say so: a refusal `newer-version` for
 it, a newer version of the same rule in the list of approved rules, and `gone` for the same version as an approved rule.
+More of them: after a stored approval, the version that it replaces counts until the list is read again; Kiblet refuses
+an answer to it. If two reads cross, a yes or an end that comes under a lower number than what was noted is not seen
+until the next list. If a restored backup of Kiblet brings back what had ended, the tile says "yet" again only after the
+rule was opened and read.
 
 A version that does not count any more gets no "yet" either. P and R ask this place in rows 1 to 5, 9 and 10, where the
 details do not decide. If the version is over, they leave out what the table below names, P also "waits" in its title, and
