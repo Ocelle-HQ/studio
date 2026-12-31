@@ -18,10 +18,11 @@ import { plainText, shortened } from '../../logic/hidden.ts';
 import { needsPublicYes } from '../../logic/publicreach.ts';
 import { inOrder, isNotAnswered } from '../../logic/state.ts';
 import type { ScreenSession } from '../../logic/state.ts';
-import type { ItemKind, List, Message, Proposal, RulesView, RuleVersion } from '../../types.ts';
+import type { ItemKind, List, Message, Proposal, Result, RulesView, RuleVersion } from '../../types.ts';
 import { exactText } from './exact-text.ts';
-import { resultSays } from './answer-parts.ts';
+import { answeredBy, resultSays } from './answer-parts.ts';
 import { hiddenFields } from './content-parts.ts';
+import type { Part } from './content-parts.ts';
 import { readingState } from './state-parts.ts';
 import type { Act, Announce } from './state-parts.ts';
 
@@ -105,6 +106,17 @@ function doneText({ action, outcome }: Message['result'], isGiven: boolean): str
   return version.project === null ? words.APPROVED_NOT_PUBLIC : words.APPROVED_NOT_YET;
 }
 
+/** Whether another message says that this approved version was given to public projects. Two rules can have the same text, so the version counts. */
+const isGivenBy = ({ subject }: Result, all: readonly Message[]): boolean =>
+  subject.kind === 'proposal' &&
+  all.some(({ result: { action, outcome, subject: other } }) => action === 'give-to-public' && outcome.is === 'stored' && other.kind === 'rule' && other.id === subject.id);
+
+/** What the message about a stored answer says. After a loss it names who approved it: that can have been somebody else. */
+function doneSays({ result, answer }: Message, isGiven: boolean, view: RulesView): Part {
+  if (answer === undefined || result.outcome.is !== 'stored') return html`${doneText(result, isGiven)}`;
+  return html`${answeredBy(answer, view)}${isGiven ? nothing : html` ${result.outcome.version?.project == null ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}`}`;
+}
+
 function message(each: Message, all: readonly Message[], view: RulesView, act: Act): TemplateResult {
   const { result, about } = each;
   const { order, outcome } = result;
@@ -112,8 +124,7 @@ function message(each: Message, all: readonly Message[], view: RulesView, act: A
   const button = (action: 'close-message' | 'open-message', name: string): TemplateResult =>
     html`<div data-actions><ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action, message: order })}>${name}</ocelle-button></div>`;
   const isDone = outcome.is === 'stored';
-  const isGiven = all.some((other) => other.result.action === 'give-to-public' && other.result.outcome.is === 'stored' && other.about === about);
-  const [heading, more] = isDone ? [doneText(result, isGiven), nothing] : resultSays(result, view);
+  const [heading, more] = isDone ? [doneSays(each, isGivenBy(result, all), view), nothing] : resultSays(result, view);
   return html`<ocelle-notice announce tone=${isDone ? 'success' : outcome.is === 'proof' ? 'neutral' : 'warning'}><strong slot="heading">${heading}</strong>
     <div data-stack>
       <div>${exactText(pieces, 'brackets')}</div>

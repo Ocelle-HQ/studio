@@ -5,7 +5,8 @@ import { html, nothing } from 'lit';
 import * as words from '../../defaults/words.ts';
 import { dateText } from '../../logic/dates.ts';
 import { proposalContent } from '../../logic/differences.ts';
-import { asNow, flagNow, reachOf, wantsStatement } from '../../logic/publicreach.ts';
+import { offers } from '../../logic/offers.ts';
+import { asNow, flagNow, publicLoss, reachOf, wantsStatement } from '../../logic/publicreach.ts';
 import type { ScreenSession } from '../../logic/state.ts';
 import type { ProposalDetail, RulesView, RuleVersion, Snapshot } from '../../types.ts';
 import { answerState, buttons, confirmation, whyOf, withoutText } from './answer-parts.ts';
@@ -48,13 +49,14 @@ function facts(version: RuleVersion, view: RulesView, isListed: boolean): Part {
   return html`${factList(rows)} ${version.links.length > 0 ? section(words.LINKS, links(version.links)) : nothing}`;
 }
 
-function others({ ends, clashes, partly }: ProposalDetail): Part {
+/** The other rules that it touches. `isOpen`: a yes can still come; else nothing is said of the rules that it would end or leave. */
+function others({ ends, clashes, partly }: ProposalDetail, isOpen: boolean): Part {
   return html`
     ${clashes.map(
       ({ other }) => html`<ocelle-notice tone="info" size="compact"
         ><strong slot="heading">${words.GOES_AGAINST}</strong>
         <div data-stack="close">
-          ${otherRule(other)}${other === null ? nothing : html`<div>${other.state === 'in-force' ? words.BOTH_COUNT : words.NOT_COUNTING}</div>`}
+          ${otherRule(other)}${other === null ? nothing : other.state !== 'in-force' ? html`<div>${words.NOT_COUNTING}</div>` : isOpen ? html`<div>${words.BOTH_COUNT}</div>` : nothing}
         </div></ocelle-notice
       >`,
     )}
@@ -64,11 +66,11 @@ function others({ ends, clashes, partly }: ProposalDetail): Part {
         <div data-stack="close">
           <div>${words.REPLACED_PART} ${exactText(part)}</div>
           ${otherRule(other)}
-          <div>${words.OTHER_STAYS}</div>
+          ${isOpen ? html`<div>${words.OTHER_STAYS}</div>` : nothing}
         </div></ocelle-notice
       >`,
     )}
-    ${ends.length === 0
+    ${ends.length === 0 || !isOpen
       ? nothing
       : html`<ocelle-notice tone="warning" size="compact"
           ><strong slot="heading">${words.ENDS_HEADING}</strong>
@@ -81,13 +83,17 @@ function others({ ends, clashes, partly }: ProposalDetail): Part {
   `;
 }
 
-/** Who can read the rule, and what public projects lose (FR-014, FR-040, US2-10, US2-12). */
+/** What a yes does to public projects: who can read the rule, and what they lose (FR-014, FR-040, US2-10, US2-12). */
 function reach(version: RuleVersion, content: ProposalDetail, seen: Seen): Part {
   const { inForce } = content;
   const preview = seen.shown?.preview ?? null;
   const publicNow: Snapshot['publicNow'] = seen.shown?.publicNow ?? {};
   // After this refusal only the yes without the public project is offered, so that one is described.
-  const { carries, lost } = reachOf(content, seen, whyOf(seen) === 'separate-yes');
+  const isWithout = whyOf(seen) === 'separate-yes';
+  const { carries } = reachOf(content, seen, isWithout);
+  // While the preview is not there, what is said is what the yes does when it is.
+  const wouldCarry = !isWithout && wantsStatement(version, inForce);
+  const lost = publicLoss(version, inForce, content.ends, wouldCarry, flagNow(version, seen));
   const variants = preview !== null && typeof preview.content !== 'string' ? preview.content : [];
   const [only] = variants;
   const isOnly = variants.length === 1;
@@ -107,8 +113,17 @@ function reach(version: RuleVersion, content: ProposalDetail, seen: Seen): Part 
       : version.appliesToPublicProject && (whyOf(seen) === 'separate-yes' || !wantsStatement(version, inForce))
         ? html`<ocelle-notice tone="neutral" size="compact">${version.project === null ? words.PUBLIC_LATER : words.PUBLIC_LATER_ONE}</ocelle-notice>`
         : nothing}
-    ${loses(lost, version, carries)}
+    ${loses(lost, version, wouldCarry)}
   `;
+}
+
+/** What they get instead: a version for one project never reaches the others. */
+function instead(lost: readonly RuleVersion[], version: RuleVersion, carries: boolean): Part {
+  if (carries) return html`<div>${words.ONLY_OWN_GETS}</div>`;
+  if (!version.appliesToPublicProject) return nothing;
+  if (version.project === null) return html`<div>${words.NEW_ONE_LATER}</div>`;
+  const isAnyOther = lost.some((each) => each.project?.id !== version.project?.id);
+  return html`<div>${words.NEW_ONE_LATER_ONE}${isAnyOther ? html` ${words.OTHERS_LOSE}` : nothing}</div>`;
 }
 
 /** What public projects lose, with their full texts, and what they get instead. */
@@ -119,17 +134,18 @@ function loses(lost: readonly RuleVersion[], version: RuleVersion, carries: bool
     <div data-stack="close">
       <div>${words.LOSES}</div>
       ${lost.map((each) => html`<div>${exactText(each.text)}</div>`)}
-      ${carries ? html`<div>${words.ONLY_OWN_GETS}</div>` : version.appliesToPublicProject ? html`<div>${words.NEW_ONE_LATER}</div>` : nothing}
+      ${instead(lost, version, carries)}
     </div></ocelle-notice
   >`;
 }
 
-/** Everything that the modal shows of the rule: its first line, and what follows after the state. */
-function contentParts(given: RuleVersion, content: ProposalDetail | null, seen: Seen, view: RulesView): [Part, Part] {
+/** Everything that the modal shows of the rule: its first line, and what follows after the state. `isOpen`: a yes can still come. */
+function contentParts(given: RuleVersion, content: ProposalDetail | null, seen: Seen, view: RulesView, isOpen = true): [Part, Part] {
   // The details can still call a project public that is not any more.
   const now = (each: RuleVersion): RuleVersion => asNow(each, seen);
   const version = now(given);
-  const inForce = content?.inForce ? now(content.inForce) : null;
+  // Without a yes to come there is no "now" and "after": then only this version is shown.
+  const inForce = isOpen && content?.inForce ? now(content.inForce) : null;
   const isListed = flagNow(given, seen) !== null;
   return [
     html`<div data-start data-line tabindex="-1" autofocus>
@@ -146,7 +162,7 @@ function contentParts(given: RuleVersion, content: ProposalDetail | null, seen: 
         </div>`}
     ${section(words.WHY, exactText(version.reason))} ${facts(version, view, isListed)}
     ${inForce === null ? nothing : differences(inForce, version, isListed)}
-    ${content === null ? nothing : html`${others(content)}${reach(version, content, seen)}`}`,
+    ${content === null ? nothing : html`${others(content, isOpen)}${isOpen ? reach(version, content, seen) : nothing}`}`,
   ];
 }
 
@@ -176,6 +192,8 @@ export function proposalModal(session: ScreenSession, view: RulesView, act: Act)
   if (step !== 'read' && version !== undefined) return { label: words.REJECT_QUESTION, body: confirmation(words.REJECT_MORE, version), footer };
   const state = answerState(session, view, words.OF_WAITING, () => isVisible(session, view));
   if (version === undefined) return { label: words.TITLE_WAITING, body: withoutText(state), footer };
-  const [first, rest] = contentParts(version, content, session, view);
+  // In rows 7 and 8 no yes can come any more.
+  const row = offers(session)?.row;
+  const [first, rest] = contentParts(version, content, session, view, row !== 7 && row !== 8);
   return { label: title(content, tile?.hasVersionInForce ?? null), footer, body: html`<div data-modal>${first} ${state} ${rest}</div>` };
 }

@@ -1,15 +1,18 @@
 // Which answers the open modal offers (specs/030 data-model.md "Which answers a modal offers", "What a refusal adds"): the
 // first row that is true decides. The rules that protect a yes are here. No browser is needed.
 import type { Detail, ProposalDetail, Refusal, RuleDetail } from '../types.ts';
-import { hasContent, proposalContent, ruleContent, sameItem } from './differences.ts';
+import { hasContent, proposalContent, ruleContent, sameItem, versionIn } from './differences.ts';
 import type { Item } from './differences.ts';
-import { asNow, needsPublicYes, wantsStatement } from './publicreach.ts';
+import { asNow, flagNow, needsPublicYes, publicYesInForce, wantsStatement } from './publicreach.ts';
 import { isLost, isThere, keyOf, NEW_STATE, openItem, refusalOf, standingOf } from './state.ts';
 import type { Action, ScreenSession, Standing } from './state.ts';
 
-/** What the open modal shows and offers: the row of the table in data-model.md. Closing is always offered. */
+/** A row of the table in data-model.md. */
+export type Row = number | '10a' | '11a';
+
+/** What the open modal shows and offers. Closing is always offered. */
 export interface Offer {
-  row: number;
+  row: Row;
   actions: Action[];
 }
 
@@ -42,7 +45,7 @@ function isChanged({ shown, agreed }: ScreenSession, why: Refusal['why'] | undef
   return agreed !== null && !sameItem(shown, agreed);
 }
 
-/** The rows of the table that say nothing about a certain kind of item: up to 11. Null: none of them is true. */
+/** The rows of the table that say nothing about a certain kind of item: up to 11, of the public-projects modal up to 10. Null: none of them is true. */
 function commonRow(session: ScreenSession, item: Item, standing: Standing | null): Offer | null {
   const key = keyOf(item);
   if (key in session.waitingFor) return { row: 1, actions: [] };
@@ -66,6 +69,7 @@ function commonRow(session: ScreenSession, item: Item, standing: Standing | null
   if (isOld || detail?.content === 'reading') return { row: 9, actions: [] };
   if (detail === null) return session.modal?.is === 'public' ? null : { row: 9, actions: [] };
   if (!hasContent(detail)) return { row: 10, actions: ['read-again'] };
+  if (session.modal?.is === 'public') return null;
   return isChanged(session, why) ? { row: 11, actions: ['go-on'] } : null;
 }
 
@@ -89,10 +93,16 @@ function ruleRow({ version, waiting }: RuleDetail, isConfirming: boolean): Offer
   return { row: 15, actions: isConfirming ? ['confirm-stop', 'back'] : ['stop', ...give] };
 }
 
-/** Rows 11 to 15 of the public-projects modal. */
+/** Rows 10a to 15 of the public-projects modal. That the question is over comes before a change: it also counts for the first details. */
 function publicRow(session: ScreenSession): Offer {
   const { shown } = session;
-  if (isChanged(session, undefined)) return { row: 11, actions: ['go-on'] };
+  const version = versionIn(shown) ?? session.given;
+  const flag = version === null ? undefined : flagNow(version, session);
+  if (publicYesInForce(version) !== null || version?.appliesToPublicProject === false || flag === false) return { row: '10a', actions: [] };
+  const standing = standingOf(session);
+  if (isChanged(session, standing === null ? undefined : refusalOf(standing.result)?.why)) return { row: 11, actions: ['go-on'] };
+  if (flag === null) return { row: '11a', actions: [] };
+  if (version !== null && version.state !== 'in-force') return { row: 12, actions: [] };
   if (shown === null || !hasContent(shown.preview)) return { row: 14, actions: shown?.preview?.content === 'reading' ? [] : ['read-again'] };
   return { row: 15, actions: ['give-to-public'] };
 }
@@ -100,7 +110,9 @@ function publicRow(session: ScreenSession): Offer {
 /** What a refusal takes away from rows 12 to 15, and what it adds in rows 13 to 15. */
 function afterRefusal({ row, actions }: Offer, why: Refusal['why'] | undefined, isProposal: boolean): Offer {
   if (why !== 'replaced-not-in-force' && why !== 'reach' && why !== 'separate-yes') return { row, actions };
-  const added: Action[] = why === 'replaced-not-in-force' && row >= 13 ? ['write-new'] : why === 'separate-yes' && row >= 14 && isProposal ? ['approve-without'] : [];
+  // Rows 10a and 11a offer nothing, and nothing is added to them.
+  const at = typeof row === 'number' ? row : 0;
+  const added: Action[] = why === 'replaced-not-in-force' && at >= 13 ? ['write-new'] : why === 'separate-yes' && at >= 14 && isProposal ? ['approve-without'] : [];
   return { row, actions: [...added, ...actions.filter((action) => action !== 'approve')] };
 }
 

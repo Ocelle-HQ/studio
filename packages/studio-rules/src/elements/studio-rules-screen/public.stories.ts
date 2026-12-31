@@ -61,3 +61,11 @@ export const PublicChanged = asked(approvedForAll, withPrivate, {
   },
 });
 export const PublicCharacters = asked(approvedForAll, wouldGet(approvedForAll, { ...BOTH, rule: { ...ruleOf(approvedForAll), text: 'Never use two date\u200B formats in one project.' } }));
+export const PublicGiven = asked(approvedForAll, wouldGet(approvedForAll, BOTH), {
+  supply: { view: oneApproved({ ...approvedForAll, publicApproval: { by: 'Ada', at: '2026-12-04T09:00:00Z' } }, {}, [wouldGet(approvedForAll, BOTH)]) },
+});
+export const PublicProjectUnknown = openedRule(
+  approvedForOne,
+  { ...oneApproved(approvedForOne, {}, [wouldGet(approvedForOne, {})]), projects: viewOf().projects.filter(({ id }) => id !== DOCS_SITE.id) },
+  { press: 'Give it to public projects' },
+);

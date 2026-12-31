@@ -140,6 +140,7 @@ export const DIFFERENCES = 'What else changes';
 
 export const HIDDEN_HEADING = 'This rule has a character you cannot see';
 export const HIDDEN_MARKED = 'A mark shows where. Some languages need such characters, but they can also hide something.';
+export const HIDDEN_ELSEWHERE = 'It is in a part that is not shown here.';
 export const HIDDEN_UNMARKED = 'Kiblet found one, but Studio could not mark the place.';
 export const LOOK_AT = 'Look at:';
 
@@ -168,6 +169,8 @@ export const ONLY_OWN_GETS = 'Only the project of this rule gets the new one wit
 export const LOSES_HEADING = 'Public projects lose a rule with your yes';
 export const LOSES = 'Public projects get this rule now:';
 export const NEW_ONE_LATER = 'They get the new one only after a separate yes.';
+export const NEW_ONE_LATER_ONE = 'Only the project of this rule gets the new one, after a separate yes.';
+export const OTHERS_LOSE = 'The others lose the old one.';
 
 export const APPROVE = 'Approve';
 export const APPROVE_WITHOUT = 'Approve without the public project';
@@ -190,6 +193,7 @@ export const VERSION = 'Version';
 export const APPROVED_BY = 'Approved by';
 export const REJECTED_BY = 'Rejected by';
 export const NOT_KNOWN = 'Not known';
+export const WAITS_AND_GOES = 'A newer version waits. It goes away too.';
 export const WAITS_FOR_IT = 'A new version waits for you';
 export const GIVE_TO_PUBLIC = 'Give it to public projects';
 export const STOP = 'Stop this rule';
@@ -208,16 +212,38 @@ export const WHAT_PUBLIC_GETS = 'What public projects get';
 export const NO_PUBLIC_NOW = 'No public project gets it now.';
 export const ANYONE_CAN_READ = 'Anyone can read this text once an agent uses it in a public project. Check that it says nothing private.';
 export const STAY_WITHOUT = 'If you do not give it to them, public projects stay without the rule they lost.';
+export const STAY_WITHOUT_ONE = 'If you do not give it to the project, it stays without the rule. Your yes gives it only to this project: other public projects that lost a rule stay without it either way.';
+export const STAY_WITHOUT_NOW = 'Public projects stay without the rule they lost.';
+export const OTHERS_STAY_WITHOUT = 'Other public projects that lost a rule stay without it.';
+export const RULE_FOR = 'Rule for';
+export const RULE_FOR_ALL = 'Rule for all projects';
+export const PUBLIC_HAVE_IT = 'Public projects get this rule already';
+export const PUBLIC_HAVE_IT_SHORT = 'Public projects get it already.';
+export const ONE_HAS_IT_SHORT = 'The public project gets it already.';
+export const FOR_PUBLIC_BY = 'Approved for them by';
+export const NOW_PRIVATE = 'The project is private';
+export const NOW_PRIVATE_MORE = 'It gets this rule without a yes of its own.';
+export const NOW_PRIVATE_SHORT = 'The project gets it already.';
+export const NOBODY_NEEDS_IT = 'No public project needs this yes';
+export const NOBODY_NEEDS_IT_SHORT = 'No public project needs a yes for it.';
+export const PROJECT_NOT_KNOWN = 'Studio does not know this project any more';
+export const PROJECT_NOT_KNOWN_MORE = 'So it cannot give it the rule.';
 
 // ---- what the modal says about its state ----
 
 export const ON_ITS_WAY = 'Your answer is on its way';
 export const NOTHING_STORED = 'Your answer was not stored.';
+export const NEWER_COUNTS = 'A newer version of this rule counts now';
+export const NEWER_COUNTS_MORE = 'It is in the tab "Approved".';
+export const VERSION_GONE = 'This version does not count any more';
+export const CANNOT_TELL_STOP = 'Studio cannot tell if it was your answer that stopped it.';
+export const CANNOT_TELL_ARRIVED = 'Studio cannot tell if your answer arrived.';
+export const READING_AGAIN = 'The rule is being read again';
 export const CANNOT_TELL = 'Studio cannot tell how it was answered.';
 export const DETAILS_READING = 'The rest is being read';
 export const DETAILS_UNREAD = 'The details could not be read';
 export const READ_AGAIN = 'Read it again';
-export const IT_CHANGED = 'This rule changed while it was open';
+export const IT_CHANGED = 'This rule has changed';
 export const CHANGE_NOT_SHOWN = 'The change is in details that are not shown here.';
 export const IS_PUBLIC_NOW = 'is public now.';
 export const IS_PRIVATE_NOW = 'is private now.';
@@ -234,6 +260,8 @@ export const OF_WAITING = {
   TEXT_MISSING: 'Studio cannot show a rule that your yes touches, so you cannot approve this one',
   PREVIEW_READING: 'What the public project gets is being read',
   PREVIEW_UNREAD: 'What the public project gets could not be read, so you cannot approve this rule yet',
+  PREVIEW_UNREAD_ONLY: 'What the public project gets could not be read',
+  PREVIEW_MISSING: 'What the public project gets is not here yet',
 };
 export const OF_APPROVED: typeof OF_WAITING = {
   ...OF_WAITING,
@@ -248,6 +276,8 @@ export const OF_PUBLIC: typeof OF_WAITING = {
   ...OF_APPROVED,
   PREVIEW_READING: 'What public projects get is being read',
   PREVIEW_UNREAD: 'What public projects get could not be read, so you cannot give it to them yet',
+  PREVIEW_UNREAD_ONLY: 'What public projects get could not be read',
+  PREVIEW_MISSING: 'What public projects get is not here yet',
 };
 
 // ---- how an answer went ----
@@ -255,7 +285,7 @@ export const OF_PUBLIC: typeof OF_WAITING = {
 export const PROOF = 'Studio asks for your password in its own window';
 export const PROOF_MORE = 'Your answer waits until you are done there.';
 export const NO_PROOF = 'Nothing was sent to your agents';
-export const NO_PROOF_MORE = 'Your answer was not confirmed, so nothing changed.';
+export const NO_PROOF_MORE = 'Your answer did not count.';
 export const ANSWER_AGAIN = 'You can answer again.';
 export const LOST = 'Studio does not know if your answer arrived';
 export const LOST_MORE = 'Read the rule again to see if your answer counts.';
@@ -271,13 +301,15 @@ export const RECORD_CHANGED_MORE = 'Your answer was not stored.';
 export const RULE_ENDED = 'This rule was stopped or replaced';
 export const RULE_ENDED_MORE = 'Your answer was not stored. If you still want the rule, write it as a new one.';
 export const REPLACED_ENDED = 'A rule that this one replaces does not count any more';
-export const REPLACED_ENDED_MORE = 'So you cannot approve this one. You can reject it and write it as a new rule.';
+export const REPLACED_ENDED_MORE = 'So you cannot approve this one.';
+export const REJECT_AND_WRITE = 'You can reject it and write it as a new rule.';
 export const TOO_FEW_PLACES = 'This rule counts in fewer places than the rule it replaces';
-/** Phase 5 connects the change: "Change the text" opens where the rule counts. */
-export const TOO_FEW_PLACES_MORE = 'So you cannot approve it like this. You can reject it, or change where it counts.';
+/** Phase 5 adds the change of where it counts. */
+export const TOO_FEW_PLACES_MORE = 'So you cannot approve it like this.';
+export const CAN_REJECT = 'You can reject it.';
 export const NEEDS_OWN_YES = 'Public projects need a yes of their own for this rule';
-export const NEEDS_OWN_YES_MORE = 'You can approve it without the public project. Studio asks you about public projects next.';
-export const WAIT = 'Kiblet needs a short break before your next try';
+export const CAN_APPROVE_WITHOUT = 'You can approve it without the public project. Studio asks you about public projects next.';
+export const WAIT = 'Kiblet needs a short break';
 export const TRY_AFTER = 'Try again in';
 export const inSeconds = (count: number): string => (count === 1 ? '1 second' : `${count} seconds`);
 export const inMinutes = (count: number): string => `${count} minutes`;
@@ -286,8 +318,10 @@ export const NOT_TAKEN = 'Kiblet did not take your answer';
 // ---- the short message ----
 
 export const APPROVED_MESSAGE = 'Approved. Your agents get it from now on.';
-export const APPROVED_NOT_PUBLIC = 'Approved. Public projects do not get it yet. It can be given to them in the tab "Approved".';
-export const APPROVED_NOT_YET = 'Approved. No project gets it yet, because the project is public. It can be given to it in the tab "Approved".';
+export const NOT_PUBLIC_YET = 'Public projects do not get it yet. It can be given to them in the tab "Approved".';
+export const NOT_YET_ONE = 'No project gets it yet, because the project is public. It can be given to it in the tab "Approved".';
+export const APPROVED_NOT_PUBLIC = `Approved. ${NOT_PUBLIC_YET}`;
+export const APPROVED_NOT_YET = `Approved. ${NOT_YET_ONE}`;
 export const STOPPED_MESSAGE = 'Stopped. No project gets it any more.';
 export const GIVEN_MESSAGE = 'Public projects get it from now on.';
 export const OPEN_RULE = 'Open this rule';

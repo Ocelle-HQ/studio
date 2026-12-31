@@ -1,12 +1,12 @@
 // The results of the answers (specs/030 data-model.md "Results", "When a settled result stops deciding"): what a new one
 // does, and what ends it. No browser is needed.
-import type { Detail, Message, Result, RulesStatus, RulesView, Sent } from '../types.ts';
+import type { Answer, Detail, Message, Result, RulesStatus, RulesView, RuleVersion, Sent } from '../types.ts';
 import { hasContent, proposalContent, versionIn } from './differences.ts';
 import type { Item } from './differences.ts';
 import { withoutOld, withoutThis } from './messages.ts';
 import { offers } from './offers.ts';
 import { needsPublicYes, reachOf } from './publicreach.ts';
-import { isLost, isThere, keyOf, NEW_STATE, nextOf, openItem, refusalOf, standingOf, tilesOf, without } from './state.ts';
+import { isLost, isThere, keyOf, NEW_STATE, NOTHING_AWAITED, nextOf, openItem, refusalOf, standingOf, tilesOf, without } from './state.ts';
 import type { Followed, ScreenSession, Standing } from './state.ts';
 
 export const LISTS = [['proposal', 'proposals'], ['rule', 'rules'], ['question', 'questions']] as const;
@@ -29,6 +29,16 @@ export function isLoss(session: ScreenSession, isWithout = false): boolean {
   return content !== null && reachOf(content, session, isWithout).lost.length > 0;
 }
 
+/** The question about public projects takes the place of the open modal. */
+const asking = (version: RuleVersion, takenAway: boolean, answer: Answer | null): Pick<ScreenSession, 'modal' | 'given' | 'shown' | 'agreed' | 'last' | 'awaited'> => ({
+  modal: { is: 'public', version: version.id, after: 'approve', takenAway, answer },
+  given: version,
+  shown: null,
+  agreed: null,
+  last: null,
+  awaited: NOTHING_AWAITED,
+});
+
 /** A stored answer: the modal closes, or asks about public projects next (US4-3), and a short message follows. */
 function takeStored(session: ScreenSession, sent: Followed, result: Result, isOpen: boolean): ScreenSession {
   const message: Message = { subject: result.subject, opens: result.subject, about: sent.about, result };
@@ -36,14 +46,7 @@ function takeStored(session: ScreenSession, sent: Followed, result: Result, isOp
   if (!isOpen) return next;
   const version = result.outcome.is === 'stored' ? result.outcome.version : null;
   if (session.modal?.is !== 'item' || result.action !== 'approve' || !needsPublicYes(version)) return { ...next, modal: null };
-  return {
-    ...next,
-    modal: { is: 'public', version: version.id, after: 'approve', takenAway: sent.takenAway },
-    given: version,
-    shown: null,
-    agreed: null,
-    last: null,
-  };
+  return { ...next, ...asking(version, sent.takenAway, null) };
 }
 
 export function takeResult(session: ScreenSession, result: Result, view: RulesView, isFirst: boolean): ScreenSession {
@@ -64,7 +67,7 @@ export function takeResult(session: ScreenSession, result: Result, view: RulesVi
     handled: { ...session.handled, [key]: result.order },
     waitingFor: without(session.waitingFor, key),
     standing: without(session.standing, key),
-    unsure: session.unsure.filter((each) => each !== key),
+    unsure: without(session.unsure, key),
     messages: withoutOld(session.messages, key),
     later: withoutOld(session.later, key),
   };
@@ -86,7 +89,7 @@ export function takeResult(session: ScreenSession, result: Result, view: RulesVi
   if (!isOpen) return { ...next, later: [...next.later, message] };
   if (newer === null || target === key) return next;
   const answered = (next.waitingFor[target] ?? next.standing[target])?.state ?? session.agreed;
-  return { ...next, modal: { is: 'item', ...newer, rule: session.from?.rule ?? rule, step: 'read' }, given: null, shown: null, agreed: answered, last: null };
+  return { ...next, modal: { is: 'item', ...newer, rule: session.from?.rule ?? rule, step: 'read' }, given: null, shown: null, agreed: answered, last: null, awaited: NOTHING_AWAITED };
 }
 
 /** Whether these details end a result (data-model.md, "When a settled result stops deciding"). */
@@ -107,11 +110,21 @@ export function settle(session: ScreenSession, view: RulesView): ScreenSession {
     const { result } = standing;
     next = { ...next, standing: without(next.standing, key), messages: withoutThis(next.messages, result), later: withoutThis(next.later, result) };
     if (!isLost(result)) continue;
-    if (detail.content === 'gone') next = { ...next, unsure: [...next.unsure, key] };
+    if (detail.content === 'gone') next = { ...next, unsure: { ...next.unsure, [key]: standing.action } };
     const version = versionIn({ detail, preview: null, project: null, publicNow: {} });
     if (next.modal?.is === 'public' && keyOf({ kind: 'rule', id: next.modal.version }) === key && version !== null && version.publicApproval !== null) {
       next = takeStored(next, standing, { ...result, outcome: { is: 'stored', version } }, true);
     }
+    const answer = version?.answer ?? null;
+    if (standing.action !== 'approve' || !needsPublicYes(version) || version.state !== 'in-force' || answer === null || !answer.yes) continue;
+    // One that was lost before this screen was there gets no more than row 7.
+    if (standing.sentAt === -Infinity) continue;
+    // The approval was stored after all, and public projects still need a yes. If the rule is open, that is asked next; a
+    // short message says it, now or after the question.
+    const item = openItem(next);
+    const message: Message = { subject: result.subject, opens: result.subject, about: standing.about, result: { ...result, outcome: { is: 'stored', version } }, answer };
+    next = { ...next, later: [...next.later, message], there: next.there.filter((order) => order !== result.order) };
+    if (item !== null && keyOf(item) === key) next = { ...next, ...asking(version, standing.takenAway, answer) };
   }
   return next;
 }

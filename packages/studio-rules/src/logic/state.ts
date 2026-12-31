@@ -103,8 +103,10 @@ export interface ScreenSession extends Session {
   around: Tile[];
   /** Each item that was in a list: null while it is there, else the number of its newest details when it left. */
   lists: Record<string, number | null>;
-  /** The items that were gone after a loss: nobody can tell how they were answered. */
-  unsure: string[];
+  /** The items that were gone after a loss, with the answer that was lost: nobody can tell what came of it. */
+  unsure: Record<string, Sent['action']>;
+  /** What the person asked to read again counts as being read until its number is greater than this one. */
+  awaited: { detail: number | null; preview: number | null };
   /** The rule that the open modal is about, as its tile has it; the public-projects modal can stand for a waiting one. */
   from: OfRule | null;
   /** The version of the public-projects modal, for as long as it has no details. */
@@ -122,6 +124,8 @@ export interface Step {
 
 export const START_LINE: FocusTarget = { is: 'start-line' };
 export const SELECTED_TAB: FocusTarget = { is: 'selected-tab' };
+
+export const NOTHING_AWAITED: ScreenSession['awaited'] = { detail: null, preview: null };
 
 export function createSession(): ScreenSession {
   return {
@@ -141,7 +145,8 @@ export function createSession(): ScreenSession {
     tiles: [],
     around: [],
     lists: {},
-    unsure: [],
+    unsure: {},
+    awaited: NOTHING_AWAITED,
     from: null,
     given: null,
     there: [],

@@ -19,6 +19,11 @@ export const modalStyles = css`
     gap: var(--ocelle-space-4);
     container-type: inline-size;
   }
+  /* Room between the frame of the focus and the line. The negative margin, as wide as the frame, keeps the line in place. */
+  [data-modal] > [data-start] {
+    margin: var(--ocelle-focus-offset-inset);
+    padding: var(--ocelle-space-1);
+  }
   [data-line] {
     display: flex;
     flex-wrap: wrap;
@@ -80,6 +85,8 @@ const partsOf = ({ kind, rule, version, part }: RuleLink): (string | null)[] => 
 export interface Hidden {
   marked: string[];
   unmarked: string[];
+  /** The ones in a part that is not shown here. */
+  elsewhere?: string[];
 }
 
 /** The texts that are shown for each field. `more`: texts that are shown with the version and belong to one of its fields. */
@@ -104,6 +111,13 @@ export function hiddenInText(version: Checked): Hidden {
   return { marked: marked.filter(isText), unmarked: unmarked.filter(isText) };
 }
 
+/** The same for another rule, of which only the text is shown. */
+function hiddenBeyondText(version: Checked): Hidden {
+  const { marked, unmarked } = hiddenFields(version);
+  const isText = (field: string): boolean => field === words.TEXT_FIELD;
+  return { marked: marked.filter(isText), elsewhere: marked.filter((field) => !isText(field)), unmarked };
+}
+
 /** The same for one part of the public preview, without what the warning of the rule itself says for the same text. */
 export function hiddenInPreview({ rule: there, projects, leftOut: gone }: PublicVariant, version: RuleVersion): Hidden {
   const own = textsIn(version);
@@ -117,11 +131,12 @@ export function hiddenInPreview({ rule: there, projects, leftOut: gone }: Public
 }
 
 /** The warning about hidden characters, before the text it is about. */
-export function warning({ marked, unmarked }: Hidden): Part {
-  if (marked.length + unmarked.length === 0) return nothing;
+export function warning({ marked, unmarked, elsewhere: hidden = [] }: Hidden): Part {
+  if (marked.length + unmarked.length + hidden.length === 0) return nothing;
   return html`<ocelle-notice tone="warning" size="compact" data-warning
     ><strong slot="heading">${words.HIDDEN_HEADING}</strong>
     ${marked.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(marked)}. ${words.HIDDEN_MARKED}</div>` : nothing}
+    ${hidden.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(hidden)}. ${words.HIDDEN_ELSEWHERE}</div>` : nothing}
     ${unmarked.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(unmarked)}. ${words.HIDDEN_UNMARKED}</div>` : nothing}</ocelle-notice
   >`;
 }
@@ -131,7 +146,7 @@ export const wordForWord = (text: string): Part => html`<ocelle-card inset densi
 
 /** Another rule with its full text, or the sentence that there is none. */
 export const otherRule = (version: RuleVersion | null): Part =>
-  version === null ? html`<div>${words.NO_TEXT}</div>` : html`${warning(hiddenFields(version))}<div data-text>${exactText(version.text)}</div>`;
+  version === null ? html`<div>${words.NO_TEXT}</div>` : html`${warning(hiddenBeyondText(version))}<div data-text>${exactText(version.text)}</div>`;
 
 type Fields = Omit<PublicVariant['rule'], 'text' | 'hiddenCharacters'> & { source?: string | null; appliesToPublicProject?: boolean };
 

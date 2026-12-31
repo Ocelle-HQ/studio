@@ -9,6 +9,8 @@ import * as words from '../../defaults/words.ts';
 import { dateText } from '../../logic/dates.ts';
 import { versionIn } from '../../logic/differences.ts';
 import { offers } from '../../logic/offers.ts';
+import type { Row } from '../../logic/offers.ts';
+import { needsPublicYes, publicYesInForce } from '../../logic/publicreach.ts';
 import { isLost, openItem, refusalOf, standingOf } from '../../logic/state.ts';
 import type { Action, ScreenSession } from '../../logic/state.ts';
 import type { Answer, Refusal, Result, RulesView, RuleVersion } from '../../types.ts';
@@ -34,15 +36,20 @@ export function whyOf(session: Pick<ScreenSession, 'modal' | 'standing'>): Refus
 
 const seconds = (count: number): string => (count < 90 ? words.inSeconds(count) : words.inMinutes(Math.ceil(count / 60)));
 
-const answeredBy = ({ yes, by, at }: Answer, view: RulesView): Part =>
+export const answeredBy = ({ yes, by, at }: Answer, view: RulesView): Part =>
   html`${yes ? words.APPROVED_BY : words.REJECTED_BY} ${exactText(by)}, ${dateText(at, view.now, view.timeZone)}.`;
 
-/** What a result says, in the modal and in a message. */
-export function resultSays(result: Result, view: RulesView): Said {
+const ANSWERS: readonly Action[] = ['approve', 'approve-without', 'stop', 'give-to-public', 'reject'];
+
+/** What a result says, in the modal and in a message. `offered`: the actions of the modal; null in a message, which has none. */
+export function resultSays(result: Result, view: RulesView, offered: readonly Action[] | null = null): Said {
   const { outcome } = result;
+  // What the person can do is said only where it is offered.
+  const isOffered = (...needed: Action[]): boolean => offered === null || needed.every((each) => offered.includes(each));
+  const canAnswer = offered === null || ANSWERS.some((each) => offered.includes(each));
   if (outcome.is === 'proof') return [words.PROOF, html`${words.PROOF_MORE}`];
-  if (outcome.is === 'no-proof') return [words.NO_PROOF, html`${words.NO_PROOF_MORE}`];
-  if (outcome.is === 'signed-out' || outcome.is === 'not-stored') return [words.NOTHING_STORED, html`${words.ANSWER_AGAIN}`];
+  if (outcome.is === 'no-proof') return [words.NO_PROOF, html`${words.NO_PROOF_MORE}${canAnswer ? html` ${words.ANSWER_AGAIN}` : nothing}`];
+  if (outcome.is === 'signed-out' || outcome.is === 'not-stored') return [words.NOTHING_STORED, canAnswer ? html`${words.ANSWER_AGAIN}` : nothing];
   if (isLost(result)) return [words.LOST, html`${outcome.is === 'not-checked' ? html`${words.NOT_CHECKED} ` : nothing}${words.LOST_MORE}`];
   const refusal = refusalOf(result);
   switch (refusal?.why) {
@@ -57,15 +64,15 @@ export function resultSays(result: Result, view: RulesView): Said {
     case 'rule-ended':
       return [words.RULE_ENDED, html`${words.RULE_ENDED_MORE}`];
     case 'replaced-not-in-force':
-      return [words.REPLACED_ENDED, html`${words.REPLACED_ENDED_MORE}`];
+      return [words.REPLACED_ENDED, html`${words.REPLACED_ENDED_MORE}${isOffered('reject', 'write-new') ? html` ${words.REJECT_AND_WRITE}` : nothing}`];
     case 'reach':
-      return [words.TOO_FEW_PLACES, html`${words.TOO_FEW_PLACES_MORE}`];
+      return [words.TOO_FEW_PLACES, html`${words.TOO_FEW_PLACES_MORE}${isOffered('reject') ? html` ${words.CAN_REJECT}` : nothing}`];
     case 'separate-yes':
-      return [words.NEEDS_OWN_YES, html`${words.NEEDS_OWN_YES_MORE}`];
+      return [words.NEEDS_OWN_YES, isOffered('approve-without') ? html`${words.CAN_APPROVE_WITHOUT}` : nothing];
     case 'wait':
-      return [words.WAIT, html`${words.NOTHING_STORED} ${words.TRY_AFTER} ${seconds(refusal.seconds)}.`];
+      return [words.WAIT, html`${words.NOTHING_STORED}${canAnswer ? html` ${words.TRY_AFTER} ${seconds(refusal.seconds)}.` : nothing}`];
     default:
-      return [words.NOT_TAKEN, html`${words.NOTHING_STORED} ${words.ANSWER_AGAIN}`];
+      return [words.NOT_TAKEN, html`${words.NOTHING_STORED}${canAnswer ? html` ${words.ANSWER_AGAIN}` : nothing}`];
   }
 }
 
@@ -89,8 +96,26 @@ function changedProjects(session: ScreenSession): { name: string; flag: boolean 
     .map((id) => ({ name: names.get(id) ?? id, flag: now[id] ?? null }));
 }
 
+/** Row 8, by its case. */
+function goneSays(session: ScreenSession, view: RulesView, of: Of): Said {
+  const item = openItem(session);
+  const lost = item === null ? undefined : session.unsure[`${item.kind}:${item.id}`];
+  if (item?.kind !== 'rule') return [of.GONE, lost === undefined ? nothing : html`${words.CANNOT_TELL}`];
+  const rule = session.from?.rule ?? session.given?.rule;
+  const items = 'items' in view.rules ? view.rules.items : null;
+  const isNewer = items?.some((each) => each.rule === rule && each.id !== item.id) === true;
+  const isPublic = session.modal?.is === 'public';
+  const after: Part = lost === undefined ? nothing : isPublic ? html` ${words.CANNOT_TELL_ARRIVED}` : lost === 'stop' && !isNewer ? html` ${words.CANNOT_TELL_STOP}` : nothing;
+  if (isNewer) return [words.NEWER_COUNTS, html`${words.NEWER_COUNTS_MORE}${after}`];
+  // Only a list that was read now can say that no version of the rule counts.
+  return [view.rules.state === 'read' ? of.GONE : words.VERSION_GONE, after];
+}
+
+/** The own version of the question about public projects. */
+const versionOf = ({ shown, given }: ScreenSession): RuleVersion | null => versionIn(shown) ?? given;
+
 /** What the row says; null: nothing beside the result. */
-function rowSays(row: number, session: ScreenSession, view: RulesView, of: Of, isVisible: () => boolean): Said | null {
+function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVisible: () => boolean): Said | null {
   const { shown } = session;
   const item = openItem(session);
   const standing = standingOf(session);
@@ -105,11 +130,25 @@ function rowSays(row: number, session: ScreenSession, view: RulesView, of: Of, i
     case 3:
       return [words.NO_ANSWER, html`${words.NO_ANSWER_FROM} ${exactText(view.address)}. ${of.NO_ANSWER_MODAL}`];
     case 7: {
-      const answer = versionIn(shown)?.answer;
-      return standing === null && answer != null ? [words.ALREADY_ANSWERED, answeredBy(answer, view)] : null;
+      const version = versionIn(shown);
+      if (item?.kind !== 'proposal' || version?.answer == null) return null;
+      const isOpen = version.answer.yes && version.state === 'in-force' && needsPublicYes(version);
+      return [words.ALREADY_ANSWERED, html`${answeredBy(version.answer, view)}${isOpen ? html` ${version.project === null ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}` : nothing}`];
     }
     case 8:
-      return [of.GONE, session.unsure.includes(key) ? html`${words.CANNOT_TELL}` : nothing];
+      return goneSays(session, view, of);
+    case 4:
+    case 5:
+      return shown?.detail?.content === 'reading' ? [words.READING_AGAIN, nothing] : null;
+    case '10a': {
+      const version = versionOf(session);
+      const yes = publicYesInForce(version);
+      if (yes !== null) return [words.PUBLIC_HAVE_IT, html`${words.FOR_PUBLIC_BY} ${exactText(yes.by)}, ${dateText(yes.at, view.now, view.timeZone)}.`];
+      // A version that is not in force is with no project, so nothing is said of who has it.
+      return version?.project == null || version.state !== 'in-force' ? [words.NOBODY_NEEDS_IT, nothing] : [words.NOW_PRIVATE, html`${words.NOW_PRIVATE_MORE}`];
+    }
+    case '11a':
+      return [words.PROJECT_NOT_KNOWN, html`${words.PROJECT_NOT_KNOWN_MORE}`];
     case 9:
       return [words.DETAILS_READING, nothing];
     case 10:
@@ -128,39 +167,50 @@ function rowSays(row: number, session: ScreenSession, view: RulesView, of: Of, i
     case 13:
       return [of.TEXT_MISSING, nothing];
     case 14:
-      return [shown?.preview?.content === 'reading' ? of.PREVIEW_READING : of.PREVIEW_UNREAD, nothing];
+      if (shown?.preview == null || shown.preview.content === 'missing') return [of.PREVIEW_MISSING, nothing];
+      if (shown.preview.content === 'reading') return [of.PREVIEW_READING, nothing];
+      return [whyOf(session) === 'separate-yes' ? of.PREVIEW_UNREAD_ONLY : of.PREVIEW_UNREAD, nothing];
     default:
       return null;
   }
 }
 
 /** The number of what the row is about, so that a second one of the same kind is announced too (plan D15). */
-function rowKey(row: number, { shown }: ScreenSession, result: Result | undefined): string {
-  return [row, row < 9 ? result?.order : undefined, ...([10, 11, 14].includes(row) ? [shown?.detail?.order, shown?.preview?.order] : [])].join();
+function rowKey(row: Row, { shown }: ScreenSession, result: Result | undefined): string {
+  if (row === 10 || row === 11 || row === 14) return [row, shown?.detail?.order, shown?.preview?.order].join();
+  return [row, typeof row === 'number' && row < 9 ? result?.order : undefined].join();
 }
 
 /** Texts from Kiblet in the notices, by the field they belong to: they get their warning before the notice (FR-009). */
-function hiddenHere(row: number, session: ScreenSession, result: Result | undefined): Part {
+function hiddenHere(row: Row, session: ScreenSession, result: Result | undefined, isNamed: boolean): Part {
   const refusal = result === undefined ? null : refusalOf(result);
-  const by = refusal?.why === 'answered' ? refusal.answer.by : refusal?.why === 'question-answered' ? refusal.by : '';
-  const names = row === 11 ? changedProjects(session).map(({ name }) => name) : [];
-  const marked = [...(isHidden(by) ? ['answer'] : []), ...(names.some(isHidden) ? ['project'] : [])];
+  const version = session.modal?.is === 'public' ? versionOf(session) : versionIn(session.shown);
+  const by = [
+    refusal?.why === 'answered' ? refusal.answer.by : refusal?.why === 'question-answered' ? refusal.by : '',
+    row === 7 && openItem(session)?.kind === 'proposal' ? (version?.answer?.by ?? '') : '',
+    session.modal?.is === 'public' ? (session.modal.answer?.by ?? '') : '',
+  ];
+  const names = [...(row === 11 ? changedProjects(session).map(({ name }) => name) : []), ...(isNamed ? [version?.project?.name ?? ''] : [])];
+  const marked = [...(by.some(isHidden) ? ['answer'] : []), ...(row === '10a' && isHidden(publicYesInForce(version)?.by ?? '') ? ['publicApproval'] : []), ...(names.some(isHidden) ? ['project'] : [])];
   return warning({ marked, unmarked: [] });
 }
 
-/** The notices about the last answer and about the state of the item. */
-export function answerState(session: ScreenSession, view: RulesView, of: Of, isVisible: () => boolean): Part {
+/** The notices about the last answer and about the state of the item. `isNamed`: the first line names the rule's project. */
+export function answerState(session: ScreenSession, view: RulesView, of: Of, isVisible: () => boolean, isNamed = false): Part {
   const offer = offers(session);
   if (offer === null) return nothing;
-  const { row } = offer;
+  const { row, actions } = offer;
   const standing = standingOf(session);
   const result = standing === null || standing.isOver || standing.result.outcome.is === 'stored' ? undefined : standing.result;
   const notice = ([heading, more]: Said, key: string, tone: 'neutral' | 'warning'): Part =>
     html`${keyed(key, html`<ocelle-notice announce tone=${tone} data-row=${row}><strong slot="heading">${heading}</strong>${more === nothing ? nothing : html`<div>${more}</div>`}</ocelle-notice>`)}`;
   const said = rowSays(row, session, view, of, isVisible);
   // Rows 1 to 3 are about the screen or an answer that is out; the last result is said again after them.
-  const about = result !== undefined && row > 3 ? notice(resultSays(result, view), `result ${result.order}`, 'warning') : nothing;
-  return html`${hiddenHere(row, session, result)}${about}${said === null ? nothing : notice(said, rowKey(row, session, result), row === 1 || row === 9 ? 'neutral' : 'warning')}`;
+  // What the details say of an answer, or that the item is gone, takes the place of the last result.
+  const isHeld = row === 1 || row === 2 || row === 3 || row === 8 || (row === 7 && said !== null);
+  const told = isHeld ? undefined : result;
+  const about = told === undefined ? nothing : notice(resultSays(told, view, actions), `result ${told.order}`, 'warning');
+  return html`${hiddenHere(row, session, told, isNamed)}${about}${said === null ? nothing : notice(said, rowKey(row, session, result), row === 1 || row === 9 ? 'neutral' : 'warning')}`;
 }
 
 /** The body of a modal that has nothing to show of its rule. */

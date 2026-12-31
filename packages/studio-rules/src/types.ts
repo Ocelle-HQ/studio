@@ -348,11 +348,14 @@ export interface Sent {
   signedOut: boolean;
 }
 
+/** A preview as the screen holds it. `missing`: it was there and went away; its number still counts. */
+export type ShownPreview = Omit<Preview, 'content'> & { content: Preview['content'] | 'missing' };
+
 export interface Snapshot {
   /** Item: its details. Form: those it started from; null for a new rule. */
   detail: Detail | null;
   /** Item: if the yes needs it. Public-projects modal: always. */
-  preview: Preview | null;
+  preview: ShownPreview | null;
   /** Form only: the chosen project. */
   project: Project | null;
   /** The public flag of each project in the preview and of the rule's own project, by id; null: not in `view.projects`. */
@@ -361,11 +364,13 @@ export interface Snapshot {
 
 export type Modal =
   | { is: 'item'; kind: ItemKind; id: string; rule: string | null; step: 'read' | 'confirm-reject' | 'confirm-stop' }
-  | { is: 'public'; version: string; after: 'approve' | 'save' | null; takenAway: boolean }
+  | { is: 'public'; version: string; after: 'approve' | 'save' | null; takenAway: boolean; answer: Answer | null }
   | { is: 'form'; rule: string | null; step: 'write' | 'check-characters' };
 
 /** A message about a result that arrived while its modal was closed, or about one that was stored. */
 export interface Message {
+  /** Who approved it, if a lost approval turned out to be stored: it can have been somebody else. */
+  answer?: Answer;
   subject: Subject;
   /** What opens from it. After `newer-version` this is the version to look at now. */
   opens: Subject;

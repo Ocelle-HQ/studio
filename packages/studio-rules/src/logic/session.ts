@@ -14,6 +14,7 @@ import {
   hasTabs,
   keyOf,
   NEW_STATE,
+  NOTHING_AWAITED,
   openItem,
   refusalOf,
   SELECTED_TAB,
@@ -58,6 +59,7 @@ function openAt(session: ScreenSession, target: Item, from: OfRule, view: RulesV
     shown: null,
     last: null,
     given: null,
+    awaited: NOTHING_AWAITED,
     from,
     opener: { is: 'tile', subject: { kind: from.kind, id: from.id } },
     around: session.tiles,
@@ -96,7 +98,7 @@ function send(session: ScreenSession, action: Sent['action'], version: RuleVersi
       modal,
       standing: without(session.standing, key),
       waitingFor: { ...session.waitingFor, [key]: sent },
-      unsure: session.unsure.filter((each) => each !== key),
+      unsure: without(session.unsure, key),
       messages: withoutOld(session.messages, key).filter((each) => isShort(each) || each.result.order !== old),
     },
     intent,
@@ -105,11 +107,12 @@ function send(session: ScreenSession, action: Sent['action'], version: RuleVersi
 }
 
 /** What is asked for again is being read from this moment on, so a second press finds nothing to press. */
-function readingAgain(session: ScreenSession, item: Item, isPreview: boolean): Snapshot | null {
-  const { shown } = session;
-  if (shown === null) return null;
-  if (isPreview) return { ...shown, preview: { version: item.id, order: shown.preview?.order ?? -Infinity, content: 'reading' } };
-  return { ...shown, detail: { kind: item.kind, id: item.id, order: shown.detail?.order ?? -Infinity, content: 'reading' } };
+function readingAgain(session: ScreenSession, item: Item, isPreview: boolean): ScreenSession {
+  const { shown, awaited } = session;
+  if (shown === null) return session;
+  const order = (isPreview ? shown.preview : shown.detail)?.order ?? -Infinity;
+  if (isPreview) return { ...session, awaited: { ...awaited, preview: order }, shown: { ...shown, preview: { version: item.id, order, content: 'reading' } } };
+  return { ...session, awaited: { ...awaited, detail: order }, shown: { ...shown, detail: { kind: item.kind, id: item.id, order, content: 'reading' } } };
 }
 
 function pressOnPage(session: ScreenSession, action: Action, message: number | undefined, view: RulesView | null): Step {
@@ -146,8 +149,14 @@ function pressAnswer(session: ScreenSession, shown: Snapshot, action: Action, vi
     case 'confirm-stop':
       return send(session, 'stop', version, view, { name: 'studio-rule-stop', detail: { version: version.id } });
     case 'ask-public': {
-      const asked: ScreenSession = { ...session, modal: { is: 'public', version: version.id, after: null, takenAway: false }, given: version };
-      return { session: view === null ? asked : show(asked, view), intent: { name: 'studio-rule-read-public-preview', detail: { version: version.id } }, focus: START_LINE };
+      const asked: ScreenSession = { ...session, modal: { is: 'public', version: version.id, after: null, takenAway: false, answer: null }, given: version };
+      const next = view === null ? asked : show(asked, view);
+      return {
+        // Content that is there is shown at once; anything else is being read from now on.
+        session: hasContent(next.shown?.preview ?? null) ? next : readingAgain(next, { kind: 'rule', id: version.id }, true),
+        intent: { name: 'studio-rule-read-public-preview', detail: { version: version.id } },
+        focus: START_LINE,
+      };
     }
     case 'give-to-public':
       return send(session, 'give-to-public', version, view, { name: 'studio-rule-give-to-public', detail: { version: version.id, shown: orders } });
@@ -180,7 +189,7 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
       isPreview && session.modal.is === 'public'
         ? { name: 'studio-rule-read-public-preview', detail: { version: item.id } }
         : { name: 'studio-rules-open-item', detail: { kind: item.kind, id: item.id } };
-    return { session: { ...session, shown: readingAgain(session, item, isPreview) }, intent, focus: START_LINE };
+    return { session: readingAgain(session, item, isPreview), intent, focus: START_LINE };
   }
   if (action !== 'go-on') return pressAnswer(session, shown, action, view);
   const standing = standingOf(session);

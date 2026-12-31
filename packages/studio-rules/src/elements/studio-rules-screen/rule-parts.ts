@@ -1,4 +1,5 @@
 // The modal of an approved rule (US4, RUL-08): the same facts as a waiting one, and whether public projects get it.
+import '@ocelle/elements/ocelle-card.js';
 import '@ocelle/elements/ocelle-notice.js';
 import '@ocelle/elements/ocelle-pill-tag.js';
 import { html, nothing } from 'lit';
@@ -65,7 +66,8 @@ export function ruleModal(session: ScreenSession, view: RulesView, act: Act): Mo
   const footer = buttons(session, act);
   if (step !== 'read' && version !== undefined) {
     const waiting = read?.waiting ?? null;
-    return { label: words.STOP_QUESTION, footer, body: confirmation(words.STOP_MORE, version, waiting === null ? nothing : html`<div>${words.WAITS_THERE}</div>${otherRule(waiting.version)}`) };
+    const more = waiting === null ? nothing : html`<ocelle-card inset density="compact" data-waiting><div data-stack="close"><div>${words.WAITS_AND_GOES}</div>${otherRule(waiting.version)}</div></ocelle-card>`;
+    return { label: words.STOP_QUESTION, footer, body: confirmation(words.STOP_MORE, version, more) };
   }
   const state = answerState(session, view, words.OF_APPROVED, () => isVisible(session, view));
   if (version === undefined) return { label: words.TITLE_APPROVED, body: withoutText(state), footer };

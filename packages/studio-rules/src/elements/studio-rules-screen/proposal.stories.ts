@@ -1,7 +1,7 @@
 // The modal of a waiting rule: what a yes covers (US1, US2), and one story for each row of the answer table.
 import type { StoryFile } from '../../../gallery/steps.ts';
 import type { RuleVersion } from '../../types.ts';
-import { dates, datesNow, detailOf, formats, opened, ordinary, previewOf, single, tests } from './fixtures.ts';
+import { dates, datesNow, detailOf, formats, opened, ordinary, single, tests } from './fixtures.ts';
 
 export default { title: 'Rules/Waiting rule', component: 'studio-rules-screen' } satisfies StoryFile;
 
@@ -47,4 +47,4 @@ const changed: RuleVersion = { ...tests, text: 'Write the test first. Show that 
 export const WaitingChanged = opened(tests, single(tests), { supply: { view: { ...single(tests), details: [detailOf(changed, 9)] } } });
 export const WaitingUnknownState = opened(tests, single({ ...tests, state: 'paused' }));
 export const WaitingTextMissing = opened(ordinary, single(ordinary, { ends: [{ id: 'v-lost-1', version: null, waiting: null }] }));
-export const WaitingPreviewMissing = opened(plainDates, { ...single(plainDates), previews: [previewOf(plainDates, 6, 'unread')] });
+export const WaitingPreviewMissing = opened(plainDates, { ...single(plainDates), previews: [] });

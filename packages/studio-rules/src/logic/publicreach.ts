@@ -1,5 +1,5 @@
 // Public reach (specs/030 data-model.md "The public statement", "What public projects lose"). No browser is needed.
-import type { Ending, Preview, ProposalDetail, RuleVersion, Session } from '../types.ts';
+import type { Ending, ProposalDetail, RuleVersion, Session, ShownPreview } from '../types.ts';
 
 /** What was on the screen, and what the person went on with. */
 type Seen = Pick<Session, 'shown' | 'agreed'>;
@@ -29,7 +29,7 @@ export function wantsStatement(version: RuleVersion, inForce: RuleVersion | null
 }
 
 /** Whether "Approve" carries the public statement. */
-export function carriesStatement(version: RuleVersion, inForce: RuleVersion | null, preview: Preview | null): boolean {
+export function carriesStatement(version: RuleVersion, inForce: RuleVersion | null, preview: ShownPreview | null): boolean {
   return wantsStatement(version, inForce) && preview !== null && typeof preview.content !== 'string';
 }
 
@@ -54,6 +54,9 @@ export function publicLoss(
 /** Whether public projects would get this approved version only with a yes of their own (FR-037). */
 export const needsPublicYes = (version: RuleVersion | null): version is RuleVersion =>
   version !== null && version.appliesToPublicProject && version.publicApproval === null;
+
+/** The approval for public projects, if the version counts: then they have the rule already. */
+export const publicYesInForce = (version: RuleVersion | null): RuleVersion['publicApproval'] => (version?.state === 'in-force' ? version.publicApproval : null);
 
 /** What "Approve" covers, as the person sees it: whether it carries the statement, and what public projects lose. */
 export function reachOf({ version, inForce, ends }: ProposalDetail, seen: Seen, without: boolean): { carries: boolean; lost: RuleVersion[] } {

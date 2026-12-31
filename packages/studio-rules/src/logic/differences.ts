@@ -1,6 +1,6 @@
 // Differences (specs/030 plan D4, data-model.md "What is compared"): what was on the screen, and what the person goes
 // on with, are snapshots; one function compares two of them. No browser is needed.
-import type { Detail, ItemKind, Preview, Project, ProposalDetail, RuleDetail, RulesView, RuleVersion, Snapshot } from '../types.ts';
+import type { Detail, ItemKind, Project, ProposalDetail, RuleDetail, RulesView, RuleVersion, ShownPreview, Snapshot } from '../types.ts';
 import { wantsStatement } from './publicreach.ts';
 
 export interface Item {
@@ -13,7 +13,7 @@ const UNORDERED = new Set(['kinds', 'paths', 'hiddenCharacters']);
 
 const isContent = (content: unknown): boolean => typeof content === 'object' && content !== null;
 
-export const hasContent = (part: Detail | Preview | null): boolean => part !== null && isContent(part.content);
+export const hasContent = (part: Detail | ShownPreview | null): boolean => part !== null && isContent(part.content);
 
 /** What a waiting rule holds, or null while it is not there. */
 export function proposalContent(snapshot: Snapshot | null): ProposalDetail | null {
@@ -47,34 +47,46 @@ function canonical(value: unknown, field = ''): string {
 export const equal = (a: unknown, b: unknown): boolean => a === b || canonical(a) === canonical(b);
 
 /** The public flag of each project that the preview names and of the rule's own project, by id; empty without content. */
-function publicNow(preview: Preview | null, own: RuleVersion | null, projects: readonly Project[]): Snapshot['publicNow'] {
+function publicNow(preview: ShownPreview | null, own: RuleVersion | null, projects: readonly Project[]): Snapshot['publicNow'] {
   if (preview === null || typeof preview.content === 'string') return {};
   const ids = preview.content.flatMap((variant) => variant.projects.map(({ id }) => id));
   if (own?.project) ids.push(own.project.id);
   return Object.fromEntries(ids.map((id) => [id, projects.find((project) => project.id === id)?.public ?? null]));
 }
 
-/** The newer one of what was shown and what is supplied. What is gone from the view keeps its number, without content. */
-function newer<T extends Detail | Preview>(supplied: T | undefined, before: T | null, without: 'reading' | 'unread'): T | null {
+/**
+ * The newer one of what was shown and what is supplied. What is gone from the view keeps its number, without content.
+ * `awaited`: the person asked for it again, so only a greater number than this one takes the place of what is shown.
+ */
+function newer<T extends { order: number; content: unknown }>(supplied: T | undefined, before: T | null, without: T['content'], awaited: number | null): T | null {
+  if (awaited !== null && (supplied === undefined || supplied.order <= awaited)) return before;
   if (supplied === undefined) return before === null ? null : { ...before, content: without };
   return before !== null && supplied.order < before.order ? before : supplied;
 }
 
 /**
  * What the view holds for an open item. `before` is what was shown of the same item. `given`: this is the public-projects
- * modal, which always needs the preview, and this is its version, for as long as there are no details.
+ * modal, which always needs the preview, and this is its version, for as long as there are no details. `awaited`: the
+ * numbers of what the person asked for again.
  */
-export function snapshotOf(item: Item, view: RulesView, before: Snapshot | null, given: RuleVersion | null = null): Snapshot {
-  const detail = newer(
+export function snapshotOf(
+  item: Item,
+  view: RulesView,
+  before: Snapshot | null,
+  given: RuleVersion | null = null,
+  awaited: { detail: number | null; preview: number | null } = { detail: null, preview: null },
+): Snapshot {
+  const detail = newer<Detail>(
     view.details.find((each) => each.kind === item.kind && each.id === item.id),
     before?.detail ?? null,
     'reading',
+    awaited.detail,
   );
   const read: Snapshot = { detail, preview: null, project: null, publicNow: {} };
   const content = proposalContent(read);
   // While the details are read again it is not known if the yes needs the preview: what was shown stays.
   const needed = given !== null || (content === null ? before?.preview != null : wantsStatement(content.version, content.inForce));
-  const preview = needed ? newer(view.previews.find((each) => each.version === item.id), before?.preview ?? null, 'unread') : null;
+  const preview = needed ? newer<ShownPreview>(view.previews.find((each) => each.version === item.id), before?.preview ?? null, 'missing', awaited.preview) : null;
   return { ...read, preview, publicNow: publicNow(preview, versionIn(read) ?? given ?? versionIn(before), view.projects) };
 }
 

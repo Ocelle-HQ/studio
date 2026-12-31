@@ -19,6 +19,9 @@ package itself.
   does, and `messages.ts` the messages above the tabs. The imports go one way: `state.ts` imports none of the others.
 - **What a yes covers.** The session holds what was on the screen. A yes names exactly that, and none is offered after a
   difference until the person goes on with the new state. A press is judged by what was shown, not by newer data.
+- **Read again.** After "Read it again", and after "Give it to public projects" without a preview, the details or the
+  preview count as being read until `view` has them with a greater `order`. An older `unread` does not end this. A
+  preview that `view` does not have any more is missing, which is not a failure.
 - **The number for other places.** `waitingCount()` gives the number of waiting items, or `null` while it is not known.
 - **Words.** Every word on the screen that is not data is in `src/defaults/words.ts`.
 - **Logic without a browser.** `src/logic/` uses only TypeScript that Node can strip, so its tests import it directly.
