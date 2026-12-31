@@ -440,6 +440,7 @@ const CUTS = [
   ['details: for no public project', (now) => ({ details: [ruleDetail({ ...now, appliesToPublicProject: false }, 30)] }), 'yet'],
   ['details as a waiting rule: not in force', (now) => ({ details: [detail({ ...now, state: 'ended' }, 30)] })],
   ['details as a waiting rule: given to public projects', (now) => ({ details: [detail({ ...now, publicApproval: PUBLIC_YES }, 30)] }), 'yet'],
+  ['details of another rule that it goes against: given to public projects', (now) => ({ details: [detail(second, 30, { clashes: [{ other: { ...now, publicApproval: PUBLIC_YES } }] })] }), 'yet'],
   ['list: not in force', (now) => ({ rules: read([{ ...now, state: 'ended' }]) })],
   ['list: given to public projects', (now) => ({ rules: read([{ ...now, publicApproval: PUBLIC_YES }]) }), 'yet'],
   ['list: for no public project', (now) => ({ rules: read([{ ...now, appliesToPublicProject: false }]) }), 'yet'],
@@ -465,6 +466,7 @@ const LEAVES = [
   ['it does not wait any more', (now) => ({ details: [detail(now, 30, 'gone')] })],
   ['the same in newer details as a waiting rule', (now) => ({ details: [detail(now, 30)] })],
   ['older details as a waiting rule: not in force', (now) => ({ details: [detail({ ...now, state: 'ended' }, 8)] })],
+  ['older details of another rule: given to public projects', (now) => ({ details: [detail(second, 8, { clashes: [{ other: { ...now, publicApproval: PUBLIC_YES } }] })] })],
   ['no list and no details', () => ({ rules: { state: 'unread' }, details: [], previews: [] })],
   ['the flag of another project', () => ({ projects: projects({ [STARTER_KIT.id]: false }) })],
   ['another rule with the same text was stopped', (now) => about({ ...now, id: 'v-twin' }, 30, { is: 'stored', version: null })],
@@ -553,6 +555,34 @@ for (const which of ['one', 'all']) {
     }
   });
 }
+
+test('the first list after an approval has another version of the rule in its place: a newer one cuts the message for good, an older one, a waiting one and another rule do not', () => {
+  for (const [form, over] of FORMS) {
+    for (const which of ['one', 'all']) {
+      const other = (now, more) => approved({ id: 'v-other', rule: now.rule, number: now.number + 1, text: now.text, ...more });
+      for (const [name, isCutting, news] of [
+        ['a newer one', true, (now) => ({ rules: read([other(now)]) })],
+        ['a newer one, and the list may be out of date', true, (now) => ({ rules: { ...read([other(now)]), state: 'out-of-date' } })],
+        ['the one before it', false, (now) => ({ rules: read([other(now, { number: now.number - 1 })]) })],
+        ['a newer one that waits', false, (now) => ({ proposals: read([proposal(other(now, { state: 'waiting', answer: null }), true)]) })],
+        ['another rule', false, (now) => ({ rules: read([other(now, { rule: 'r-other' })]) })],
+      ]) {
+        for (const isTogether of [false, true]) {
+          const { it, of } = approvedAfterClosing(which);
+          const now = nowOf(of, over);
+          const results = [storedNow(of, now)];
+          const where = `${form}, ${which}, ${name}, ${isTogether ? 'in the same update' : 'later'}`;
+          if (!isTogether) it.supply({ results });
+          it.supply({ ...news(now), results });
+          const expected = { isCut: isCutting, isOld: isCutting && !isTogether };
+          assert.deepEqual(messageAt(it, 9, where), expected, where);
+          it.supply({ rules: { state: 'unread' }, proposals: read([]) });
+          assert.deepEqual(messageAt(it, 9, where), expected, `${where}, then no list`);
+        }
+      }
+    }
+  }
+});
 
 test('a loss that is settled after closing: its message is long only while the own project is public, and is cut like the others', () => {
   for (const [flag, isCut] of [[true, false], [false, true], [null, true]]) {

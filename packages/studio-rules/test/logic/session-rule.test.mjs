@@ -957,6 +957,124 @@ for (const [what, of] of [['for one project', own], ['for all projects', forDocs
     it.supply({ details: [ruleDetail(of, 20)] });
     assert.deepEqual(says(it), [true, true], 'newer details say that public projects do not have it');
   });
+
+  test(`an approved rule ${what}: once it is known that no yes for public projects can come, no later reading without content and no list brings "yet" back; newer details do`, () => {
+    const eve = { ...of, publicApproval: { ...PUBLIC_YES, by: 'Eve' } };
+    const ended = { ...of, state: 'ended' };
+    const nobody = { ...of, appliesToPublicProject: false };
+    const answers = (action, outcome) => (it, isClosed) => {
+      if (it.offer() === null) it.open(of, 'rule');
+      for (const each of PRESSES[action]) it.press(each);
+      if (isClosed) it.close();
+      it.supply({ results: [result(of, action, 9, outcome)] });
+    };
+    const reads = (version, content) => (it) => it.supply({ details: [ruleDetail(version, 20, content)] });
+    const lists = (version) => (it) => it.supply({ rules: read([version]) });
+    const WAYS = {
+      'a stored yes': [answers('give-to-public', { is: 'stored', version: yes })],
+      'a stored yes, then details with it': [answers('give-to-public', { is: 'stored', version: yes }), reads(yes)],
+      'a stored yes, then a word about a stop that did not count': [
+        answers('give-to-public', { is: 'stored', version: yes }),
+        (it) => it.supply({ results: [result(of, 'stop', 10, { is: 'no-proof' })] }),
+        (it) => it.open(of, 'rule'),
+        (it) => it.close(),
+      ],
+      'a yes that was lost, and details with it': [answers('give-to-public', { is: 'lost' }), reads(yes)],
+      '"answered", then details with a yes': [answers('give-to-public', refused('answered', { answer: { yes: true, by: 'Eve', at: PUBLIC_YES.at } })), reads(eve)],
+      'details with the yes of Eve': [reads(eve)],
+      'the same details as a waiting rule': [(it) => it.supply({ details: [detail(eve, 20)] })],
+      'details that apply to no public project': [reads(nobody)],
+      'details that are not in force': [reads(ended)],
+      'details that are gone': [reads(of, 'gone')],
+      'a list with the yes of Eve': [lists(eve)],
+      'a list in which it applies to no public project': [lists(nobody)],
+      'a list in which it is not in force': [lists(ended)],
+      'a stop that was lost, and details that are not in force': [answers('stop', { is: 'lost' }), reads(ended)],
+      'a stop that was lost, and details that are gone': [answers('stop', { is: 'lost' }), reads(of, 'gone')],
+      'a stored stop, and details with another state': [answers('stop', { is: 'stored', version: null }), reads(ended)],
+      '"rule-ended", and details that are gone': [answers('stop', refused('rule-ended')), reads(of, 'gone')],
+    };
+    const LATER = [
+      ['reading', { details: [ruleDetail(of, 40, 'reading')] }],
+      ['unread', { details: [ruleDetail(of, 40, 'unread')] }],
+      ['no details', { details: [] }],
+      ['older details', { details: [ruleDetail(of, 4)] }],
+      ['an old list', { rules: { ...read([of]), state: 'out-of-date' } }],
+      ['a list that is unread', { rules: { state: 'unread' } }],
+      ['a new list like the old one', { rules: read([of]) }],
+    ];
+    const wrong = new Set();
+    for (const [way, steps] of Object.entries(WAYS)) {
+      for (const how of ['open', 'closed', 'never opened']) {
+        // Each later reading by itself, and all of them one after the other.
+        for (const later of [...LATER.map((each) => [each]), LATER]) {
+          const it = base();
+          if (how === 'open') it.open(of, 'rule');
+          for (const each of steps) each(it, how !== 'open');
+          const both = () => [saysYet(of, it.session, it.view), it.session.modal === null && saysYet(it.view.rules.items?.[0] ?? of, it.session, it.view)];
+          for (const [name, data] of [['at once', {}], ...later]) {
+            it.supply(data);
+            if (both().includes(true)) wrong.add(`${way}, ${how}, ${name}`);
+          }
+          if (it.offer() !== null) it.close();
+          if (both().includes(true)) wrong.add(`${way}, ${how}, closed again`);
+          it.supply({ rules: read([of]) });
+          // A result that came after closing decides until its modal has shown it.
+          it.open(of, 'rule');
+          it.close();
+          it.supply({ details: [ruleDetail(of, 50)] });
+          assert.equal(saysYet(of, it.session, it.view), true, `${way}, ${how}: newer details show that it still needs the yes`);
+          // The list that is there is not read again by that.
+          it.supply({});
+          assert.equal(saysYet(of, it.session, it.view), true, `${way}, ${how}: it stays so`);
+        }
+      }
+    }
+    assert.deepEqual([...wrong], []);
+  });
+
+  test(`an approved rule ${what}, in the details of another rule that a yes would touch: what they show of it is known too`, () => {
+    const waits = publicVersion({ id: 'v-waits', number: 3, text: 'The next one.' });
+    const other = approved({ id: 'v-other', rule: 'r-other', text: 'Another rule.' });
+    for (const [where, inside] of [
+      ['the version in force', (each) => ({ inForce: each })],
+      ['a rule that ends', (each) => ({ inForce: other, ends: [{ id: each.id, version: each, waiting: null }] })],
+      ['a rule that it goes against', (each) => ({ clashes: [{ other: each }] })],
+      ['a rule of which it replaces a part', (each) => ({ partly: [{ part: 'a part', other: each }] })],
+    ]) {
+      for (const [name, over] of [['with the yes', { publicApproval: PUBLIC_YES }], ['not in force', { state: 'ended' }]]) {
+        const it = base();
+        it.supply({ details: [ruleDetail(of, 5), detail(waits, 20, inside({ ...of, ...over }))] });
+        assert.equal(saysYet(of, it.session, it.view), false, `${where}, ${name}`);
+        it.supply({ details: [ruleDetail(of, 21, 'unread'), detail(waits, 22, 'reading')] });
+        assert.equal(saysYet(of, it.session, it.view), false, `${where}, ${name}, then nothing`);
+        it.supply({ details: [detail(waits, 23, inside(of))] });
+        assert.equal(saysYet(of, it.session, it.view), true, `${where}, ${name}, then without it`);
+      }
+    }
+  });
+
+  test(`an approved rule ${what}: a list that shows the yes counts from the moment it came, and details that are read after that count more`, () => {
+    const it = base();
+    it.supply({ rules: read([yes]) });
+    it.supply({ details: [ruleDetail(of, 20)] });
+    assert.equal(saysYet(of, it.session, it.view), true, 'details that were read after the list');
+    it.supply({ rules: read([yes]) });
+    assert.equal(saysYet(of, it.session, it.view), false, 'a new list with it');
+    it.supply({ rules: read([yes]), details: [ruleDetail(of, 30)] });
+    assert.equal(saysYet(of, it.session, it.view), false, 'both in one update');
+    it.supply({ details: [ruleDetail(of, 29)] });
+    assert.equal(saysYet(of, it.session, it.view), false, 'details with a lower number than what was known then');
+  });
+
+  test(`an approved rule ${what}: what was read of it as a waiting rule, before its approval, says nothing about public projects`, () => {
+    const waits = { ...of, state: 'waiting', answer: null };
+    const it = screen(view({ proposals: read([proposal(waits)]), details: [detail(waits, 5)] }));
+    it.supply({ proposals: read([]), rules: read([of]) });
+    assert.equal(saysYet(of, it.session, it.view), true, 'in the list');
+    it.supply({ details: [detail(waits, 12, 'gone')] });
+    assert.equal(saysYet(of, it.session, it.view), true, 'it does not wait any more');
+  });
 }
 
 // ---- random sequences beside the model ----

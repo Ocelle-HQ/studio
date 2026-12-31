@@ -750,6 +750,161 @@ describe('where nothing can come', { concurrency: 3 }, () => {
     });
   }
 
+  // ---- what was read about public projects stays known ----
+
+  const EVES = { ...PUBLIC_YES, by: 'Eve' };
+  /** By how it becomes known: what the host supplies after the first data, with the number that it has then. */
+  const KNOWN = {
+    'the yes of Eve': (of, order) => ({ details: [ruleDetail({ ...of, publicApproval: EVES }, order)] }),
+    'the yes of Eve, in the list': (of) => ({ rules: read([{ ...of, publicApproval: EVES }]) }),
+    'not in force': (of, order) => ({ details: [ruleDetail({ ...of, state: 'ended' }, order)] }),
+    gone: (of, order) => ({ details: [ruleDetail(of, order, 'gone')] }),
+    'for no public project': (of, order) => ({ details: [ruleDetail({ ...of, appliesToPublicProject: false }, order)] }),
+  };
+  const later = (of, order) => ({
+    'being read': { details: [ruleDetail(of, order, 'reading')] },
+    'could not be read': { details: [ruleDetail(of, order, 'unread')] },
+    'taken away, and the list is unread': { details: [], rules: { state: 'unread' } },
+  });
+
+  for (const which of ['one', 'all']) {
+    const of = which === 'one' ? mine : forAll;
+    const waits = { ...of, state: 'waiting', answer: null };
+    const now = { ...of, answer: EVE };
+    // The waiting tile is still there, and its details show the approval: row 7.
+    const base = view({ proposals: read([proposal(waits)]), rules: read([now]), details: [ruleDetail(now, 5)], previews: [preview(of, 6)] });
+    const asWaiting = detail(now, 4);
+    const close = async (page) => {
+      await page.keyboard.press('Escape');
+      await atRest(page);
+    };
+    const loses = async (page, order) => {
+      await openTile(page, of.text);
+      for (const name of ['Give it to public projects', 'Give it to public projects']) await press(page, name);
+      await supply(page, { view: { ...base, results: [result(of, 'give-to-public', order, { is: 'lost' })] } });
+    };
+
+    test(`what was read about public projects stays known, ${which}: the tile, the modal and row 7 of the waiting rule never say "yet" again until newer details do`, async () => {
+      const [tag, words_, seven] = which === 'one' ? [YET_TAGS[0], YET_WORDS, YET.one] : [YET_TAGS[1], YET_WORDS.slice(0, 1), YET.all];
+      const wrong = [];
+      await openScreen(gallery, { view: { ...base, details: [asWaiting, ...base.details] } }, async (page) => {
+        let order = 10;
+        const next = () => (order += 1);
+        const look_ = async (where, data, isYet) => {
+          const all = { ...base, ...data, details: [asWaiting, ...(data.details ?? base.details)] };
+          await supply(page, { view: all });
+          await screenHelpers.showApproved(page);
+          const said = [];
+          if ('items' in all.rules) {
+            said.push(['the tile', [tag], await tileOf(page, of)], ['the modal', words_, await readRule(page, of)]);
+          }
+          await page.locator('studio-rules-screen ocelle-tab[value="proposals"]').click();
+          const row7 = await readRule(page, of);
+          assertSays(row7, `${where}, row 7`, 'Approved by Eve, Today, 10:40.');
+          said.push(['row 7', [seven], row7]);
+          for (const [place, texts, all_] of said) for (const each of texts) if (all_.includes(each) !== isYet) wrong.push(`${where}, ${place}: "${each}" is ${isYet ? 'not ' : ''}there`);
+        };
+        await look_('at the start', {}, true);
+        for (const [way, news] of [['a lost yes that was stored', null], ...Object.entries(KNOWN)]) {
+          for (const isOpen of news === null ? [true, false] : [way === 'the yes of Eve']) {
+            const where = `${way}${isOpen ? ', with the modal open' : ''}`;
+            await screenHelpers.showApproved(page);
+            if (news === null) await loses(page, next());
+            else if (isOpen) await openTile(page, of.text);
+            if (news === null && !isOpen) await close(page);
+            const data = news === null ? { details: [ruleDetail({ ...now, publicApproval: PUBLIC_YES }, next())] } : news(now, next());
+            await supply(page, { view: { ...base, ...data } });
+            if ((await modal(page)) !== null) await close(page);
+            await look_(where, data, false);
+            const isShort = news !== null && way !== 'the yes of Eve';
+            for (const [what, more] of Object.entries(later(now, next()))) {
+              // The logic tests have each of the others.
+              if (isShort && what !== 'could not be read') continue;
+              // Opened, read again and closed; the list is still the old one.
+              await look_(`${where}, then ${what}`, more, false);
+            }
+            await look_(`${where}, then newer details`, { details: [ruleDetail(now, next())] }, true);
+          }
+        }
+      });
+      assert.deepEqual(wrong, []);
+    });
+
+    test(`the question about public projects, ${which}: once it is over, a second reading does not ask it again, and says nothing of who has the rule`, async () => {
+      const LINE = { one: TO_COME.NO_PROJECT_YET, all: 'Your private projects follow it already.' }[which];
+      const ASKS = { one: 'Give this rule to the public project?', all: 'Give this rule to public projects too?' }[which];
+      const NAMES = { one: 'Rule for docs-site', all: 'Rule for all projects' }[which];
+      const wrong = [];
+      await openScreen(gallery, { view: base }, async (page) => {
+        await screenHelpers.showApproved(page);
+        let order = 10;
+        const next = () => (order += 1);
+        const ways = {
+          ...KNOWN,
+          // The flag is known before the details are read again (host duty 10).
+          ...(which === 'one' ? { 'a private project': () => ({ projects: projects({ [DOCS_SITE.id]: false }) }), 'a project that is not in the list': () => ({ projects: projects({ [DOCS_SITE.id]: null }) }) } : {}),
+        };
+        for (const [way, news] of Object.entries(ways)) {
+          await supply(page, { view: { ...base, details: [ruleDetail(now, next())] } });
+          await openTile(page, of.text);
+          await press(page, 'Give it to public projects');
+          const asked = await look(page);
+          assert.equal(asked.title, ASKS, `${way}: before`);
+          assertSays(asked.line, `${way}: before`, LINE);
+          const known = { ...base, details: [ruleDetail(now, order)], ...news(now, next()) };
+          await supply(page, { view: known });
+          const { projects: flags } = known;
+          if (way === 'the yes of Eve, in the list') {
+            // The rows with content go by the details; the host reads them again (host duty 11).
+            const { title, rows } = await look(page);
+            assert.deepEqual([title, rows], [ASKS, []], 'row 15');
+          }
+          for (const [what, content, row] of [['being read', 'reading', '9'], ['could not be read', 'unread', '10']]) {
+            // The preview is there, and it is not shown.
+            await supply(page, { view: { ...base, projects: flags, details: [ruleDetail(now, next(), content)] } });
+            const { title, line, rows, text, all } = await look(page);
+            assert.ok(rows.includes(row), `${way}, ${what}: row ${row}; there is ${rows}`);
+            const where = `${way}, ${what}`;
+            if (title !== 'Public projects') wrong.push(`${where}: the title is "${title}"`);
+            if (!line.includes(NAMES) || line.includes(LINE)) wrong.push(`${where}: the line is "${line}"`);
+            for (const each of [TO_COME.NO_PROJECT_YET, 'Anyone can read this text once an agent uses it']) if (all.includes(each)) wrong.push(`${where}: "${each}"`);
+            assertSays(text, where, of.text);
+          }
+          // Newer details show that the yes is still needed, and the project is public: it is asked again.
+          await supply(page, { view: { ...base, details: [ruleDetail(now, next())] } });
+          const back = await look(page);
+          if (back.title !== ASKS || !back.line.includes(LINE)) wrong.push(`${way}, newer details: "${back.title}", "${back.line}"`);
+          await close(page);
+        }
+        // Nothing is known against it: a second reading asks on.
+        await openTile(page, of.text);
+        await press(page, 'Give it to public projects');
+        for (const content of ['reading', 'unread']) {
+          await supply(page, { view: { ...base, details: [ruleDetail(now, next(), content)] } });
+          const { title, line } = await look(page);
+          assert.equal(title, ASKS, content);
+          assertSays(line, content, LINE);
+        }
+      });
+      assert.deepEqual(wrong, []);
+    });
+  }
+
+  test('a rule that was stopped, and its details then show another state: its tile and its modal do not say that public projects do not get it yet', async () => {
+    for (const of of [mine, forAll]) {
+      const base = view({ rules: read([of]), details: [ruleDetail(of, 5)] });
+      await openRule(gallery, base, of, async (page) => {
+        for (const name of ['Stop this rule', 'Stop this rule']) await press(page, name);
+        const stored = { ...base, results: [result(of, 'stop', 9, { is: 'stored', version: null })] };
+        for (const [what, content] of [['another state', ruleDetail({ ...of, state: 'ended' }, 12)], ['being read', ruleDetail(of, 13, 'reading')], ['could not be read', ruleDetail(of, 13, 'unread')]]) {
+          await supply(page, { view: { ...stored, details: [content] } });
+          assertSilent(await tileOf(page, of), `the tile, ${what}`, ...YET_TAGS);
+          assertSilent(await readRule(page, of), `the modal, ${what}`, ...YET_WORDS);
+        }
+      });
+    }
+  });
+
   test('the yes for public projects did not count, and the host still has the details of the waiting rule: "You can answer again", also when it takes the list and the details away', async () => {
     const [{ of, now, content }] = several('one', ['of both']);
     const base = view({ proposals: read([proposal(of, true)]), details: [detail(of, 1, content)] });

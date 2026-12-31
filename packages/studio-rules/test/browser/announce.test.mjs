@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startGallery, supply } from '../support/gallery.mjs';
 import * as dataHelpers from '../support/data.mjs';
-import { approved, detail, five, preview, read, result, view } from '../support/data.mjs';
+import { DOCS_SITE, approved, detail, five, preview, proposal, publicVersion, read, result, view } from '../support/data.mjs';
 import * as screenHelpers from '../support/screen.mjs';
 import { announced, atRest, hears, modalText, openScreen, openTile, press } from '../support/screen.mjs';
 
@@ -407,6 +407,22 @@ test('a refusal that comes while another modal is open is announced when that on
     await atRest(page);
     await hearsTimes(page, { [words]: 1 });
   });
+});
+
+test('approved, and then "Not now" or "Private projects only": the message is short from the start, and it is announced once', async () => {
+  for (const [project, name] of [[{ ...DOCS_SITE }, 'Not now'], [null, 'Private projects only']]) {
+    const of = publicVersion({ project });
+    const data = view({ proposals: read([proposal(of, true)]), details: [detail(of, 5, { inForce: approved({ id: 'v-old', rule: of.rule }) })], previews: [preview(of, 6)] });
+    await openScreen(gallery, { view: data }, async (page) => {
+      await openTile(page, of.text);
+      await press(page, 'Approve');
+      const version = { ...of, state: 'in-force', answer: { yes: true, by: 'Ada', at: '2026-12-30T09:50:00Z' } };
+      await supply(page, { view: { ...data, results: [result(of, 'approve', 9, { is: 'stored', version })] } });
+      assert.ok(!(await announced(page)).some((each) => each.startsWith('Approved.')), 'not while the question is open');
+      await press(page, name);
+      await hearsTimes(page, { 'Approved.': 1, [of.text]: 1 });
+    });
+  }
 });
 
 test('a rule was stopped, and one was given to public projects: each is said', async () => {
