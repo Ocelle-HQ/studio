@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { answersModel } from './answers-model.mjs';
 import { DOCS_SITE, PUBLIC_YES, WEBSHOP, approved, detail, forDocs, preview, projects, proposal, publicVersion, read, refused, result, ruleDetail, variant, view } from './data.mjs';
-import { ACTIONS, dice, saysYet, screen } from './session.mjs';
+import { ACTIONS, dice, isStillOpen, saysYet, screen } from './session.mjs';
 
 const VERSIONS = [1, 2, 3, 4];
 const idOf = (number) => `v-${number}`;
@@ -132,6 +132,11 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
   function compareWords() {
     const { session } = it;
     for (const { result: { subject, action, outcome, order: number }, isCut = false } of [...session.messages, ...session.later]) {
+      if (outcome.is !== 'stored' && outcome.is !== 'proof') {
+        assert.equal(isCut, model.isShort(number), `whether the message ${number} leaves out what the person can do, ${where()}`);
+        const name = `another message, ${isCut ? 'short' : 'with more'}`;
+        counts[name] = (counts[name] ?? 0) + 1;
+      }
       if (action !== 'approve' || outcome.is !== 'stored') continue;
       assert.equal(isCut, model.isShort(number), `whether the message ${number} says only "Approved", ${where()}`);
       const name = `a message, ${isCut ? 'short' : 'with more'}`;
@@ -143,6 +148,13 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
       const expected = model.saysYet(id, listed[`rule:${id}`]);
       if (!(`rule:${id}` in listed)) counts[`yet ${expected}`] = (counts[`yet ${expected}`] ?? 0) + 1;
       assert.equal(saysYet(listedRule(id), session, it.view), expected, `whether the tile of ${idOf(id)} says who does not get it yet, ${where()}`);
+    }
+    for (const kind of ['proposal', 'rule']) {
+      for (const id of VERSIONS) {
+        const isOpen = model.isStillOpen(`${kind}:${id}`);
+        counts[`${kind} open ${isOpen}`] = (counts[`${kind} open ${isOpen}`] ?? 0) + 1;
+        assert.equal(isStillOpen(session, kind, idOf(id)), isOpen, `whether ${kind} ${idOf(id)} is known to be over, ${where()}`);
+      }
     }
     const is = model.readRule;
     const expected = is === null ? null : model.saysYet(model.item.id, is);
@@ -212,7 +224,7 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     else if (what === 5) {
       const late = news({ order: Math.max(1, order - 1 - roll(12)) });
       // A number of the host stands for one read only.
-      if (details.get(`${late.kind === 'rule' ? 'proposal' : 'rule'}:${late.id}`)?.order === late.order) continue;
+      if (['proposal', 'rule'].some((kind) => details.get(`${kind}:${late.id}`)?.order === late.order) || [...results.values()].some((each) => each.order === late.order)) continue;
       supply({ news: [late] });
     }
     else if (what === 6) {

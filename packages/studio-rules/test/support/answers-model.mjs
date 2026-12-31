@@ -29,8 +29,13 @@ export function answersModel({ isForAll = false } = {}) {
   const heard = {};
   /** The approvals that were stored, by number, and whether their message is short: once it is, it stays so. */
   const approvals = {};
-  /** By approved version: `{ canCome, order }`, whether a yes for public projects can still come, and what said so last. */
+  /** By item: whether it can still be answered or still counts, and the number of what said so last. As `gift`: whether a yes for public projects can come. */
   const known = {};
+  /** The approved rules that were read, and by item the newer one that a refusal named, until that counts. */
+  const wasRead = new Set();
+  const newer = {};
+  /** The messages about answers that did not count, by number; `isMade`: no modal was there to say it, or it was closed. */
+  const others = {};
   /** What the list shows of approved versions, where that is not 'a'. */
   const listed = {};
   /** The greatest number that was supplied. */
@@ -143,6 +148,8 @@ export function answersModel({ isForAll = false } = {}) {
   }
 
   const shut = () => {
+    // What the modal could not say is a message from now on.
+    for (const each of Object.values(others)) each.isMade ||= each.item === key();
     modal = null;
     eyes = null;
     mind = null;
@@ -177,24 +184,64 @@ export function answersModel({ isForAll = false } = {}) {
     return all.sort((a, b) => b.order - a.order)[0];
   }
 
-  /** What was read about public projects stays known: only content with a greater number takes it back. */
-  function learn(id, order, canCome) {
-    if (order > (known[id]?.order ?? 0)) known[id] = { canCome, order };
-  }
-  function learnAll(isNewList) {
+  /** What was read of a version stays known. Content with a greater number says all anew; everything else can only end something. */
+  const factOf = (item) => (known[item] ??= { isOpen: true, order: 0 });
+  const learn = (item, order, isOpen) => {
+    const fact = factOf(item);
+    if (order > fact.order || (order === fact.order && !isOpen)) Object.assign(fact, { order, isOpen });
+  };
+  const ends = (item, order) => learn(item, order, false);
+  const yesFor = (item) => item.replace('rule', 'gift');
+  function learnAll(isNewList, hasLeft) {
     for (const [item, { id, order, is }] of Object.entries(world.details)) {
-      if (item.startsWith('rule')) {
-        if (['a', 'b', 'missing'].includes(is)) learn(id, order, true);
-        if (['given', 'none', 'paused', 'paused-given', 'gone'].includes(is)) learn(id, order, false);
-      } else {
-        if (is === 'approved') learn(id, order, true);
-        if (is === 'approved-given' || is === 'answered') learn(id, order, false);
+      const [asWaiting, asApproved] = [`proposal:${id}`, `rule:${id}`];
+      if (is === 'gone') ends(item, order);
+      if (NONE.includes(is)) continue;
+      if (item === asWaiting && ['a', 'b', 'missing', 'paused'].includes(is)) learn(asWaiting, order, is !== 'paused');
+      else {
+        // It was answered. A no is the end of it as an approved one too.
+        ends(asWaiting, order);
+        learn(asApproved, order, ['a', 'b', 'missing', 'given', 'none', 'approved', 'approved-given'].includes(is));
+        learn(yesFor(asApproved), order, ['a', 'b', 'missing', 'approved'].includes(is));
+        wasRead.add(asApproved);
       }
     }
-    if (!isNewList) return;
-    for (const item of Object.keys(world.lists)) {
-      const id = Number(item.split(':')[1]);
-      if (item.startsWith('rule') && item in listed) known[id] = { canCome: false, order: Math.max(top, known[id]?.order ?? 0) };
+    const listedRules = Object.keys(world.lists).filter((item) => item.startsWith('rule'));
+    if (isNewList) {
+      const greatest = Math.max(0, ...listedRules.map((item) => Number(item.split(':')[1])));
+      for (const item of listedRules) {
+        ends(item.replace('rule', 'proposal'), top);
+        if (item in listed) ends(yesFor(item), top);
+        if (listed[item] === 'paused') ends(item, top);
+      }
+      for (const item of wasRead) if (Number(item.split(':')[1]) < greatest) ends(item, top);
+      for (const item of listedRules) if (Number(item.split(':')[1]) < greatest) ends(item, top);
+    }
+    // To leave the list is newer than all that was read of it, also in the details of another rule.
+    for (const item of hasLeft) ends(item, Math.max(left[item], factOf(item).order));
+    for (const [item, { target, order }] of Object.entries(newer)) {
+      if (!wasRead.has(target) || !factOf(target).isOpen) continue;
+      ends(item, Math.max(order, factOf(item).order, factOf(target).order));
+      delete newer[item];
+    }
+  }
+
+  /** Other messages say what the person can do until this is known to be over, or for a yes for public projects that none can come. */
+  function shortenOthers() {
+    for (const each of Object.values(others).filter(({ isMade }) => isMade)) {
+      const { item, id, order, action } = each;
+      const isGift = action === 'give-to-public';
+      const isKnown = (each) => !factOf(each).isOpen && factOf(each).order >= order;
+      const own = world.details[item];
+      const newest = item.startsWith('rule') ? newestOf(id) : undefined;
+      const listedNow = item.startsWith('rule') && !world.isUnread ? Object.keys(world.lists).filter((other) => other.startsWith('rule')) : [];
+      each.isShort ||=
+        (listedNow.includes(item) && listed[item] === 'paused') ||
+        ((wasRead.has(item) || listedNow.includes(item)) && listedNow.some((other) => Number(other.split(':')[1]) > id)) ||
+        (item in left && (isThere(own) ? own.order : 0) <= left[item]) || isKnown(item) || (isGift && isKnown(yesFor(item))) ||
+        // Newer details as a waiting rule show a state that is not in force.
+        (newest?.isWaiting === true && newest.order > order && !['approved', 'approved-given'].includes(newest.is)) ||
+        (isGift && ((world.lists[item] && !world.isUnread && listed[item] !== undefined) || (!isForAll && world.own !== true)));
     }
   }
 
@@ -227,6 +274,8 @@ export function answersModel({ isForAll = false } = {}) {
     if (is === 'newer-version') {
       delete answers[item];
       const target = `${kind}:${next}`;
+      others[order] = { item: target, id: next, order, action, isShort: false, isMade: !isOpen };
+      if (kind === 'rule' && order > factOf(item).order) newer[item] = { target, order };
       if (answers[target] === undefined || answers[target].isOver) answers[target] = { ...each, old: item, wasShown: false };
       if (!isOpen) return;
       modal = { is: 'item', kind, id: next, step: 'read' };
@@ -235,7 +284,9 @@ export function answersModel({ isForAll = false } = {}) {
       return;
     }
     answers[item] = each;
-    if (is === 'stored' && action === 'give-to-public') learn(id, order, false);
+    if (is === 'stored' && action === 'give-to-public') ends(yesFor(item), order);
+    else if (is === 'stored' || is === (kind === 'rule' ? 'rule-ended' : 'answered')) ends(item, order);
+    if (!['stored', 'sent', 'proof'].includes(is)) others[order] = { item, id, order, action, isShort: false, isMade: !isOpen };
     const isAsking = isOpen && modal.kind === 'proposal' && each.action === 'approve' && needsPublic;
     if (is === 'stored' && action === 'approve') approvals[order] = { id, order, needsYes: needsPublic, isShort: isAsking };
     if (is !== 'stored' || !isOpen) return;
@@ -256,7 +307,9 @@ export function answersModel({ isForAll = false } = {}) {
     },
     offer,
     /** Whether the message about the approval with this number says no more than "Approved."; undefined: there was none. */
-    isShort: (order) => approvals[order]?.isShort,
+    isShort: (order) => (approvals[order] ?? others[order])?.isShort,
+    /** Whether a waiting version can still be answered, or an approved one still counts, by all that was read. */
+    isStillOpen: (item) => factOf(item).isOpen,
     /**
      * Whether the tile of an approved version, or its modal with this content, may say who does not get it yet. A refusal
      * that names a newer version counts for both.
@@ -265,7 +318,7 @@ export function answersModel({ isForAll = false } = {}) {
       const item = `rule:${id}`;
       if (answers[item] !== undefined) return false;
       if (Object.values(answers).some((each) => each.is === 'newer-version' && !each.isOver && each.old === item)) return false;
-      return !['given', 'none', 'paused', 'paused-given'].includes(is) && known[id]?.canCome !== false;
+      return !['given', 'none', 'paused', 'paused-given'].includes(is) && factOf(item).isOpen && factOf(yesFor(item)).isOpen;
     },
     /** The content of the approved rule in the open modal; null without one. */
     get readRule() {
@@ -294,8 +347,9 @@ export function answersModel({ isForAll = false } = {}) {
         if (world.status === 'signed-out') each.wasOut = true;
         if (world.status === 'ready' && each.wasOut) each.isIn = true;
       }
-      learnAll(isNewList && !isUnread);
+      learnAll(isNewList && !isUnread, leaves.filter((item) => item in left));
       shorten();
+      shortenOthers();
       look();
       settle();
     },
@@ -320,6 +374,7 @@ export function answersModel({ isForAll = false } = {}) {
           else if (each.is === 'rule-ended') each.isOver = true;
         }
         shut();
+        shortenOthers();
       }
     },
     /** Presses an action; the intent, or null. */
@@ -363,6 +418,7 @@ export function answersModel({ isForAll = false } = {}) {
         if ([...NEW_STATE, 'replaced-not-in-force', 'reach', 'separate-yes'].includes(word())) delete answers[key()];
       }
       shorten();
+      shortenOthers();
       settle();
       return intent;
     },

@@ -13,6 +13,12 @@ export function saysYet(version, session, data) {
   return tocome.saysYet(version, session, ...(tocome.saysYet.length > 2 ? [data] : []));
 }
 
+/** Whether a waiting version can still be answered, or an approved one still counts, by all that was read of it. */
+export function isStillOpen(session, kind, id) {
+  assert.equal(typeof tocome.isStillOpen, 'function', 'src/logic/tocome.ts decides whether a version is known to be over: isStillOpen(session, kind, id)');
+  return tocome.isStillOpen(session, kind, id);
+}
+
 function frozen(value) {
   if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
     Object.freeze(value);
