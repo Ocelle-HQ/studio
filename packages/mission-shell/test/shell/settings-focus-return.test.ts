@@ -2,7 +2,8 @@
 // shadow roots (data-model "Focus return", research R5; US1 AS1, AS6, AS7; FR-005, FR-032). The view feeds it every
 // snapshot synchronously; when a new return point appears it records the deep active element; after the arrival
 // outside Settings it restores that element when the arrival is the return destination and the element can still take
-// focus, else it calls the frame's `focusContent()`; a navigation inside Settings moves no focus. The record is used
+// focus, else it calls the frame's `focusContent()`; a navigation inside Settings (a section switch) calls
+// `focusContent()` too (R5, PLAN-A11Y-1-001; phase-2 ARCH-001) and keeps the record for the later close. The record is used
 // once and dropped when the return point clears.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Destination } from '../../src/core/routes';
@@ -148,7 +149,7 @@ describe('record on entry, restore on the return (plain DOM)', () => {
     expect(contentCalls()).toBe(1);
   });
 
-  it('settings-internal navigation moves no focus', () => {
+  it('settings-internal navigation sends focus to the content region and keeps the record', () => {
     const { focusReturn, contentCalls } = rig();
     const action = attach(button('Settings'));
     const item = attach(button('Appearance'));
@@ -157,9 +158,13 @@ describe('record on entry, restore on the return (plain DOM)', () => {
     focusReturn.observe(at(TOOLS, { destination: MISSIONS, token: 1 }));
     item.focus();
     focusReturn.observe(at(APPEARANCE, { destination: MISSIONS, token: 1 }));
-    expect(focusReturn.restore()).toBe('none');
-    expect(document.activeElement).toBe(item);
-    expect(contentCalls()).toBe(0);
+    expect(focusReturn.restore()).toBe('content');
+    expect(contentCalls()).toBe(1);
+    attach(button('content')).focus();
+    focusReturn.observe(at(MISSIONS));
+    expect(focusReturn.restore()).toBe('recorded');
+    expect(document.activeElement).toBe(action);
+    expect(contentCalls()).toBe(1);
   });
 
   it('the record is used once', () => {
