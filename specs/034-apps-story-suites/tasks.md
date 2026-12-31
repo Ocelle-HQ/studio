@@ -261,7 +261,7 @@ dashboard, D10 neutral skipped.
 ### Tests (red commit)
 
 - [ ] T023 [P] [US3] Add `tooling/speckit/test/fixtures/apps-dashboard-web/` (stand-in package with 017's scripts per
-  the re-pin record, `vitest.config.ts` collecting `test/unit/**`, `vitest.integration.config.ts`,
+  the re-pin record, inside a fixture workspace whose `pnpm-workspace.yaml` lists it as a member, `vitest.config.ts` collecting `test/unit/**`, `vitest.integration.config.ts`,
   `test/integration/launcher.ts`, `test/e2e/x.spec.ts`) and recorded svelte-check and vitest outputs.
 - [ ] T024 [P] [US3] In `story-suites.test.mjs`: `apps/dashboard/web/**` owned by `dashboard-web`;
   `apps/dashboard/fixtures/a.json` selects `dashboard-web` and `cargo` and is never uncovered (FR-007);
@@ -279,7 +279,8 @@ dashboard, D10 neutral skipped.
   command is `cargo build --locked --offline --workspace --bins --message-format=json` with the cargo suite's
   `CARGO_TARGET_DIR`; e2e spec logged with the fixed line and never collected, and a type error located in the e2e
   spec → 1 through the typecheck (SC-001); package absent with shared input only
-  → not run; with `apps/dashboard/fixtures/a.json` changed and the package absent → 2; every `dashboard-web` result
+  → not run; with `apps/dashboard/fixtures/a.json` changed and the package absent → 2; the package present but not a
+  workspace member (as on main today, plan D2) → 2; every `dashboard-web` result
   entry and log line holds worktree-relative paths only, the stub tools emitting absolute paths (FR-017).
 - [ ] T026 [US3] A test that runs each recorded run of 017 T001 (c2) (phase 1 red/base/HEAD, phase 5, phase 6 base,
   red and HEAD, phase 7 red) as a fixture state and asserts the integration tool never adds a 2.
@@ -292,7 +293,7 @@ dashboard, D10 neutral skipped.
 - [ ] T028 [US3] Add phase 4's new test files to the `package.json` lists. `story-suites.mjs`: `dashboard-web` joins `SUITES` and `PACKAGE_SUITES`; ownership rows (fixtures
   with `cargo`); `countBase` treats a skipped tool as neutral. `story-config.yml`: add `:(glob)apps/dashboard/web/test/**`.
 - [ ] T029 [US3] `story-test.sh`: `dashboard-web` in `KNOWN` and the hand-run list; typecheck (the re-pin record's fixed argv, the
-  script check against its expected text, the coverage check of plan D3), unit tool,
+  script check against its expected text, the coverage check of plan D3), workspace membership (plan D2), unit tool,
   integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`, with the script and coverage causes in `tools.typecheck` `T.problems`); header.
 - [ ] T030 [US3] Sync; `sync-check.mjs` green; `test:scripts` timing note in `reviews/phase-4/notes.md`. (The
   integration-build measurement is T048's, once, in phase 6; analysis D1.)
