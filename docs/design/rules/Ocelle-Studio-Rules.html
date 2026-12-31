@@ -824,6 +824,8 @@ details>summary{cursor:pointer;font-weight:600;color:var(--ocelle-color-link)}de
 :root{--ocelle-figures:normal}*{font-variant-numeric:normal!important}
 .getbar{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end}.getbar ocelle-form-select{min-width:240px}
 .chline{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--muted)}.getsum{margin:0;color:var(--muted)}.getsum strong{color:var(--ink)}
+.times{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:14px}.times li{display:grid;gap:6px;padding-left:14px;border-left:3px solid var(--low)}.times .meta{margin:0;align-items:center}.times strong{color:var(--ink)}.times small{color:var(--muted)}.times blockquote.small{padding:10px 14px}
+.said>.times{padding-top:6px}
 </style></head><body><div id="studio"></div><footer id="review"></footer><dialog id="modal"></dialog><div role="status" id="toast" hidden></div>
 <script type="module">/*! @ocelle/elements, Apache-2.0. Includes Lit (lit, lit-html, lit-element, @lit/reactive-element), Copyright Google LLC, BSD-3-Clause. Full notices: THIRD_PARTY_NOTICES in the @ocelle/elements package. */
 // ../../node_modules/.pnpm/@lit+reactive-element@2.1.2/node_modules/@lit/reactive-element/css-tag.js
@@ -15792,7 +15794,7 @@ const tag=(s,t,i)=>`<ocelle-pill-tag status="${s}">${i?I(i,15,'icon'):''}${t}</o
 const note=(s,t,h='')=>`<ocelle-notice size="compact" tone="${s}">${h?'<strong slot="heading">'+h+'</strong>':''}${t}</ocelle-notice>`
 const head=(t,d,a='')=>`<ocelle-page-header><h1 slot="heading">${t}</h1><p slot="description">${d}</p>${a?'<div slot="actions" class="actions">'+a+'</div>':''}</ocelle-page-header>`
 const facts=l=>`<dl class="facts">${l.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
-const names=['','Connect a Kiblet','The mosaic','A new rule','A change to a rule','Your password','Public projects','Approved rules','An approved rule','Add a rule','A question','Nothing waits','Kiblet offline','What agents get','What agents get: one kind of work','What agents get: charter behind']
+const names=['','Connect a Kiblet','The mosaic','A new rule','A change to a rule','Your password','Public projects','Approved rules','An approved rule','Add a rule','A question','Nothing waits','Kiblet offline','What agents get','What agents get: one kind of work','What agents get: charter behind','Corrections that came back','A rule after the third time','These don’t belong together','Corrections from different projects','Write the rule yourself']
 const LAST=names.length-1
 const HID='<span class="hid">zero-width space</span>'
 const seed=()=>[
@@ -15811,18 +15813,30 @@ R('r5','One pull request does one thing.','A reviewer can follow it, and it can 
 R('r6','Prices are stored in cents, never as a decimal number.','Decimals gave totals that were one cent off.','webshop','P2',null,'14 November',1,'Code'),
 R('r7','Every image has a text that says what is on it.','Some visitors cannot see the image.','docs-site','P2',true,'9 November',1,'Text'),
 R('r8','Write down why, not only what, in a commit message.','A year later the reason is what people look for.','All projects','P2',true,'2 November',1,'Code')]
+const timesSeed=()=>[
+{k:'Scan finding',p:'webshop',d:'12 December',t:'SonarQube S2871: Provide a compare function to avoid sorting elements alphabetically.',w:'Sort the price list'},
+{k:'Correction',p:'webshop',d:'19 December',t:'Numbers are sorted as text again. Give sort a compare function.',w:'Order overview',by:'Claude Code said it is the same as 12 December'},
+{k:'Correction',p:'webshop',d:'28 December',t:'10 comes before 9 in this list. You forgot the compare function.',w:'Stock report',by:'Codex said it is the same as 19 December'}]
+const joinSeed=()=>({three:false,l:[
+{k:'Correction',p:'webshop',d:'9 December',t:'Do not commit to main. Make a branch first.',w:'Repair the cart total'},
+{k:'Correction',p:'docs-site',d:'17 December',t:'You pushed straight to main again. Use a branch.',w:'New start page'},
+{k:'Correction',p:'starter-kit',d:'29 December',t:'Always start a branch before you change something.',w:'Update the build'}]})
+const times=(l,out)=>`<ol class="times">${l.map((x,i)=>`<li><div class="between"><span class="line meta"><strong>${x.k}</strong>${place({where:x.p})}<span>${x.d}</span></span>${out&&l.length>2?link('leave:'+i,'Leave this one out'):''}</div><blockquote class="small">${x.t}</blockquote><small>While working on: ${x.w}${x.by?'. '+x.by+'.':''}</small></li>`).join('')}</ol>`
+let join=null
+const nWait=()=>wait.length+(join?1:0)
 let page=2,tab='wait',theme='Light',wait=seed(),appr=approvedSeed(),proof=false,asked=null,quest=true,reach='One project',form=null,back=null
 const nav=(a,t,i,cur)=>`<ocelle-nav-item href="#rul" data-a="${a}" label="${t}" ${cur?'current="page"':''}>${I(i,20,'icon')}</ocelle-nav-item>`
 const offline=()=>page===12
 const side=()=>page===1?`<ocelle-context-sidebar slot="sidebar" label="Settings"><div slot="head" class="side-top"><span class="eyebrow">Ocelle Studio</span><h2>Settings</h2></div><div><span class="side-label">Application</span>${nav('x','General','SlidersHorizontal')}${nav('x','Appearance','Palette')}${nav('x','External tools','Plug')}${nav('go:1','Kiblet','ListChecks',true)}${nav('x','Diagnostics','Activity')}</div><div slot="footer">${nav('go:2','Back to missions','ArrowLeft')}</div></ocelle-context-sidebar>`
-:`<ocelle-context-sidebar slot="sidebar" label="Project"><div class="side-top" slot="head"><span class="eyebrow">Project</span><h2>webshop</h2><p class="line">${I('GitBranch',15)}main · 6 missions</p></div><div>${nav('x','Missions','Layers')}${nav('x','Drift','GitFork')}${nav('x','Ops','Terminal')}</div><div><span class="side-label">All projects</span>${nav('tab:wait',!offline()&&wait.length+quest?`Rules (${wait.length+(quest?1:0)})`:'Rules','ListChecks',true)}</div><div slot="footer">${nav('x','All projects','FolderOpen')}</div></ocelle-context-sidebar>`
+:`<ocelle-context-sidebar slot="sidebar" label="Project"><div class="side-top" slot="head"><span class="eyebrow">Project</span><h2>webshop</h2><p class="line">${I('GitBranch',15)}main · 6 missions</p></div><div>${nav('x','Missions','Layers')}${nav('x','Drift','GitFork')}${nav('x','Ops','Terminal')}</div><div><span class="side-label">All projects</span>${nav('tab:wait',!offline()&&nWait()+quest?`Rules (${nWait()+(quest?1:0)})`:'Rules','ListChecks',true)}</div><div slot="footer">${nav('x','All projects','FolderOpen')}</div></ocelle-context-sidebar>`
 const chrome=()=>`<div class="line chrome" slot="actions"><span class="tag"><i class="statusDot ${offline()||page===1?'warn':''}"></i>${offline()?'Kiblet offline':page===1?'No Kiblet yet':'Kiblet connected'}</span><span class="divider"></span>${ib('theme','Switch theme',theme==='Dark'?'Sun':'Moon')}${ib('go:1','Settings','Settings',page===1)}</div>`
-const top=()=>head('Rules','What your agents have to follow. Nothing counts until you approve it.',btn('add','Add a rule','ClipboardList'))+`<div class="tabs" role="tablist" aria-label="Rules">${[['wait','Waiting for you',wait.length],['appr','Approved',appr.length],['quest','Questions',quest?1:0],['gets','What agents get']].map(([k,t,n])=>`<button role="tab" data-a="tab:${k}" aria-selected="${tab===k}">${t}${n===undefined?'':`<span>${n}</span>`}</button>`).join('')}</div>`
+const top=()=>head('Rules','What your agents have to follow. Nothing counts until you approve it.',btn('add','Add a rule','ClipboardList'))+`<div class="tabs" role="tablist" aria-label="Rules">${[['wait','Waiting for you',nWait()],['appr','Approved',appr.length],['quest','Questions',quest?1:0],['gets','What agents get']].map(([k,t,n])=>`<button role="tab" data-a="tab:${k}" aria-selected="${tab===k}">${t}${n===undefined?'':`<span>${n}</span>`}</button>`).join('')}</div>`
 const place=r=>`<span class="tag">${I(r.all?'Layers':'FolderGit2',15)}${r.where}</span>`
 const pubTag=r=>r.all?tag('warning','Includes public projects','CircleAlert'):r.pub?tag('warning','Public project','CircleAlert'):''
 const tile1=(a,big,text,meta,tags)=>`<button class="mo ${big?'big':''}" data-a="${a}">${tags?`<span class="mt">${tags}</span>`:''}<strong>${text}</strong><span class="mm">${meta}</span></button>`
-const waitTile=r=>tile1('rule:'+r.id,r.pr==='P0',r.plain||r.t,`${place(r)}<span>${r.when}</span>`,(r.pr==='P0'?tag('danger','High priority'):'')+(r.old?tag('info','Changes a rule'):tag('neutral','New'))+(r.hid?tag('warning','Check the text','CircleAlert'):r.pub?tag('warning','Public','CircleAlert'):''))
+const waitTile=r=>tile1('rule:'+r.id,r.pr==='P0',r.plain||r.t,`${place(r)}<span>${r.when}</span>`,(r.pr==='P0'?tag('danger','High priority'):'')+(r.old?tag('info','Changes a rule'):r.times?tag('info',`Came back ${r.times.length} times`,'RotateCcw'):tag('neutral','New'))+(r.hid?tag('warning','Check the text','CircleAlert'):r.pub?tag('warning','Public','CircleAlert'):''))
 const apprTile=r=>tile1('done:'+r.id,r.pr==='P0',r.t,`${place(r)}<span>Approved ${r.on}</span>`,(r.pr==='P0'?tag('danger','High priority'):'')+(r.pubOk===false?tag('neutral','Private projects only'):''))
+const joinTile=()=>tile1('join',false,join.three?'Do not work on main. Start a branch first.':`Corrections in ${join.l.length} projects look alike`,`<span class="tag">${I('Layers',15)}${join.l.map(x=>x.p).join(', ')}</span>`,join.three?tag('warning','3 times, no rule yet','CircleAlert'):tag('info','Do they belong together?','CircleHelp'))
 const mosaic=l=>`<div class="mosaic">${l.join('')}</div>`
 const empty=()=>`<ocelle-empty-state variant="panel"><span slot="visual">${I('CheckCheck',36)}</span><h2 slot="heading">Nothing waits for you</h2><p>When an agent proposes a rule, it shows up here. Until then your agents follow the rules you approved.</p><div slot="actions" class="actions">${btn('tab:appr','See approved rules')}</div></ocelle-empty-state>`
 let proj='webshop',kindOf='Any work',behind=false
@@ -15834,7 +15848,7 @@ const charter=()=>!PROJ[proj].charter?'':behind?note('warning',`<div class="stac
 const gets=()=>{const g=given(),notes=[g.other?`${count(g.other,'rule is','rules are')} for other work.`:'',g.priv?`${count(g.priv,'rule is','rules are')} not given, because this project is public and you have not said yes to that.`:''].filter(Boolean).join(' ')
 return `<div class="getbar"><ocelle-form-select data-k="proj" label="Project">${Object.keys(PROJ).map(p=>`<option value="${p}" ${p===proj?'selected':''}>${p}${PROJ[p].pub?' (public)':''}</option>`).join('')}</ocelle-form-select><div class="stack tight"><strong>Kind of work</strong><ocelle-segmented-choice data-k="kind" label="Kind of work" value="${kindOf}">${['Any work','Code','Text'].map(k=>`<ocelle-segment value="${k}">${k}</ocelle-segment>`).join('')}</ocelle-segmented-choice></div></div>${charter()}
 <p class="getsum" aria-live="polite"><strong>An agent gets ${count(g.l.length,'rule','rules')}.</strong> ${notes}</p>`+mosaic(g.l.map(getTile))}
-const rules=()=>top()+(tab==='gets'?gets():tab==='wait'?wait.length?mosaic(wait.map(waitTile)):empty():tab==='appr'?mosaic(appr.map(apprTile)):quest?mosaic([tile1('question',false,'Decision record 12: how we choose libraries',`<span class="tag">${I('FileText',15)}0012-libraries.md</span>`,tag('info','Not clear','CircleHelp'))]):'<ocelle-empty-state variant="panel"><h2 slot="heading">No questions</h2><p>Kiblet asks here when it cannot tell if a decision record counts.</p></ocelle-empty-state>')
+const rules=()=>top()+(tab==='gets'?gets():tab==='wait'?nWait()?mosaic([...wait.map(waitTile),...(join?[joinTile()]:[])]):empty():tab==='appr'?mosaic(appr.map(apprTile)):quest?mosaic([tile1('question',false,'Decision record 12: how we choose libraries',`<span class="tag">${I('FileText',15)}0012-libraries.md</span>`,tag('info','Not clear','CircleHelp'))]):'<ocelle-empty-state variant="panel"><h2 slot="heading">No questions</h2><p>Kiblet asks here when it cannot tell if a decision record counts.</p></ocelle-empty-state>')
 const connect=()=>head('Kiblet','Kiblet keeps the rules for your agents. Connect yours to approve rules in Studio.')+`<ocelle-card class="formcard"><div class="stack form"><ocelle-form-input id="addr" label="Address of your Kiblet" value="http://localhost:8181" description="On this computer, or on your own server."></ocelle-form-input><ocelle-form-input id="cpw" label="Password" type="password" autocomplete="off" value="simulated" description="The password you chose when you set up Kiblet."></ocelle-form-input>${note('neutral','You do not need an Ocelle account. Studio keeps your sign-in in the safe storage of this computer.')}<div class="actions">${btn('connect','Connect','Plug','primary')}</div></div></ocelle-card>`
 const off=()=>head('Rules','What your agents have to follow. Nothing counts until you approve it.')+`<ocelle-notice tone="warning"><strong slot="heading">Studio cannot reach your Kiblet</strong><div class="stack"><span>No answer from http://localhost:8181. Your rules are safe, but you cannot see or approve them until it runs again.</span><div class="actions">${btn('retry','Try again','RefreshCw','primary')}${btn('go:1','Check the address')}</div></div></ocelle-notice>`
 const modal=(t,c,foot,sub='',small=false)=>{const d=$('#modal');d.className=small?'small':'';d.innerHTML=`<header class="between"><div><h2>${t}</h2>${sub?`<p class="line meta">${sub}</p>`:''}</div>${ib('close','Close','X')}</header><div class="mbody stack">${c}</div><footer class="actions">${foot}</footer>`;d.setAttribute('aria-label',t);if(!d.open)d.showModal();d.tabIndex=-1;d.focus();d.querySelector('.mbody').scrollTop=0}
@@ -15842,11 +15856,18 @@ function showRule(id){const r=wait.find(r=>r.id===id);back=()=>showRule(id)
 modal(r.old?'Change to a rule':'New rule',`${r.hid?note('warning','The mark in the text below shows where. Normal text does not need it, and an agent can hide something in it.','This rule has a character you cannot see'):''}
 ${r.old?`<div class="split two"><div><span class="eyebrow">Now</span><blockquote class="old">${r.old}</blockquote></div><div><span class="eyebrow">After your yes</span><blockquote>${r.t}</blockquote></div></div>`:`<div><span class="eyebrow">The rule, word for word</span><blockquote>${r.t}</blockquote></div>`}
 <div><span class="eyebrow">Why</span><p class="ink">${r.why}</p></div>
+${r.times?`<div><span class="eyebrow">It came back ${r.times.length} times in ${r.times[0].p}</span>${times(r.times)}</div>`:''}
 ${facts([['Counts for',r.where+(r.all?', 2 of them public':r.pub?', a public project':', a private project')],['Priority',r.pr==='P0'?'High (P0), given first':'Normal (P2)'],['Kind of work',r.kinds],['Files',r.paths],['Proposed',r.when],['Comes from',r.src]])}
 ${r.against?note('info',`“${r.against}” That rule stays when you say yes, so both would count.`,'Goes against another rule'):''}
-${r.pub&&!r.all?note('neutral','The project is public, so everyone can read the rule there. Where it comes from is left out.'):''}`,
-btn('yes:'+id,'Approve','Check','primary')+btn('change:'+id,'Change the text')+btn('no:'+id,'Reject','','quiet'),
+${r.pub&&!r.all?note('neutral','The project is public, so everyone can read the rule there. Where it comes from is left out.'):''}
+${r.times?`<details><summary>Search words from the agent</summary><p>So that you and your agents can find this rule in other words. They do not change the rule.</p><p class="ink">sort, compare, order, list, numbers, alphabetical, ascending · sorteren, vergelijken, volgorde, lijst, getallen, alfabetisch, oplopend</p></details>`:''}`,
+btn('yes:'+id,'Approve','Check','primary')+btn('change:'+id,'Change the text')+(r.times?btn('apart:'+id,'These don’t belong together'):'')+btn('no:'+id,'Reject','','quiet'),
 `${place(r)}<span>Proposed by ${r.by}</span>${r.pr==='P0'?tag('danger','High priority'):''}${pubTag(r)}`)}
+function showApart(id){const r=wait.find(r=>r.id===id);back=()=>showRule(id)
+modal('These don’t belong together?',`<p>Then each of the ${r.times.length} counts alone again, and agents do not get this rule.</p><p>You do not reject the rule. It can come back later, when the same thing really happens three times.</p>`,btn('apartyes:'+id,'Take them apart','','primary')+btn('back','Back'),'',true)}
+function showJoin(){if(join.three){showMade();return}back=showJoin
+modal('Do these belong together?',`<p>You see this because the words look alike. That can be chance, so nothing counts together until you say so.</p>${times(join.l,true)}${note('neutral','Your agents do not hear about this. Each of them only knows its own project.')}`,btn('joinyes','Yes, they belong together','Check','primary')+btn('joinno','No, keep them apart'),`<span>Corrections in ${join.l.length} projects</span>`)}
+function showMade(){form={title:'You said this three times. Make it a rule?',sub:'You write it, so it counts as soon as you save it.',t:'Do not work on main. Start a branch first.',why:'Work on main cannot be reviewed before it counts.',from:join.l,where:'All projects'};reach='All projects';showForm()}
 function showDone(id){const r=appr.find(r=>r.id===id);back=()=>showDone(id)
 modal('Approved rule',`<div><span class="eyebrow">The rule, word for word</span><blockquote>${r.t}</blockquote></div><div><span class="eyebrow">Why</span><p class="ink">${r.why}</p></div>${facts([['Counts for',r.where],['Priority',r.pr==='P0'?'High (P0), given first':'Normal (P2)'],['Kind of work',r.kind||'All'],['Public projects',r.pubOk===true?'Get it too':r.pubOk===false?'Do not get it yet':'None'],['Version',r.v+(r.v>1?' · '+link('x','Earlier versions'):'')],['Approved by','You, '+r.on]])}`,
 btn('edit:'+id,'Change')+(r.pubOk===false?btn('pub:'+id,'Give it to public projects'):'')+btn('stop:'+id,'Stop this rule','','quiet'),
@@ -15855,11 +15876,11 @@ function showPub(id){const r=appr.find(r=>r.id===id);back=()=>showPub(id)
 modal('Give this rule to public projects too?',`<div><span class="eyebrow">What public projects get</span><blockquote>${r.t}</blockquote></div>${facts([['Projects','docs-site, starter-kit'],['Why',r.why],['Left out','Where the rule comes from'],['Priority',r.pr==='P0'?'High (P0)':'Normal (P2)']])}${note('warning','Anyone can read this text once an agent uses it in a public project. Check that it says nothing private.')}`,
 btn('pubyes:'+id,'Give it to public projects','Check','primary')+btn('close','Private projects only'),'<span>You approved it. Your private projects follow it already.</span>')}
 function showForm(){const f=form;back=showForm
-modal(f.title||'Add a rule',`<div class="stack form"><ocelle-form-textarea id="ftext" label="The rule" description="One thing an agent must do or must not do." value="${esc(f.t??'Run the full test suite before you open a pull request.')}"></ocelle-form-textarea><ocelle-form-textarea id="fwhy" label="Why" description="Agents get this too." value="${esc(f.why??'A pull request that fails its own tests costs a reviewer time.')}"></ocelle-form-textarea>
+modal(f.title||'Add a rule',`${f.from?`<details class="said" open><summary>What you said</summary>${times(f.from)}</details>`:''}<div class="stack form"><ocelle-form-textarea id="ftext" label="The rule" description="One thing an agent must do or must not do." value="${esc(f.t??'Run the full test suite before you open a pull request.')}"></ocelle-form-textarea><ocelle-form-textarea id="fwhy" label="Why" description="Agents get this too." value="${esc(f.why??'A pull request that fails its own tests costs a reviewer time.')}"></ocelle-form-textarea>
 <div class="stack tight"><strong>Counts for</strong><ocelle-segmented-choice data-k="reach" label="Counts for" value="${reach}"><ocelle-segment value="One project">One project</ocelle-segment><ocelle-segment value="All projects">All projects</ocelle-segment></ocelle-segmented-choice></div>
 <div class="split two">${reach==='One project'?`<ocelle-form-select label="Project"><option>webshop</option><option ${f.where==='docs-site'?'selected':''}>docs-site (public)</option><option>starter-kit (public)</option></ocelle-form-select>`:''}<ocelle-form-select label="Priority"><option>Normal (P2)</option><option ${f.pr==='P0'?'selected':''}>High (P0), given first</option></ocelle-form-select></div>
-<details><summary>Only for some work or files</summary><div class="stack"><ocelle-form-input label="Kinds of work" value="Code" description="Empty means every kind."></ocelle-form-input><ocelle-form-input label="Files or folders" value="" placeholder="src/" description="Empty means everywhere."></ocelle-form-input></div></details></div>`,
-btn('save','Save and approve','Check','primary')+btn('close','Cancel'),`<span>${f.sub||'You write it, so it counts as soon as you save it.'}</span>`)}
+<details><summary>Only for some work or files</summary><div class="stack"><ocelle-form-input label="Kinds of work" value="Code" description="Empty means every kind."></ocelle-form-input><ocelle-form-input label="Files or folders" value="" placeholder="src/" description="Empty means everywhere."></ocelle-form-input></div></details>${f.from?note('neutral','Agents in every project where the rule counts can read the rule and the reason. Leave out what is private.'):''}</div>`,
+btn('save','Save and approve','Check','primary')+(f.from?btn('norule','No rule needed')+btn('close','Later','','quiet'):btn('close','Cancel')),`<span>${f.sub||'You write it, so it counts as soon as you save it.'}</span>`)}
 function showQuestion(){back=showQuestion
 modal('Is this decided?',`<div><span class="eyebrow">Why Kiblet asks</span><p class="ink">The record says “accepted” at the top and “proposed” further down. Kiblet does not guess.</p></div><div><span class="eyebrow">The record</span><blockquote class="rec">Status: accepted\n\nWe use one library for each job. A second one needs a reason in the pull request.\n\nStatus: proposed, waits for the team.</blockquote></div><p class="ink">If you say yes, agents can look it up as a decision. It does not become a rule.</p>`,
 btn('qyes','Yes, it is decided','Check','primary')+btn('qno','No, leave it out'),`<span>Decision record 12: how we choose libraries</span><span class="tag">${I('FileText',15)}docs/decisions/0012-libraries.md</span>`)}
@@ -15880,19 +15901,19 @@ modal('Your password, please',`<p>Kiblet asks who you are before it gives your a
 function done(){const w=asked;asked=null;shut();if(!w)return
 if(w.kind==='pub'){appr.find(r=>r.id===w.id).pubOk=true;tab='appr';render(true);say('Public projects get this rule now.');return}
 if(w.kind==='q'){quest=false;render(true);say('Agents can now look this up as a decision.');return}
-wait=wait.filter(r=>r.id!==w.id);const gone=w.id==='b'?'r2':w.replaces,prev=appr.find(r=>r.id===gone);appr=appr.filter(r=>r.id!==gone)
+if(w.join)join=null;wait=wait.filter(r=>r.id!==w.id);const gone=w.id==='b'?'r2':w.replaces,prev=appr.find(r=>r.id===gone);appr=appr.filter(r=>r.id!==gone)
 const n={...R('n'+Date.now(),w.t,w.why,w.where,w.pr,w.all?false:w.pub?true:null,'today',(prev?.v||0)+1)}
 appr.unshift(n);appr.sort((a,b)=>a.pr<b.pr?-1:a.pr>b.pr?1:0);form=null;if(!w.id)tab='appr';render(true)
 if(w.all)showPub(n.id);else say('Approved. Your agents get it from now on.')}
 function go(n,fixture=false){$('#toast').hidden=true;shut()
-if(fixture){wait=seed();appr=approvedSeed();quest=true;proof=false;form=null;reach='One project'}
+if(fixture){wait=seed();appr=approvedSeed();quest=true;proof=false;form=null;reach='One project';join=null;if(n>15){join=joinSeed();join.three=n===20;Object.assign(wait[3],{times:timesSeed(),src:'Corrections and a scan',by:'Codex on webshop'})}}
 page=n;if(fixture){proj='webshop';kindOf=n===14?'Text':'Any work';behind=n===15}
-tab=n>12?'gets':[6,7,8].includes(n)?'appr':n===10?'quest':'wait'
+tab=n>12&&n<16?'gets':[6,7,8].includes(n)?'appr':n===10?'quest':'wait'
 if(fixture&&n===11){wait=[];quest=false}
 if(fixture&&n===6){const c=wait.splice(2,1)[0];appr.splice(1,0,R('c',c.t,c.why,c.where,c.pr,false,'today'))}
 render()
 if(n===3)showRule('a');if(n===4)showRule('b');if(n===5){back=()=>showRule('a');ask({kind:'rule',...wait[0]})}
-if(n===6)showPub('c');if(n===8)showDone('r3');if(n===9){form={};showForm()}if(n===10)showQuestion()}
+if(n===6)showPub('c');if(n===8)showDone('r3');if(n===9){form={};showForm()}if(n===10)showQuestion();if(n===17)showRule('d');if(n===18)showApart('d');if(n===19)showJoin();if(n===20)showMade()}
 function act(a){const [k,v]=a.split(':'),r=wait.find(r=>r.id===v),q=appr.find(r=>r.id===v)
 switch(k){
 case 'go':go(+v);break
@@ -15902,6 +15923,13 @@ case 'restart':go(2,true);break
 case 'theme':theme=theme==='Dark'?'Light':'Dark';render(true);break
 case 'rule':showRule(v);break
 case 'done':showDone(v);break
+case 'join':showJoin();break
+case 'leave':join.l.splice(+v,1);render(true);showJoin();break
+case 'joinyes':if(join.l.length>2){join.three=true;render(true);showMade()}else{shut();join=null;render(true);say('They count together now: 2 times. After a third time you hear from Kiblet.')}break
+case 'joinno':shut();join=null;render(true);say('They stay apart. Kiblet does not ask this again.');break
+case 'norule':shut();join=null;render(true);say('No rule. Kiblet does not ask this again.');break
+case 'apart':showApart(v);break
+case 'apartyes':shut();wait=wait.filter(r=>r.id!==v);render(true);say('Taken apart. Each one counts alone again.');break
 case 'question':showQuestion();break
 case 'add':form={};reach='One project';showForm();break
 case 'yes':ask({kind:'rule',...r});break
@@ -15915,7 +15943,7 @@ case 'edit':form={title:'Change the rule',sub:'The current version counts until 
 case 'stop':modal('Stop this rule?',`<blockquote class="small">${q.t}</blockquote><p>No project gets it any more. You can still see it later, and write a new version if you want it back.</p>`,btn('stopyes:'+v,'Stop this rule','','primary')+btn('back','Back'),'',true);break
 case 'stopyes':shut();appr=appr.filter(r=>r.id!==v);render(true);say('Stopped.');break
 case 'save':{const t=$('#ftext').value.trim();if(!t){$('#ftext').error='Write the rule first.';break}
-const where=reach==='All projects'?reach:form.where&&form.where!=='All projects'?form.where:'webshop',w={kind:'rule',id:form.id,replaces:form.replaces,t:esc(t),why:esc($('#fwhy').value),where,all:reach==='All projects',pub:where==='docs-site',pr:form.pr||'P2'}
+const where=reach==='All projects'?reach:form.where&&form.where!=='All projects'?form.where:'webshop',w={kind:'rule',join:!!form.from,id:form.id,replaces:form.replaces,t:esc(t),why:esc($('#fwhy').value),where,all:reach==='All projects',pub:where==='docs-site',pr:form.pr||'P2'}
 form={...form,t,why:$('#fwhy').value};ask(w);break}
 case 'pub':showPub(v);break
 case 'pubyes':ask({kind:'pub',id:v,t:q.t});break
