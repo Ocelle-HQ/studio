@@ -1,36 +1,40 @@
 ---
-analyzed_at: 2026-12-31T21:16:24Z
-input_digest: sha256:fcacc88e9e55c0c7d8283f257e606e377b81810eb4500d7d943b02c97e94c8f4
+analyzed_at: 2026-12-31T21:29:44Z
+input_digest: sha256:0d35562301a87fc5f18be011d519d9d6c8f3f4aead7a255402e930067f02583e
 critical: 0
-high: 1
-medium: 1
-low: 1
+high: 0
+medium: 2
+low: 3
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature: `specs/034-apps-story-suites`, analysed at HEAD `23957cfa`. That commit edits tasks.md only (T017, T021,
-T025, T029, T038) to address the previous report (`accef027`, written against `96114e68`: 0 critical, 1 high,
-0 medium, 2 low). Artifacts read: spec.md, plan.md, tasks.md, data-model.md, contracts/exit-mapping.md and
-approvals.md, checked against constitution 1.2.0. The other inputs in the digest (research.md, quickstart.md,
-contracts/selection.md, contracts/legs-record.md) are unchanged since the previous report. `.specify/extensions.yml`
-registers no `before_analyze` or `after_analyze` hooks.
+Feature: `specs/034-apps-story-suites`, analysed at HEAD `088f398a`. Since the previous report (`5cc2f5f0`, written
+against `23957cfa`: 0 critical, 1 high, 1 medium, 1 low), two commits changed the inputs. `54b7ecd7` edits tasks.md
+(T023, T025, T029: dashboard-web workspace membership). `088f398a` amends data-model.md, plan D3 and
+contracts/exit-mapping.md, which add suite-level `problems` ("operator Q1 (a)"), and aligns T017, T021, T025 and T029.
+Artifacts read: spec.md, plan.md, tasks.md, data-model.md, contracts/exit-mapping.md, contracts/selection.md,
+contracts/legs-record.md, quickstart.md and approvals.md, checked against constitution 1.2.0. research.md is unchanged
+since the previous report. `.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hooks.
 
 **State of the previous findings.**
 
-- C1 is resolved as a citation. T025 no longer cites the undefined `suites["dashboard-web"].problems`. It records the
-  script and coverage causes in `tools.typecheck` `T.problems`, which data-model.md L45 defines. T021 and T029 cite
-  the same field, and T017 pins the not-a-workspace-member string. This is the previous report's second option.
-  However, data-model.md was not amended to match it, so the tasks now contradict the closed vocabularies (I1 below).
-- U3 is resolved. T038 states the two meanings of `"skipped"`, says that the log line tells them apart, and has the
-  header and T046's docs say so.
-- U2 is carried unchanged.
+- I1 (HIGH) is resolved. data-model.md L39-44 and L68-70, plan D3 L148-153 and exit-mapping L106-108 now define a
+  suite-level `problems?` for `desktop` and `dashboard-web`. That entry holds the script, coverage and
+  workspace-membership strings. The `tsc` vocabulary and svelte-check's vocabulary now keep tool output only, and
+  tools that did not start have no entry. T017, T021, T025 and T029 record the strings in that entry, so the tasks
+  and the design agree.
+- C2 (MEDIUM) is resolved. T023's fixture workspace lists the stand-in package as a member. T025 pins the non-member
+  case, and T029 implements the membership check.
+- U2 (LOW) is carried unchanged.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I1 | Inconsistency | HIGH | tasks.md:L273-277 (T025: tsc check strings in dashboard-web's `tools.typecheck` `T.problems`), L210-212 (T017: `could not start: not a pnpm workspace package` in desktop's `tools.typecheck.problems`, "the vitest entry absent"), L239 (T021), L296 (T029); data-model.md:L45-48 ("svelte-check's entry is unchanged"), L55-64 ("Three closed vocabularies"; svelte-check "(unchanged)"; the check strings listed under **tsc**), L66-67 (`not a pnpm workspace package` is a *suite-level* cause), L39-40 (`suites.desktop` = `{exit, tools: {typecheck: T, vitest: V}}`); plan.md:L141-149 (D3: svelte-check vocabulary "unchanged", each vocabulary closed and pinned per string), L121-123 (D2: membership fails "before any tool runs") | The task-stated values contradict the data model's closed lists. (1) dashboard-web's typecheck entry is `tool: "svelte-check"`, but T025 records `could not start: no typecheck script`, `… differs from the runner's fixed command` and `… does not cover <relative path>` there. data-model.md and plan D3 list these strings only in the closed **tsc** vocabulary and declare svelte-check's entry and vocabulary unchanged. T025's reason ("they occur only in the new suites") keeps mission-shell unchanged (SC-003), but it is not in any design document. (2) T017 records the suite-level cause `not a pnpm workspace package` in desktop's tsc entry, although the string is in no tool vocabulary (L66). The T entry then describes a tool that never ran, and the data model gives no `exit`, `tool`, `files` or `outside` for that case. The vitest entry is also absent, which the `suites.desktop` shape (L39) does not allow. An implementer who follows plan D3's "pins each string of the three vocabularies" and the result-file shapes cannot satisfy T017 and T025 at the same time. `countBase` and FR-012 readers (T045) would read an entry the design does not define. | Amend the design, not the tasks: this is an orchestrator/operator decision, and implementation never edits data-model.md. In data-model.md "Run result file" and "Problem entry", and plan D3, state two things: (a) the typecheck check strings (script absent or differing, coverage) are recorded in the suite's `tools.typecheck.problems` whichever tool the suite uses, so svelte-check's *parser* vocabulary stays unchanged but its entry may carry them in `dashboard-web` only; (b) where a suite-level cause (membership) is recorded and what the `T` and `V` entries hold when no tool ran. For (b), either add `problems?: string[]` at suite level for `desktop`/`dashboard-web` or define the not-run tool entry. Then align T017/T021 with (b). |
-| C2 | Coverage | MEDIUM | plan.md:L121-125 (D2 membership applies to both suites), L324-325 (`apps/dashboard/web` is not a workspace member until 017 adds it; "D2's membership check fails closed until then"); contracts/exit-mapping.md:L9 (root row covers `desktop` and `dashboard-web`); tasks.md:L270-283 (T025: no non-member case), L294-296 (T029: no workspace membership), L237-239 (T021 has it for desktop) | Workspace membership is pinned and implemented for `desktop` only (T017, T021). For `dashboard-web`, no runner case covers a manifest that is present but not a member, and T029 does not list the check. This is the case that applies on `main` today: `apps/*` does not match `apps/dashboard/web`. In addition, T023's fixture does not say that its `pnpm-workspace.yaml` lists `apps/dashboard/web`. Without that, every other T025 case would exit 2 for membership once the check is in place. | Add to T025 a non-member case → 2 with the membership problem, recorded where I1 (b) settles it. Add "workspace membership" to T029's list. State in T023 that the fixture workspace lists the stand-in package as a member. |
+| G1 | Underspecification | MEDIUM | plan.md:L148 ("amended at the tasks stage, operator answer Q1 (a)"); data-model.md:L41, L68; contracts/exit-mapping.md:L106; approvals.md (last `plan` row at `8114a0b1`, no Q1 row); commit `088f398a` | The approved plan and design were amended after the plan gate. The plan was approved at `8114a0b1`, and `088f398a` is the only later change to plan.md, data-model.md and contracts/. The amendment cites an operator answer, "Q1 (a)", that has no row in approvals.md and no other record in the feature directory. Constitution VIII judges acceptance on "operator decisions with the operator's id", and IX keeps plan approval with the operator. The decision itself may be valid, but the repository has no evidence of it. This is not a constitution conflict as long as the decision is recorded before the tasks gate. | Before the tasks gate, the orchestrator records Q1 with `record-gate.sh` (gate id, choice `option-a`, the operator's id). The tasks-gate note should then state that it covers the plan, data-model and contract amendment of `088f398a`. |
+| U4 | Underspecification | MEDIUM | plan.md:L208-210 (D4: build failure "is 2 with its errors recorded as the cargo mapping records them"); spec.md FR-004 L389-391 ("build failure is 2 with its errors recorded"); data-model.md:L39-40, L47-48 (`integration: V \| {"skipped": …}`, where `V` is `{exit, unhandled, files, outside, problems?}`); tasks.md:L279 (T025 "build failure → 2 with errors"), L298 (T029) | The data model does not say where the integration tool's binary-build errors go. The cargo mapping's record is 014's `build_errors[]` on a cargo entry (014 data-model L26). The integration entry has the `V` shape, which has no such field, and the build failure is not in the suite-level list or the vitest closed list. An implementer must invent the field, and T025 cannot pin it by name. | Amend data-model.md "Run result file". Either add `build_errors?` (014's shape) to `suites["dashboard-web"].tools.integration` for a failed binary build, or name the problem string (for example `could not start: binary build failed`) together with the field that holds the compiler errors. T025 and T029 should then cite that field. This is a design edit, not an implementation edit. |
+| I2 | Inconsistency | LOW | contracts/exit-mapping.md:L92 (typecheck row, column 2: "the package script absent or different from the expected text; the typecheck not covering a test-root file"); data-model.md:L41-44, L68-70; plan.md:L148-153 | After Q1 (a), the script and coverage causes are suite-level. They are recorded in the suite's `problems`, and a script failure leaves no `typecheck` entry. The exit-mapping table still lists them in the typecheck tool's 2 column, beside the tool's own causes. The exit (2) is the same either way, so this affects only where a reader looks. | In the exit-mapping table, move the two causes to the `desktop`, `dashboard-web`: root row (beside workspace membership), or mark them "suite-level, recorded in the suite's `problems`". |
+| U5 | Underspecification | LOW | data-model.md:L43-44 ("A tool the runner did not start because a suite-level check failed has no entry"); plan.md:L167-182 (D3: the script check runs before the typecheck and the coverage check after it); tasks.md:L210-213 (T017: no tool entries for membership; "no `typecheck` entry for a script failure"), L273-274 (T025) | The design does not say which tools still run after a suite-level check fails. For membership, T017 says no tool entries. For a script failure, only the `typecheck` entry is said to be absent, and nothing says whether `vitest`, `unit` or `integration` still run (and so build the binaries). For a coverage failure, which comes after the typecheck, nothing says whether the vitest tools run. The suite is 2 in every case, but the result entries and the cost (the integration build) differ. | State the rule once in data-model.md or plan D3, for example: "a failed suite-level check stops the suite's remaining tools", or "only the typecheck depends on the script check". Then have T017 and T025 pin the presence or absence of the other tool entries in each case. |
 | U2 | Underspecification | LOW | tasks.md:L72-78 (T001); spec.md:L63-66 (Sequencing, "relayed by the orchestrator"); approvals.md (no merge-in row) | Carried from the previous report. T001 has an agent merge `origin/main` on the orchestrator's confirmation. The operator's direction exists only as spec prose, with no gate row in approvals.md. | Have the orchestrator record the merge-in decision with `record-gate.sh` before T001, or have T001 name the row it relies on. |
 
 **Coverage Summary Table:**
@@ -38,14 +42,14 @@ registers no `before_analyze` or `after_analyze` hooks.
 | Requirement Key | Has Task? | Task IDs | Notes |
 |-----------------|-----------|----------|-------|
 | FR-001 exit contract | Yes | T017, T025, T035 | |
-| FR-002 desktop suite | Yes | T014–T017, T019–T021 | Membership cause placement (I1) |
-| FR-003 dashboard-web suite | Yes | T023, T025, T028, T029 | Check strings in the svelte-check entry (I1); membership not pinned (C2) |
-| FR-004 integration tool | Yes | T025, T026, T029 | |
+| FR-002 desktop suite | Yes | T014–T017, T019–T021 | Suite-level problems now defined |
+| FR-003 dashboard-web suite | Yes | T023, T025, T028, T029 | Membership pinned (T025) and implemented (T029) |
+| FR-004 integration tool | Yes | T025, T026, T029 | Build-error record location undefined (U4) |
 | FR-005 dormant e2e spec | Yes | T024, T025, T029 | |
 | FR-006 test_pathspec | Yes | T016, T020, T024, T028 | |
 | FR-007 shared fixtures | Yes | T016, T024, T028 | |
 | FR-008 cargo scope, leg-only | Yes | T008, T012, T018, T032, T035, T038, T039 | |
-| FR-009 opt-in legs | Yes | T031, T035, T036, T038 | `"skipped"` meanings now stated in T038 |
+| FR-009 opt-in legs | Yes | T031, T035, T036, T038 | |
 | FR-010 opt-in record | Yes | T032–T035, T039, T040 | |
 | FR-011 FR-018 extension | Yes | T043, T045 | |
 | FR-012 absent package | Yes | T042, T045 | |
@@ -59,7 +63,7 @@ registers no `before_analyze` or `after_analyze` hooks.
 | FR-020 e2e-faults inputs | Yes | T009, T012, T035 | |
 | SC-001 every case tested | Yes | T017, T025, T026, T035, T042–T044 | |
 | SC-002 never uncovered | Yes | T016, T024 | |
-| SC-003 main unchanged | Yes | T002, T003, T017 | |
+| SC-003 main unchanged | Yes | T002, T003, T017, T025 | svelte-check entry and vocabulary unchanged (T025) |
 | SC-004 cost measured | Yes | T048 | |
 | SC-005 016/017 checks answerable | Yes | T046, T049 | |
 | SC-006 no CI change, no dependency | Yes | T049 (phase 6 Covers) | Constraint |
@@ -72,28 +76,33 @@ registers no `before_analyze` or `after_analyze` hooks.
 | Selection output.`leg_inputs` | data-model.md:L20-23 | T012 | Covered |
 | Runner environment.`STORY_TEST_SHARED_ONLY` | data-model.md:L31 | T022 (cited, newline-separated) | Covered |
 | Runner environment.`STORY_TEST_LEG_INPUTS` | data-model.md:L32 | T039 (cited, JSON) | Covered |
-| Runner environment.`STORY_TEST_LEGS` | data-model.md:L33 | T039 (cited, comma-separated, set even empty) | Covered |
+| Runner environment.`STORY_TEST_LEGS` | data-model.md:L33 | T039 (cited, comma-separated, set even when empty) | Covered |
 | Runner environment.`STORY_TEST_LEG_ONLY` | data-model.md:L34 | T039 (cited); test T032 (cited) | Covered |
 | Runner environment.`STORY_TEST_DESKTOP_TYPECHECK` | data-model.md:L35 | T022; test T018 (cited) | Covered |
-| Run result.`suites.desktop` | data-model.md:L39 | T021 | Covered; T017's "vitest entry absent" is outside the shape (I1) |
-| Run result.`suites["dashboard-web"]` | data-model.md:L39-40 | T029 | Covered |
-| Run result.not-run record `{"not_run": "package absent"}` | data-model.md:L41-42 | T017, T020 | Covered |
-| Run result.`V.problems` | data-model.md:L43-44 | T002, T007 | Covered |
-| Run result.`T.tool`, `T.variant` | data-model.md:L45 | T019, T021 (cited) | Covered |
-| Run result.`T.suppressed` | data-model.md:L45-48 | T015, T019 | Covered |
-| Run result.`T.problems` | data-model.md:L45, L55-67 | T021, T029 (cited); tests T017, T025 (cited) | Citation resolves; values contradict the closed svelte-check vocabulary and the suite-level classification (I1) |
-| Run result.legs entry `prerequisites` | data-model.md:L49-50 | T038 (cited, keys and values match, both meanings of `"skipped"` stated); test T035 (cited) | Covered |
-| Run result.`legs`, `leg_only`, `leg_only_source` | data-model.md:L51 | T038 | Covered |
-| tdd-check.json.`legs`, `legs_differ_at` | data-model.md:L71-73 | T039 | Covered |
+| Run result.`suites.desktop` (`problems?`, `tools.typecheck?`, `tools.vitest?`) | data-model.md:L39 | T021 (cited) | Covered; T017's "no tool entries" for membership matches the optional tools |
+| Run result.`suites["dashboard-web"]` | data-model.md:L39-40 | T029 (cited) | Covered; integration build-error field undefined (U4) |
+| Run result.suite-level `problems` | data-model.md:L41-44, L68-70 | T021, T029 (cited); tests T017, T025 (cited) | Covered; strings match the closed list word for word |
+| Run result.not-run record `{"not_run": "package absent"}` | data-model.md:L45-46 | T017, T020 | Covered |
+| Run result.`V.problems` | data-model.md:L47-48 | T002, T007 | Covered |
+| Run result.`T.tool`, `T.variant` | data-model.md:L49 | T019, T021 (cited) | Covered |
+| Run result.`T.suppressed` | data-model.md:L50-52 | T015, T019 | Covered |
+| Run result.`T.problems` | data-model.md:L49, L64-67 | T015, T019 | Covered; tool output only now, consistent with T017 and T025 |
+| Run result.legs entry `prerequisites` | data-model.md:L53-54 | T038 (cited); test T035 (cited) | Covered |
+| Run result.`legs`, `leg_only`, `leg_only_source` | data-model.md:L55 | T038 | Covered |
+| tdd-check.json.`legs`, `legs_differ_at` | data-model.md:L76-78 | T039 | Covered |
 | Leg opt-in record.`legs` (sorted, duplicate-free subset) | contracts/legs-record.md:L9-10 | T032, T039 | Covered |
 
-No unresolved field citation remains. The strings T017 and T025 pin match the closed forms of plan D3 and data-model
-L62-67 word for word. I1 concerns the tool entry they are recorded in, not their text.
+No unresolved field citation remains, and no task-stated constraint contradicts data-model.md.
 
-**Constitution Alignment Issues:** none. Every red commit (T004, T011, T018, T027, T037, T044) holds only
-`tooling/speckit/test/**` and requires `"tests_only":true` (VIII). A check that did not run is never a pass: the
-membership failure is 2 in T017, and C2 asks for the same pin for `dashboard-web`. Evidence is redacted and
-worktree-relative (VII). `legs.json` is written by the orchestrator's script and denied to the implement role (IX).
+**Constitution Alignment Issues:** none.
+
+- Every red commit (T004, T011, T018, T027, T037, T044) holds only `tooling/speckit/test/**` and requires
+  `"tests_only":true` (VIII).
+- A check that did not run is never a pass. Suite-level check failures are 2, and not-run and skipped records are
+  neutral, never a pass.
+- Evidence is redacted and worktree-relative (VII).
+- `legs.json` is written by the orchestrator's script and denied to the implement role (IX).
+- G1 is a gap in the decision record, not a conflict: recording Q1 (a) before the tasks gate meets VIII and IX.
 
 **Unmapped Tasks:** none. T001 (Phase 0 prerequisite) maps to the spec's Sequencing note, and T040 (ocelle-run
 step) maps to FR-010.
@@ -109,15 +118,13 @@ step) maps to FR-010.
 
 ### Next Actions
 
-- Resolve I1 (HIGH) before the tasks gate. It is a design amendment for the orchestrator and operator, because
-  implementation never edits data-model.md or plan.md. Two sentences are enough:
-  - data-model.md "Problem entry" (and plan D3): the typecheck check strings are recorded in the suite's
-    `tools.typecheck.problems` whichever tool runs. svelte-check's parser vocabulary is unchanged, and its entry
-    carries them in `dashboard-web` only.
-  - data-model.md "Run result file": where a suite-level cause (membership) is recorded, and what the tool entries
-    hold when no tool ran.
-  - Then align T017 and T021 with the second sentence.
-- C2 (MEDIUM): add a `dashboard-web` non-member case to T025, the membership check to T029, and the fixture's
-  workspace membership to T023 (tasks.md edits).
-- U2 (LOW): the orchestrator records the operator's merge-in decision with `record-gate.sh` before T001.
-- Then re-run `/speckit-squad-analyze`. Any edit to spec, plan, design or tasks makes this report stale.
+- There are no CRITICAL or HIGH findings. The tasks gate may proceed once G1 is closed.
+- G1 (MEDIUM): the orchestrator records the operator's answer Q1 (a) with `record-gate.sh` before the tasks gate,
+  and the tasks-gate note names the plan, data-model and contract amendment of `088f398a`.
+- U4 (MEDIUM): add the integration tool's build-error field (or problem string and field) to data-model.md "Run
+  result file". This is a design edit for the orchestrator and operator. Then have T025 and T029 cite it.
+- I2 and U5 (LOW): move the script and coverage causes to the root row in contracts/exit-mapping.md, and state which
+  tools run after a failed suite-level check. These are design edits, followed by the matching T017 and T025 pins.
+- U2 (LOW): the orchestrator records the merge-in decision before T001.
+- If any of these edits are made, re-run `/speckit-squad-analyze`. Any edit to spec, plan, design or tasks makes this
+  report stale.
