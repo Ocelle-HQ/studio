@@ -27,10 +27,19 @@ screens and is not part of Studio. Use the restart button to reset the example d
 | [RUL-13 · What agents get](RUL-13.png) | The rules an agent of one project gets, with their reasons. Its charter is up to date. |
 | [RUL-14 · What agents get: one kind of work](RUL-14.png) | Only the rules for that work, and how many are for other work. |
 | [RUL-15 · What agents get: charter behind](RUL-15.png) | The charter service does not answer. What agents get meanwhile. |
+| [RUL-16 · Corrections that came back](RUL-16.png) | Two new tiles: a rule after the third time, and corrections of different projects. |
+| [RUL-17 · A rule after the third time](RUL-17.png) | The three moments beside the rule, and a third answer. |
+| [RUL-18 · These don't belong together](RUL-18.png) | What that answer does, before it is sent. |
+| [RUL-19 · Corrections from different projects](RUL-19.png) | Join them, keep them apart, or leave one out first. |
+| [RUL-20 · Write the rule yourself](RUL-20.png) | After joining makes three. The corrections stay above the form. |
 
 RUL-13 to RUL-15 were approved on 31 December 2026. They need new parts of Kiblet
 ([issue 24](https://github.com/Ocelle-HQ/kiblet/issues/24)). A charter is only a copy of the approved rules, so no
 screen changes one.
+
+RUL-16 to RUL-20 were approved on 31 December 2026. They need
+[Kiblet issue 30](https://github.com/Ocelle-HQ/kiblet/issues/30) and
+[issue 31](https://github.com/Ocelle-HQ/kiblet/issues/31). Only these five screens have the two new tiles.
 
 ## The map, for later
 
