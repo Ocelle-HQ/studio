@@ -355,7 +355,7 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
   `mission-ui.unit` 2 `timeout` in its vite-cold worktree, and whether removing the `@spec-kitty/*` imports clears it
   is unproven; warming vite's cache is filed as follow-up issue #216);
   `docs/ci.md` (`test:story-flow` files); story-config prose, then sync the `.specify` copy and run sync-check.
-- [ ] T038 [US6] Measure (plan D9, FR-013): a throwaway phase range against the real mission-ui in fresh worktrees;
+- [X] T038 [US6] Measure (plan D9, FR-013): a throwaway phase range against the real mission-ui in fresh worktrees;
   record the worktree count (N + 3 with a scaffold, N + 2 without; SPEC-4-04), time per worktree, loaded-file counts,
   `test:scripts` time and `test:story-flow` time, as lower bounds, against SC-004's targets; mission-shell `unit` on the
   real tree as "not started (#203)"; a real-tree browser tool run that reaches its bound (plan D12) as "ended at the
