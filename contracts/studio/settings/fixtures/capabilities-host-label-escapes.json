@@ -1,0 +1,22 @@
+{
+  "name": "capabilities-host-label-escapes",
+  "document": "capabilities",
+  "input": {
+    "schemaVersion": 1,
+    "capabilities": [
+      "tools.observe"
+    ],
+    "hostLabel": "\u0000\u0007\b\t\n\u000b\f\r\u001f \"quote\" back\\slash /slash é      😀"
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "capabilities": [
+        "tools.observe"
+      ],
+      "hostLabel": "\u0000\u0007\b\t\n\u000b\f\r\u001f \"quote\" back\\slash /slash é      😀",
+      "schemaVersion": 1
+    },
+    "canonicalString": "{\"capabilities\":[\"tools.observe\"],\"hostLabel\":\"\\u0000\\u0007\\b\\t\\n\\u000b\\f\\r\\u001f \\\"quote\\\" back\\\\slash /slash é      😀\",\"schemaVersion\":1}"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "envelope-unknown-key",
+  "document": "envelope",
+  "input": {
+    "requestId": "r1",
+    "subject": "settings.read"
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/subject"
+  }
+}

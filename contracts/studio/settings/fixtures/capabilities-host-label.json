@@ -1,0 +1,25 @@
+{
+  "name": "capabilities-host-label",
+  "document": "capabilities",
+  "input": {
+    "schemaVersion": 1,
+    "capabilities": [
+      "tools.test",
+      "settings.read",
+      "tools.observe"
+    ],
+    "hostLabel": "Desktop"
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "capabilities": [
+        "settings.read",
+        "tools.observe",
+        "tools.test"
+      ],
+      "hostLabel": "Desktop",
+      "schemaVersion": 1
+    }
+  }
+}

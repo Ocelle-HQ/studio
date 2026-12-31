@@ -1,0 +1,125 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "testability",
+  "input_digest": "sha256:663e27eb5dc20011574e50c8dcdfe66e7c7d7042957e4288c6658de38dd32f95",
+  "findings": [
+    {
+      "id": "PLAN-TESTABILITY-1-001",
+      "severity": 3,
+      "title": "Result fixtures expect shell-boundary outcomes (D7) that the Rust parity test has no code to produce",
+      "evidence": [
+        "contracts/settings-vocabulary.md:79-81 § Fixture format: for `result:<entry point>` documents \"`input` may hold `issued` ... The expected outcome is then the entry point's typed outcome after D7 (for example `{ \"ok\": false, \"code\": \"malformed-answer\" }`)\"",
+        "contracts/settings-vocabulary.md:93 § Minimum fixture names, Result row: `result-snapshot-project-mismatch`, `result-snapshot-project-under-none`, `result-echo-mismatch`, `result-shell-code-from-host` all expect `malformed-answer`",
+        "plan.md:137-148 D7: echo checks, the snapshot project rule and the shell-only-code rule are \"Result validation at the shell boundary\", performed by \"each guarded entry point\" (TypeScript, mission-shell)",
+        "plan.md:122-129 D5 lists the Rust files (`envelope.rs` = \"envelope, results, intent payloads\") and no D7 function; plan.md:272-275 Phase 2 covers only \"FR-029 result shapes\", while D7 is assigned to Phase 4 (plan.md:279)",
+        "spec.md:245-247 FR-003: \"Both runtimes MUST decode, re-encode and validate every fixture to the same result\"; spec.md:492 SC-001: \"100% of committed fixtures\""
+      ],
+      "claim": "The Rust parity suite walks every fixture (contract:82) but cannot reach `malformed-answer` for the four result fixtures without the D7 rules, which the plan places only in the TypeScript shell. In practice the Rust test will skip `result:*` fixtures or treat them as plain decode cases, and the expected outcome cannot be met either way. Then SC-001's 100% cannot be shown, and the echo and snapshot-project rules are pinned on one runtime only. A test that skips fixtures by document kind is the vacuous-pass pattern this lens exists to stop.",
+      "remedies": [
+        "Implement the D7 result checks in Rust too (for example `studio_core::settings::envelope::check_result(entry, issued, value)`), list it in D5 and in Phase 2, and require `settings_parity.rs` to evaluate `result:*` fixtures through it.",
+        "Split the result fixtures into two kinds: decode-level `expect` (both runtimes) and a separate `expect.boundary` that only the TypeScript shell evaluates. Amend FR-003/SC-001 wording and the contract § Fixture format to say which runtime asserts which part, and have the Rust test assert that it skips nothing but `expect.boundary`."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-002",
+      "severity": 3,
+      "title": "Directory-walking parity tests pass vacuously if the walk finds nothing or misses named fixtures",
+      "evidence": [
+        "contracts/settings-vocabulary.md:82: \"Both runtimes' tests enumerate the directory, so a new file is covered without a code change.\"",
+        "plan.md:20 and plan.md:74: \"Both runtimes' tests walk the same fixture directory\"",
+        "spec.md:248-251 FR-004 and spec.md:492 SC-001 require at least the named examples; no planned test asserts that they are present (plan.md:126-129, plan.md:134-136, plan.md:210-222)"
+      ],
+      "claim": "A per-file loop over a directory passes with zero iterations. That happens with a wrong relative path (the Rust test resolves from CARGO_MANIFEST_DIR and the TypeScript test from the vitest root, which are different bases), a glob that does not match, or a fixture deleted or renamed. FR-004's named minimum and the US1/US3/US4 scenarios that name fixtures (`degraded`, `optional-only`, `totals`, `dashboard`) would then be unverified while both suites stay green. The D13 controls use an in-memory copy of 'a valid fixture' and would not catch this when the walk is empty.",
+      "remedies": [
+        "Have both parity suites assert that the enumerated set contains every name in the contract's Minimum fixture names table (one shared list, for example `contracts/studio/settings/fixtures/index.json` or the README table parsed by the tests) and that the count is at least that list's length; state this in D13 and in the contract § Fixture format."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-003",
+      "severity": 2,
+      "title": "The documented decode order (first error, smallest unknown key, table order) is pinned by no multi-error fixture",
+      "evidence": [
+        "plan.md:108-110 D3: \"the object shape, then unknown keys (the lexicographically smallest unknown key is reported), then the known fields in the data-model order, arrays by index\"",
+        "contracts/settings-vocabulary.md:21-32 § Decode order steps 1-4",
+        "contracts/settings-vocabulary.md:88-94 Minimum fixtures: each invalid non-patch fixture (`capabilities-unknown-key`, `inventory-unknown-field`, `inventory-unknown-tool`, `observation-reason-on-available`, `observation-untested-with-time`, `intent-rescan-extra-key`, ...) carries one defect; only the patch group pins ordering (`patch-unknown-tool-under-project`)"
+      ],
+      "claim": "Parity on 'the first error' only means something when an input contains more than one error. With single-defect fixtures, a Rust decoder that checks known fields before unknown keys, or reports the first unknown key in insertion order (serde_json has `preserve_order` on, research R6) instead of the smallest by code point, passes every planned test. Both runtimes can then disagree on real host answers, and nothing goes red. The documented order in D3 and the contract is untested.",
+      "remedies": [
+        "Add invalid fixtures with several defects that pin each ordering rule, at minimum: two unknown keys whose insertion order is the reverse of code-point order (expects the smaller); an unknown key plus a bad known field (expects `unknown-field`); two bad known fields in reverse table order (expects the earlier table field); two bad array elements (expects the lower index). List them in the contract's Minimum fixture names table."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-004",
+      "severity": 2,
+      "title": "Phase 4 red set includes a boundary test that already passes before any implementation",
+      "evidence": [
+        "plan.md:280-282 Phase 4: \"Red: those three tests\" = `host-settings`, `late-results`, `settings-boundary`",
+        "plan.md:191-192 D12: \"A logic test checks that `src/index.ts` and `src/shell.ts` of mission-shell, and `src/index.ts` of mission-ui, do not reach `contracts/studio/settings/fixtures` through their imports (FR-007)\"",
+        ".specify/memory/constitution.md:71: \"Behaviour changes start with a failing test committed on its own (red)\""
+      ],
+      "claim": "At the red commit nothing imports the fixtures, so a test that only checks 'public entries do not reach the fixtures' passes. It cannot be red, and its import-graph walker is never shown to detect anything. A walker that only follows direct imports, or resolves no `with { type: 'json' }` imports, would stay green forever. That makes it a vacuous test, and it means the Phase 4 red evidence is not all-failing.",
+      "remedies": [
+        "Give the boundary test a positive control that is red before Phase 4: assert that `src/testing.ts` DOES reach `contracts/studio/settings/fixtures` through `src/client/settings-fixture.ts` with the same walker, and that the walker follows transitive and JSON imports. Then state in the plan that the negative assertion is a guard, not part of the red set."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-005",
+      "severity": 2,
+      "title": "US2's 'mounts exactly as today' and SC-003 rest on mount tests the plan does not run",
+      "evidence": [
+        "spec.md:77-80 US2 Independent Test: \"With the shell's logic tests, mount a mission with (a) ... Check ... that mounting behaves as before in (a) and (b)\"; spec.md:84-85 scenario 1: \"it mounts as it does today\"",
+        "spec.md:496-497 SC-003: \"mounts a mission with no change in behaviour: every pre-existing shell test passes unchanged\"",
+        "packages/mission-shell/vitest.config.ts: the `logic` project includes only `test/logic/**` in Node; mount tests are `test/shell/mount.test.ts` and `test/shell/props.test.ts` (`mount(PropsHost, ...)`), which are in the browser `unit` project",
+        ".github/workflows/ci.yml:136 runs only `test:logic`; quickstart.md:47-48 \"The mission-shell browser project (`unit`) ... are not run\"; plan.md:214 tests capabilities in `host-settings.test.ts` only"
+      ],
+      "claim": "No planned test mounts a mission. `host-settings.test.ts` checks `safeCapabilities` resolution, and the pre-existing mount tests are in the dormant browser project. So the 'mounts as before' half of US2 scenarios 1 and 2, and SC-003 as written ('mounts a mission'), have no test that could fail. The plan should either name the evidence or narrow the claim. As it stands, a run could be reported as meeting SC-003 when the mount suite never ran (constitution VIII: 'A check that did not run is reported as not run').",
+      "remedies": [
+        "State in the plan that the mount half of US2 and SC-003 is met structurally, because no mount path calls `safeCapabilities` in this mission. Add a logic test that pins this (for example, the `ShellHost` members and `safe*` wrappers that existed before keep their signatures, and `safeCapabilities` is not referenced from `Shell.svelte` or the controller). Record SC-003 evidence as 'logic tests pass unchanged; browser mount tests not run (#69)'."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-006",
+      "severity": 2,
+      "title": "FR-016 'every combination' test cannot detect a new core variant: the enums are #[non_exhaustive] and the test lives in tests/",
+      "evidence": [
+        "crates/studio-core/src/status.rs:23-28: `#[non_exhaustive] pub enum DegradedReason { None, ServiceMissing(..), ContractMismatch(..) }`; crates/studio-core/src/discovery.rs:36-41: `#[non_exhaustive] pub enum MissingReason { NotFound, CannotExecute, Crashing }`",
+        "plan.md:126-128 D5: `crates/studio-core/tests/settings_health.rs` covers \"every FR-016 row and every `SupervisionState` × `DegradedReason` combination\"",
+        "spec.md:321-322 FR-016: \"A future core variant is a contract change and needs a row in this table.\"; plan.md:201-203 D14 says nothing about a wildcard arm"
+      ],
+      "claim": "An integration test in `tests/` is an external crate, so it cannot exhaustively match these `#[non_exhaustive]` enums. It can only list the variants that exist today. When a variant is added, the test still passes. Inside the crate, `health.rs` could match exhaustively and fail to compile, but only if it has no `_ =>` arm, and the plan does not say so. Nothing then enforces FR-016's 'needs a row'.",
+      "remedies": [
+        "Require in D14 that `mission_status_health` match `DegradedReason`, `MissingReason` and `SupervisionState` with no wildcard arm, so a new variant is a compile error in `studio-core`. State that this compile-time check is the evidence for totality, and that `settings_health.rs` pins the values of today's rows."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-007",
+      "severity": 1,
+      "title": "Planned capability test omits the 'rejects' and 'nothing is logged' clauses of US2 scenario 2",
+      "evidence": [
+        "spec.md:86-88 US2 scenario 2: \"throws, rejects, or returns something that does not decode ... the result is the empty set, nothing is logged, and no error escapes\"",
+        "plan.md:214 test row: \"`host-settings.test.ts` › capabilities (absent, throwing, malformed, each fixture set)\""
+      ],
+      "claim": "A synchronous throw and an async rejection take different paths: host.ts guards both, through try/await. The planned case list names only 'throwing', and no assertion covers 'nothing is logged'. An implementation that catches the throw but lets a rejection escape, or that calls console.warn, passes the planned tests.",
+      "remedies": [
+        "Name in the plan's test row the cases absent, sync throw, async rejection, resolves to a non-decoding value, and each fixture set. Have each case assert the empty set, assert that no console method was called (spy), and assert that no unhandled rejection reached the node setup file."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-008",
+      "severity": 1,
+      "title": "US4 scenario 4's 'default the contract documentation names' and the two kept-in-step contract copies have no check",
+      "evidence": [
+        "spec.md:151-153 US4 scenario 4: \"the default the field ownership table (FR-022) documents for it is the one the contract documentation names\"",
+        "plan.md:94 D1: `contracts/studio/settings/README.md` \"is a copy of `contracts/settings-vocabulary.md` of this feature, kept in step\"; contracts/settings-vocabulary.md:3-5 \"The two copies are kept in step.\"",
+        "data-model.md:86-94: the defaults live only in documentation; the snapshot carries no defaults (FR-021)"
+      ],
+      "claim": "The defaults do not exist in code, and no test compares the published README's field ownership table with FR-022 or with the feature copy. So the second clause of US4 scenario 4 is a documentation claim with no test that can fail, and the two copies can drift silently.",
+      "remedies": [
+        "Add a check, for example in `settings-parity.test.ts`, that parses the field ownership table from `contracts/studio/settings/README.md` and asserts each row's scope, path and default against a list in the test, which itself mirrors FR-022. Or mark the clause as review-verified in the plan instead of tested."
+      ]
+    }
+  ]
+}

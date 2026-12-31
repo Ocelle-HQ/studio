@@ -1,0 +1,22 @@
+{
+  "name": "snapshot-device-unknown-tool",
+  "document": "snapshot",
+  "input": {
+    "schemaVersion": 1,
+    "device": {
+      "tools": {
+        "git": {
+          "customLocation": "/usr/bin/git"
+        },
+        "svn": {
+          "customLocation": "/usr/bin/svn"
+        }
+      }
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-tool",
+    "path": "/device/tools/svn"
+  }
+}
