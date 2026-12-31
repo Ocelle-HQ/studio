@@ -32,6 +32,15 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 - Under operator decision 95e8d6a7, 028 records `diff_check.ok: false`, although data-model.md requires true, and no
   script validates the record. Evidence: 028 phase 2 round 6 R6-01, landing round 1 L1-03. Candidate: none; recorded
   so a later reader does not mistake it for a defect.
+- After a landing merged `origin/main`, `tdd-check.sh` failed a phase whose code was unchanged: it takes every test
+  file changed since `base.sha` as the phase's final tests (`tdd-check.sh:151`, `story_test_changes`), so 030's
+  merged-in settings tests ran against 006's pre-phase base and scaffold and could not build (exit 2). The operator
+  accepted phase 4 at round 7. Evidence: 006 phase 4 round 5 (base exit 1) and round 7 R7-01, R7-02 (base and
+  scaffold exit 2), `operator-accepted.md` (0a317c42). Candidate: #220.
+- Two missions met only in the merged tree: 030's `mission_status_health` matches `DegradedReason` with no wildcard
+  by design, and 006 added `SupervisorPanicked`, so the landing merge of `origin/main` did not compile and needed an
+  operator round. Evidence: 006 phase 4 round 6 OP-05 (22b585e9), FR-019, fix a2abdc73. Candidate: the landing pass
+  builds `git merge-tree` of `origin/main` before its last review round, not only checks it for text conflicts.
 
 ## 2026-12-30
 
