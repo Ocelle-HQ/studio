@@ -1,0 +1,87 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:e35771247706c6fe838201b62f2461b951e1f700b1bb187c6dcf6e636285b095",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 4,
+      "title": "countBase refuses the plan's exit-less entries (not-run suite, skipped integration tool), so 017 phases 1, 5 and 6 can never count base red",
+      "evidence": [
+        "data-model.md § Run result file: \"A not-run suite (FR-019): {\\\"not_run\\\": \\\"package absent\\\"}, no exit\" and \"integration: V | {\\\"skipped\\\": \\\"no integration test file\\\"}\"; plan.md D2 \"records {\\\"not_run\\\":\\\"package absent\\\"} (no exit key)\", D4 \"record {\\\"skipped\\\":\\\"no integration test file\\\"}\"",
+        "tooling/speckit/bin/story-suites.mjs:249-251: `if (s?.exit === 0 || s?.exit === 1) continue; if (s?.exit !== 2) { refused.push(`${id}: no usable exit in the result file`)`; :255-258 a tool of a suite that gave 2 whose exit is not 0/1/2 is refused (`${id} ${tool}: no usable exit in the result file`)",
+        "probe: node -e with countBase({suites:{\"dashboard-web\":{exit:2,tools:{typecheck:{exit:2},unit:{exit:2},integration:{skipped:\"no integration test file\"}}}}}, {suites:{}}, {both tools accepted}) -> {\"exit\":2,\"reasons\":[\"dashboard-web integration: no usable exit in the result file\"]}; countBase({suites:{cargo:{exit:2},desktop:{not_run:\"package absent\"}}}, {suites:{}}, {cargo accepted}) -> {\"exit\":2,\"reasons\":[\"desktop: no usable exit in the result file\"]}",
+        "plan.md D10 changes countBase only to add packageRed (\"countBase treats it as its own rule\"); grep of plan, data-model, contracts finds no rule that makes countBase skip not_run or skipped entries",
+        "017 T001 (git show 9ce6ee97:specs/017-dashboard-host/tasks.md, lines 93-111): counting (a) for phases 1, 5, 6 and (c2) phase 5's and phase 6's final tests on base with no integration test file must not be 2"
+      ],
+      "claim": "The plan introduces two result entries without an `exit` key but leaves tdd-check's combiner untouched. countBase treats any suite entry without exit 0/1/2 as refused, and any tool without exit 0/1/2 inside a suite that gave 2 as refused. So (a) 017 phase 1's base run (range changes Cargo.lock/pnpm-lock.yaml, shared, so `desktop` is selected shared-only with its package absent and gets a not_run record) stays 2 even when packageRed accepts dashboard-web; and (b) 017 phases 5 and 6, whose base runs give dashboard-web 2 through FR-011 import errors while the integration tool is {skipped}, stay 2 even when moduleRed accepts typecheck and unit. Every such phase's tdd-check fails, exactly the runs 017 T001 (a) and (c2) require to be red. The tests planned (moduleRed/packageRed fixtures) would pass while the combination fails, because no planned test feeds countBase a not_run or skipped entry.",
+      "remedies": [
+        "Plan D10 (and contracts/selection.md, data-model.md): countBase skips a suite entry whose only key is `not_run` and a tool entry whose only key is `skipped` (neither accepts nor refuses), and the tdd-check-counted-exit tests pin both, for a 017 phase-1-shaped base (dashboard-web absent-root 2 accepted by packageRed plus desktop not_run) and a phase-5-shaped base (unit and typecheck 2 accepted by moduleRed plus integration skipped)."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 4,
+      "title": "D3's typecheck rule cannot run 016's desktop typecheck: 016's scripts are a node wrapper, and typecheck:full is defined from phase 3, not phase 5",
+      "evidence": [
+        "plan.md D3: \"the runner reads typecheck:full when the package defines it, else typecheck (016 switches to typecheck:full in phase 5), and accepts exactly one invocation of tsc or svelte-check with its arguments ... Any other script shape is 2 with the problem could not start: unsupported typecheck script\"",
+        "016 at ddae5e08, tasks.md T044 (line 394): \"Add apps/desktop/scripts/typecheck.mjs per contracts/ci.md: tsc --noEmit over src, test and e2e except src/main.ts (typecheck), and including it (typecheck:full); fail on every diagnostic in an apps/desktop file and on every diagnostic elsewhere except an unresolved @spec-kitty/* module inside packages/mission-ui\"; contracts/ci.md lines 112-120 say the same (\"the script (apps/desktop/scripts/typecheck.mjs)\")",
+        "016 at ddae5e08, tasks.md T035 (line 319-320, inside Phase 3, lines 275-459): apps/desktop/package.json \"with the scripts build, build:minimal, typecheck, typecheck:full, test\"",
+        "research.md R3: \"016's desktop typecheck is tsc --noEmit (plan line 59)\"; packages/mission-ui/src on main: 19 files still import @spec-kitty/* (grep -rl)"
+      ],
+      "claim": "At 016's pin both scripts run `node scripts/typecheck.mjs`, a wrapper, so D3 refuses them: every desktop run is 2 ('unsupported typecheck script') and 016 phase 3 can record neither red nor green. Even if the runner ran the wrapper's tsc directly, D3 maps a TS2307 outside the test tree to 2, while 016 deliberately tolerates the unresolved @spec-kitty/* modules in packages/mission-ui that its type-only imports reach. And because T035 defines typecheck:full in phase 3, D3's 'typecheck:full when defined' rule picks the script that includes src/main.ts in phases 3 and 4, before main.ts exists and before 016 itself runs it (phase 5, T090). The plan's mapping table (R11) marks 016 T031 as met by D1/D4 on a premise the pin contradicts, so T031 would stop 016 after this lands.",
+      "remedies": [
+        "Re-derive the desktop typecheck from 016's pinned contract: either the runner invokes tsc itself over the package tsconfig with the machine flag and applies 016's documented tolerance (unresolved @spec-kitty/* inside packages/mission-ui is not a 2) as a stated, tested rule, choosing `typecheck` vs `typecheck:full` by a fact 016 controls (for example src/main.ts exists) rather than script presence; or the plan states that 016 must change T035/T044 to a single direct tsc invocation (and drop the tolerance) and records that as a cross-mission requirement in R11 before tasks.",
+        "Keep D3's shape rule but add a documented wrapper contract (for example the script prints tsc --pretty false output and exits with tsc's code), and record in R11 that 016 T044 must meet it; the tests pin the wrapper form on a fixture."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 3,
+      "title": "The studio-desktop leg's build:minimal command is rejected by pnpm 11.18 (--offline is not a run option), and a no-match or missing script exits 0",
+      "evidence": [
+        "plan.md D7: \"pnpm --offline --filter ./apps/desktop run build:minimal (failure: 2 with its tail)\"; plan.md Technical Context: \"pnpm 11 (offline, build:minimal only)\"",
+        "root package.json:5 \"packageManager\": \"pnpm@11.18.0...\"",
+        "probe (scratch workspace with packageManager pnpm@11.18.0, pnpm --version 11.18.0): `pnpm --offline --filter ./apps/desktop run build:minimal` -> \" ERROR  Unknown option: 'offline'\", exit 1; same for a package that exists",
+        "probe (same workspace, without --offline): `pnpm --filter ./apps/desktop run build:minimal` with no such package -> \"No projects matched the filters\", exit 0; with a package lacking the script -> \"None of the selected packages has a \\\"build:minimal\\\" script\", exit 0"
+      ],
+      "claim": "As written, the leg's build:minimal step exits 1 on every machine with the repository's pnpm, so the studio-desktop and e2e-faults legs are always 2 ('build:minimal failed') wherever the crate is leg-only by its own tree, including 016 phases 3 to 6 on a machine with webkit2gtk. The planned tests stub pnpm (Technical Context: stub tools on PATH include pnpm), so they cannot catch it. Dropping --offline is not enough: pnpm exits 0 when the filter matches no package or the package has no build:minimal script, so the plan's prerequisites record would say build_minimal 'ok' for a build that did not run, and only the bundle check stands between that and a stale frontendDist in a hand run in the main checkout.",
+      "remedies": [
+        "Plan D7: run build:minimal without --offline on `run` (offline-ness comes from the install step), with `--fail-if-no-match` (or an explicit check that apps/desktop/package.json defines build:minimal before running it, 2 otherwise), remove the frontendDist directory before the build so the bundle check proves this run produced it, and add a story-flow test that runs the real pnpm (not a stub) against a fixture package to pin the command's argument shape."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 3,
+      "title": "The legs.json equality check makes a phase that needs a leg after its first red commit fail tdd-check unrecoverably",
+      "evidence": [
+        "contracts/legs-record.md § Readers: \"tdd-check.sh N: the record in HEAD; every recorded red commit's tree must hold the same record, else the problem leg opt-in record differs at red commit <sha> (status fail)\"; plan.md D6 the same",
+        "plan.md D6: \"tdd-check reads it from HEAD ... Both pass STORY_TEST_LEGS ... to every run\" (tdd-check already re-runs every red commit with HEAD's legs)",
+        "plan.md D7: a changed feature-only file with the e2e-faults leg not run makes the cargo suite 2 \"whenever the e2e-faults list is non-empty and that leg did not run, leg-only or not\"; D13 SPEC-3-01: 016 phase 6 must opt in or its cargo suite is 2",
+        ".specify/extensions/story/scripts/red.sh:73-74 records red commits by sha; the agent profiles forbid rewriting history"
+      ],
+      "claim": "When a phase discovers after its red commit that it needs a leg (an implementation or a review fix touches src/faults.rs, or the orchestrator forgot legs.sh), the only remedy D7 leaves is a new legs.json, and the equality rule then marks every earlier red commit 'differs' with status fail. Nothing in the plan lets the phase recover without rewriting the recorded red commit, which the roles may not do. The check adds no assurance: tdd-check already re-runs each red commit with HEAD's legs, so the independent evidence is consistent with HEAD's record whatever red.sh read.",
+      "remedies": [
+        "Drop the equality failure: tdd-check uses HEAD's record for every run (as D6 already does) and records, as information only, the red commits whose tree held a different record; red.sh's own result keeps the legs it ran with. Document in the header that a leg added mid-phase applies to every tdd-check run.",
+        "Keep the check but define the recovery: legs.sh may add legs after a red commit only together with a fresh red commit (red.sh N fix-<round>), and tdd-check compares each red commit with the record in force when it was recorded; pin both in story-legs.test.mjs."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 2,
+      "title": "The closed problem-string list contradicts svelte-check's existing problems, which the plan says stay unchanged, and leaves tsc's problem strings undefined",
+      "evidence": [
+        "data-model.md § Problem entry: \"A string beginning with one of no tests ran, no report, could not start, tool exit <code>, report could not be parsed\"; contracts/exit-mapping.md: \"Problem strings (only these, FR-013)\"; data-model.md T: \"{exit, tool: \\\"tsc\\\" | \\\"svelte-check\\\", files, outside, problems?} (svelte-check's entry unchanged)\"",
+        "tooling/speckit/bin/story-test.sh:617-620: svelte-check pushes 'no COMPLETED line in its output', '<n> diagnostic lines could not be parsed', 'COMPLETED counts <n> diagnostics, <m> parsed', 'tool exit 1 with no diagnostic'",
+        "plan.md D3: \"problems[] ... only those. svelte-check's existing entries are produced by the same code and do not change\"; contracts/exit-mapping.md typecheck 2 column lists \"unparsable output\" with no problem string"
+      ],
+      "claim": "The data model and contract state a universal closed vocabulary for problem entries, yet svelte-check's current strings (kept unchanged by US5-4 and D3, and now produced by the shared module for dashboard-web too) do not begin with any of them, and 'tool exit 1 with no diagnostic' reads as a `tool exit <code>` entry for a code FR-013 excludes. For the new tsc tool, no string is defined for unparsable output, a summary/diagnostic count mismatch or a missing binary, so the implementer must invent them and the tests have nothing to pin. A reader or tool that relies on the documented prefixes will misread svelte-check entries.",
+      "remedies": [
+        "Scope the closed list to vitest tools in data-model.md and contracts/exit-mapping.md, list svelte-check's existing strings verbatim as the typecheck vocabulary, and define the tsc strings (missing binary, unsupported script, unparsable line, tool exit) in the same table, pinned by story-ts-map.test.mjs."
+      ]
+    }
+  ]
+}

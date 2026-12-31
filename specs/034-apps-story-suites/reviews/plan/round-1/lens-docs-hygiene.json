@@ -1,0 +1,56 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:e35771247706c6fe838201b62f2461b951e1f700b1bb187c6dcf6e636285b095",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 2,
+      "title": "D11 names docs/development-workflow.md sections that do not exist and leaves the existing suite prose unaddressed, which the mission makes wrong",
+      "evidence": [
+        "plan.md § D11 (line 245): \"`docs/development-workflow.md` (\\\"Story runner suites\\\" and \\\"Opt-in legs\\\") describe D1–D10\"",
+        "docs/development-workflow.md has neither heading (`grep -n 'Story runner\\|Opt-in legs' -r docs/` returns nothing); the suites are described in \"### The red/green check: suites, selection and dependencies\" (line 294)",
+        "docs/development-workflow.md:297-298: \"It has four suites: `node` ..., `contract` ..., `cargo` (`cargo test --workspace`) and `mission-shell`\"; line 305: \"a changed shared input (...) runs all four\"",
+        "The 032 branch does not change these lines either (`git show origin/claude/032-mission-ui-story-suite:docs/development-workflow.md` still reads \"It has four suites\" at line 297 and \"runs all four\" at line 305)"
+      ],
+      "claim": "After this mission there are seven path-selected suites and two opt-in legs, and the cargo suite runs `cargo test --workspace --exclude studio-desktop` when the crate is leg-only (D5), so the existing section becomes wrong in three places: the suite count, \"runs all four\" (shared inputs select every path-selected suite, never the legs), and the cargo command. D11 tells the implementer to add two new sections under names the doc does not use, which invites a second, duplicate description of the suites while the old one stays stale. FR-014 requires the doc to describe the suites; an inaccurate sentence beside a correct new section does not meet it, and 016 T031 is to quote this doc (FR-010, SC-005).",
+      "remedies": [
+        "In plan D11, name the existing section \"The red/green check: suites, selection and dependencies\" as the place to change: rewrite its suite list (add `mission-ui` if 032 has not, `desktop`, `dashboard-web`), replace \"runs all four\" with \"runs every path-selected suite (never an opt-in leg)\", state the cargo suite's scope and command per D5, and add the opt-in legs as a bullet or subsection of that section with D6's quotable wording, rather than separate \"Story runner suites\" and \"Opt-in legs\" sections."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "The spec keeps two sentences that spec check 3 found inaccurate; the plan corrects them only in its own text",
+      "evidence": [
+        "spec.md Edge Cases (lines 325-327): \"the opt-in is never needed before the crate is leg-only\"",
+        "plan.md § D7 (lines 201-202): \"`e2e-faults` list is non-empty and that leg did not run, leg-only or not (FR-020 governs over the spec's edge case \\\"the opt-in is never needed before leg-only\\\": SPEC-3-02)\"",
+        "spec.md User Story 4 \"Why this priority\" (line 203): \"016 phases 3 to 5 record their Rust evidence through these legs (T031, T063)\"",
+        "plan.md § D13 (lines 260-261): \"SPEC-3-01: 016 phase 6 (T095 changes `apps/desktop/src-tauri/src/faults.rs`, feature-only by D8 (c)) must opt in to `studio-desktop` and `e2e-faults`\"",
+        "reviews/spec/check-3.md lines 22-23 (SPEC-3-01, SPEC-3-02) recommend changing exactly these two spec passages"
+      ],
+      "claim": "The spec is the document 016 and 017 quote and FR-014's amendments of spec 014 derive from, yet it still states that no opt-in is needed before the crate is leg-only (false under FR-020 for a feature-only file) and that 016 phases 3 to 5 use the legs (phase 6 must too). The plan says in its own words that the spec sentence is overridden. Leaving known-false prose in the approved spec while the correction lives only in plan.md means a reader of the spec alone, or of docs written from it, gets the wrong rule; SC-005 requires the 016 T031 checks to be answerable from the documented rules alone.",
+      "remedies": [
+        "In the squad fix pass, correct spec.md: in the edge case, limit \"the opt-in is never needed before the crate is leg-only\" to the `studio-desktop` leg and add that FR-020 still makes a changed feature-only file 2 before the crate is leg-only; in the User Story 4 rationale, say \"016 phases 3 to 6\" (or name phase 6 and T095). Record the change as a spec wording fix under the existing approval, citing SPEC-3-01 and SPEC-3-02.",
+        "If the approved spec must not change at this gate, add to plan D13 an explicit statement that spec.md lines 203 and 325-327 are superseded by FR-020 and D7, and require D11's header and doc text to state the corrected rule, so no published text repeats the spec's wording."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 1,
+      "title": "\"This sandbox\" and \"here\" name no environment, and \"recorded as not run here\" names no record",
+      "evidence": [
+        "spec.md Assumptions (lines 542-543): \"This sandbox has no webkit2gtk; the `studio-desktop` and `e2e-faults` legs are tested with stubbed prerequisites, and a real run is recorded as not run here.\"",
+        "plan.md Technical Context (line 32): \"`pkg-config` with `webkit2gtk-4.1` (absent in this sandbox), `xvfb-run` (present here)\"; plan.md § D12 (line 254): \"since the packages do not exist here\"; quickstart.md step 6 (line 20): \"(not run here)\"; research.md line 6: \"Sandbox facts: `xvfb-run` present, `pkg-config --exists webkit2gtk-4.1` false\"",
+        "Probe in the current session: `command -v xvfb-run` -> found; `pkg-config --exists webkit2gtk-4.1; echo $?` -> 1. The facts hold for this session only."
+      ],
+      "claim": "In a public, long-lived record \"this sandbox\" and \"here\" have no fixed referent: a contributor reading the spec on their own machine (plan Target Platform includes contributors' machines) may have webkit2gtk, and the statements cannot be checked later. \"Recorded as not run here\" also names no file or field, so constitution VIII's \"a check that did not run is reported as not run\" has no stated place in this mission's evidence. D12's \"do not exist here\" means \"on `main`\", which the plan says elsewhere.",
+      "remedies": [
+        "Replace \"this sandbox\"/\"here\" with the environment and date the facts were probed (for example \"the Linux cloud session that designed this mission, 2026-12-31: no webkit2gtk-4.1, xvfb-run present\") and, in D12 and quickstart step 6, \"on `main`\"; and state where the real-leg run is recorded as not run (for example the phase 5 evidence and research R7), so the not-run record has a named location."
+      ]
+    }
+  ]
+}

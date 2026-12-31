@@ -1,0 +1,69 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:e35771247706c6fe838201b62f2461b951e1f700b1bb187c6dcf6e636285b095",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "The typecheck that decides 0 is whatever the judged tree's package.json says; flags that skip checking give a clean 0",
+      "evidence": [
+        "plan.md:124-129 (D3): \"The typecheck command comes from the package: the runner reads `typecheck:full` when the package defines it, else `typecheck`, and accepts exactly one invocation of `tsc` or `svelte-check` with its arguments (no `&&`, pipes or other tools); it runs that binary with the same arguments plus the machine-output flag\"",
+        "tooling/speckit/bin/story-test.sh:818-819: today the runner fixes the flags itself, `SVELTE_CHECK_FLAGS=(--tsconfig ./tsconfig.json --fail-on-warnings)`, with the comment \"a test holds them equal\"; tooling/speckit/test/story-test-exit.test.mjs:728 \"mission-shell: the runner's svelte-check flags are the package typecheck script's, apart from --output\". The flags that judge a phase are tooling-owned, and a package.json change shows up as a failing tooling test, not as a different verdict.",
+        "Probe (tsc 6.0.3 from the sandbox toolchain; the workspace pins typescript 5.9.3, package.json:68, which has the same flags): scratch project, tsconfig including test/, test/a.test.ts holding `const x: number = \"s\"`. `tsc --noEmit --pretty false` -> exit 2, 1 `error TS2322` line; `tsc --noEmit --pretty false --noCheck` -> exit 0, no output; `tsc --version --pretty false` -> exit 0, `Version 6.0.3`; `tsc --noEmit --pretty false --listFilesOnly` -> exit 0, a file list, no diagnostic. D3's tsc mapping (\"a summary line or no line on exit 0\") reads each of these as a clean typecheck (0).",
+        "The exclusion list in D3 names only `&&` and pipes: `||`, `;`, `$(...)`, backticks, redirections and `VAR=x` prefixes are not refused, and the plan does not say how the script string is split into argv (a shell, or word splitting), so `tsc --noEmit || true` passes the stated check.",
+        "spec.md:379-381 FR-005 and plan.md:137-139 (D4): the e2e spec is logged \"covered by the typecheck only\", but nothing checks that the package's typecheck includes test/e2e/** or test/** at all; a tsconfig or flag that leaves them out makes that log line false and makes US1 scenario 9 / US3 scenario 5 (a type error in a test is 1) unobtainable."
+      ],
+      "claim": "The implement role writes apps/desktop/package.json and apps/dashboard/web/package.json in the very phase being judged (016 phase 3 and 017 phase 1 add them), so under D3 the code under review chooses how it is typechecked. A `typecheck` or `typecheck:full` script with `--noCheck`, `--listFilesOnly`, `--version`, a tsconfig that excludes test/, or a shell suffix such as `|| true`, turns the typecheck tool into an unconditional 0 and the runner's log still claims the e2e spec was covered. That changes what may merge (a green that checked nothing) and drops the property mission-shell has today, where the flags are fixed in governance-reviewed tooling and pinned to the package script by a test.",
+      "remedies": [
+        "Fix the flags in the runner, as mission-shell does: per suite and script name, a constant argv (desktop: `tsc` with the arguments of 016's `typecheck` and `typecheck:full` at the re-pinned commit; dashboard-web: `svelte-check` with 017's flags), plus a tooling test that holds each constant equal to the package script apart from the output flag, and a runner rule that a package script differing from the constant is 2 with the problem `could not start: typecheck script differs from the runner's`. Also require that the typecheck's file set includes the suite's test roots (for tsc, run with `--listFilesOnly` once or parse `--listFiles`; a test file of the suite not in the list is 2), so the FR-005 log line is true.",
+        "Keep reading the script, but specify a shell-free tokenizer (refuse any of `;|&<>$\\`()` and quotes, and any `NAME=` prefix: 2) and an allowlist of flags (`--noEmit`, `-p/--project <path inside the package>`, `--tsconfig <path inside the package>`, `--fail-on-warnings`, `--threshold`...), refusing everything else (notably `--noCheck`, `--listFilesOnly`, `--showConfig`, `--version`, `--help`, `--build`), with fixture tests for each refused form; and the same test-root coverage check as the first remedy."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "A leg-only studio-desktop is never rebuilt when Cargo.lock, the workspace manifest or its path dependencies change: a tauri lockfile bump passes as 0",
+      "evidence": [
+        "plan.md:195-203 (D7): \"`studio-desktop` lists changed paths under `apps/desktop/src-tauri/**` and `apps/desktop/ipc-fixtures/**`\"; the cargo suite is 2 only \"when the crate is leg-only and the leg did not run and the list is non-empty\".",
+        "plan.md:158-159 (D5): \"The cargo suite runs `cargo test --workspace --exclude studio-desktop …` when the crate is leg-only\".",
+        "spec.md:330-331 (Edge Cases): a change to a shared input (root manifests, lockfile, …) \"never selects an opt-in leg by itself\"; spec.md:418-423 FR-008 names the inputs outside a member's directory as only `apps/desktop/ipc-fixtures/**`, though its own list says \"any input of a workspace member outside the scope\".",
+        "016 at ddae5e08, specs/016-desktop-host/tasks.md:313-316: studio-desktop gets the tauri crates, \"`studio-core` as a dependency\" and \"Update `Cargo.lock`\"; specs/016-desktop-host/research.md:113-114: later phases update the lockfile under the 14-day age rule. Cargo.toml:3 lists studio-desktop as a workspace member today."
+      ],
+      "claim": "Once the crate is leg-only, the only crate in the workspace that links tauri and its plugins is outside the cargo suite. A phase without the opt-in that bumps tauri or any of its transitive crates in Cargo.lock, edits `[workspace.dependencies]`, `[patch]` or profiles in the root Cargo.toml, or changes `crates/studio-core` (a path dependency of studio-desktop) runs `cargo test --workspace --exclude studio-desktop`, and `leg_inputs[\"studio-desktop\"]` is empty, so the run is 0 although the changed dependency was never compiled into or tested with its consumer. For a lockfile change this is a supply-chain change merged on evidence that did not exercise it, contrary to constitution VIII (a check that did not run is never a pass) and to FR-008's own \"any input of a workspace member\".",
+      "remedies": [
+        "Amend FR-008 and D7: the inputs of a leg-only studio-desktop are its directory, apps/desktop/ipc-fixtures/**, the root Cargo.toml, Cargo.lock, .cargo/**, rust-toolchain* and the directories of its path dependencies read from the phase HEAD's manifest (transitively, e.g. crates/studio-core); `leg_inputs[\"studio-desktop\"]` lists any changed path among them, so such a phase must opt in to the studio-desktop leg or its cargo suite is 2. State the cost (a studio-core change after 016 phase 3 needs the leg) in the header and docs/development-workflow.md, and pin a Cargo.lock-only and a crates/studio-core-only range on fixtures."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 3,
+      "title": "Feature-only recognition (D8) is file-level and pattern-matched; single-arm any(), cfg_attr, #[path], inline modules and feature-gated items in always-compiled files escape it",
+      "evidence": [
+        "plan.md:207-214 (D8): feature-only when \"(a) its leading inner attributes contain `#![cfg(feature = \\\"e2e-faults\\\")]`; or (b) … `required-features` …; or (c) … `#[cfg(feature = \\\"e2e-faults\\\")] mod <name>;` … in `src/lib.rs`, `src/main.rs` or a `mod.rs`/`<parent>.rs`\"; \"`any(…)` does not\" count.",
+        "spec.md:490-495 FR-020: the input is \"a test target or source module compiled only with the crate's `e2e-faults` feature\", so a feature-gated item inside an always-compiled file is outside the definition.",
+        "016 at ddae5e08, specs/016-desktop-host/tasks.md:631-635 (T072): the fault hooks and the release guard `#[cfg(all(feature = \"e2e-faults\", not(debug_assertions)))] compile_error!(\"e2e-faults must not be enabled in a release build\");` go into `apps/desktop/src-tauri/src/lib.rs`, a file every build compiles; specs/016-desktop-host/research.md:266-279 (R10): the feature reads `STUDIO_DESKTOP_E2E_*` environment variables and must not exist in a shipped binary."
+      ],
+      "claim": "`#![cfg(any(feature = \"e2e-faults\"))]` (one arm), `#![cfg_attr(not(feature = \"e2e-faults\"), cfg(any()))]`, a module reached through `#[path = \"...\"]` or declared inside an inline `mod x { … }`, and every `#[cfg(feature = \"e2e-faults\")]` item or block in lib.rs compile only with the feature, yet D8 does not list the file, so `leg_inputs[\"e2e-faults\"]` stays empty and the cargo suite or the studio-desktop leg (both built without the feature) report 0 for a change nobody compiled. The code in question is test-only fault injection driven by environment variables plus the guard that keeps it out of release builds, i.e. the security-sensitive part of the crate; its changes can be merged on a green that never compiled them, which FR-020 exists to prevent.",
+      "remedies": [
+        "Make the rule fail closed instead of pattern-exact: amend FR-020 to cover any changed code compiled only with the feature, item level included, and replace D8's three forms by a textual rule: a changed file under apps/desktop/src-tauri/ (`.rs`, `Cargo.toml`, `build.rs`) is an e2e-faults input when its content at the range's end commit or its diff mentions `e2e-faults` (or is reached from a module declaration that does), whatever the attribute shape; keep the fixtures for (a), (b), (c) and add single-arm `any`, `cfg_attr`, `#[path]`, an inline module and an item-level gate in lib.rs, each expecting 2 without the e2e-faults leg."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "Adding legs.json to scope-check's `anchors` does not stop the implement role writing it",
+      "evidence": [
+        "plan.md:170-171 (D6): \"`scope-check.sh` adds it to the anchors only the orchestrator's script writes, so the implement role cannot change it\"; contracts/legs-record.md:25: \"treats `*/reviews/phase-*/legs.json` as an anchor no delegated role writes\"; plan.md:70 (Constitution IX): \"the opt-in record is written by the orchestrator's script, not the implementer (D6), and scope-check enforces it\".",
+        "tooling/speckit/bin/scope-check.sh:15: `anchors=` holds base.sha, scaffold.sha, red-commits, tdd-exempt.md, round-*-fixes.md and route.json; line 49: only the review role denies `$anchors`; line 59: the implement role's denied list is `$receipts $verdicts $operator $route_record $landing_record …`, not `$anchors` (the implement role's own scripts write base.sha and red-commits). route.json is kept from the implement role only by the separate `route_record` (line 16) in that list."
+      ],
+      "claim": "Implemented as the plan and contract word it, the anchor change leaves the implement role allowed to create or edit reviews/phase-N/legs.json, so the plan's constitution IX claim (the implementer cannot widen or narrow the legs that judge its own phase, research R6) is not enforced. The record decides which runs produce a phase's Rust evidence, so it belongs with route.json.",
+      "remedies": [
+        "Specify in D6 and contracts/legs-record.md a `legs_record=\"*/reviews/phase-*/legs.json\"` added to the implement role's denied list beside `$route_record` (and to `anchors`, so the review role is denied it too), with scope-check.test.mjs cases: the implement role writing legs.json is outside; the orchestrator's legs.sh commit is not judged by a delegated role's check."
+      ]
+    }
+  ]
+}
