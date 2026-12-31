@@ -625,7 +625,8 @@ installer job.*
   (`specs/030-tool-vocabulary`) and `studio_core::settings` are not implemented by this host; they land with #79 and
   #80. Vocabulary difference, pending #217: this mission's degraded cause `supervisor-panicked` (FR-011,
   contracts/ipc.md) is its own cause, while 030 maps a supervisor panic to `crashing`.
-- Landing order with mission 017 (#21, dashboard host): this mission lands first; its gate and `default-members`
-  decision is the one 017 inherits. With no `ShellHost` change (FR-012), 017 inherits no new shell member.
+- Landing order with mission 017 (#21, dashboard host): this mission is not a prerequisite of 017 (drift-main gate,
+  operator decision G3), and neither mission assumes that the other lands first. With no `ShellHost` change (FR-012),
+  017 gets no new shell member from this mission.
 - The implementer profile is not named here; phases keep Rust (`apps/desktop/src-tauri`, `crates/*`) and TypeScript
   work apart where practical so path routing (#52) can choose.
