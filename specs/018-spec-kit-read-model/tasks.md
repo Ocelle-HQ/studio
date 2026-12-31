@@ -27,21 +27,21 @@ and one implementation commit (or a few, each signed off and conventional).
 
 The stub serves the generated fixtures JSON, so US3 comes before US2.
 
-**`<core>`** is the core crate at phase start: `studio-core` (library `studio_core`) once mission 005 is on main,
-otherwise `kitty-core` (`kitty_core`). Resolve it before the phase starts and write the resolved name.
+**Core crate:** `studio-core` (library `studio_core`, module `studio_core::spec_kit`); mission 005 is on main.
 
 **Profile-neutral:** the implementer of each phase comes from `tooling/speckit/bin/route-implementer.mjs`. Phase 2 is
-Rust only, phase 4 TypeScript only, and phases 1 and 3 are Node scripts and contract data, with one Rust edit in
-phase 3.
+mostly Rust, but T019 (a Node test) and T022 (a plant) make it a mixed phase, so it routes to `implementer-ivan`
+like phases 1, 3 and 4 (plan.md § Phases). Phase 4 is TypeScript only, and phases 1 and 3 are Node scripts and
+contract data, with one Rust edit in phase 3. Review lenses come from `tooling/speckit/bin/review-plan.mjs phase N`.
 
 **Preconditions for phase 1:**
 
-- missions 014, 008, 009 and 005 are on main and merged into this branch by `/ocelle-land` (plan.md Risks);
+- met: 014, 005, 008, 009 on main, merged at ab9a9b1 (plan.md Risks);
 - `pnpm install --frozen-lockfile` has run;
-- mission 014's FR-016 (Rust) and FR-018 (Node and vitest), in its phases 4 and 5, are merged. They let
-  `tdd-check.sh` step 2 count a module that is missing before the phase as red when the test raises it in-process.
-  A missing module raised in a child process the test starts is not covered, so every script test here also
-  imports its script directly (analysis U6, U8).
+- met: mission 014's FR-016 (Rust) and FR-018 (Node and vitest) are on main. They let `tdd-check.sh` step 2 count a
+  module that is missing before the phase as red when the test raises it in-process. A missing module raised in a
+  child process the test starts is not covered, so every script test here also imports its script directly
+  (analysis U6, U8).
 
 **Red and green evidence** come from mission 014's runner. `story-setup.sh` installs `node_modules` offline in
 each worktree, and `story-test.sh` runs the `node`, `contract`, `cargo` and `mission-shell` (vitest `logic` and
@@ -200,16 +200,19 @@ lines.
 
   Each is an anchored overlay with the `expectFailPattern` R10 gives, and none names a raw-tree path. Keep 008's
   entries unchanged.
-- [ ] T016 Run all of the following:
+- [ ] T016 First record the base figures: the contract gate step, the contract proof leg, and the mission-shell and
+  rust legs from main's CI run at the phase-1 base (ab9a9b1's main parent, dbef07a), in the phase-1 measurements.
+  Then run all of the following:
   - `pnpm contract:generate` (git clean afterwards);
   - `pnpm contract:check && pnpm test:contract`;
   - `pnpm contract:drift` (no `contracts/spec-kit/` path in its output, FR-008);
   - `pnpm hygiene`;
   - `node scripts/gate-proof.mjs local --only contract`.
 
-  Record the contract gate step time and the proof-leg time from the branch's pull-request CI run against the
-  plan.md Technical Context budgets. A breach
-  stops the phase for the operator. Commit the implementation (`feat(contract): …`, signed off).
+  Record the contract gate step time and the proof-leg time from the branch's pull-request CI run, and their growth
+  over the base figures, against the plan.md Technical Context budgets (gate step +20 s, proof leg +70 s). Growth
+  over a budget stops the phase for the operator. `all` is not a stop condition (main's overrun is issue #233).
+  Commit the implementation (`feat(contract): …`, signed off).
 
 **Checkpoint:** contract gate and proof green; ready for `tdd-check.sh 1` and review.
 
@@ -217,44 +220,46 @@ lines.
 
 ## Phase 2: Rust side of the contract (User Story 1, constitution III)
 
-**Goal:** serialization-only structs in `<core>` for every document the schema defines. A wire test round-trips
+**Goal:** serialization-only structs in `studio-core` for every document the schema defines. A wire test round-trips
 every example to equivalent JSON (R8), compares each struct's and variant struct's field set from serde with the
 bundle, and fails on a zero count.
 
-**Independent test:** `cargo test -p <core> --test spec_kit_wire` passes. `cargo fmt --all --check` and
+**Independent test:** `cargo test -p studio-core --test spec_kit_wire` passes. `cargo fmt --all --check` and
 `cargo clippy --workspace --all-targets --frozen -- -D warnings` pass. `node scripts/gate-proof.mjs local --only rust`
 proves the rust plant. quickstart.md § 2, examples class.
 
 ### Red: tests first (one tests-only commit, then `red.sh 2 phase`)
 
-- [ ] T017 [US1] Scaffold: create `crates/<core>/src/spec_kit.rs` declaring every struct, variant struct and enum the
+- [ ] T017 [US1] Scaffold: create `crates/studio-core/src/spec_kit.rs` declaring every struct, variant struct and enum the
   wire test names (research R9), with serde derives and no fields, and add `pub mod spec_kit;` to
-  `crates/<core>/src/lib.rs`. The crate builds. Commit alone (`chore(core): scaffold …`, signed off), then run
+  `crates/studio-core/src/lib.rs`. The crate builds. Commit alone (`chore(core): scaffold …`, signed off), then run
   `.specify/extensions/story/scripts/scaffold.sh 2`.
-- [ ] T018 [US1] Create `crates/<core>/tests/spec_kit_wire.rs` per R8 and R9 (FR-005a, SC-007). It:
+- [ ] T018 [US1] Create `crates/studio-core/tests/spec_kit_wire.rs` per R8 and R9 (FR-005a, SC-007). It:
   - reads `contracts/fixtures/spec-kit.openapi.json` and `spec-kit.examples.json` with `serde_json` only;
-  - round-trips each example through `<core>::spec_kit` and asserts `Value` equality (R8);
+  - round-trips each example through `studio_core::spec_kit` and asserts `Value` equality (R8);
   - for each struct and variant struct, compares the field names serde reports (the R9 mechanism) with the bundle's
     properties for that component or `oneOf` branch, excluding the discriminator;
   - asserts each class count equals the bundle's `x-` count and is ≥ 1.
 
   Against the scaffold, the test compiles and fails on its assertions (analysis U1). No inline `#[cfg(test)]` module.
 - [ ] T019 [P] [US1] Create `scripts/spec-kit-contract/rust-scope.test.mjs` (FR-020, analysis C9): reading
-  `crates/<core>/src/spec_kit.rs` as text, it fails on any `std::fs`, `std::io`, `tokio::fs`, `std::process` or
-  `std::net` use. Against the scaffold it passes, so it is a guard, not a red test. Name this in the commit message.
+  `crates/studio-core/src/spec_kit.rs` as text, it fails on any `std::fs`, `std::io`, `tokio::fs`, `std::process` or
+  `std::net` use. It reads the file inside a test, never at module top level, so a file missing on the phase-2 base
+  is an assertion failure (red), not a load error. Against the scaffold it passes, so it is a guard, not a red test.
+  Name this in the commit message.
 - [ ] T020 Commit T018 and T019 alone (`test(core): …`, signed off), then run
   `.specify/extensions/story/scripts/red.sh 2 phase`. It must report `red: true`.
 
 ### Green: implementation
 
-- [ ] T021 [US1] Create `crates/<core>/src/spec_kit.rs` with serde structs only, per R9:
+- [ ] T021 [US1] Create `crates/studio-core/src/spec_kit.rs` with serde structs only, per R9:
   - `deny_unknown_fields`, with the renames R9 lists;
   - tagged enums with one named struct per variant;
   - `Option` with `skip_serializing_if`;
   - `u32` or `u64` sized to each data-model.md range, which the structs do not check (R9, PLAN-CONTRACT-1-008 (a));
   - no file access and no reader (FR-020).
 
-  Add `pub mod spec_kit;` to `crates/<core>/src/lib.rs`. Cite data-model.md: `Project.*`, `FeatureSummary.*`,
+  Add `pub mod spec_kit;` to `crates/studio-core/src/lib.rs`. Cite data-model.md: `Project.*`, `FeatureSummary.*`,
   `Stage.*`, `DocumentRef.*`, `UnknownEntry.*`, `WorkflowRun.*`, `ChangeEvent.*` and `ResourceRef.type`. Serves
   FR-005a.
 - [ ] T022 [US1] Append the rust plant of R10 to `gates/plants/rust/plant.json`: a Rust-only `Option` field added to
@@ -281,7 +286,7 @@ proves the rust plant. quickstart.md § 2, examples class.
 
 - `pnpm contract:check && pnpm test:contract` passes with `no-copy: 0 findings` and `no-parse: 0 findings`;
 - `pnpm hygiene` reports 0;
-- `cargo test -p <core> --test spec_kit_wire` covers the fixtures class;
+- `cargo test -p studio-core --test spec_kit_wire` covers the fixtures class;
 - `node scripts/gate-proof.mjs local --only contract` proves plant 4;
 - quickstart.md § 4, including the manual SC-005 check.
 
@@ -318,7 +323,7 @@ proves the rust plant. quickstart.md § 2, examples class.
   - fails on zero model fixtures;
   - fails on a `changes.yaml` step whose event breaks data-model.md `ChangeEvent.seq` (not +1 within the
     subscription, or not opening with `reset` `opened` at 1, R5).
-- [ ] T029 [US3] In `crates/<core>/tests/spec_kit_wire.rs`, add the fixtures class: round-trip every document of
+- [ ] T029 [US3] In `crates/studio-core/tests/spec_kit_wire.rs`, add the fixtures class: round-trip every document of
   `contracts/fixtures/spec-kit.fixtures.json`, with its count floor (SC-007, FR-005a).
 - [ ] T030 Commit T025 to T029 alone (`test(contract): …`, signed off), then run
   `.specify/extensions/story/scripts/red.sh 3 phase`. It must report `red: true`.
@@ -368,10 +373,11 @@ proves the rust plant. quickstart.md § 2, examples class.
   - `pnpm contract:check && pnpm test:contract`;
   - `pnpm hygiene`;
   - `pnpm lint`;
-  - `cargo test -p <core> --test spec_kit_wire`;
+  - `cargo test -p studio-core --test spec_kit_wire`;
   - `node scripts/gate-proof.mjs local --only contract`.
 
-  Record the contract gate step and proof-leg times from the branch's CI run against the budgets (analysis C10).
+  Record the contract gate step and proof-leg times from the branch's CI run, and their growth over the phase-1
+  base figures, against the budgets (analysis C10).
   Check the corpus size against PROVENANCE.md. Perform the manual SC-005 check in a scratch directory outside the
   repository, and note its outcome for the review. Commit (`feat(contract): …`, signed off).
 
@@ -429,8 +435,9 @@ checks R13's dynamic-path caveat and SC-005.
     `malformed` for a missing field (data-model.md § Version field; R2; PLAN-TESTABILITY-1-003 (a));
   - the stub routes injected bad documents through it.
 - [ ] T043 [US2] Update the two entry key lists in `packages/mission-shell/test/port-coverage.test.ts` to expect the
-  port exports on `.` and `createSpecKitStub` on `./testing` (plan.md Phase 4). `test/package.test.ts` stays
-  unchanged.
+  port exports on `.` and, on `./testing`, exactly `['createFixtureClient', 'createSettingsFixtureHost',
+  'createSpecKitStub', 'settingsFixtures']` (plan.md Phase 4). Mission 030 added two exports to `src/testing.ts`, so
+  main's `['createFixtureClient']` is already stale. `test/package.test.ts` stays unchanged.
 - [ ] T044 Commit T040 to T043 alone (`test(shell): …`, signed off), then run
   `.specify/extensions/story/scripts/red.sh 4 phase`. It must report `red: true`.
 
@@ -462,8 +469,9 @@ checks R13's dynamic-path caveat and SC-005.
   `createSpecKitStub` from `packages/mission-shell/src/testing.ts`) are the only entry changes; add none (analysis
   D1). Do not change `MissionStatusClient` or its consumers
   (FR-014).
-- [ ] T049 [P] [US2] Update the Entries table of `packages/mission-shell/README.md` and the `packages/mission-shell`
-  row of the root `README.md` layout.
+- [ ] T049 [P] [US2] Update the Entries table of `packages/mission-shell/README.md`
+  (the `./testing` row lists `createFixtureClient`, `createSettingsFixtureHost`, `createSpecKitStub` and `settingsFixtures`, as T043 expects)
+  and the `packages/mission-shell` row of the root `README.md` layout.
 - [ ] T050 [US2] Append the mission-shell plant to `gates/plants/mission-shell/plant.json`: an anchored edit of
   `contracts/fixtures/spec-kit.routes.json` adding `plantExtraOperation`, with `expectFailPattern`
   `plantExtraOperation`.
@@ -476,8 +484,11 @@ checks R13's dynamic-path caveat and SC-005.
   - `pnpm hygiene`;
   - `node scripts/gate-proof.mjs local --only mission-shell`.
 
-  Record the final contract gate step, proof-leg and `all` times from the branch's CI run in `docs/ci.md` against the plan.md budgets. A
-  breach stops the phase for the operator. Commit (`feat(shell): …`, signed off).
+  Record the final contract gate step and proof-leg times from the branch's CI run in `docs/ci.md`, with their growth
+  over the phase-1 base figures, against the plan.md budgets (gate step +20 s, proof leg +70 s). Growth over a budget
+  stops the phase for the operator. The `all` time is recorded for information only; it is not a stop condition
+  (main's overrun is issue #233, and `docs/ci.md`'s other stale figures are not 018's to fix). Commit
+  (`feat(shell): …`, signed off).
 
 **Checkpoint:** the mission-shell, no-I/O, data-driven, contract and rust gates and their proofs are green; ready for
 `tdd-check.sh 4`, review and the feature summary.

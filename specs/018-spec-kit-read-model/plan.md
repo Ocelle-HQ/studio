@@ -60,19 +60,23 @@ Further changes:
 - **Target Platform:** both hosts later (019 and 020). In this mission, the shell package and the core crate as
   libraries.
 - **Project Type:** a pnpm and Cargo monorepo. Packages, scripts, contracts and crates.
-- **Performance Goals,** each measured on the pull request's CI run against `docs/ci.md` § Performance budgets
-  (run 50823081041):
-  - The contract gate step grows by at most 20 s, from 163 s. That step is `pnpm contract:check && pnpm
-    test:contract` and includes the new script suites. `no-copy.test.mjs` runs on small scratch trees, except for one
-    clean-corpus case.
-  - The contract proof leg grows by at most 70 s, from 374 s. It gains four plants, and each planted run stops inside
-    `contract:check` before `test:contract`. Its clean run also carries the gate-step growth.
-  - The mission-shell leg gains one plant, and the rust leg one plant. Neither is on the critical path.
-  - `all` stays under 8 min (480 s). The critical path today is `proof (contract)` → `proof` → `all`, about 400 s,
-    so 70 s is the leg's share of the 80 s headroom.
-  - Phase 1, which adds three of the four contract plants, measures the leg on the branch's CI run. Phase 4
-    records the final gate, leg and `all` figures in `docs/ci.md`. If any measurement exceeds a budget above, the
-    phase stops and the operator decides; this plan does not pick a mitigation in advance.
+- **Performance Goals,** relative budgets (drift gate Q1, option A). Each is 018's growth over main's CI figure
+  measured at the phase-1 base (the merge of main at ab9a9b1), not an absolute ceiling:
+  - The contract gate step grows by at most 20 s over its figure measured at the phase-1 base. That step is
+    `pnpm contract:check && pnpm test:contract` and includes the new script suites. `no-copy.test.mjs` runs on small
+    scratch trees, except for one clean-corpus case.
+  - The contract proof leg grows by at most 70 s over its figure measured at the phase-1 base. It gains four plants,
+    and each planted run stops inside `contract:check` before `test:contract`. Its clean run also carries the
+    gate-step growth.
+  - The mission-shell leg gains one plant, and the rust leg one plant. Their figures at the phase-1 base are recorded
+    too, and neither is on the critical path.
+  - `all` is not a stop condition for 018. Main's CI already takes longer than the 480 s `all` budget before 018
+    adds anything; that overrun is main's, tracked in issue #233, and so are the stale figures in `docs/ci.md`
+    § Performance budgets. 018 records its `all` time for information only.
+  - Phase 1 first records the base figures (contract gate step, contract proof leg, mission-shell and rust legs)
+    from main's CI run at the phase-1 base, then measures 018's growth on the branch's CI run. Phase 4 records the
+    final gate and leg figures, with their growth over the base, in `docs/ci.md`. If any growth exceeds a budget
+    above, the phase stops and the operator decides; this plan does not pick a mitigation in advance.
   - **Corpus size.** One empty 1.4.8 tree is about 356 KiB and 30 files, so six raw trees exceed 2 MiB before
     feature documents. PROVENANCE.md records the measured total. The no-copy window hashing is linear in total text
     size.
@@ -171,13 +175,13 @@ packages/mission-shell/test/logic/spec-kit/*.test.ts            # run by the `lo
 packages/mission-shell/test/port-coverage.test.ts               # entry key lists grow (browser project)
 packages/mission-shell/README.md                                # Entries table
 
-crates/studio-core/src/spec_kit.rs            # (kitty-core until 005 lands) serde structs only
+crates/studio-core/src/spec_kit.rs            # serde structs only
 crates/studio-core/src/lib.rs                 # + `pub mod spec_kit;`
 crates/studio-core/tests/spec_kit_wire.rs
 
 package.json                                  # contract:generate / contract:check / test:contract chain
 gates/plants/contract/plant.json              # + 4 plants (append; shared with 008)
-gates/plants/rust/plant.json                  # + 1 plant (append; targets move with 005)
+gates/plants/rust/plant.json                  # + 1 plant (append; targets already on studio-core)
 gates/plants/mission-shell/plant.json         # + 1 plant (append; shared with 009)
 eslint.config.mjs                             # ignore raw trees; stub.ts in the boundary ignores
 NOTICE                                        # Spec Kit section
@@ -203,7 +207,7 @@ module in the existing core crate.
 | `packages/mission-shell/test/port-coverage.test.ts` | 009 (package-wide) | the two entry key lists | after 009 |
 | `packages/mission-shell/README.md` | 009 (package-wide) | the Entries table rows of `.` and `./testing` | after 009 |
 | `packages/mission-ui/src/contract/` | 009 (package-wide); `LAYOUT.typesDir` of `scripts/contract/` (R10) | new generated file only | after 009 |
-| `crates/<core>/src/lib.rs` | 005 (rename), 006 (modules) | one `pub mod` line | after 005; independent of 006's modules |
+| `crates/studio-core/src/lib.rs` | 005 (rename), 006 (modules) | one `pub mod` line | 005 and 006 on main; independent of 006's modules |
 | `eslint.config.mjs` | none known | one ignore glob; one entry in the shell boundary block's `ignores` | — |
 | `docs/ci.md` | 008 (contract gate) | the `contract` gate row; performance table rows | after 008 |
 | `README.md` | none known | the `contracts/fixtures/` paragraph and table; the `packages/mission-shell` layout row | — |
@@ -253,8 +257,8 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
    - The rust plant (a Rust-only `Option` field).
    - Covers FR-005a and SC-007 (examples).
    - Red tests sit in `tests/spec_kit_wire.rs`; the structs have no inline tests.
-   - Paths: `crates/<core>/src/spec_kit.rs`, `crates/<core>/src/lib.rs`, `crates/<core>/tests/spec_kit_wire.rs`,
-     `gates/plants/rust/plant.json`.
+   - Paths: `crates/studio-core/src/spec_kit.rs`, `crates/studio-core/src/lib.rs`,
+     `crates/studio-core/tests/spec_kit_wire.rs`, `gates/plants/rust/plant.json`.
 3. **Fixture corpus (US3, P3).**
    - The raw trees from Spec Kit 1.4.8, scrubbed; the hand edits; the model YAML and the replacement documents;
      `PROVENANCE.md`; the `NOTICE` section.
@@ -271,7 +275,7 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
      `scripts/spec-kit-contract/{no-copy,no-parse}.mjs` and their tests,
      `scripts/spec-kit-contract/{check,generate,coherence}.mjs`, `scripts/spec-kit-contract/wiring.test.mjs`,
      `package.json`, `gates/plants/contract/plant.json`, `eslint.config.mjs`, `NOTICE`, `README.md`,
-     `crates/<core>/tests/spec_kit_wire.rs`.
+     `crates/studio-core/tests/spec_kit_wire.rs`.
 4. **Port and stub (US2, P2).**
    - ADR 0001 applied: `SpecKitClient`, `checkEnvelope`, `createSeqTracker`, the port's lists (written by hand in
      `src/contract/spec-kit-port.ts`, never generated: research R17), and the stub with
@@ -295,26 +299,30 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
      `packages/mission-shell/test/port-coverage.test.ts`, `packages/mission-shell/README.md`, `eslint.config.mjs`,
      `gates/plants/mission-shell/plant.json`, `docs/ci.md`, `README.md`.
 
-**Review lenses:** contract, frontend, rust-host, ci-perf and docs-hygiene.
+**Review lenses:** computed per phase by `tooling/speckit/bin/review-plan.mjs phase N`, not a fixed list. The class
+lenses (contract, frontend, rust-host, ci-perf, docs-hygiene) and the `lit`/`svelte` stack lenses apply where the
+phase's paths call for them. 018 is listed in `architecture_legacy`, so it has no architecture review step.
 
-The tasks stay profile-neutral, and the implementer comes from `route-implementer.mjs`. Phase 2 is Rust only and
-phase 4 is TypeScript only, so a stack-routed implementer can take each (#52). Phase 3 is mostly corpus and Node
-scripts; its one Rust edit adds the fixtures class to `spec_kit_wire.rs`.
+The tasks stay profile-neutral, and the implementer of each phase comes from `route-implementer.mjs`. Phase 2 is
+mostly Rust, but its task lines also name a Node test (T019, `scripts/spec-kit-contract/rust-scope.test.mjs`) and a
+plant (T022, `gates/plants/rust/plant.json`), so it routes as a mixed phase and goes to `implementer-ivan`, as phases
+1, 3 and 4 do. The tasks stay where they are. Phase 3 is mostly corpus and Node scripts; its one Rust edit adds the
+fixtures class to `spec_kit_wire.rs`.
 
 ## Risks
 
 - **008 or 009 land with different file shapes.** The paths are listed above, and this mission only appends to
   them. `/ocelle-land` merges main, never mid-run.
-- **005 not on main when implementation starts.** The plan names both crate names. The tasks use `<core>`, resolved
-  at phase start.
 - **The agent run is not byte-reproducible.** SC-005 is defined by situations, not bytes, and is manual (R11).
 - **A dynamically built raw-tree path slips past no-parse.** The phase-3 review checklist covers it (R13).
-- **The contract proof leg outgrows its budget.** Phase 1 measures it; a breach stops the phase for the operator
-  (Technical Context).
+- **The contract proof leg outgrows its budget.** Phase 1 records the leg at the phase-1 base, then measures 018's
+  growth; growth over +70 s stops the phase for the operator (Technical Context). Main's own `all` overrun is
+  issue #233, not 018's.
 - **SC-003 tightened from 1 to 2 seeded mutations (R15).** The spec now says 2 of 2; the operator re-approves spec
   and plan at the tasks gate.
-- **Mission 014's runner is not merged.** Red and green evidence needs its `story-setup.sh`, its mission-shell suite
-  and its missing-module exceptions (FR-016, FR-018). Implementation does not start until 014 is on main.
+- **Resolved: 014, 005, 006, 008 and 009 on main.** Red and green evidence uses 014's `story-setup.sh`, its
+  mission-shell suite and its missing-module exceptions (FR-016, FR-018); the core crate is `studio-core`. The
+  branch merged main (ab9a9b1) before phase 1.
 
 ## Complexity Tracking
 

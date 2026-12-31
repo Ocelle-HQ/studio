@@ -484,18 +484,18 @@ finds no headings or tasks.
 
 **Mission 005 (PR #95), Rust names:**
 
-- Structs go in `crates/<core>/src/spec_kit.rs`, module `spec_kit`, re-exported from `lib.rs` with one
+- Structs go in `crates/studio-core/src/spec_kit.rs`, module `spec_kit`, re-exported from `lib.rs` with one
   `pub mod spec_kit;` line.
-- The test is `crates/<core>/tests/spec_kit_wire.rs`.
-- The `rust` plant in `gates/plants/rust/plant.json` targets `crates/<core>/src/spec_kit.rs`; 005's rename moves the
-  existing rust plants' targets.
-- `<core>` is `studio-core` and the library path `studio_core` once 005 is on main, which is expected before this
-  implementation starts. If it isn't, the same files go under `kitty-core`/`kitty_core`, and 005's rename moves
-  them.
+- The test is `crates/studio-core/tests/spec_kit_wire.rs`.
+- The `rust` plant in `gates/plants/rust/plant.json` targets `crates/studio-core/src/spec_kit.rs`; 005's rename has
+  already moved the existing rust plants' targets to `crates/studio-core/`.
+- The crate is `studio-core`, library path `studio_core`: 005 is on main, and the branch merged main (ab9a9b1)
+  before phase 1.
 - No new crate. No `X-Studio-*` header or `STUDIO_*` variable is added.
 - Mission 006 changes other modules of the same crate (`sse`, `routes`, `forward`); 018 touches none of them.
 
-**Order.** 014, then 008 and 009, then 005, all on main before 018's implementation. Design doesn't wait for them.
+**Order.** 014, then 008 and 009, then 005, all on main before 018's implementation. Met: all are on main, and
+the branch merged main at ab9a9b1.
 
 ## R17. Data-driven gate and the Spec Kit port (FR-013)
 
