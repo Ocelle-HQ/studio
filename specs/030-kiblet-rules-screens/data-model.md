@@ -363,6 +363,9 @@ waiting rule, R an approved rule, Q a question, U the public-projects modal, F a
   from `agreed`: another version, or another `seen` of a question. `gone` counts only with a greater `order`.
 - Row 14: for P "Read it again" sends `studio-rules-open-item`, which also asks for the preview. For U it sends
   `studio-rule-read-public-preview`. In all other rows "Read it again" sends `studio-rules-open-item`.
+- Row 11: if the version shown is not one that waits (P) or not in force (R, U), the box also says its state, in the
+  words of row 12. The line that the change is in details that are not shown is then not needed. Tests, by the words: P,
+  R and U, each for one project and for all, with a state that Studio does not know.
 - An approved rule has an `answer` in its details. That is not row 7: a test with such a rule reaches row 15.
 - U has no details of its own after an approval; rows 9 and 10 then do not apply. For a new rule in F they do not
   either.
