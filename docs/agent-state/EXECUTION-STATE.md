@@ -734,3 +734,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-31: 032 Andy exec r3 ARCH-007 remediate route a (d8faa085): reword 031 interface; warm-up filed #216; ARCH-008 folded. 031 told about warm-up vs tdd-exempt choice.
 - 2026-12-31: 028 final b6c2fe5d CI 52876771111 green 24/24, all gates, Sonar OK, hygiene leg 221949 ms; landing-status 0; summary posted 8240462533; #193 marked ready. Operator merges.
 - 2026-12-31: 032 analysis C1 (VIII, 031 route 2): operator defers to 031's approved runner-setup exemption; 032 states limit only. Spec amend authorised, check 6 9d2bf378.
+- 2026-12-31: 006 main merge found SupervisorPanicked vs 030 FR-016 exhaustive match: operator A unavailable/crashing, follow-up #217; round 6 + fix. 032 re-gates spec f51e40c3, plan 1a521d20, tasks ba2a3375. 029 phase-2 ARCH-001 remediate 16a2fa11 (section switch focuses content).
