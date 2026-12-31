@@ -343,10 +343,10 @@ The frame tests of the settings flyout toggle and `focusContent()` are not writt
 
 ### Tests (red) for Phase 2
 
-- [ ] T015 Run `.specify/extensions/story/scripts/base.sh 2` before any change.
+- [X] T015 Run `.specify/extensions/story/scripts/base.sh 2` before any change.
   Prerequisites: phase 1 complete (`units.sh --require-phase 1`).
   Adds: `specs/029-shell-settings-tools/reviews/phase-2/base.sha` (by `base.sh`).
-- [ ] T051 Scaffold commit (signatures only, no test file, no behaviour; tasks header "Story tooling rules"): add
+- [X] T051 Scaffold commit (signatures only, no test file, no behaviour; tasks header "Story tooling rules"): add
   the Ocelle elements and tokens packages (vendored at ca11119, workspace) to `packages/mission-shell/package.json`
   and `pnpm-lock.yaml` (a new dependency lands before the red commit); create
   `packages/mission-shell/src/ui/settings-navigation.ts` (the sidebar model's exports, no behaviour),
@@ -361,7 +361,7 @@ The frame tests of the settings flyout toggle and `focusContent()` are not writt
   `packages/mission-shell/src/ui/SettingsAction.svelte`, `packages/mission-shell/src/ui/SettingsSidebar.svelte`,
   `specs/029-shell-settings-tools/reviews/phase-2/scaffold.sha` (by `scaffold.sh`).
   Modifies: `packages/mission-shell/package.json`, `pnpm-lock.yaml`.
-- [ ] T016 [P] [US1] [US6] Create `packages/mission-shell/test/logic/settings-sidebar-model.test.ts` for the pure
+- [X] T016 [P] [US1] [US6] Create `packages/mission-shell/test/logic/settings-sidebar-model.test.ts` for the pure
   model of `src/ui/settings-navigation.ts`: the groups and their items per offer, the current item, the back item's
   label (`missions` or `projects`) and route (`closeRoute`), the project group named from `projectName`; every
   section item's `href` is `routeHref` of its destination (`#/settings/<section>`, never the bare `/settings/...`)
@@ -369,17 +369,17 @@ The frame tests of the settings flyout toggle and `focusContent()` are not writt
   the item navigates to stays the canonical one (research R6).
   Prerequisites: T051.
   Adds: `packages/mission-shell/test/logic/settings-sidebar-model.test.ts`.
-- [ ] T017 [P] [US1] Create `packages/mission-shell/test/logic/settings-focus-plan.test.ts` for `focusPlan`
+- [X] T017 [P] [US1] Create `packages/mission-shell/test/logic/settings-focus-plan.test.ts` for `focusPlan`
   (`data-model.md` focus return): restore the recorded element when connected and focusable, else `focusContent()`;
   nothing on settings-internal navigation.
   Prerequisites: T051.
   Adds: `packages/mission-shell/test/logic/settings-focus-plan.test.ts`.
-- [ ] T018 [P] [US6] Create `packages/mission-shell/test/logic/settings-overlays.test.ts`: every settings
+- [X] T018 [P] [US6] Create `packages/mission-shell/test/logic/settings-overlays.test.ts`: every settings
   navigation (enter, section change, close, Back) closes the drawer and the flyout in the controller; Escape keeps
   the existing overlay behaviour; the close target.
   Prerequisites: T051.
   Adds: `packages/mission-shell/test/logic/settings-overlays.test.ts`.
-- [ ] T023 [P] [US1] [US6] Supplementary browser tests (not red evidence), written before the implementation: create
+- [X] T023 [P] [US1] [US6] Supplementary browser tests (not red evidence), written before the implementation: create
   `packages/mission-shell/test/shell/settings-focus-return.test.ts` (plain DOM and shadow roots),
   `packages/mission-shell/test/shell/settings-action.test.ts` and
   `packages/mission-shell/test/shell/settings-sidebar.test.ts` (each component mounted alone with a fake controller:
@@ -401,7 +401,7 @@ The frame tests of the settings flyout toggle and `focusContent()` are not writt
 - T049 Removed (story-runner amendment, operator option b, 2026-12-31). The frame tests for T021 (settings flyout
   toggle, public `focusContent()`) are not written in this mission; they are `handoff-14.md` §§ B and C, for #14 to
   write and run. The ID is not reused.
-- [ ] T019 Commit T016–T018 and T023 alone, signed off: `test(029-shell-settings-tools): phase 2 red — settings
+- [X] T019 Commit T016–T018 and T023 alone, signed off: `test(029-shell-settings-tools): phase 2 red — settings
   frame, action and sidebar`. Run `.specify/extensions/story/scripts/red.sh 2 phase`; check `"red":true` and
   `"recorded":true`. Run quickstart's phase 2 mission-shell `unit` command on the red commit and record T023's failing
   output as additional red (not recorded by `red.sh`); record that the frame tests of the settings flyout toggle and
@@ -413,14 +413,14 @@ The frame tests of the settings flyout toggle and `focusContent()` are not writt
 
 ### Implementation for Phase 2
 
-- [ ] T020 [P] [US1] [US6] Implement, over T051's scaffold, `packages/mission-shell/src/ui/settings-navigation.ts`
+- [X] T020 [P] [US1] [US6] Implement, over T051's scaffold, `packages/mission-shell/src/ui/settings-navigation.ts`
   (sidebar model) and `packages/mission-shell/src/ui/focus-return.ts` (`focusPlan`, record on entry, restore on
   leave, plain DOM and shadow roots); extend `packages/mission-shell/src/controller/shell-controller.ts` and
   `packages/mission-shell/src/controller/snapshot.ts` so settings navigation closes drawer and flyout.
   Prerequisites: T019.
   Modifies: `packages/mission-shell/src/ui/settings-navigation.ts`, `packages/mission-shell/src/ui/focus-return.ts`,
   `packages/mission-shell/src/controller/shell-controller.ts`, `packages/mission-shell/src/controller/snapshot.ts`.
-- [ ] T021 [P] [US6] The settings flyout toggle at the collapsed tier and a public `focusContent()`, as
+- [X] T021 [P] [US6] The settings flyout toggle at the collapsed tier and a public `focusContent()`, as
   `handoff-14.md` §§ B and C state for #14's tests (research R6; reviewed against those sections at the phase
   review). In `packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`, `renderIconColumn`
   renders the toggle in layout `settings` as an `ocelle-button` (constitution V; "Settings sections",
@@ -442,7 +442,7 @@ The frame tests of the settings flyout toggle and `focusContent()` are not writt
   `packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts`,
   `packages/mission-ui/custom-elements.json`, `packages/mission-shell/src/generated/elements.d.ts`,
   `packages/mission-ui/CHANGELOG.md`, `packages/mission-ui/src/story-support/shell-frame.ts`.
-- [ ] T022 [US1] [US6] (The Ocelle packages are mission-shell dependencies since T051 and the test setup loads the
+- [X] T022 [US1] [US6] (The Ocelle packages are mission-shell dependencies since T051 and the test setup loads the
   tokens since T023.) Implement, over T051's scaffold, `packages/mission-shell/src/ui/SettingsAction.svelte`
   (`ocelle-button` toggle, accessible name "Settings", `aria-pressed` from `actionPressed`, mounted only when
   `actionMounted`; imports `@ocelle/elements/ocelle-button.js` for registration) and
@@ -454,7 +454,7 @@ The frame tests of the settings flyout toggle and `focusContent()` are not writt
   Prerequisites: T020, T021.
   Modifies: `packages/mission-shell/src/ui/MissionShell.svelte`, `packages/mission-shell/src/ui/SettingsAction.svelte`,
   `packages/mission-shell/src/ui/SettingsSidebar.svelte`.
-- [ ] T024 [P] [US1] [US6] Stories SET-S-20 to SET-S-25 in `packages/mission-shell/src/stories/settings.stories.ts`
+- [X] T024 [P] [US1] [US6] Stories SET-S-20 to SET-S-25 in `packages/mission-shell/src/stories/settings.stories.ts`
   (title `Shell/Settings`, each tagged with its id, width tags, light variants by a story-level decorator; research
   R14; `contracts/shell-options.md` § Shell stories). Create `scripts/settings-story-catalogue.test.mjs` (each id on
   exactly one story, exact count per title) and add it to `test:scripts` in `package.json`.

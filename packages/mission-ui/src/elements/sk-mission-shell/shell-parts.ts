@@ -116,7 +116,16 @@ export interface SidebarContext {
   marking: Marking;
   onBack: (event: MouseEvent, item: ShellNavItem) => void;
   onSectionSlotChange: () => void;
+  /** Whether the collapsed-tier flyout is open: the settings flyout toggle's `aria-expanded` (layout `settings`). */
+  flyoutOpen?: boolean;
+  /** The settings flyout toggle was activated (layout `settings`, collapsed tier). */
+  onSettingsToggle?: () => void;
 }
+
+/** The settings flyout toggle's accessible name. */
+export const SETTINGS_TOGGLE_LABEL = 'Settings sections';
+/** The id of the flyout container, which the settings flyout toggle names in `aria-controls` while it is open. */
+export const FLYOUT_ID = 'shell-flyout';
 
 function renderProjectHead(project: ShellProject | null): TemplateResult | typeof nothing {
   if (project === null) return nothing;
@@ -206,11 +215,29 @@ export function renderSidebar(ctx: SidebarContext): TemplateResult {
 }
 
 /**
+ * The settings flyout toggle (029 research R6): an `ocelle-button` named "Settings sections" whose `aria-expanded`
+ * follows the flyout; Enter and Space activate it as a button. Its `aria-controls` is not bound here: the flyout
+ * exists only while open, so the shell sets it after each render (`updated()`). The element's own activation event is
+ * stopped at the toggle: only the frame's declared events cross the frame.
+ */
+function renderSettingsToggle(ctx: SidebarContext): TemplateResult {
+  return html`<ocelle-button
+    data-settings-toggle
+    variant="quiet"
+    label=${SETTINGS_TOGGLE_LABEL}
+    aria-expanded=${ctx.flyoutOpen === true ? 'true' : 'false'}
+    @ocelle-button-activate=${(event: Event) => event.stopPropagation()}
+    @click=${() => ctx.onSettingsToggle?.()}
+    ><span slot="icon">${renderIcon('menu')}</span></ocelle-button
+  >`;
+}
+
+/**
  * Collapsed tier: a LOCAL icon column (G-15), a navigation of compact items. No tree, no complementary landmark. In
- * layout `settings` the column keeps its grid cell but holds no item and is no navigation landmark.
+ * layout `settings` the column keeps its grid cell, holds only the settings flyout toggle and is no navigation landmark.
  */
 export function renderIconColumn(ctx: SidebarContext): TemplateResult {
-  if (ctx.layout === 'settings') return html`<div data-icon-column></div>`;
+  if (ctx.layout === 'settings') return html`<div data-icon-column>${renderSettingsToggle(ctx)}</div>`;
   const footer = ctx.layout === 'project' ? ctx.footerItem : null;
   return html`<nav data-icon-column aria-label="Section navigation">
     ${ctx.items.map((item) => navItem(item, markFor('sidebar', item.id, ctx.marking), true))}

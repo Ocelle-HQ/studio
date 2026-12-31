@@ -3,7 +3,8 @@
 // destination (`#/settings/<section>`, `#` followed by the close route), so an activation the view does not intercept
 // stays in the shell's `#` route space; the destination the view navigates to is the canonical one.
 import type { ShellSnapshot } from '../controller/shell-controller';
-import type { Destination, SettingsSection } from '../core/routes';
+import { routeHref, SETTINGS_SECTIONS, type Destination, type SettingsSection } from '../core/routes';
+import { UI_COPY } from './copy';
 
 /** One section link of the settings sidebar. */
 export interface SettingsNavItem {
@@ -55,8 +56,31 @@ export type SettingsSidebarInput = Pick<ShellSnapshot, 'destination'> & {
   readonly settings: Pick<ShellSnapshot['settings'], 'offer' | 'closeLabel' | 'closeRoute' | 'projectName'>;
 };
 
+/** The sections of each group, in sidebar order. */
+const GROUPS: readonly { readonly id: SettingsNavGroup['id']; readonly sections: readonly SettingsSection[] }[] = [
+  { id: 'application', sections: ['general', 'appearance', 'tools', 'diagnostics'] },
+  { id: 'project', sections: ['project', 'dashboard-layout'] },
+];
+
 /** The settings sidebar of a snapshot. */
 export function settingsSidebarOf(input: SettingsSidebarInput): SettingsSidebarModel {
-  void input;
-  throw new Error('settingsSidebarOf: not implemented');
+  const { destination, settings } = input;
+  const copy = UI_COPY.settings;
+  const current = destination.screen === 'settings' ? destination.section : null;
+  const offered = settings.offer ?? [];
+  const item = (section: SettingsSection): SettingsNavItem => {
+    const target: Destination = { screen: 'settings', section };
+    return { id: `settings-${section}`, section, label: copy.sections[section], href: routeHref(target), destination: target, current: section === current };
+  };
+  const groups = GROUPS.map((group) => ({
+    id: group.id,
+    heading: group.id === 'application' ? copy.sidebar.application : (settings.projectName ?? copy.sidebar.project),
+    items: SETTINGS_SECTIONS.filter((section) => group.sections.includes(section) && offered.includes(section)).map(item),
+  })).filter((group) => group.items.length > 0);
+  return {
+    label: copy.sidebar.label,
+    groups,
+    current,
+    back: { label: copy.sidebar.back[settings.closeLabel], href: `#${settings.closeRoute}`, route: settings.closeRoute },
+  };
 }

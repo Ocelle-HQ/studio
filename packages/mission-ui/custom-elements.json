@@ -939,6 +939,16 @@
               "description": "Read-only: derived from the window width, re-asserted on every update. The current tier (`expanded`, `collapsed` or\n`mobile`) is reflected on the host as the `tier` attribute and is public: a slotted screen may read it and observe its\nchanges, through `ShellTierController` (the Work Package screen shows one column in the mobile tier, where the content\ncell is the whole viewport).",
               "attribute": "tier",
               "reflects": true
+            },
+            {
+              "kind": "method",
+              "name": "focusContent",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Moves focus to the main content region: the shell-owned focus target inside `main` (skip link, post-navigation in\nWP05, and the host's focus return when the element it would restore is gone, mission 029)."
             }
           ],
           "events": [

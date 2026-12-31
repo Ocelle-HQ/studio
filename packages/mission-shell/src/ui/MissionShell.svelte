@@ -3,6 +3,7 @@
   // renders exactly one root element, <sk-mission-shell>, so stories and hosts get that element itself (R-07). Every
   // decision is the controller's; this file renders the snapshot and forwards intents.
   import '@moes-media/mission-ui';
+  import type { SkMissionShell } from '@moes-media/mission-ui';
   import { onDestroy, tick, untrack } from 'svelte';
   import type { MissionStatusClient } from '../client/port';
   import { createShellController } from '../controller/shell-controller';
@@ -11,6 +12,7 @@
   import { bindIntents } from './bind-intents';
   import ConnectionBanner from './ConnectionBanner.svelte';
   import { UI_COPY } from './copy';
+  import { createFocusReturn } from './focus-return';
   import { navigationOf } from './navigation';
   import type { ShellOptions } from './options';
   import RefreshButton from './RefreshButton.svelte';
@@ -22,7 +24,9 @@
   import ProjectsScreen from './screens/ProjectsScreen.svelte';
   import WorkPackageScreen from './screens/WorkPackageScreen.svelte';
   import { createSettingsSession } from '../settings/session';
+  import SettingsAction from './SettingsAction.svelte';
   import SettingsPlaceholder from './SettingsPlaceholder.svelte';
+  import SettingsSidebar from './SettingsSidebar.svelte';
   import { mirrorSnapshot } from './shell-state.svelte';
   import Trees from './Trees.svelte';
 
@@ -46,6 +50,15 @@
   const settingsSession = untrack(() => createSettingsSession(options.host ?? {}));
   const controller = untrack(() => createShellController({ ...options, afterRender: () => tick(), settingsPort: settingsSession }));
   const mirror = mirrorSnapshot(controller);
+  // Focus return of Settings (029 research R5): every snapshot is observed synchronously, so the element focused when a
+  // new return point appears is recorded before the DOM changes; the planned move is made once the view has flushed.
+  // The fallback is the frame's main content region.
+  let frame: SkMissionShell | undefined = $state();
+  const focusReturn = createFocusReturn({ focusContent: () => frame?.focusContent() });
+  const releaseFocus = controller.subscribe((next) => {
+    focusReturn.observe(next);
+    void tick().then(() => focusReturn.restore());
+  });
   let lastClient = untrack(() => options.client);
   let lastRoute = untrack(() => options.route);
   let lastCopy = untrack(() => options.copy);
@@ -98,6 +111,7 @@
   });
 
   onDestroy(() => {
+    releaseFocus();
     mirror.release();
     controller.destroy();
     settingsSession.destroy();
@@ -109,6 +123,7 @@
 </script>
 
 <sk-mission-shell
+  bind:this={frame}
   use:bindIntents={{ tag: 'sk-mission-shell', controller }}
   layout={snapshot.layout}
   current={navigation.current}
@@ -124,7 +139,11 @@
   flyoutOpen={snapshot.session.flyoutOpen}
 >
   <span slot="brand">{UI_COPY.brand[snapshot.mode]}</span>
+  <SettingsAction settings={snapshot.settings} {controller} />
   <RefreshButton {snapshot} {controller} />
+  {#if snapshot.destination.screen === 'settings'}
+    <SettingsSidebar {snapshot} {controller} />
+  {/if}
   <Trees {snapshot} />
   <ConnectionBanner {snapshot} />
   <Screen {snapshot} {controller} />

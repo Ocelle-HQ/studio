@@ -36,5 +36,14 @@ export const UI_COPY = {
       'dashboard-layout': 'Dashboard layout',
     },
     placeholder: 'This section is in development.',
+    /** The settings sidebar (029 FR-009, FR-031): its landmark, the group headings and the back item. */
+    sidebar: {
+      label: 'Settings',
+      application: 'Application',
+      project: 'Project',
+      back: { missions: 'Back to missions', projects: 'Back to projects' },
+    },
+    /** The top-bar Settings action (029 FR-031a): one name, pressed or not. */
+    action: 'Settings',
   },
 } as const;

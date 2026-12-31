@@ -9,7 +9,7 @@ import '@spec-kitty/elements';
 import '../sk-shell-nav-item/sk-shell-nav-item.js';
 import { renderIcon } from '../../shell-icons.js';
 import type { DrawerReason, FlyoutReason, ShellNavItem, ShellTier } from '../../shell-types.js';
-import { markFor, renderFooter, renderHead, renderSectionNav, sidebarLabel } from './shell-parts.js';
+import { FLYOUT_ID, markFor, renderFooter, renderHead, renderSectionNav, sidebarLabel } from './shell-parts.js';
 import type { Marking, SidebarContext } from './shell-parts.js';
 
 /** What the overlays read from, and write to, the shell. Public members only. */
@@ -246,6 +246,11 @@ export class ShellOverlays implements ReactiveController {
 
   // ---- drawer --------------------------------------------------------------------------------------------------
 
+  /** The settings flyout toggle (layout `settings`): opens the flyout, or closes it while it is open. */
+  requestSettingsFlyout(): void {
+    this.setFlyout(!this.host.flyoutOpen, 'activate', 'icon');
+  }
+
   /** The hamburger: opens the drawer (while it is open the page behind is inert, so only ever open). */
   requestDrawer(reason: DrawerReason): void {
     this.setDrawer(!this.host.drawerOpen, reason, 'hamburger');
@@ -363,8 +368,12 @@ export class ShellOverlays implements ReactiveController {
     return this.host.renderRoot.querySelector<HTMLElement>('[data-flyout]');
   }
 
-  /** The icon of the current destination in the collapsed column: the flyout's trigger. */
+  /**
+   * The flyout's trigger in the collapsed column: the icon of the current destination, or in layout `settings` the
+   * settings flyout toggle, so Escape and an outside close return focus to it and a click on it is no outside click.
+   */
   private currentIcon(): HTMLElement | null {
+    if (this.host.layout === 'settings') return this.host.renderRoot.querySelector<HTMLElement>('[data-icon-column] [data-settings-toggle]');
     if (this.host.current === '') return null;
     for (const item of this.host.renderRoot.querySelectorAll<HTMLElement>('[data-icon-column] sk-shell-nav-item')) {
       if (item.getAttribute('item-id') === this.host.current) return item;
@@ -403,7 +412,8 @@ export class ShellOverlays implements ReactiveController {
   // Activating the current section's icon opens the flyout instead of navigating: the click is cancelled before the
   // item sees it, so only `sk-toggle-flyout` is dispatched (never `sk-navigate`).
   private readonly onCaptureClick = (event: MouseEvent): void => {
-    if (this.host.tier !== 'collapsed' || !this.hasSection()) return;
+    // The settings flyout toggle handles its own activation (requestSettingsFlyout).
+    if (this.host.tier !== 'collapsed' || this.host.layout === 'settings' || !this.hasSection()) return;
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const icon = this.currentIcon();
     if (icon === null || !event.composedPath().includes(icon)) return;
@@ -470,7 +480,7 @@ export class ShellOverlays implements ReactiveController {
 
   renderFlyout(ctx: SidebarContext): TemplateResult | typeof nothing {
     if (this.host.tier !== 'collapsed' || !this.host.flyoutOpen) return nothing;
-    return html`<div data-flyout>
+    return html`<div data-flyout id=${FLYOUT_ID}>
       <sk-context-sidebar label=${sidebarLabel(ctx.layout)}>
         <div slot="header">${renderHead(ctx)}</div>
         <slot name="sidebar-section" @slotchange=${this.hooks.onSectionSlotChange}></slot>

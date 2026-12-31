@@ -639,6 +639,12 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     // Arriving in Settings from outside remembers where from; arriving anywhere outside clears it (FR-032).
     if (next.screen !== 'settings') returnPoint = null;
     else if (destination.screen !== 'settings') returnPoint = { destination, token: ++returnToken };
+    // Every settings navigation (entering, a section change, closing, Back out of it) closes the drawer and the flyout:
+    // the frame closes them only on `sk-navigate`, which the settings sidebar never emits (029 research R5).
+    if (next.screen === 'settings' || destination.screen === 'settings') {
+      drawerOpen = false;
+      flyoutOpen = false;
+    }
     pending = wait;
     destination = next;
     if (next.screen !== 'projects') leavePicker();

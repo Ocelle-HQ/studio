@@ -1,6 +1,8 @@
 import { LitElement, css, html, nothing } from 'lit';
-import type { TemplateResult } from 'lit';
+import type { PropertyValues, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
+// The settings flyout toggle is an Ocelle button (029 research R6); the frame registers the element it renders.
+import '@ocelle/elements/ocelle-button.js';
 import type {
   DrawerReason,
   FlyoutReason,
@@ -17,6 +19,7 @@ import type {
 } from '../../shell-types.js';
 import type { ViewState } from '../../view-state.js';
 import {
+  FLYOUT_ID,
   renderContent,
   renderIconColumn,
   renderRail,
@@ -531,9 +534,25 @@ export class SkMissionShell extends LitElement {
     this.focusContent();
   }
 
-  /** Moves focus to the shell-owned content target (skip link, and post-navigation in WP05). */
-  private focusContent(): void {
+  /**
+   * Moves focus to the main content region: the shell-owned focus target inside `main` (skip link, post-navigation in
+   * WP05, and the host's focus return when the element it would restore is gone, mission 029).
+   */
+  focusContent(): void {
     this.renderRoot.querySelector<HTMLElement>('[data-focus-target]')?.focus();
+  }
+
+  /**
+   * After every render at the collapsed tier in layout `settings` (so also when a tier change creates a new toggle):
+   * the settings flyout toggle names the flyout in `aria-controls` while it is open, and the empty value clears it
+   * while it is closed. The flyout is rendered only while open, and `ocelle-button` resolves the reference only when the
+   * attribute is set, so it cannot be bound in the template (029 research R6, analysis I1).
+   */
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    if (this.layout !== 'settings' || this.tier !== 'collapsed') return;
+    const toggle = this.renderRoot.querySelector('[data-icon-column] [data-settings-toggle]');
+    toggle?.setAttribute('aria-controls', this.flyoutOpen ? FLYOUT_ID : '');
   }
 
   private onBack(event: MouseEvent, item: ShellNavItem): void {
@@ -619,6 +638,8 @@ export class SkMissionShell extends LitElement {
       marking,
       onBack: (event: MouseEvent, item: ShellNavItem): void => this.onBack(event, item),
       onSectionSlotChange: this.onSectionSlotChange,
+      flyoutOpen: this.flyoutOpen,
+      onSettingsToggle: (): void => this.overlays.requestSettingsFlyout(),
     };
     const showRail = layout === 'mission' && tier !== 'mobile';
     return html`<div data-frame>
