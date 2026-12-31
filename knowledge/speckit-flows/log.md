@@ -6,6 +6,24 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-31
 
+- 018's svelte drift came from Dependabot PR #100: it bumped root and apps/storybook to 5.60.2 but not mission-shell's
+  peer pin. The check that would have caught it (`test/package.test.ts`) runs only in the browser `unit` project, which
+  no CI job runs. Evidence: triage 033, op 018 red commit f1d5d0ad. Candidate: Dependabot groups every workspace svelte
+  pin into one update, so peer pins move with the root.
+- A pnpm-lock.yaml change is a shared input, so `tdd-check.sh 1` selected every suite, the cargo suite included, for a
+  one-line peer pin. Each worktree run took about 14 minutes; the first check hit the 30-minute background limit and
+  the rerun took about 40 minutes. Evidence: op 018 phase 1 `check-*.log`, `tdd-check.json`. Candidate: a lockfile
+  change selects the suites of the importers whose entries changed, not every suite.
+- `base.sh 1` records the base before `route.sh 1` commits the routing record, so `scope-check.sh implement` against
+  `base.sha` lists `reviews/phase-1/route.json` as outside scope. The check against the pre-delegation HEAD passed.
+  Evidence: op 018 phase 1, base 71ef4bde, routing commit ecd1e417. Candidate: the implement scope allows the phase's
+  own `route.json`, or the flow routes before it records the base.
+- The commit of the red/green check outputs moved HEAD, so the committed `tdd-check.json` named 03fd66cf, not the review
+  candidate, and the reviewer re-ran the full check (about 40 more minutes). Evidence: op 018 phase 1 commits 526f93c1
+  and d92878bf. Candidate: `tdd-check.json` treats a later commit that only adds check outputs as the same candidate.
+- mission-shell's whole `unit` project stalled locally after the files failing on stale `@spec-kitty/*` imports, while
+  each file finished on its own, and Chromium needed a symlink from build 1234 to the cached 1243. Evidence: op 018
+  phase 1 `evidence.md`, round 1 R1-02. Candidate: #69.
 - A merge of `main` into the branch during the run (5ba8b7a0) made 028 phase 1's approved round 2 stale, and a third
   review round was needed. Evidence: 028 phase 1 rounds 2 and 3. Candidate: `base.sh` and `verdict.sh` warn when the
   branch gained a merge commit after the phase base.
