@@ -428,8 +428,8 @@ of the version and the own flag. It cannot come
 - in every row, if the version shown is not one that waits (P) or not in force (R, U);
 - in row 11 of U, if the own flag is `null`: row 11a follows, so no yes can come.
 
-The tags of a tile follow the same rule: a listed version that is not in force has no tag about public or private
-projects. In rows 1 to 5 the sentence about the sign-in, the connection or the result stays as it is, also "before you
+The tags of a tile follow the same rule: a listed version that is not in force has no tag "Private projects only" or "No
+project gets it yet". The tag "Public project" stays, because it only says what the project is. In rows 1 to 5 the sentence about the sign-in, the connection or the result stays as it is, also "before you
 answer". The label of the button that closes stays as the table of rows says. In row 7 the own flag is the one of
 `view.projects` if no preview gave one. The title of a waiting rule that is gone or answered does not say that it waits.
 
