@@ -298,7 +298,7 @@ fail on the phase base; the Windows cross-target check is clean (quickstart §2)
   `stop()` in the exit hook; on Windows the job ends the tree; a macOS GUI host should prefer
   `STUDIO_MISSION_STATUS_SERVICE` (minimal `PATH`); `ChangeStream::is_live` tells whether a reopen succeeded; the
   residual risk (Job Object runtime not run in CI)
-- [ ] T030 [US6] [US1] [US3] Run the `Gate: rust` command and write `specs/016-desktop-host/reviews/phase-2/evidence.md`
+- [X] T030 [US6] [US1] [US3] Run the `Gate: rust` command and write `specs/016-desktop-host/reviews/phase-2/evidence.md`
   (redacted): quickstart §2 output, both cross-target checks clean (the Job Object code compiles for Windows, and the
   `studio-stub` library with T028's scenarios compiles warning-free for both targets), and the
   not-run record: Job Object tree kill, suspended start and resume, `PATHEXT` on a real Windows system (FR-016,
