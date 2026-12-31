@@ -56,7 +56,7 @@ orchestrator.
 | `waiting-changed` | row 11 | "Go on with the new state" |
 | `waiting-unknown-state` | row 12 | the state as it is |
 | `waiting-text-missing` | row 13 | a text cannot be shown |
-| `waiting-preview-missing` | row 14 | the preview is missing, "Read it again" |
+| `waiting-preview-missing` | row 14 | what the project gets is not here yet, no word about a failure, "Read it again" |
 | `fixture-markup` | FR-029 | `<b>x</b>` as text |
 | `fixture-zero-width-space` | FR-029 | the mark "zero-width space" |
 | `fixture-control-character` | FR-029, US2-5 | its mark, also in the reason, the source, a file and a link part; the warning names these fields |
@@ -113,6 +113,8 @@ orchestrator.
 | `public-unread` | US4-3 | the preview could not be read, "Read it again" |
 | `public-changed` | row 11, FR-017 | a private project became public, the preview is the same, "Go on with the new state" |
 | `public-characters` | FR-009 | the warning names the field of the preview, the mark at its place |
+| `public-given` | row 10a | public projects get it already, who approved it for them and when, no yes |
+| `public-project-unknown` | row 11a | Studio does not know this project any more, no yes |
 
 ## Phase 5
 

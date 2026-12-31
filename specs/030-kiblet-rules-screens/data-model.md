@@ -394,11 +394,11 @@ all; after a loss, after a stop, and with each own flag.
 
 **Row 7.** For P the details decide. If they show an answer, the modal says who, when and how from them, whatever result
 still stands, and does not show the sentence of that result. The refusal gives these facts only if the details have no
-answer. If the details show an approval, and the version applies to a public project and has no approval for those, row
-7 also says that public projects do not get it yet and that it can be given to them in the tab "Approved" (FR-037). A
+answer. If the details show an approval, and the version is in force, applies to a public project and has no approval for
+those, row 7 also says that public projects do not get it yet and that it can be given to them in the tab "Approved" (FR-037). A
 lost approval of the open modal does not come to row 7 in this case (next paragraph). Tests: each result that can stand
 there, then details with an answer of somebody else; a yes and a no; with and without the missing yes for public
-projects.
+projects; an approved version that is not in force any more: nothing about public projects or the tab "Approved".
 
 **A lost approval that was stored (US3-4, FR-037).** It counts as done, so U takes the place of the open modal, as after
 `stored` (US4-3), if all of these hold when details end the loss:
@@ -444,11 +444,13 @@ Tests: each case, compared by its words.
 
 After "Give it to public projects" and after "Read it again" a preview without content counts as being read until the
 host supplies one with a greater `order`. An old `unread` does not end this. Content that is there already is shown at
-once. Tests, for P and U where it can happen: each state; one press on "Give it to public projects" before the host
+once. A preview that was there and that the host then takes away is missing, not `unread`. Tests, for P and U where it can
+happen: each state; a preview that goes away; one press on "Give it to public projects" before the host
 reacts sends one event and shows no failure; the same with an old `unread`; after an approval without a preview.
 
 **"Read it again".** In every row the modal says after it that the item, or the preview, is being read. This is
-announced, also in rows 4 and 5, where the sentence of the result stays. Row 10 becomes row 9. If this read fails too,
+announced, also in rows 4 and 5, where the sentence of the result stays. Row 10 becomes row 9. As with the preview,
+this lasts until the host supplies details with a greater `order`; an old `unread` does not end it. If this read fails too,
 the action comes back. Tests: rows 4, 5, 10 and 14, with the words, the announcement and a second press.
 
 ### What a refusal adds
