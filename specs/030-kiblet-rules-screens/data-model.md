@@ -407,7 +407,8 @@ projects; an approved version that is not in force any more: nothing about publi
 In rows 7 and 8 no yes can come any more. So the modal does not say there which rules a yes would end or leave, what it
 would take away from public projects, or that Studio asks about them next, and no heading speaks of the time after the
 yes. Tests: a yes and a no in the details of a version that ends other rules, and of one that contradicts a rule that
-stays; row 8 with the same content.
+stays; row 8 with the same content. There P shows the version alone, without the text
+before it and without what else would change; U shows the text of the rule, and not what public projects would get.
 
 **A lost approval that was stored (US3-4, FR-037).** It counts as done, so U takes the place of the open modal, as after
 `stored` (US4-3), if all of these hold when details end the loss:
