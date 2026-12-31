@@ -1,0 +1,68 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 4,
+  "phase": 4,
+  "base": "b517e365c93232743d1d8e522bb38eca1c073f94",
+  "head": "c0cec198e95e871404dc45b2b408794323c537f8",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. The diff base..head changes only packages/studio-rules (53 files) and the feature's own directory (30): nothing in crates/, apps/, packages/mission-shell, contracts/ or vendor/. lint:no-io exit 0. tocome.ts now imports hasLeft() from offers.ts as a value, not only a type; a walk over all value imports in src/logic finds no cycle, and offers.ts and results.ts do not import tocome.ts, so no word on the screen can change what may be pressed. The element parts import logic, never the other way. ScreenSession.gave, Message.isCut and Message.isOld are state of the session. Two places share the rule about 'yet': tocome.ts decides, results.ts takeResult() notes the stored yes; settle(), which also turns a loss into a stored yes, does not note it (ARCH-016)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md; US1-15, US3-7, US4-1 to US4-5, FR-037. No view or intent type changed since receipt 3; Known was internal and is gone. ARCH-012 is settled: own logic run of ten ends of the question (left alone, on its way, lost, rule-ended, answered, newer-version, no-proof, wait, something-else, signed-out), for one project and for all, with the question open and closed before the result, 40 runs: the message about the approval is always short, and a list and details that would allow the sentence do not bring it back; a stop in the same update cuts it too. ARCH-013 is settled: stored, reading 11, unread 11 gives row 10 with 'Read it again', and pressing it row 9 and then the rule; in 20,000 random sequences no row 9 was left with nothing under way. ARCH-014 is settled: after details without the yes a list with it cuts the message; a list that said 'ended' and then is unread does not bring the sentence back. Own random run, 20,000 sequences with late and failed reads, losses that were stored or not, and somebody else who approves, gives and stops: 9,523 answers sent, no second answer of a kind while one was out, no yes for public projects without a preview, none offered after a stored one. The run found the tile that says 'yet' again although the details had shown the yes (ARCH-016), and one of a rule that is gone (ARCH-017)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md; git log 368d7f2..head: gate record, design, model, red tests, red record, code, fix note; all eight commits are signed off. ARCH-015 is settled: T057 and T058 name tocome.ts, T052 names the message after a save, and plan.md lists the module. isOver() still returns early for 'form' and 'question'; that is the work of phase 5, which can start from here."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; packages/studio-rules/README.md. No workspace member, dependency, lockfile entry, pin or installed Spec Kit copy changed. manifest:check exit 0. The README describes saysYet() and cutMessages(), and names the new host duty; plan.md lists tocome.ts."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. No test file changed after the red commit 9cdfedd; red-fix-3.log has 35 failed tests. Eleven changes to the new code in a disposable clone (the stored yes, the standing result, the version that a refusal names, the handled and the waiting answer, 'cut for good', gone, old details, the list, unread, the message after the question), each run with the session tests, were all caught, by 3 to 11 tests. The random comparison cannot find ARCH-016 or ARCH-017, because the model has the same gap: test/support/answers-model.mjs notes 'gave' only for a result 'stored', and either remedy makes exactly this comparison fail. to-come.test.mjs tries a stored yes with later readings, and a loss only until its details come."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone of the head, Node 22.24.0, pnpm 11.18.0, Chromium 159.0.8154.112: typecheck exit 0; 588 logic tests pass; the browser files to-come 34, says 59, says-public 18, answers 32 and announce 41 tests pass, none skipped; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check and hygiene exit 0. Limits: the test-first check ran at the same time, so its result is not judged here and no time was measured; the tree of the repository was not clean because of its logs, so base and head are those that were given to me, and head is the commit that was checked out. Not run: the other browser files, every-story among them, test:scripts, test:terminology, test:story-flow, the Cargo suites and the gate-proof legs. CI pins Node 22.22.2; only Chromium ran; no screen reader."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-016",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "After a yes for public projects that was lost and then turned out to be stored, the tile can say again that nobody gets the rule yet. Sequence: 'Give it to public projects'; the host answers 'lost'; 'Read it again'; the details show the approval for public projects; the modal closes, and the message says 'Approved for public projects.'; open the rule again; the host supplies 'reading' under a new number, then 'unread' (or the person closes the modal while it is being read); close. The message still says 'Approved for public projects.', and the tile below it says 'No project gets it yet' (for all projects: 'Private projects only'). It stays so until the list or the details are read.",
+      "evidence": "packages/studio-rules/src/logic/results.ts: takeResult() notes a stored yes in 'gave', settle() does not, although it calls takeStored() for the same yes; so saysYet() in tocome.ts forgets it as soon as the details have no content. Seen in Chromium on this head for one project and for all. With 'stored' instead of 'lost' the same sequence is right. data-model.md: after a loss 'if its new details show the approval for public projects and the version is in force, it counts as done', and after a stored yes 'they stay away, whatever an older list or a new read without content says'; US4-1, US4-2. It is R3-01 for the one stored yes that has no result 'stored'. No host duty asks for a new list after a loss: duty 11 names only 'stored'. It needs a loss and a list that is still old, so it is rare. The same happens without a loss when details showed the yes of somebody else, the list is old and the details are read again; data-model.md does not decide that case. No wrong yes is possible.",
+      "remedy": "Note the yes in 'gave', with the number of the details, when details show it: at least where settle() ends a loss, also with no modal open; best for all details with that approval, which covers the yes of somebody else too. In a disposable clone both ways end the contradiction; the wider one leaves none in 8,000 random sequences. Only the random comparison with the model fails, so correct the model first, with a failing test: lost, settled by details, then reading, unread, and the details taken away, for the tile and the modal, for one project and for all, with the modal open and closed. Let host duty 11 also ask for the list after such a loss."
+    },
+    {
+      "id": "ARCH-017",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The tile says 'yet' for a rule that the newest details show as gone or as not in force, while the list is still old. After 'rule-ended' the tag is away, and it comes back when newer details say 'gone'; the modal of the same rule is then right, with row 8.",
+      "evidence": "packages/studio-rules/src/logic/tocome.ts saysYet(): it takes only the approval for public projects from the newest details, not 'gone' or their state. Seen in Chromium for 'gone', for one project and for all; logic probe for a state 'ended'. data-model.md names only a listed version that is not in force for the tile, so the code follows its words. The tile itself is as old as the list, and that no project gets the rule is true, so little depends on the tag.",
+      "remedy": "With ARCH-016, which changes the same lines and the same model: no 'yet' if the newest details are 'gone' or show a state that is not in force; say it in data-model.md for the tile."
+    },
+    {
+      "id": "ARCH-018",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The message 'Approved. Your agents get it from now on.' is not cut if the first list after the approval already has another version of the same rule in its place, because the approved version was never seen in the list.",
+      "evidence": "packages/studio-rules/src/logic/tocome.ts isOver() with hasLeft() of offers.ts: an item leaves a list only if it was in it. Logic probe: approve version 1, stored; the list then has version 3 of this rule and not version 1: the message stays. data-model.md names the version that left its list, so the code follows it; a list has no number, so a missing version alone proves nothing. Host duty 11 supplies the details, and 'gone' cuts the message. It needs a second approval by somebody else within one read.",
+      "remedy": "If it is wanted: also cut when the list has a version of the same rule with a greater 'number'. Otherwise nothing."
+    }
+  ]
+}
