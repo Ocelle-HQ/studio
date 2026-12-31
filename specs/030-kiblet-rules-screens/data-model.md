@@ -327,6 +327,13 @@ back, if the rows below allow it. When a draft is dropped, the results of its fo
 sent (`signedOut`). What came between does not matter: `signed-out`, `offline`, `ready` ends it too. If the result is
 there when the screen appears for the first time, `ready` alone is enough.
 
+*A loss that ends without an answer.* If details end a loss and show that the item can still be answered as before (P and
+Q still wait, R is still in force, U still needs its yes), the answer was not stored. From then on the loss decides like
+`not-stored`: the modal says so, it is announced, and the actions are back, until the next answer is sent or the modal is
+closed. If the details differ from `agreed`, row 11 has this sentence too. After closing, the message about the loss says the
+same and what the person can do. A form has `not-stored` from its check. Tests, for P, R, U and Q: the words, the
+announcement, with the modal open and closed; and none of it if the details show an answer, an end or a yes.
+
 Tests that reach row 15 again: `signed-out` with `status` going `signed-out`, `ready`; the same with `offline` in
 between; the same when the result arrives only after the new sign-in; `newer-version` and `record-changed`, each with
 details that have a lower `order` than the refusal, and with details that were read after it. Each of these runs with
@@ -524,7 +531,17 @@ an answer to it. If two reads cross, a yes or an end that comes under a lower nu
 until the next list. If a restored backup of Kiblet brings back what had ended, the tile says "yet" again only after the
 rule was opened and read. While P is on its way, lost or being read, it keeps what it said about public projects, also if
 the last one became private. "Your agents get it from now on" stays until the new list or details are there (host duty
-10). Details from before a result that already show an end do not cut its message; the next list does.
+10). Details from before a result that already show an end do not cut its message; the next list does. If the open
+question about public projects ended because no public project was there, and one is public again, row 10a keeps its
+sentence until the details are read again.
+
+*Questions and forms.* The same place holds for a question whether it can still be answered. It cannot any more after a
+stored answer, `question-answered`, details that are `gone`, or when it left its list. Q asks it in rows 1 to 5, 9 and 10:
+if the question is over, the title does not say that it waits, and what a yes means for the agents is left out. The text of
+the record and why Kiblet asks stay. A form asks it for the version that it was opened with, in the same rows: if that version
+is over, the form leaves out what saving would end or take away. What the person wrote always stays. A save that is
+stored counts like an approval: the version that it returns, the message in its three forms ("Messages"), and the question
+about public projects. So a saved rule that still needs that yes never says that the agents get it.
 
 A version that does not count any more gets no "yet" either. P and R ask this place in rows 1 to 5, 9 and 10, where the
 details do not decide. If the version is over, they leave out what the table below names, P also "waits" in its title, and
@@ -588,6 +605,11 @@ in force; no lost approval; a loss that was there before the screen. For a save:
 | U after a loss | also that Studio cannot tell if this answer arrived |
 
 Tests: each case, compared by its words.
+
+**Words that depend on the item.** In row 11 a question says "This question has changed", not "This rule has changed". After
+"Check if it was saved" the form says that Studio is checking it, and this is announced; until a result with a greater
+`order` for this form is there, the action is not offered again. A link kind that Studio does not know is shown as it is.
+A message about a question opens the question.
 
 **Row 14.** The three states have words of their own:
 
@@ -756,6 +778,35 @@ interface Draft { text; reason; priority; project: string | null; kinds: string[
 A draft is made when the form opens. It is dropped when the save is stored, or when the person closes the form and no
 result is awaited. While a save has no known result, every way into a form opens that form again. Any edit sets
 `charactersSeen` to false.
+
+A new rule starts with the first project of the list, normal priority and nothing written. "Write it as a new rule" takes
+over the words, the project, the priority, the kinds and the files, but not the source and the links. If a draft of a new rule
+has a save without a known result, that draft opens instead. A text of only white space counts as empty; empty lines in
+kinds and files are left out.
+
+**Cases of the form.**
+
+- The version that the form was opened with is `gone`, left its list, was answered by somebody else or has a state that does
+  not wait and is not in force: the form says so, in the words of row 7, 8 or 12, keeps what was written and offers only
+  "Write it as a new rule" and closing. Rows 1 to 6 are read before this. A lost save is checked first.
+- Row 13 also applies to the text of a rule that this one goes against or replaces in part: no saving while it is missing.
+- In rows 1 to 4 the fields are locked, because a save is out or may have arrived. In all other rows they can be changed.
+- Escape while the check for hidden characters is open closes the form, like Escape in the form.
+- If the way into a form names another rule than the one whose save has no known result, the form with that save opens: there
+  is never a second save beside it.
+- A refusal that does not fit a save (`answered`, `question-answered`, `record-changed`) counts as `something-else`.
+- If the screen starts with a result of a form and has no draft, the form is empty, and the result decides as usual: after a
+  loss only "Check if it was saved" is offered.
+- If the sign-in ends while a lost save is checked, the save stays lost.
+- A state that Studio does not know is row 12 at once, not a change of row 11.
+- If that empty form is for a rule that is there already and the check says `not-stored`, it offers only closing: it does not
+  know which version it would belong to. The person opens the rule again. For a new rule it can be written and saved.
+- If the screen starts with a save that was refused, no empty form is made for it: the way into the form shows the words of
+  the rule as always.
+- If a draft of a new rule is kept for its message, "Write it as a new rule" opens that draft, so nothing written is lost.
+- In the cases of row 7, 8 and 12 the form does not say what saving does, also not that the proposal goes away.
+
+Tests: each of these cases.
 
 A text field turns every carriage return into a line feed as soon as it gets the value. So the draft keeps the original
 of `text`, `reason`, kinds and files until the person edits that field. Opening the form or changing only the priority
