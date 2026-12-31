@@ -2,20 +2,20 @@
 // offered, and what each press sends. Actions that are not offered are pressed too: they must do nothing.
 import assert from 'node:assert/strict';
 import { answersModel } from './answers-model.mjs';
-import { DOCS_SITE, PUBLIC_YES, WEBSHOP, approved, detail, forDocs, preview, projects, proposal, publicVersion, read, refused, result, ruleDetail, variant, view } from './data.mjs';
+import { DOCS_SITE, PUBLIC_YES, STARTER_KIT, WEBSHOP, approved, detail, forDocs, preview, projects, proposal, publicVersion, read, refused, result, ruleDetail, variant, view } from './data.mjs';
 import { ACTIONS, dice, isStillOpen, saysYet, screen } from './session.mjs';
 
 const VERSIONS = [1, 2, 3, 4];
 const idOf = (number) => `v-${number}`;
 const base = (id, is) => ({ id: idOf(id), number: id, text: `Version ${id}, text ${is}.`, state: is.startsWith('paused') ? 'paused' : undefined });
 const without = (entries) => Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined));
+const NONE = { appliesToPublicProject: false, project: { ...DOCS_SITE, public: false } };
 const AT = '2026-12-30T09:00:00Z';
 const waitingVersion = (id, is = 'a', more = {}) => {
-  const isYes = is === 'approved' || is === 'approved-given';
+  const isYes = is.startsWith('approved');
   const answered = { state: isYes ? 'in-force' : 'rejected', answer: { yes: isYes, by: 'Ada', at: AT }, publicApproval: is === 'approved-given' ? PUBLIC_YES : null };
-  return publicVersion(without({ ...base(id, is), ...(isYes || is === 'answered' ? answered : {}), ...more }));
+  return publicVersion(without({ ...base(id, is), ...(isYes || is === 'answered' ? answered : {}), ...(is === 'approved-none' ? NONE : {}), ...more }));
 };
-const NONE = { appliesToPublicProject: false, project: { ...DOCS_SITE, public: false } };
 const ruleVersion = (id, is = 'a', more = {}) =>
   forDocs(without({ ...base(id, is), publicApproval: ['given', 'paused-given'].includes(is) ? PUBLIC_YES : undefined, ...(is === 'none' ? NONE : {}), ...more }));
 
@@ -52,9 +52,9 @@ const OUTCOMES = ['sent', 'proof', 'no-proof', 'lost', 'signed-out', 'stored', '
 const ANSWERS = ['approve', 'approve-without', 'confirm-reject', 'confirm-stop', 'give-to-public'];
 const PLAIN = ['sent', 'proof', 'no-proof', 'lost', 'signed-out', 'not-stored'];
 
-function outcomeOf({ is, next, needsPublic, action, kind }, id, more) {
+function outcomeOf({ is, next, needsPublic, isWithout, action, kind }, id, more) {
   if (PLAIN.includes(is)) return { is };
-  if (is === 'stored') return { is, version: action === 'reject' ? waitingVersion(id, 'a', more) : ruleVersion(id, needsPublic ? 'a' : 'given', more) };
+  if (is === 'stored') return { is, version: action === 'reject' ? waitingVersion(id, 'a', more) : ruleVersion(id, needsPublic ? 'a' : isWithout ? 'none' : 'given', more) };
   if (is === 'answered') return refused(is, { answer: { yes: true, by: 'Ada', at: AT } });
   if (is === 'newer-version') return refused(is, { next: { kind, id: idOf(next) } });
   return refused(is, is === 'wait' ? { seconds: 30 } : {});
@@ -72,8 +72,13 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
   const lists = { proposal: new Set(), rule: new Set() };
   const [details, previews, results] = [new Map(), new Map(), new Map()];
   const flags = { own: true, other: false };
-  /** What the list shows of approved versions: 'given', 'none' or 'paused'; the others need a yes for public projects. */
+  /** Whether a public project is there for the rules. What the host reads says the same (host duty 10); a project that is gone changes nothing. */
+  let isPublic = true;
+  const asRead = (is, isThen) => (isThen ? { none: 'a', 'approved-none': 'approved' }[is] : { a: 'none', b: 'none', missing: 'none', approved: 'approved-none' }[is]) ?? is;
+  /** What the list shows of approved versions: 'given', 'none' or 'paused'; undefined: they need a yes for public projects. */
   const listed = {};
+  /** The last content of the details, by item. */
+  const contents = new Map();
   let rules = null;
   let isUnread = false;
   /** The reads that are under way, by item and by preview: they end under the number that they began with. */
@@ -89,8 +94,8 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     const told = { leaves, enters, says, isUnread: isLost, details: {}, previews: {}, results: heard, ...changed };
     if (status) told.status = status;
     for (const [key, each] of [...news.map(({ kind, ...each }) => [`${kind}:${each.id}`, each]), ...shows.map((each) => [`preview:${each.id}`, each])]) {
-      if (each.is === 'reading') reads.set(key, each.order);
-      else if (reads.get(key) === each.order) {
+      if (each.is === 'reading') reads.set(key, { order: each.order, isPublic });
+      else if (reads.get(key)?.order === each.order) {
         reads.delete(key);
         if (joined.has(each.order)) counts['joined, then ended'] = (counts['joined, then ended'] ?? 0) + 1;
       }
@@ -98,6 +103,7 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     for (const { kind, id, ...each } of news) {
       details.set(`${kind}:${id}`, detailOf(kind, id, each, more));
       told.details[`${kind}:${id}`] = { id, ...each };
+      if (!['reading', 'unread', 'gone'].includes(each.is)) contents.set(`${kind}:${id}`, each.is);
     }
     for (const { id, ...each } of shows) {
       previews.set(id, previewOf(id, each, more));
@@ -118,7 +124,7 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     model.supply(told);
     it.supply({
       ...(status ? { status } : {}),
-      projects: projects({ [DOCS_SITE.id]: flags.own, [WEBSHOP.id]: flags.other }),
+      projects: projects({ [DOCS_SITE.id]: flags.own, [WEBSHOP.id]: flags.other, ...(isForAll ? { [STARTER_KIT.id]: false } : {}) }),
       proposals: read([...lists.proposal].map((id) => proposal(waitingVersion(id, 'a', more)))),
       rules: isUnread ? { state: 'unread' } : rules,
       details: [...details.values()],
@@ -138,6 +144,7 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
         counts[name] = (counts[name] ?? 0) + 1;
       }
       if (action !== 'approve' || outcome.is !== 'stored') continue;
+      if (outcome.version.publicApproval === null && !outcome.version.appliesToPublicProject) counts[`a message without a public project, ${isCut}`] = (counts[`a message without a public project, ${isCut}`] ?? 0) + 1;
       assert.equal(isCut, model.isShort(number), `whether the message ${number} says only "Approved", ${where()}`);
       const name = `a message, ${isCut ? 'short' : 'with more'}`;
       counts[name] = (counts[name] ?? 0) + 1;
@@ -199,10 +206,46 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     // After a loss the details often show that the answer was stored.
     const isLost = results.get(`${kind}:${id}`)?.outcome.is === 'lost';
     const after = kind === 'proposal' ? ['approved', 'approved', 'approved-given', 'answered'] : ['given', 'paused-given', 'a'];
-    return { kind, id, order: orderOf(`${kind}:${id}`), is: isLost && roll(2) === 0 ? one(after) : one(CONTENTS[kind]), ...over };
+    const number = orderOf(`${kind}:${id}`);
+    const begun = reads.get(`${kind}:${id}`);
+    // A read says what was so when it began.
+    const read_ = (is) => contentOf(kind, is, begun?.order === number ? begun.isPublic : isPublic);
+    return { kind, id, order: number, is: read_(isLost && roll(2) === 0 ? one(after) : one(CONTENTS[kind])), ...over };
   };
+  /** The contents of a waiting rule keep calling its project public: what its yes covers is not what is asked here. */
+  const contentOf = (kind, is, isThen) => (kind === 'proposal' && !is.startsWith('approved') ? is : asRead(is, isThen));
+  /** The flag of a project changes, and the host reads the lists and the details again (host duty 10), in any order. */
+  function flip(change) {
+    const { own, other } = { ...flags, ...change };
+    const isNow = own === true || (isForAll && other === true) || (!isForAll && own === null && isPublic);
+    if (isNow === isPublic) {
+      supply(change);
+      return;
+    }
+    isPublic = isNow;
+    counts[isNow ? 'became public' : 'became private'] = (counts[isNow ? 'became public' : 'became private'] ?? 0) + 1;
+    const list = { says: Object.fromEntries(VERSIONS.map((id) => [`rule:${id}`, ['given', 'paused'].includes(listed[`rule:${id}`]) ? listed[`rule:${id}`] : isNow ? undefined : 'none'])) };
+    const again = () => ({
+      news: [...contents].flatMap(([key, is]) => {
+        const [kind, id] = [key.split(':')[0], Number(key.split(':')[1])];
+        const next = contentOf(kind, is, isNow);
+        return next === is ? [] : [{ kind, id, order: (order += 1), is: one([next, next, 'reading', 'unread']) }];
+      }),
+    });
+    const steps = one([
+      () => [{ ...change, ...list, ...again() }],
+      () => [change, list, again()],
+      () => [{ ...change, ...again() }, list],
+      () => [list, { ...change, ...again() }],
+      () => [{ ...change, ...list }],
+    ])();
+    for (const [index, each] of steps.entries()) {
+      supply(each);
+      if (index < steps.length - 1) compare(null);
+    }
+  }
   /** Half of the reads that are under way end; else a new one begins, with a new number. */
-  const orderOf = (key) => (reads.has(key) && roll(2) === 0 ? reads.get(key) : (order += 1));
+  const orderOf = (key) => (reads.has(key) && roll(2) === 0 ? reads.get(key).order : (order += 1));
   const shows = () => {
     const { id } = someItem();
     return { id, order: orderOf(`preview:${id}`), is: one(['a', 'a', 'a', 'b', 'reading', 'reading', 'unread']) };
@@ -217,12 +260,14 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     if (what === 0) supply({ news: [news()] });
     else if (what === 1) supply({ shows: [shows()] });
     else if (what === 2) supply({ news: [news()], shows: [shows()] });
-    else if (what === 3) supply({ [one(['own', 'other'])]: one([true, false, null]) });
+    else if (what === 3) flip({ [one(['own', 'own', 'other'])]: one([true, false, false, null]) });
     else if (what === 4 && roll(3) === 0) supply({ isUnread: true });
     else if (what === 4) supply({ status: one(['ready', 'ready', 'ready', 'offline', 'signed-out']) });
     // A read that began long ago arrives late.
     else if (what === 5) {
       const late = news({ order: Math.max(1, order - 1 - roll(12)) });
+      // It can be from before a project became public or private.
+      if (roll(2) === 0) late.is = contentOf(late.kind, late.is, !isPublic);
       // A number of the host stands for one read only.
       if (['proposal', 'rule'].some((kind) => details.get(`${kind}:${late.id}`)?.order === late.order) || [...results.values()].some((each) => each.order === late.order)) continue;
       supply({ news: [late] });
@@ -230,16 +275,17 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
     else if (what === 6) {
       const { kind, id } = isClosing ? someItem() : { kind: one(kinds), id: one(VERSIONS) };
       const item = `${kind}:${id}`;
-      if (item.startsWith('rule') && lists.rule.has(Number(item.split(':')[1])) && roll(4) === 0) supply({ says: { [item]: one(['given', 'given', 'none', 'paused']) } });
+      if (item.startsWith('rule') && lists.rule.has(Number(item.split(':')[1])) && roll(4) === 0) supply({ says: { [item]: one(['given', 'given', 'paused']) } });
       else supply(lists[item.split(':')[0]].has(Number(item.split(':')[1])) ? { leaves: [item] } : { enters: [item] });
     } else if (what <= 11 && model.onTheirWay.length > 0) {
       const { item, action } = one(model.onTheirWay);
       const [kind, id] = [item.split(':')[0], Number(item.split(':')[1])];
       let is = isClosing && roll(2) === 0 ? 'stored' : one(OUTCOMES);
       if (is === 'newer-version' && id === VERSIONS.length) is = 'lost';
-      const how = is === 'newer-version' ? { next: id + 1 } : { needsPublic: action === 'approve' && carried.get(id) !== true };
+      const isPlain = action === 'approve' && carried.get(id) !== true;
+      const how = is === 'newer-version' ? { next: id + 1 } : { needsPublic: isPlain && isPublic, isWithout: isPlain && !isPublic };
       // The details of the next version were read before the refusal, or are not there.
-      const read_ = is === 'newer-version' && roll(3) > 0 ? { news: [{ kind, id: id + 1, order: (order += 1), is: one(['a', 'b']) }], shows: roll(2) ? [{ id: id + 1, order: (order += 1), is: 'a' }] : [] } : {};
+      const read_ = is === 'newer-version' && roll(3) > 0 ? { news: [{ kind, id: id + 1, order: (order += 1), is: contentOf(kind, one(['a', 'b']), isPublic) }], shows: roll(2) ? [{ id: id + 1, order: (order += 1), is: 'a' }] : [] } : {};
       const status = is === 'signed-out' && roll(2) ? { status: 'signed-out' } : {};
       supply({ ...read_, ...status, heard: [{ kind, id, action, order: (order += 1), is, ...how }] });
     } else if (what <= 14 && !model.isOpen) {
@@ -259,7 +305,7 @@ export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {
       if (actions.length === 0) continue;
       const action = one(actions);
       log.push(`press ${action}`);
-      const under = reads.get(`preview:${model.item.id}`);
+      const under = reads.get(`preview:${model.item.id}`)?.order;
       if (under !== undefined && ['ask-public', 'read-again'].includes(action)) joined.add(under);
       it.press(action);
       expected = model.press(action);

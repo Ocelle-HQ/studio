@@ -5,17 +5,23 @@
 // 'gone' or a content: 'a' and 'b' (two texts), 'missing' (a text that the answer touches is missing), 'paused' (a state
 // that nobody knows), 'answered', 'approved' and 'approved-given' (P: a no, a yes that public projects still need one of their
 // own for, and one with that), 'given' and 'none' (R: with a yes for public projects, and one that applies to none of them),
-// and 'paused-given' (R: that yes, and a state that nobody knows).
+// 'approved-none' (P: a yes to a version that applies to no public project) and 'paused-given' (R: that yes, and a state that
+// nobody knows). That a version applies to no public project is never kept: a project can become public at any time.
 // `previews[1] = { order, is }` is the same with 'a' and 'b'. `own` and `other` are the public flags of the rule's project
 // and of another one in the preview.
 // `says` in `supply` tells what the list shows of approved versions: 'given', 'none' or 'paused'. The list is a new one with
 // `isNewList`; with `isUnread` there is none.
-// With `isForAll` each rule is for all projects: then the first flag is that of one more project in the preview.
+// With `isForAll` each rule is for all projects: then the first flag is that of one more project in the preview, and there are
+// no public projects but these two.
 
 /** Without content. 'away' is only on the screen: a preview that was there and that the host took away; it is missing. */
 const NONE = ['reading', 'unread', 'gone', 'away'];
 const has = (part) => part !== null && part !== undefined && !NONE.includes(part.is);
 const isThere = (part) => has(part) || part?.is === 'gone';
+/** Contents that show that the version counts and needs a yes for public projects. */
+const NEEDS_YES = ['a', 'b', 'missing', 'approved'];
+/** Contents as a waiting rule that show that it counts as an approved one. */
+const COUNTS_THERE = ['approved', 'approved-given', 'approved-none'];
 const NEW_STATE = ['newer-version', 'record-changed'];
 const FOR_NOW = ['no-proof', 'not-stored', 'wait', 'something-else'];
 
@@ -45,6 +51,10 @@ export function answersModel({ isForAll = false } = {}) {
   /** What is on the screen, and what the person goes on with: `{ detail, preview, own, other }`. */
   let eyes = null;
   let mind = null;
+
+  /** Whether a public project is there for the rules, and whether it is known that none is: `own` null is not known. */
+  const isPublic = () => world.own === true || (isForAll && world.other === true);
+  const isPrivate = () => (isForAll ? !isPublic() : world.own === false);
 
   const key = () => `${modal.kind}:${modal.id}`;
   const answer = () => answers[key()];
@@ -98,7 +108,7 @@ export function answersModel({ isForAll = false } = {}) {
     if (is === 'lost') return [4, ...again];
     if (NEW_STATE.includes(is) && !answersIt()) return [5, ...again];
     if (is === 'rule-ended') return [6, 'write-new'];
-    if (is === 'answered' || (modal.kind === 'proposal' && ['answered', 'approved', 'approved-given'].includes(detail?.is))) return [7];
+    if (is === 'answered' || (modal.kind === 'proposal' && ['answered', 'approved', 'approved-given', 'approved-none'].includes(detail?.is))) return [7];
     if (is === 'stored' && answer().action !== 'give-to-public') return [8];
     if (detail?.is === 'gone' || (key() in left && (detail?.order ?? 0) <= left[key()])) return [8];
     // What was read before the end of the answer is not what counts now.
@@ -201,8 +211,8 @@ export function answersModel({ isForAll = false } = {}) {
       else {
         // It was answered. A no is the end of it as an approved one too.
         ends(asWaiting, order);
-        learn(asApproved, order, ['a', 'b', 'missing', 'given', 'none', 'approved', 'approved-given'].includes(is));
-        learn(yesFor(asApproved), order, ['a', 'b', 'missing', 'approved'].includes(is));
+        learn(asApproved, order, ['a', 'b', 'missing', 'given', 'none', 'approved', 'approved-given', 'approved-none'].includes(is));
+        if (!['none', 'approved-none'].includes(is)) learn(yesFor(asApproved), order, NEEDS_YES.includes(is));
         wasRead.add(asApproved);
       }
     }
@@ -211,7 +221,7 @@ export function answersModel({ isForAll = false } = {}) {
       const greatest = Math.max(0, ...listedRules.map((item) => Number(item.split(':')[1])));
       for (const item of listedRules) {
         ends(item.replace('rule', 'proposal'), top);
-        if (item in listed) ends(yesFor(item), top);
+        if (['given', 'paused'].includes(listed[item])) ends(yesFor(item), top);
         if (listed[item] === 'paused') ends(item, top);
       }
       for (const item of wasRead) if (Number(item.split(':')[1]) < greatest) ends(item, top);
@@ -240,29 +250,31 @@ export function answersModel({ isForAll = false } = {}) {
         ((wasRead.has(item) || listedNow.includes(item)) && listedNow.some((other) => Number(other.split(':')[1]) > id)) ||
         (item in left && (isThere(own) ? own.order : 0) <= left[item]) || isKnown(item) || (isGift && isKnown(yesFor(item))) ||
         // Newer details as a waiting rule show a state that is not in force.
-        (newest?.isWaiting === true && newest.order > order && !['approved', 'approved-given'].includes(newest.is)) ||
-        (isGift && ((world.lists[item] && !world.isUnread && listed[item] !== undefined) || (!isForAll && world.own !== true)));
+        (newest?.isWaiting === true && newest.order > order && !COUNTS_THERE.includes(newest.is)) ||
+        (isGift && ((listedNow.includes(item) && listed[item] !== undefined) || (newest?.order > order && ['none', 'approved-none'].includes(newest.is)) || !isPublic()));
     }
   }
 
   /** A message about an approval becomes short as soon as anything else is known of the rule. */
   function shorten() {
     for (const each of Object.values(approvals)) {
-      const { id, order, needsYes } = each;
+      const { id, order, needsYes, isWithout } = each;
       const item = `rule:${id}`;
       const newest = newestOf(id);
       const isNew = newest?.order > order;
-      const counts = newest?.isWaiting ? ['approved', 'approved-given'] : ['a', 'b', 'missing', 'given', 'none'];
+      const counts = newest?.isWaiting ? COUNTS_THERE : ['a', 'b', 'missing', 'given', 'none'];
       const inList = world.isUnread || !world.lists[item] ? undefined : listed[item];
       const isReplaced = !world.isUnread && Object.keys(world.lists).some((other) => other.startsWith('rule') && Number(other.split(':')[1]) > id);
       each.isShort ||=
         isReplaced || inList === 'paused' ||
         isOnItsWay(answers[item]) || item in heard || heard[`proposal:${id}`] > order || (item in left && (isThere(world.details[item]) ? world.details[item].order : 0) <= left[item]) || (isNew && !counts.includes(newest.is)) ||
-        (needsYes && ((isNew && ['given', 'none', 'approved-given'].includes(newest.is)) || inList !== undefined || (!isForAll && world.own !== true)));
+        (needsYes && ((isNew && ['given', 'none', 'approved-given', 'approved-none'].includes(newest.is)) || inList !== undefined || !isPublic())) ||
+        // It needed no yes for public projects, and it needs one now.
+        (isWithout === true && ((isNew && NEEDS_YES.includes(newest.is)) || (!world.isUnread && world.lists[item] === true && inList === undefined)));
     }
   }
 
-  function hear({ kind, id, action, is, order, next, needsPublic }) {
+  function hear({ kind, id, action, is, order, next, needsPublic, isWithout }) {
     const item = `${kind}:${id}`;
     heard[item] = order;
     const isOpen = modal !== null && key() === item;
@@ -288,7 +300,7 @@ export function answersModel({ isForAll = false } = {}) {
     else if (is === 'stored' || is === (kind === 'rule' ? 'rule-ended' : 'answered')) ends(item, order);
     if (!['stored', 'sent', 'proof'].includes(is)) others[order] = { item, id, order, action, isShort: false, isMade: !isOpen };
     const isAsking = isOpen && modal.kind === 'proposal' && each.action === 'approve' && needsPublic;
-    if (is === 'stored' && action === 'approve') approvals[order] = { id, order, needsYes: needsPublic, isShort: isAsking };
+    if (is === 'stored' && action === 'approve') approvals[order] = { id, order, needsYes: needsPublic, isWithout, isShort: isAsking };
     if (is !== 'stored' || !isOpen) return;
     shut();
     if (isAsking) modal = { is: 'public', kind: 'rule', id, step: 'read' };
@@ -318,7 +330,7 @@ export function answersModel({ isForAll = false } = {}) {
       const item = `rule:${id}`;
       if (answers[item] !== undefined) return false;
       if (Object.values(answers).some((each) => each.is === 'newer-version' && !each.isOver && each.old === item)) return false;
-      return !['given', 'none', 'paused', 'paused-given'].includes(is) && factOf(item).isOpen && factOf(yesFor(item)).isOpen;
+      return !['given', 'none', 'paused', 'paused-given'].includes(is) && factOf(item).isOpen && factOf(yesFor(item)).isOpen && !isPrivate();
     },
     /** The content of the approved rule in the open modal; null without one. */
     get readRule() {
