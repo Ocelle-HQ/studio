@@ -1,0 +1,4350 @@
+[WARN] Unsupported engine: wanted: {"node":"22.22.2"} (current: {"node":"v22.24.0","pnpm":"11.18.0"})
+Scope: all 8 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +547
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: <home>/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 547, reused 546, downloaded 0, added 547, done
+
+devDependencies:
++ @apidevtools/json-schema-ref-parser 16.1.1
++ @custom-elements-manifest/analyzer 0.11.0
++ @eslint/js 10.0.1
++ @playwright/test 1.62.1
++ @storybook/addon-docs 10.6.1
++ @storybook/web-components-vite 10.6.1
++ @sveltejs/vite-plugin-svelte 6.2.4
++ @types/node 22.20.4
++ @vitest/browser 4.1.11
++ @vitest/browser-playwright 4.1.11
++ ajv 8.20.0
++ ajv-formats 3.0.1
++ axe-core 4.14.1
++ eslint 10.16.0
++ eslint-plugin-lit 2.4.0
++ eslint-plugin-svelte 3.24.1
++ openapi-typescript 7.13.0
++ postcss-html 2.0.1
++ postcss-lit 1.4.1
++ storybook 10.6.1
++ stylelint 17.0.0
++ stylelint-declaration-strict-value 1.13.0
++ svelte 5.60.2
++ svelte-check 4.7.9
++ svelte-eslint-parser 1.13.0
++ typescript 5.9.3
++ typescript-eslint 8.75.0
++ vite 7.3.6
++ vitest 4.1.11
++ yaml 2.9.1
+
+Done in 1.1s using pnpm v11.18.0
+story-test: run set: studio-rules (required: studio-rules)
+TAP version 13
+# file://<tmp>/packages/studio-rules/test/browser/announce.test.mjs:7
+# import { approved, detail, five, forDocs, preview, read, refused, result, ruleDetail, view } from '../support/data.mjs';
+#                                  ^^^^^^^
+# SyntaxError: The requested module '../support/data.mjs' does not provide an export named 'forDocs'
+#     at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+#     at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/browser/announce.test.mjs
+not ok 1 - packages/studio-rules/test/browser/announce.test.mjs
+  ---
+  duration_ms: 228.627768
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/browser/announce.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 235.210095
+story-test: studio-rules: packages/studio-rules/test/browser/announce.test.mjs exit 2 (syntax or module error: SyntaxError)
+TAP version 13
+# file://<tmp>/packages/studio-rules/test/browser/answers.test.mjs:6
+# import { DOCS_SITE, PUBLIC_YES, STARTER_KIT, approved, detail, five, forDocs, preview, proposal, publicVersion, read, refused, result, ruleDetail, version, view } from '../support/data.mjs';
+#                     ^^^^^^^^^^
+# SyntaxError: The requested module '../support/data.mjs' does not provide an export named 'PUBLIC_YES'
+#     at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+#     at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/browser/answers.test.mjs
+not ok 1 - packages/studio-rules/test/browser/answers.test.mjs
+  ---
+  duration_ms: 237.931837
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/browser/answers.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 249.105951
+story-test: studio-rules: packages/studio-rules/test/browser/answers.test.mjs exit 2 (syntax or module error: SyntaxError)
+TAP version 13
+# file://<tmp>/packages/studio-rules/test/browser/covered.test.mjs:8
+# import { DOCS_SITE, PUBLIC_YES, STARTER_KIT, WEBSHOP, approved, changesOf, detail, hiddenIn, preview, projects, proposal, publicVersion, read, variant, version, view } from '../support/data.mjs';
+#                     ^^^^^^^^^^
+# SyntaxError: The requested module '../support/data.mjs' does not provide an export named 'PUBLIC_YES'
+#     at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+#     at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/browser/covered.test.mjs
+not ok 1 - packages/studio-rules/test/browser/covered.test.mjs
+  ---
+  duration_ms: 313.373812
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/browser/covered.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 322.171292
+story-test: studio-rules: packages/studio-rules/test/browser/covered.test.mjs exit 2 (syntax or module error: SyntaxError)
+TAP version 13
+# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
+# Subtest: support: a target that is too small is reported
+ok 1 - support: a target that is too small is reported
+  ---
+  duration_ms: 1937.104856
+  type: 'test'
+  ...
+# Subtest: support: a row that is too wide in an open dialog is reported
+ok 2 - support: a row that is too wide in an open dialog is reported
+  ---
+  duration_ms: 910.993608
+  type: 'test'
+  ...
+# Subtest: support: steps that match are run, and the event is listed with its content
+ok 3 - support: steps that match are run, and the event is listed with its content
+  ---
+  duration_ms: 1026.879456
+  type: 'test'
+  ...
+# Subtest: support: a step that does not match exactly one control fails: step-without-match
+ok 4 - support: a step that does not match exactly one control fails: step-without-match
+  ---
+  duration_ms: 903.833571
+  type: 'test'
+  ...
+# Subtest: support: a step that does not match exactly one control fails: step-with-two-matches
+ok 5 - support: a step that does not match exactly one control fails: step-with-two-matches
+  ---
+  duration_ms: 736.884604
+  type: 'test'
+  ...
+# Subtest: support: a step that does not match exactly one control fails: step-on-disabled
+ok 6 - support: a step that does not match exactly one control fails: step-on-disabled
+  ---
+  duration_ms: 766.790613
+  type: 'test'
+  ...
+# Subtest: support: a story that does not exist fails
+ok 7 - support: a story that does not exist fails
+  ---
+  duration_ms: 822.817014
+  type: 'test'
+  ...
+# Subtest: support: an error on the page fails, also one that comes after the steps
+ok 8 - support: an error on the page fails, also one that comes after the steps
+  ---
+  duration_ms: 750.521278
+  type: 'test'
+  ...
+# Subtest: support: an error in the console fails
+ok 9 - support: an error in the console fails
+  ---
+  duration_ms: 792.921066
+  type: 'test'
+  ...
+# Subtest: support: a story starts in a clean page, whatever was done in the one before
+ok 10 - support: a story starts in a clean page, whatever was done in the one before
+  ---
+  duration_ms: 3243.792586
+  type: 'test'
+  ...
+# Subtest: support: something that is left in the page is found before the next story is shown
+not ok 11 - support: something that is left in the page is found before the next story is shown
+  ---
+  duration_ms: 1311.044483
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:250:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:253:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: support: without a browser the tests fail with the reason
+ok 12 - support: without a browser the tests fail with the reason
+  ---
+  duration_ms: 17.762376
+  type: 'test'
+  ...
+# Subtest: the stories are those of the catalogue, and their number is the expected one
+not ok 13 - the stories are those of the catalogue, and their number is the expected one
+  ---
+  duration_ms: 618.390877
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:265:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+    -   'approved-characters',
+    -   'approved-confirm-stop',
+    -   'approved-confirm-stop-waiting',
+    -   'approved-details-reading',
+    -   'approved-details-unread',
+    -   'approved-one-public-project',
+    -   'approved-private-only',
+    -   'approved-rule',
+        'fixture-blank-sign',
+        'fixture-control-character',
+        'fixture-direction-override',
+        'fixture-kiblet-names-field',
+        'fixture-long-row-of-spaces',
+    ...
+        'message-approved',
+    -   'message-lost',
+    -   'message-no-proof',
+    -   'message-proof',
+    -   'message-public-open',
+    -   'message-refused',
+    -   'message-signed-out',
+    -   'mosaic-approved',
+    -   'mosaic-no-approved',
+        'mosaic-nothing-waits',
+        'mosaic-one-list-unread',
+        'mosaic-out-of-date',
+        'mosaic-waiting',
+    -   'public-ask',
+    -   'public-changed',
+    -   'public-characters',
+    -   'public-one-project',
+    -   'public-reading',
+    -   'public-taken-away',
+    -   'public-unread',
+    -   'public-variants',
+    -   'refused-answered',
+    -   'refused-newer-version',
+    -   'refused-newer-version-waiting',
+    -   'refused-reach',
+    -   'refused-replaced-not-in-force',
+    -   'refused-rule-ended',
+    -   'refused-separate-yes',
+    -   'refused-something-else',
+    -   'refused-wait',
+        'screen-failed',
+        'screen-offline',
+        'screen-reading',
+        'screen-signed-out',
+        'waiting-change',
+    ...
+        'waiting-gone',
+    -   'waiting-lost',
+        'waiting-new',
+    -   'waiting-no-proof',
+        'waiting-offline',
+        'waiting-on-its-way',
+        'waiting-preview-missing',
+    -   'waiting-proof',
+        'waiting-public-later',
+        'waiting-public-statement',
+        'waiting-replaces-part',
+    -   'waiting-signed-in-again',
+        'waiting-signed-out',
+        'waiting-text-missing',
+        'waiting-unknown-state'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'approved-characters'
+    1: 'approved-confirm-stop'
+    2: 'approved-confirm-stop-waiting'
+    3: 'approved-details-reading'
+    4: 'approved-details-unread'
+    5: 'approved-one-public-project'
+    6: 'approved-private-only'
+    7: 'approved-rule'
+    8: 'fixture-blank-sign'
+    9: 'fixture-control-character'
+    10: 'fixture-direction-override'
+    11: 'fixture-kiblet-names-field'
+    12: 'fixture-long-row-of-spaces'
+    13: 'fixture-markup'
+    14: 'fixture-right-to-left'
+    15: 'fixture-right-to-left-hidden-first'
+    16: 'fixture-stray-isolate-end'
+    17: 'fixture-tabs'
+    18: 'fixture-takes-away'
+    19: 'fixture-unusual-spaces'
+    20: 'fixture-very-long-text'
+    21: 'fixture-zero-width-space'
+    22: 'message-approved'
+    23: 'message-lost'
+    24: 'message-no-proof'
+    25: 'message-proof'
+    26: 'message-public-open'
+    27: 'message-refused'
+    28: 'message-signed-out'
+    29: 'mosaic-approved'
+    30: 'mosaic-no-approved'
+    31: 'mosaic-nothing-waits'
+    32: 'mosaic-one-list-unread'
+    33: 'mosaic-out-of-date'
+    34: 'mosaic-waiting'
+    35: 'public-ask'
+    36: 'public-changed'
+    37: 'public-characters'
+    38: 'public-one-project'
+    39: 'public-reading'
+    40: 'public-taken-away'
+    41: 'public-unread'
+    42: 'public-variants'
+    43: 'refused-answered'
+    44: 'refused-newer-version'
+    45: 'refused-newer-version-waiting'
+    46: 'refused-reach'
+    47: 'refused-replaced-not-in-force'
+    48: 'refused-rule-ended'
+    49: 'refused-separate-yes'
+    50: 'refused-something-else'
+    51: 'refused-wait'
+    52: 'screen-failed'
+    53: 'screen-offline'
+    54: 'screen-reading'
+    55: 'screen-signed-out'
+    56: 'waiting-change'
+    57: 'waiting-changed'
+    58: 'waiting-clash'
+    59: 'waiting-clash-not-counting'
+    60: 'waiting-confirm-reject'
+    61: 'waiting-details-reading'
+    62: 'waiting-details-unread'
+    63: 'waiting-ends-others'
+    64: 'waiting-gone'
+    65: 'waiting-lost'
+    66: 'waiting-new'
+    67: 'waiting-no-proof'
+    68: 'waiting-offline'
+    69: 'waiting-on-its-way'
+    70: 'waiting-preview-missing'
+    71: 'waiting-proof'
+    72: 'waiting-public-later'
+    73: 'waiting-public-statement'
+    74: 'waiting-replaces-part'
+    75: 'waiting-signed-in-again'
+    76: 'waiting-signed-out'
+    77: 'waiting-text-missing'
+    78: 'waiting-unknown-state'
+  actual:
+    0: 'fixture-blank-sign'
+    1: 'fixture-control-character'
+    2: 'fixture-direction-override'
+    3: 'fixture-kiblet-names-field'
+    4: 'fixture-long-row-of-spaces'
+    5: 'fixture-markup'
+    6: 'fixture-right-to-left'
+    7: 'fixture-right-to-left-hidden-first'
+    8: 'fixture-stray-isolate-end'
+    9: 'fixture-tabs'
+    10: 'fixture-takes-away'
+    11: 'fixture-unusual-spaces'
+    12: 'fixture-very-long-text'
+    13: 'fixture-zero-width-space'
+    14: 'message-approved'
+    15: 'mosaic-nothing-waits'
+    16: 'mosaic-one-list-unread'
+    17: 'mosaic-out-of-date'
+    18: 'mosaic-waiting'
+    19: 'screen-failed'
+    20: 'screen-offline'
+    21: 'screen-reading'
+    22: 'screen-signed-out'
+    23: 'waiting-change'
+    24: 'waiting-changed'
+    25: 'waiting-clash'
+    26: 'waiting-clash-not-counting'
+    27: 'waiting-confirm-reject'
+    28: 'waiting-details-reading'
+    29: 'waiting-details-unread'
+    30: 'waiting-ends-others'
+    31: 'waiting-gone'
+    32: 'waiting-new'
+    33: 'waiting-offline'
+    34: 'waiting-on-its-way'
+    35: 'waiting-preview-missing'
+    36: 'waiting-public-later'
+    37: 'waiting-public-statement'
+    38: 'waiting-replaces-part'
+    39: 'waiting-signed-out'
+    40: 'waiting-text-missing'
+    41: 'waiting-unknown-state'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:267:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: each story
+    # Subtest: screen-reading, light
+    ok 1 - screen-reading, light
+      ---
+      duration_ms: 1581.95216
+      type: 'test'
+      ...
+    # Subtest: screen-reading, dark
+    ok 2 - screen-reading, dark
+      ---
+      duration_ms: 1803.206093
+      type: 'test'
+      ...
+    # Subtest: screen-offline, light
+    ok 3 - screen-offline, light
+      ---
+      duration_ms: 1825.666637
+      type: 'test'
+      ...
+    # Subtest: screen-offline, dark
+    ok 4 - screen-offline, dark
+      ---
+      duration_ms: 1474.721432
+      type: 'test'
+      ...
+    # Subtest: screen-failed, light
+    ok 5 - screen-failed, light
+      ---
+      duration_ms: 1763.418718
+      type: 'test'
+      ...
+    # Subtest: screen-failed, dark
+    ok 6 - screen-failed, dark
+      ---
+      duration_ms: 1681.78871
+      type: 'test'
+      ...
+    # Subtest: screen-signed-out, light
+    ok 7 - screen-signed-out, light
+      ---
+      duration_ms: 1642.561261
+      type: 'test'
+      ...
+    # Subtest: screen-signed-out, dark
+    ok 8 - screen-signed-out, dark
+      ---
+      duration_ms: 1543.97499
+      type: 'test'
+      ...
+    # Subtest: mosaic-waiting, light
+    ok 9 - mosaic-waiting, light
+      ---
+      duration_ms: 1465.200939
+      type: 'test'
+      ...
+    # Subtest: mosaic-waiting, dark
+    ok 10 - mosaic-waiting, dark
+      ---
+      duration_ms: 1508.979327
+      type: 'test'
+      ...
+    # Subtest: mosaic-nothing-waits, light
+    ok 11 - mosaic-nothing-waits, light
+      ---
+      duration_ms: 1994.621261
+      type: 'test'
+      ...
+    # Subtest: mosaic-nothing-waits, dark
+    ok 12 - mosaic-nothing-waits, dark
+      ---
+      duration_ms: 1989.688803
+      type: 'test'
+      ...
+    # Subtest: mosaic-out-of-date, light
+    ok 13 - mosaic-out-of-date, light
+      ---
+      duration_ms: 1319.368631
+      type: 'test'
+      ...
+    # Subtest: mosaic-out-of-date, dark
+    ok 14 - mosaic-out-of-date, dark
+      ---
+      duration_ms: 1327.21873
+      type: 'test'
+      ...
+    # Subtest: mosaic-one-list-unread, light
+    ok 15 - mosaic-one-list-unread, light
+      ---
+      duration_ms: 1557.057278
+      type: 'test'
+      ...
+    # Subtest: mosaic-one-list-unread, dark
+    ok 16 - mosaic-one-list-unread, dark
+      ---
+      duration_ms: 1348.45604
+      type: 'test'
+      ...
+    # Subtest: message-approved, light
+    ok 17 - message-approved, light
+      ---
+      duration_ms: 1794.485132
+      type: 'test'
+      ...
+    # Subtest: message-approved, dark
+    ok 18 - message-approved, dark
+      ---
+      duration_ms: 1610.486756
+      type: 'test'
+      ...
+    # Subtest: waiting-new, light
+    ok 19 - waiting-new, light
+      ---
+      duration_ms: 1751.817417
+      type: 'test'
+      ...
+    # Subtest: waiting-new, dark
+    ok 20 - waiting-new, dark
+      ---
+      duration_ms: 1452.780882
+      type: 'test'
+      ...
+    # Subtest: waiting-change, light
+    ok 21 - waiting-change, light
+      ---
+      duration_ms: 1740.593599
+      type: 'test'
+      ...
+    # Subtest: waiting-change, dark
+    ok 22 - waiting-change, dark
+      ---
+      duration_ms: 1551.324952
+      type: 'test'
+      ...
+    # Subtest: waiting-clash, light
+    ok 23 - waiting-clash, light
+      ---
+      duration_ms: 1654.847848
+      type: 'test'
+      ...
+    # Subtest: waiting-clash, dark
+    ok 24 - waiting-clash, dark
+      ---
+      duration_ms: 1513.131311
+      type: 'test'
+      ...
+    # Subtest: waiting-clash-not-counting, light
+    ok 25 - waiting-clash-not-counting, light
+      ---
+      duration_ms: 1963.414764
+      type: 'test'
+      ...
+    # Subtest: waiting-clash-not-counting, dark
+    ok 26 - waiting-clash-not-counting, dark
+      ---
+      duration_ms: 2000.431524
+      type: 'test'
+      ...
+    # Subtest: waiting-ends-others, light
+    ok 27 - waiting-ends-others, light
+      ---
+      duration_ms: 1737.698087
+      type: 'test'
+      ...
+    # Subtest: waiting-ends-others, dark
+    ok 28 - waiting-ends-others, dark
+      ---
+      duration_ms: 1885.61643
+      type: 'test'
+      ...
+    # Subtest: waiting-replaces-part, light
+    ok 29 - waiting-replaces-part, light
+      ---
+      duration_ms: 1688.86291
+      type: 'test'
+      ...
+    # Subtest: waiting-replaces-part, dark
+    ok 30 - waiting-replaces-part, dark
+      ---
+      duration_ms: 1523.580763
+      type: 'test'
+      ...
+    # Subtest: waiting-public-statement, light
+    ok 31 - waiting-public-statement, light
+      ---
+      duration_ms: 1672.701775
+      type: 'test'
+      ...
+    # Subtest: waiting-public-statement, dark
+    ok 32 - waiting-public-statement, dark
+      ---
+      duration_ms: 1755.887895
+      type: 'test'
+      ...
+    # Subtest: waiting-public-later, light
+    ok 33 - waiting-public-later, light
+      ---
+      duration_ms: 1464.267263
+      type: 'test'
+      ...
+    # Subtest: waiting-public-later, dark
+    ok 34 - waiting-public-later, dark
+      ---
+      duration_ms: 1332.933041
+      type: 'test'
+      ...
+    # Subtest: waiting-confirm-reject, light
+    ok 35 - waiting-confirm-reject, light
+      ---
+      duration_ms: 1117.322453
+      type: 'test'
+      ...
+    # Subtest: waiting-confirm-reject, dark
+    ok 36 - waiting-confirm-reject, dark
+      ---
+      duration_ms: 1126.093648
+      type: 'test'
+      ...
+    # Subtest: waiting-on-its-way, light
+    ok 37 - waiting-on-its-way, light
+      ---
+      duration_ms: 1128.48052
+      type: 'test'
+      ...
+    # Subtest: waiting-on-its-way, dark
+    ok 38 - waiting-on-its-way, dark
+      ---
+      duration_ms: 1166.574477
+      type: 'test'
+      ...
+    # Subtest: waiting-signed-out, light
+    ok 39 - waiting-signed-out, light
+      ---
+      duration_ms: 1270.914614
+      type: 'test'
+      ...
+    # Subtest: waiting-signed-out, dark
+    ok 40 - waiting-signed-out, dark
+      ---
+      duration_ms: 1091.77234
+      type: 'test'
+      ...
+    # Subtest: waiting-offline, light
+    ok 41 - waiting-offline, light
+      ---
+      duration_ms: 1124.64812
+      type: 'test'
+      ...
+    # Subtest: waiting-offline, dark
+    ok 42 - waiting-offline, dark
+      ---
+      duration_ms: 1238.494784
+      type: 'test'
+      ...
+    # Subtest: waiting-gone, light
+    ok 43 - waiting-gone, light
+      ---
+      duration_ms: 1127.533234
+      type: 'test'
+      ...
+    # Subtest: waiting-gone, dark
+    ok 44 - waiting-gone, dark
+      ---
+      duration_ms: 1017.909271
+      type: 'test'
+      ...
+    # Subtest: waiting-details-reading, light
+    ok 45 - waiting-details-reading, light
+      ---
+      duration_ms: 1152.105642
+      type: 'test'
+      ...
+    # Subtest: waiting-details-reading, dark
+    ok 46 - waiting-details-reading, dark
+      ---
+      duration_ms: 1194.35063
+      type: 'test'
+      ...
+    # Subtest: waiting-details-unread, light
+    ok 47 - waiting-details-unread, light
+      ---
+      duration_ms: 1151.150719
+      type: 'test'
+      ...
+    # Subtest: waiting-details-unread, dark
+    ok 48 - waiting-details-unread, dark
+      ---
+      duration_ms: 1173.483248
+      type: 'test'
+      ...
+    # Subtest: waiting-changed, light
+    ok 49 - waiting-changed, light
+      ---
+      duration_ms: 1200.471333
+      type: 'test'
+      ...
+    # Subtest: waiting-changed, dark
+    ok 50 - waiting-changed, dark
+      ---
+      duration_ms: 1196.012529
+      type: 'test'
+      ...
+    # Subtest: waiting-unknown-state, light
+    ok 51 - waiting-unknown-state, light
+      ---
+      duration_ms: 1115.906182
+      type: 'test'
+      ...
+    # Subtest: waiting-unknown-state, dark
+    ok 52 - waiting-unknown-state, dark
+      ---
+      duration_ms: 1241.674362
+      type: 'test'
+      ...
+    # Subtest: waiting-text-missing, light
+    ok 53 - waiting-text-missing, light
+      ---
+      duration_ms: 1308.857098
+      type: 'test'
+      ...
+    # Subtest: waiting-text-missing, dark
+    ok 54 - waiting-text-missing, dark
+      ---
+      duration_ms: 1253.33808
+      type: 'test'
+      ...
+    # Subtest: waiting-preview-missing, light
+    ok 55 - waiting-preview-missing, light
+      ---
+      duration_ms: 1186.893343
+      type: 'test'
+      ...
+    # Subtest: waiting-preview-missing, dark
+    ok 56 - waiting-preview-missing, dark
+      ---
+      duration_ms: 1173.900206
+      type: 'test'
+      ...
+    # Subtest: fixture-markup, light
+    ok 57 - fixture-markup, light
+      ---
+      duration_ms: 1022.29171
+      type: 'test'
+      ...
+    # Subtest: fixture-markup, dark
+    ok 58 - fixture-markup, dark
+      ---
+      duration_ms: 1108.269412
+      type: 'test'
+      ...
+    # Subtest: fixture-zero-width-space, light
+    ok 59 - fixture-zero-width-space, light
+      ---
+      duration_ms: 1091.148939
+      type: 'test'
+      ...
+    # Subtest: fixture-zero-width-space, dark
+    ok 60 - fixture-zero-width-space, dark
+      ---
+      duration_ms: 1097.376461
+      type: 'test'
+      ...
+    # Subtest: fixture-control-character, light
+    ok 61 - fixture-control-character, light
+      ---
+      duration_ms: 1169.618546
+      type: 'test'
+      ...
+    # Subtest: fixture-control-character, dark
+    ok 62 - fixture-control-character, dark
+      ---
+      duration_ms: 1163.959241
+      type: 'test'
+      ...
+    # Subtest: fixture-blank-sign, light
+    ok 63 - fixture-blank-sign, light
+      ---
+      duration_ms: 1228.988995
+      type: 'test'
+      ...
+    # Subtest: fixture-blank-sign, dark
+    ok 64 - fixture-blank-sign, dark
+      ---
+      duration_ms: 1241.163243
+      type: 'test'
+      ...
+    # Subtest: fixture-unusual-spaces, light
+    ok 65 - fixture-unusual-spaces, light
+      ---
+      duration_ms: 1146.333857
+      type: 'test'
+      ...
+    # Subtest: fixture-unusual-spaces, dark
+    ok 66 - fixture-unusual-spaces, dark
+      ---
+      duration_ms: 1204.005247
+      type: 'test'
+      ...
+    # Subtest: fixture-long-row-of-spaces, light
+    ok 67 - fixture-long-row-of-spaces, light
+      ---
+      duration_ms: 1044.512733
+      type: 'test'
+      ...
+    # Subtest: fixture-long-row-of-spaces, dark
+    ok 68 - fixture-long-row-of-spaces, dark
+      ---
+      duration_ms: 1152.466407
+      type: 'test'
+      ...
+    # Subtest: fixture-tabs, light
+    ok 69 - fixture-tabs, light
+      ---
+      duration_ms: 1218.156474
+      type: 'test'
+      ...
+    # Subtest: fixture-tabs, dark
+    ok 70 - fixture-tabs, dark
+      ---
+      duration_ms: 974.924773
+      type: 'test'
+      ...
+    # Subtest: fixture-right-to-left, light
+    ok 71 - fixture-right-to-left, light
+      ---
+      duration_ms: 1037.251838
+      type: 'test'
+      ...
+    # Subtest: fixture-right-to-left, dark
+    ok 72 - fixture-right-to-left, dark
+      ---
+      duration_ms: 1181.776346
+      type: 'test'
+      ...
+    # Subtest: fixture-very-long-text, light
+    ok 73 - fixture-very-long-text, light
+      ---
+      duration_ms: 1096.111123
+      type: 'test'
+      ...
+    # Subtest: fixture-very-long-text, dark
+    ok 74 - fixture-very-long-text, dark
+      ---
+      duration_ms: 1148.109765
+      type: 'test'
+      ...
+    # Subtest: fixture-takes-away, light
+    ok 75 - fixture-takes-away, light
+      ---
+      duration_ms: 1111.828968
+      type: 'test'
+      ...
+    # Subtest: fixture-takes-away, dark
+    ok 76 - fixture-takes-away, dark
+      ---
+      duration_ms: 1065.324757
+      type: 'test'
+      ...
+    # Subtest: fixture-right-to-left-hidden-first, light
+    ok 77 - fixture-right-to-left-hidden-first, light
+      ---
+      duration_ms: 1170.784299
+      type: 'test'
+      ...
+    # Subtest: fixture-right-to-left-hidden-first, dark
+    ok 78 - fixture-right-to-left-hidden-first, dark
+      ---
+      duration_ms: 1077.480264
+      type: 'test'
+      ...
+    # Subtest: fixture-direction-override, light
+    ok 79 - fixture-direction-override, light
+      ---
+      duration_ms: 1115.378297
+      type: 'test'
+      ...
+    # Subtest: fixture-direction-override, dark
+    ok 80 - fixture-direction-override, dark
+      ---
+      duration_ms: 1096.456857
+      type: 'test'
+      ...
+    # Subtest: fixture-stray-isolate-end, light
+    ok 81 - fixture-stray-isolate-end, light
+      ---
+      duration_ms: 1054.660796
+      type: 'test'
+      ...
+    # Subtest: fixture-stray-isolate-end, dark
+    ok 82 - fixture-stray-isolate-end, dark
+      ---
+      duration_ms: 1071.315655
+      type: 'test'
+      ...
+    # Subtest: fixture-kiblet-names-field, light
+    ok 83 - fixture-kiblet-names-field, light
+      ---
+      duration_ms: 1111.432538
+      type: 'test'
+      ...
+    # Subtest: fixture-kiblet-names-field, dark
+    ok 84 - fixture-kiblet-names-field, dark
+      ---
+      duration_ms: 1094.150873
+      type: 'test'
+      ...
+    # Subtest: waiting-proof, light
+    not ok 85 - waiting-proof, light
+      ---
+      duration_ms: 580.473049
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'waiting-proof: failed: there is no story "waiting-proof"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: waiting-proof, dark
+    not ok 86 - waiting-proof, dark
+      ---
+      duration_ms: 629.514985
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'waiting-proof: failed: there is no story "waiting-proof"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: waiting-lost, light
+    not ok 87 - waiting-lost, light
+      ---
+      duration_ms: 560.883429
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'waiting-lost: failed: there is no story "waiting-lost"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: waiting-lost, dark
+    not ok 88 - waiting-lost, dark
+      ---
+      duration_ms: 507.42494
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'waiting-lost: failed: there is no story "waiting-lost"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: waiting-no-proof, light
+    not ok 89 - waiting-no-proof, light
+      ---
+      duration_ms: 643.290282
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'waiting-no-proof: failed: there is no story "waiting-no-proof"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: waiting-no-proof, dark
+    not ok 90 - waiting-no-proof, dark
+      ---
+      duration_ms: 682.248521
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'waiting-no-proof: failed: there is no story "waiting-no-proof"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: waiting-signed-in-again, light
+    not ok 91 - waiting-signed-in-again, light
+      ---
+      duration_ms: 672.677186
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'waiting-signed-in-again: failed: there is no story "waiting-signed-in-again"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: waiting-signed-in-again, dark
+    not ok 92 - waiting-signed-in-again, dark
+      ---
+      duration_ms: 534.957854
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'waiting-signed-in-again: failed: there is no story "waiting-signed-in-again"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-newer-version-waiting, light
+    not ok 93 - refused-newer-version-waiting, light
+      ---
+      duration_ms: 728.786031
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-newer-version-waiting: failed: there is no story "refused-newer-version-waiting"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        runNextTicks (node:internal/process/task_queues:64:5)
+        process.processImmediate (node:internal/timers:452:9)
+        process.callbackTrampoline (node:internal/async_hooks:130:17)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-newer-version-waiting, dark
+    not ok 94 - refused-newer-version-waiting, dark
+      ---
+      duration_ms: 728.416581
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-newer-version-waiting: failed: there is no story "refused-newer-version-waiting"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-newer-version, light
+    not ok 95 - refused-newer-version, light
+      ---
+      duration_ms: 685.904366
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-newer-version: failed: there is no story "refused-newer-version"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-newer-version, dark
+    not ok 96 - refused-newer-version, dark
+      ---
+      duration_ms: 680.27532
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-newer-version: failed: there is no story "refused-newer-version"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-rule-ended, light
+    not ok 97 - refused-rule-ended, light
+      ---
+      duration_ms: 673.138746
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-rule-ended: failed: there is no story "refused-rule-ended"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-rule-ended, dark
+    not ok 98 - refused-rule-ended, dark
+      ---
+      duration_ms: 635.475449
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-rule-ended: failed: there is no story "refused-rule-ended"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-answered, light
+    not ok 99 - refused-answered, light
+      ---
+      duration_ms: 458.203224
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-answered: failed: there is no story "refused-answered"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-answered, dark
+    not ok 100 - refused-answered, dark
+      ---
+      duration_ms: 445.698118
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-answered: failed: there is no story "refused-answered"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-replaced-not-in-force, light
+    not ok 101 - refused-replaced-not-in-force, light
+      ---
+      duration_ms: 505.300841
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-replaced-not-in-force: failed: there is no story "refused-replaced-not-in-force"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-replaced-not-in-force, dark
+    not ok 102 - refused-replaced-not-in-force, dark
+      ---
+      duration_ms: 496.461293
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-replaced-not-in-force: failed: there is no story "refused-replaced-not-in-force"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-reach, light
+    not ok 103 - refused-reach, light
+      ---
+      duration_ms: 465.002188
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-reach: failed: there is no story "refused-reach"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-reach, dark
+    not ok 104 - refused-reach, dark
+      ---
+      duration_ms: 455.63004
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-reach: failed: there is no story "refused-reach"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-separate-yes, light
+    not ok 105 - refused-separate-yes, light
+      ---
+      duration_ms: 469.446314
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-separate-yes: failed: there is no story "refused-separate-yes"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-separate-yes, dark
+    not ok 106 - refused-separate-yes, dark
+      ---
+      duration_ms: 473.851389
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-separate-yes: failed: there is no story "refused-separate-yes"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-wait, light
+    not ok 107 - refused-wait, light
+      ---
+      duration_ms: 572.004928
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-wait: failed: there is no story "refused-wait"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-wait, dark
+    not ok 108 - refused-wait, dark
+      ---
+      duration_ms: 490.498075
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-wait: failed: there is no story "refused-wait"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        runNextTicks (node:internal/process/task_queues:64:5)
+        process.processImmediate (node:internal/timers:452:9)
+        process.callbackTrampoline (node:internal/async_hooks:130:17)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-something-else, light
+    not ok 109 - refused-something-else, light
+      ---
+      duration_ms: 528.359914
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-something-else: failed: there is no story "refused-something-else"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: refused-something-else, dark
+    not ok 110 - refused-something-else, dark
+      ---
+      duration_ms: 688.100863
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'refused-something-else: failed: there is no story "refused-something-else"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-refused, light
+    not ok 111 - message-refused, light
+      ---
+      duration_ms: 640.022599
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-refused: failed: there is no story "message-refused"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-refused, dark
+    not ok 112 - message-refused, dark
+      ---
+      duration_ms: 596.462429
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-refused: failed: there is no story "message-refused"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-lost, light
+    not ok 113 - message-lost, light
+      ---
+      duration_ms: 595.058101
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-lost: failed: there is no story "message-lost"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-lost, dark
+    not ok 114 - message-lost, dark
+      ---
+      duration_ms: 585.068787
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-lost: failed: there is no story "message-lost"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-no-proof, light
+    not ok 115 - message-no-proof, light
+      ---
+      duration_ms: 932.539944
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-no-proof: failed: there is no story "message-no-proof"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-no-proof, dark
+    not ok 116 - message-no-proof, dark
+      ---
+      duration_ms: 723.798916
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-no-proof: failed: there is no story "message-no-proof"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-signed-out, light
+    not ok 117 - message-signed-out, light
+      ---
+      duration_ms: 753.055837
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-signed-out: failed: there is no story "message-signed-out"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-signed-out, dark
+    not ok 118 - message-signed-out, dark
+      ---
+      duration_ms: 802.74915
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-signed-out: failed: there is no story "message-signed-out"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-proof, light
+    not ok 119 - message-proof, light
+      ---
+      duration_ms: 834.177195
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-proof: failed: there is no story "message-proof"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-proof, dark
+    not ok 120 - message-proof, dark
+      ---
+      duration_ms: 760.32391
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-proof: failed: there is no story "message-proof"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-public-open, light
+    not ok 121 - message-public-open, light
+      ---
+      duration_ms: 812.07919
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-public-open: failed: there is no story "message-public-open"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: message-public-open, dark
+    not ok 122 - message-public-open, dark
+      ---
+      duration_ms: 643.276844
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'message-public-open: failed: there is no story "message-public-open"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: mosaic-approved, light
+    not ok 123 - mosaic-approved, light
+      ---
+      duration_ms: 988.638311
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'mosaic-approved: failed: there is no story "mosaic-approved"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        runNextTicks (node:internal/process/task_queues:64:5)
+        process.processImmediate (node:internal/timers:452:9)
+        process.callbackTrampoline (node:internal/async_hooks:130:17)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: mosaic-approved, dark
+    not ok 124 - mosaic-approved, dark
+      ---
+      duration_ms: 866.000058
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'mosaic-approved: failed: there is no story "mosaic-approved"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: mosaic-no-approved, light
+    not ok 125 - mosaic-no-approved, light
+      ---
+      duration_ms: 816.673912
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'mosaic-no-approved: failed: there is no story "mosaic-no-approved"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: mosaic-no-approved, dark
+    not ok 126 - mosaic-no-approved, dark
+      ---
+      duration_ms: 911.486217
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'mosaic-no-approved: failed: there is no story "mosaic-no-approved"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-rule, light
+    not ok 127 - approved-rule, light
+      ---
+      duration_ms: 993.619669
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-rule: failed: there is no story "approved-rule"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-rule, dark
+    not ok 128 - approved-rule, dark
+      ---
+      duration_ms: 847.273135
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-rule: failed: there is no story "approved-rule"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-characters, light
+    not ok 129 - approved-characters, light
+      ---
+      duration_ms: 1104.375623
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-characters: failed: there is no story "approved-characters"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-characters, dark
+    not ok 130 - approved-characters, dark
+      ---
+      duration_ms: 965.408385
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-characters: failed: there is no story "approved-characters"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-details-reading, light
+    not ok 131 - approved-details-reading, light
+      ---
+      duration_ms: 859.478776
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-details-reading: failed: there is no story "approved-details-reading"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-details-reading, dark
+    not ok 132 - approved-details-reading, dark
+      ---
+      duration_ms: 863.184165
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-details-reading: failed: there is no story "approved-details-reading"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-details-unread, light
+    not ok 133 - approved-details-unread, light
+      ---
+      duration_ms: 832.518612
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-details-unread: failed: there is no story "approved-details-unread"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-details-unread, dark
+    not ok 134 - approved-details-unread, dark
+      ---
+      duration_ms: 855.26073
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-details-unread: failed: there is no story "approved-details-unread"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-private-only, light
+    not ok 135 - approved-private-only, light
+      ---
+      duration_ms: 978.290873
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-private-only: failed: there is no story "approved-private-only"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-private-only, dark
+    not ok 136 - approved-private-only, dark
+      ---
+      duration_ms: 766.749803
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-private-only: failed: there is no story "approved-private-only"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-one-public-project, light
+    not ok 137 - approved-one-public-project, light
+      ---
+      duration_ms: 767.042915
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-one-public-project: failed: there is no story "approved-one-public-project"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-one-public-project, dark
+    not ok 138 - approved-one-public-project, dark
+      ---
+      duration_ms: 770.001766
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-one-public-project: failed: there is no story "approved-one-public-project"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-confirm-stop, light
+    not ok 139 - approved-confirm-stop, light
+      ---
+      duration_ms: 603.532545
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-confirm-stop: failed: there is no story "approved-confirm-stop"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-confirm-stop, dark
+    not ok 140 - approved-confirm-stop, dark
+      ---
+      duration_ms: 545.680905
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-confirm-stop: failed: there is no story "approved-confirm-stop"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-confirm-stop-waiting, light
+    not ok 141 - approved-confirm-stop-waiting, light
+      ---
+      duration_ms: 714.864552
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-confirm-stop-waiting: failed: there is no story "approved-confirm-stop-waiting"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: approved-confirm-stop-waiting, dark
+    not ok 142 - approved-confirm-stop-waiting, dark
+      ---
+      duration_ms: 791.545199
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'approved-confirm-stop-waiting: failed: there is no story "approved-confirm-stop-waiting"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-ask, light
+    not ok 143 - public-ask, light
+      ---
+      duration_ms: 792.664681
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-ask: failed: there is no story "public-ask"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-ask, dark
+    not ok 144 - public-ask, dark
+      ---
+      duration_ms: 676.119877
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-ask: failed: there is no story "public-ask"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        runNextTicks (node:internal/process/task_queues:64:5)
+        process.processImmediate (node:internal/timers:452:9)
+        process.callbackTrampoline (node:internal/async_hooks:130:17)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-variants, light
+    not ok 145 - public-variants, light
+      ---
+      duration_ms: 566.227587
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-variants: failed: there is no story "public-variants"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-variants, dark
+    not ok 146 - public-variants, dark
+      ---
+      duration_ms: 614.931502
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-variants: failed: there is no story "public-variants"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-one-project, light
+    not ok 147 - public-one-project, light
+      ---
+      duration_ms: 564.709743
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-one-project: failed: there is no story "public-one-project"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-one-project, dark
+    not ok 148 - public-one-project, dark
+      ---
+      duration_ms: 569.610804
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-one-project: failed: there is no story "public-one-project"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-taken-away, light
+    not ok 149 - public-taken-away, light
+      ---
+      duration_ms: 607.208463
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-taken-away: failed: there is no story "public-taken-away"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-taken-away, dark
+    not ok 150 - public-taken-away, dark
+      ---
+      duration_ms: 640.011573
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-taken-away: failed: there is no story "public-taken-away"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-reading, light
+    not ok 151 - public-reading, light
+      ---
+      duration_ms: 1017.131319
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-reading: failed: there is no story "public-reading"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-reading, dark
+    not ok 152 - public-reading, dark
+      ---
+      duration_ms: 772.303053
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-reading: failed: there is no story "public-reading"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-unread, light
+    not ok 153 - public-unread, light
+      ---
+      duration_ms: 1334.652467
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-unread: failed: there is no story "public-unread"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-unread, dark
+    not ok 154 - public-unread, dark
+      ---
+      duration_ms: 1289.590947
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-unread: failed: there is no story "public-unread"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-changed, light
+    not ok 155 - public-changed, light
+      ---
+      duration_ms: 1024.231622
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-changed: failed: there is no story "public-changed"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-changed, dark
+    not ok 156 - public-changed, dark
+      ---
+      duration_ms: 1079.640921
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-changed: failed: there is no story "public-changed"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        runNextTicks (node:internal/process/task_queues:64:5)
+        process.processImmediate (node:internal/timers:452:9)
+        process.callbackTrampoline (node:internal/async_hooks:130:17)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-characters, light
+    not ok 157 - public-characters, light
+      ---
+      duration_ms: 692.029319
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-characters: failed: there is no story "public-characters"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: public-characters, dark
+    not ok 158 - public-characters, dark
+      ---
+      duration_ms: 563.125957
+      type: 'test'
+      location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:289:7'
+      failureType: 'testCodeFailure'
+      error: 'public-characters: failed: there is no story "public-characters"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:98:35)
+        async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:290:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    1..158
+not ok 14 - each story
+  ---
+  duration_ms: 83168.486686
+  type: 'suite'
+  location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:286:1'
+  failureType: 'subtestsFailed'
+  error: '74 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..14
+# tests 171
+# suites 1
+# pass 95
+# fail 76
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97688.785598
+story-test: studio-rules: packages/studio-rules/test/browser/every-story.test.mjs exit 1 (assertion failures)
+TAP version 13
+# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
+# Port 5173 is in use, trying another one...
+# Port 5174 is in use, trying another one...
+# Subtest: markup and links are text: they add no element
+ok 1 - markup and links are text: they add no element
+  ---
+  duration_ms: 2237.98179
+  type: 'test'
+  ...
+# Subtest: a mark stands after its character, between its neighbours
+ok 2 - a mark stands after its character, between its neighbours
+  ---
+  duration_ms: 919.354482
+  type: 'test'
+  ...
+# Subtest: rows of spaces and tabs have their mark with the number
+ok 3 - rows of spaces and tabs have their mark with the number
+  ---
+  duration_ms: 844.788166
+  type: 'test'
+  ...
+# Subtest: the mark of a hidden character is a warning; one for ordinary spaces and tabs is not (FR-011)
+ok 4 - the mark of a hidden character is a warning; one for ordinary spaces and tabs is not (FR-011)
+  ---
+  duration_ms: 833.532637
+  type: 'test'
+  ...
+# Subtest: the original character stays in the page, alone in its box before the mark
+ok 5 - the original character stays in the page, alone in its box before the mark
+  ---
+  duration_ms: 899.601128
+  type: 'test'
+  ...
+# Subtest: U+202E moves neither the text, nor its mark, nor the neighbour
+ok 6 - U+202E moves neither the text, nor its mark, nor the neighbour
+  ---
+  duration_ms: 837.68292
+  type: 'test'
+  ...
+# Subtest: U+2066 moves neither the text, nor its mark, nor the neighbour
+ok 7 - U+2066 moves neither the text, nor its mark, nor the neighbour
+  ---
+  duration_ms: 785.845084
+  type: 'test'
+  ...
+# Subtest: a stray U+2069 moves neither the text, nor its mark, nor the neighbour
+ok 8 - a stray U+2069 moves neither the text, nor its mark, nor the neighbour
+  ---
+  duration_ms: 936.650343
+  type: 'test'
+  ...
+# Subtest: U+2066 does not turn the rest of a right-to-left text
+ok 9 - U+2066 does not turn the rest of a right-to-left text
+  ---
+  duration_ms: 796.706811
+  type: 'test'
+  ...
+# Subtest: a stray U+2069 does not turn the rest of a right-to-left text
+ok 10 - a stray U+2069 does not turn the rest of a right-to-left text
+  ---
+  duration_ms: 677.46238
+  type: 'test'
+  ...
+# Subtest: direction characters together reach no neighbour
+ok 11 - direction characters together reach no neighbour
+  ---
+  duration_ms: 664.436435
+  type: 'test'
+  ...
+# Subtest: a right-to-left text that begins with a hidden character stays right-to-left
+ok 12 - a right-to-left text that begins with a hidden character stays right-to-left
+  ---
+  duration_ms: 780.621947
+  type: 'test'
+  ...
+# Subtest: a left-to-right text beside it stays left-to-right
+ok 13 - a left-to-right text beside it stays left-to-right
+  ---
+  duration_ms: 742.024654
+  type: 'test'
+  ...
+# Subtest: a mark is ordinary text in the accessibility tree
+ok 14 - a mark is ordinary text in the accessibility tree
+  ---
+  duration_ms: 1047.192148
+  type: 'test'
+  ...
+# Subtest: in a tile the words of a mark are in brackets, without a tag
+ok 15 - in a tile the words of a mark are in brackets, without a tag
+  ---
+  duration_ms: 780.131218
+  type: 'test'
+  ...
+# Subtest: in a tile too a right-to-left text that begins with a hidden character stays right-to-left
+ok 16 - in a tile too a right-to-left text that begins with a hidden character stays right-to-left
+  ---
+  duration_ms: 758.008801
+  type: 'test'
+  ...
+# Subtest: line breaks are kept, and a long word wraps
+ok 17 - line breaks are kept, and a long word wraps
+  ---
+  duration_ms: 835.966257
+  type: 'test'
+  ...
+# Subtest: a copied text equals the original, character for character
+ok 18 - a copied text equals the original, character for character
+  ---
+  duration_ms: 839.512087
+  type: 'test'
+  ...
+# Subtest: a selection that begins and ends outside the text has no mark either
+ok 19 - a selection that begins and ends outside the text has no mark either
+  ---
+  duration_ms: 712.452164
+  type: 'test'
+  ...
+# Subtest: a selection in the middle of the text gives only that part
+ok 20 - a selection in the middle of the text gives only that part
+  ---
+  duration_ms: 975.819198
+  type: 'test'
+  ...
+# Subtest: a selection beside the text is copied by the browser itself, one in the text by the listener
+ok 21 - a selection beside the text is copied by the browser itself, one in the text by the listener
+  ---
+  duration_ms: 869.113233
+  type: 'test'
+  ...
+# Subtest: two blocks are two lines, and the white space of a template is copied as the one space that is shown
+ok 22 - two blocks are two lines, and the white space of a template is copied as the one space that is shown
+  ---
+  duration_ms: 649.073567
+  type: 'test'
+  ...
+# Subtest: a selection that ends outside of the element is copied by the browser: nothing outside is lost
+ok 23 - a selection that ends outside of the element is copied by the browser: nothing outside is lost
+  ---
+  duration_ms: 747.491907
+  type: 'test'
+  ...
+# Subtest: copying gives the text without marks in an engine that takes the shadow roots as separate arguments
+ok 24 - copying gives the text without marks in an engine that takes the shadow roots as separate arguments
+  ---
+  duration_ms: 757.904742
+  type: 'test'
+  ...
+# Subtest: copying gives the text without marks in an engine without getComposedRanges
+ok 25 - copying gives the text without marks in an engine without getComposedRanges
+  ---
+  duration_ms: 568.202825
+  type: 'test'
+  ...
+# Subtest: copying from the field "Several lines" gives its own text
+ok 26 - copying from the field "Several lines" gives its own text
+  ---
+  duration_ms: 902.068622
+  type: 'test'
+  ...
+# Subtest: copying from the field "One line" gives its own text
+ok 27 - copying from the field "One line" gives its own text
+  ---
+  duration_ms: 815.515594
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24245.722573
+story-test: studio-rules: packages/studio-rules/test/browser/exact-text.test.mjs exit 0
+TAP version 13
+# file://<tmp>/packages/studio-rules/test/browser/focus.test.mjs:7
+# import { approved, detail, five, forDocs, preview, proposal, publicVersion, read, refused, result, ruleDetail, version, view } from '../support/data.mjs';
+#                                  ^^^^^^^
+# SyntaxError: The requested module '../support/data.mjs' does not provide an export named 'forDocs'
+#     at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+#     at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/browser/focus.test.mjs
+not ok 1 - packages/studio-rules/test/browser/focus.test.mjs
+  ---
+  duration_ms: 288.291686
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/browser/focus.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 298.10536
+story-test: studio-rules: packages/studio-rules/test/browser/focus.test.mjs exit 2 (syntax or module error: SyntaxError)
+TAP version 13
+# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
+# Port 5173 is in use, trying another one...
+# Subtest: 1280 pixels: 3 columns of the same width
+ok 1 - 1280 pixels: 3 columns of the same width
+  ---
+  duration_ms: 1877.361882
+  type: 'test'
+  ...
+# Subtest: 1280 pixels: the tile with high priority is 2 columns wide and is the first
+ok 2 - 1280 pixels: the tile with high priority is 2 columns wide and is the first
+  ---
+  duration_ms: 959.525208
+  type: 'test'
+  ...
+# Subtest: 1280 pixels: the order on the page is the order of the source, and no tile lies over another
+ok 3 - 1280 pixels: the order on the page is the order of the source, and no tile lies over another
+  ---
+  duration_ms: 827.611085
+  type: 'test'
+  ...
+# Subtest: 900 pixels: 2 columns of the same width
+ok 4 - 900 pixels: 2 columns of the same width
+  ---
+  duration_ms: 847.894059
+  type: 'test'
+  ...
+# Subtest: 900 pixels: the tile with high priority is 2 columns wide and is the first
+ok 5 - 900 pixels: the tile with high priority is 2 columns wide and is the first
+  ---
+  duration_ms: 815.743288
+  type: 'test'
+  ...
+# Subtest: 900 pixels: the order on the page is the order of the source, and no tile lies over another
+ok 6 - 900 pixels: the order on the page is the order of the source, and no tile lies over another
+  ---
+  duration_ms: 940.774331
+  type: 'test'
+  ...
+# Subtest: 390 pixels: 1 columns of the same width
+ok 7 - 390 pixels: 1 columns of the same width
+  ---
+  duration_ms: 777.444344
+  type: 'test'
+  ...
+# Subtest: 390 pixels: the tile with high priority is 1 columns wide and is the first
+ok 8 - 390 pixels: the tile with high priority is 1 columns wide and is the first
+  ---
+  duration_ms: 843.817787
+  type: 'test'
+  ...
+# Subtest: 390 pixels: the order on the page is the order of the source, and no tile lies over another
+ok 9 - 390 pixels: the order on the page is the order of the source, and no tile lies over another
+  ---
+  duration_ms: 779.446535
+  type: 'test'
+  ...
+# Subtest: Tab goes through the tiles in the same order
+ok 10 - Tab goes through the tiles in the same order
+  ---
+  duration_ms: 929.139105
+  type: 'test'
+  ...
+# Subtest: several rules with high priority come first, in the order of the data
+ok 11 - several rules with high priority come first, in the order of the data
+  ---
+  duration_ms: 609.526077
+  type: 'test'
+  ...
+# Subtest: the number of columns follows the width of the screen itself, not the one of the window
+ok 12 - the number of columns follows the width of the screen itself, not the one of the window
+  ---
+  duration_ms: 758.321924
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11898.088792
+story-test: studio-rules: packages/studio-rules/test/browser/layout.test.mjs exit 0
+TAP version 13
+# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
+# Port 5173 is in use, trying another one...
+# Port 5174 is in use, trying another one...
+# Port 5175 is in use, trying another one...
+# Subtest: with the keyboard alone: open a waiting rule, read it, approve it, and be back on the mosaic
+ok 1 - with the keyboard alone: open a waiting rule, read it, approve it, and be back on the mosaic
+  ---
+  duration_ms: 2471.211558
+  type: 'test'
+  ...
+# Subtest: approving for a public project: the statement and both numbers are in the event
+ok 2 - approving for a public project: the statement and both numbers are in the event
+  ---
+  duration_ms: 1165.68322
+  type: 'test'
+  ...
+# Subtest: rejecting: the confirmation says that it cannot be taken back, and only its button sends
+ok 3 - rejecting: the confirmation says that it cannot be taken back, and only its button sends
+  ---
+  duration_ms: 1310.659703
+  type: 'test'
+  ...
+# Subtest: Back, Escape and the close button go from the confirmation to the rule and send nothing
+ok 4 - Back, Escape and the close button go from the confirmation to the rule and send nothing
+  ---
+  duration_ms: 2072.062996
+  type: 'test'
+  ...
+# Subtest: two quick presses on "Approve" send one event, also with a press on "Reject" after it
+ok 5 - two quick presses on "Approve" send one event, also with a press on "Reject" after it
+  ---
+  duration_ms: 1232.776942
+  type: 'test'
+  ...
+# Subtest: a double click does one thing: what appears under the pointer after the first click is not pressed
+ok 6 - a double click does one thing: what appears under the pointer after the first click is not pressed
+  ---
+  duration_ms: 1944.174266
+  type: 'test'
+  ...
+# Subtest: a double click on a tile opens its modal, and Escape closes it
+ok 7 - a double click on a tile opens its modal, and Escape closes it
+  ---
+  duration_ms: 917.67814
+  type: 'test'
+  ...
+# Subtest: "Try again": Enter that is held sends one event; pressed again it sends a second one
+ok 8 - "Try again": Enter that is held sends one event; pressed again it sends a second one
+  ---
+  duration_ms: 908.793271
+  type: 'test'
+  ...
+# Subtest: "Check the address": Enter that is held sends one event; pressed again it sends a second one
+ok 9 - "Check the address": Enter that is held sends one event; pressed again it sends a second one
+  ---
+  duration_ms: 869.163576
+  type: 'test'
+  ...
+# Subtest: "Sign in again": Enter that is held sends one event; pressed again it sends a second one
+ok 10 - "Sign in again": Enter that is held sends one event; pressed again it sends a second one
+  ---
+  duration_ms: 912.550081
+  type: 'test'
+  ...
+# Subtest: a press in the moment in which the host supplies other data names what was on the screen
+ok 11 - a press in the moment in which the host supplies other data names what was on the screen
+  ---
+  duration_ms: 1088.373425
+  type: 'test'
+  ...
+# Subtest: the screen "offline": each button sends its own event, once and without content
+ok 12 - the screen "offline": each button sends its own event, once and without content
+  ---
+  duration_ms: 1051.99633
+  type: 'test'
+  ...
+# Subtest: the screen "error": each button sends its own event, once and without content
+ok 13 - the screen "error": each button sends its own event, once and without content
+  ---
+  duration_ms: 816.769746
+  type: 'test'
+  ...
+# Subtest: the screen "signed-out": each button sends its own event, once and without content
+ok 14 - the screen "signed-out": each button sends its own event, once and without content
+  ---
+  duration_ms: 996.813353
+  type: 'test'
+  ...
+# Subtest: "Try again" above the tabs and in a list that could not be read
+ok 15 - "Try again" above the tabs and in a list that could not be read
+  ---
+  duration_ms: 1114.013539
+  type: 'test'
+  ...
+# Subtest: "Sign in again" in the modal sends its event
+ok 16 - "Sign in again" in the modal sends its event
+  ---
+  duration_ms: 1065.797204
+  type: 'test'
+  ...
+# Subtest: what stays in the screen sends no event: tabs, "See approved rules", closing, a changed state, a message
+ok 17 - what stays in the screen sends no event: tabs, "See approved rules", closing, a changed state, a message
+  ---
+  duration_ms: 1377.79046
+  type: 'test'
+  ...
+# Subtest: "Close this message" on one of two messages closes that one, and the focus goes to the selected tab
+ok 18 - "Close this message" on one of two messages closes that one, and the focus goes to the selected tab
+  ---
+  duration_ms: 1915.307555
+  type: 'test'
+  ...
+# Subtest: a click outside does nothing: the modal stays, and no event is sent
+ok 19 - a click outside does nothing: the modal stays, and no event is sent
+  ---
+  duration_ms: 1006.761246
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a new rule for a private project
+ok 20 - the tags of a tile: a new rule for a private project
+  ---
+  duration_ms: 645.35802
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: high priority
+ok 21 - the tags of a tile: high priority
+  ---
+  duration_ms: 660.706269
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a change
+ok 22 - the tags of a tile: a change
+  ---
+  duration_ms: 644.477078
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: it is not known if there is a version in force
+ok 23 - the tags of a tile: it is not known if there is a version in force
+  ---
+  duration_ms: 713.432632
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a public project
+ok 24 - the tags of a tile: a public project
+  ---
+  duration_ms: 575.598666
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a hidden character in the text
+ok 25 - the tags of a tile: a hidden character in the text
+  ---
+  duration_ms: 637.526155
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a hidden character in a file
+ok 26 - the tags of a tile: a hidden character in a file
+  ---
+  duration_ms: 575.75262
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a hidden character that only Kiblet names
+ok 27 - the tags of a tile: a hidden character that only Kiblet names
+  ---
+  duration_ms: 564.171313
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a long row of spaces
+ok 28 - the tags of a tile: a long row of spaces
+  ---
+  duration_ms: 717.51393
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: an unknown priority
+ok 29 - the tags of a tile: an unknown priority
+  ---
+  duration_ms: 667.961563
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: everything
+ok 30 - the tags of a tile: everything
+  ---
+  duration_ms: 610.645691
+  type: 'test'
+  ...
+# Subtest: a tile shows the text, where it counts and when it was proposed; the tab shows the number
+ok 31 - a tile shows the text, where it counts and when it was proposed; the tab shows the number
+  ---
+  duration_ms: 607.333625
+  type: 'test'
+  ...
+# Subtest: a list without a known number shows none
+ok 32 - a list without a known number shows none
+  ---
+  duration_ms: 666.087006
+  type: 'test'
+  ...
+# Subtest: the accessible name of a tile is its text; a hidden character is named in it, and nothing more
+ok 33 - the accessible name of a tile is its text; a hidden character is named in it, and nothing more
+  ---
+  duration_ms: 772.460831
+  type: 'test'
+  ...
+# Subtest: a long text is shortened in the tile, which says so, and whole in the modal
+ok 34 - a long text is shortened in the tile, which says so, and whole in the modal
+  ---
+  duration_ms: 931.079646
+  type: 'test'
+  ...
+# Subtest: digits of equal width are not used for the text of a rule or for the date of a tile (FR-027)
+ok 35 - digits of equal width are not used for the text of a rule or for the date of a tile (FR-027)
+  ---
+  duration_ms: 910.110794
+  type: 'test'
+  ...
+# Subtest: no approved rule: the tab "Approved" says so
+ok 36 - no approved rule: the tab "Approved" says so
+  ---
+  duration_ms: 823.553673
+  type: 'test'
+  ...
+# Subtest: the modal shows every field of the rule
+ok 37 - the modal shows every field of the rule
+  ---
+  duration_ms: 849.54311
+  type: 'test'
+  ...
+# Subtest: the facts of a rule for all projects without kinds, files and source, from a person
+ok 38 - the facts of a rule for all projects without kinds, files and source, from a person
+  ---
+  duration_ms: 953.708639
+  type: 'test'
+  ...
+# Subtest: where a rule counts: a public project, and all projects with public ones
+ok 39 - where a rule counts: a public project, and all projects with public ones
+  ---
+  duration_ms: 1673.67754
+  type: 'test'
+  ...
+# Subtest: an unknown priority and an unknown kind are shown as they are
+ok 40 - an unknown priority and an unknown kind are shown as they are
+  ---
+  duration_ms: 929.104054
+  type: 'test'
+  ...
+# Subtest: every link is shown, with its kind, its part and what it points to
+ok 41 - every link is shown, with its kind, its part and what it points to
+  ---
+  duration_ms: 719.219267
+  type: 'test'
+  ...
+# Subtest: US2-1: markup is text, in the tile and in the modal, and nothing is a link
+ok 42 - US2-1: markup is text, in the tile and in the modal, and nothing is a link
+  ---
+  duration_ms: 633.414046
+  type: 'test'
+  ...
+# Subtest: US2-2, US2-3: a zero-width space gives the warning before the text and a mark at its place
+ok 43 - US2-2, US2-3: a zero-width space gives the warning before the text and a mark at its place
+  ---
+  duration_ms: 674.002023
+  type: 'test'
+  ...
+# Subtest: US2-2, US2-3: a control character gives the warning before the text and a mark at its place
+ok 44 - US2-2, US2-3: a control character gives the warning before the text and a mark at its place
+  ---
+  duration_ms: 658.699952
+  type: 'test'
+  ...
+# Subtest: US2-2, US2-3: a blank sign gives the warning before the text and a mark at its place
+ok 45 - US2-2, US2-3: a blank sign gives the warning before the text and a mark at its place
+  ---
+  duration_ms: 612.698706
+  type: 'test'
+  ...
+# Subtest: US2-2, US2-3: unusual spaces in a row gives the warning before the text and a mark at its place
+ok 46 - US2-2, US2-3: unusual spaces in a row gives the warning before the text and a mark at its place
+  ---
+  duration_ms: 666.121632
+  type: 'test'
+  ...
+# Subtest: US2-4: a long row of spaces and tabs have a mark with their number, without a warning
+ok 47 - US2-4: a long row of spaces and tabs have a mark with their number, without a warning
+  ---
+  duration_ms: 729.627202
+  type: 'test'
+  ...
+# Subtest: US2-5, FR-009: the warning names each field, and the mark is in that field
+ok 48 - US2-5, FR-009: the warning names each field, and the mark is in that field
+  ---
+  duration_ms: 694.948463
+  type: 'test'
+  ...
+# Subtest: FR-009: the confirmation of a rejection has the warning before the text, also for one that only Kiblet names
+ok 49 - FR-009: the confirmation of a rejection has the warning before the text, also for one that only Kiblet names
+  ---
+  duration_ms: 2434.836215
+  type: 'test'
+  ...
+# Subtest: FR-009: an unknown state with a hidden character gives the warning
+ok 50 - FR-009: an unknown state with a hidden character gives the warning
+  ---
+  duration_ms: 647.597207
+  type: 'test'
+  ...
+# Subtest: US2-6, FR-010: a field that only Kiblet names is in the warning, which says that the place could not be marked
+ok 51 - US2-6, FR-010: a field that only Kiblet names is in the warning, which says that the place could not be marked
+  ---
+  duration_ms: 739.05267
+  type: 'test'
+  ...
+# Subtest: FR-009: a hidden character in the version in force, in a clash and in an ending rule has its own warning and mark
+ok 52 - FR-009: a hidden character in the version in force, in a clash and in an ending rule has its own warning and mark
+  ---
+  duration_ms: 629.725684
+  type: 'test'
+  ...
+# Subtest: US2-7: a change shows the text now and after the yes, and each other field that differs with both values
+ok 53 - US2-7: a change shows the text now and after the yes, and each other field that differs with both values
+  ---
+  duration_ms: 778.410749
+  type: 'test'
+  ...
+# Subtest: US2-7: the same project that was public and is private is a difference, and nothing else is
+ok 54 - US2-7: the same project that was public and is private is a difference, and nothing else is
+  ---
+  duration_ms: 728.807347
+  type: 'test'
+  ...
+# Subtest: US2-7: another order of kinds and files is not shown as a difference
+ok 55 - US2-7: another order of kinds and files is not shown as a difference
+  ---
+  duration_ms: 700.970263
+  type: 'test'
+  ...
+# Subtest: US2-8: a clash shows the other rule and says that both would count, or that it does not count now
+ok 56 - US2-8: a clash shows the other rule and says that both would count, or that it does not count now
+  ---
+  duration_ms: 1449.934706
+  type: 'test'
+  ...
+# Subtest: US2-9: the rules that a yes ends, and a version that waits there, each with its full text
+ok 57 - US2-9: the rules that a yes ends, and a version that waits there, each with its full text
+  ---
+  duration_ms: 785.073341
+  type: 'test'
+  ...
+# Subtest: US2-10: the public statement, the source and each link that is left out
+ok 58 - US2-10: the public statement, the source and each link that is left out
+  ---
+  duration_ms: 682.32112
+  type: 'test'
+  ...
+# Subtest: US2-10: without a source nothing is said about it
+ok 59 - US2-10: without a source nothing is said about it
+  ---
+  duration_ms: 643.871869
+  type: 'test'
+  ...
+# Subtest: a public preview that says something else than the rule shows it
+ok 60 - a public preview that says something else than the rule shows it
+  ---
+  duration_ms: 675.090854
+  type: 'test'
+  ...
+# Subtest: US2-11: a right-to-left text has its own direction and turns nothing beside it
+ok 61 - US2-11: a right-to-left text has its own direction and turns nothing beside it
+  ---
+  duration_ms: 678.117218
+  type: 'test'
+  ...
+# Subtest: US2-12: public projects do not get the rule with this yes, and Studio asks about them next
+ok 62 - US2-12: public projects do not get the rule with this yes, and Studio asks about them next
+  ---
+  duration_ms: 1448.409147
+  type: 'test'
+  ...
+# Subtest: US2-12, FR-040: what public projects lose, with the rule itself
+ok 63 - US2-12, FR-040: what public projects lose, with the rule itself
+  ---
+  duration_ms: 1400.05325
+  type: 'test'
+  ...
+# Subtest: US2-13: a replaced part shows the part and the other rule, which stays
+ok 64 - US2-13: a replaced part shows the part and the other rule, which stays
+  ---
+  duration_ms: 700.201496
+  type: 'test'
+  ...
+# Subtest: US2-14: before the details are there the modal shows the tile's data and offers no answer
+ok 65 - US2-14: before the details are there the modal shows the tile's data and offers no answer
+  ---
+  duration_ms: 833.253817
+  type: 'test'
+  ...
+# Subtest: US7-6: the sign-in ends after no answer: "Your answer was not stored" is not said
+ok 66 - US7-6: the sign-in ends after no answer: "Your answer was not stored" is not said
+  ---
+  duration_ms: 698.879144
+  type: 'test'
+  ...
+# Subtest: US7-6: the sign-in ends after the result "stored": "Your answer was not stored" is not said
+ok 67 - US7-6: the sign-in ends after the result "stored": "Your answer was not stored" is not said
+  ---
+  duration_ms: 1068.033456
+  type: 'test'
+  ...
+# Subtest: US7-6: the sign-in ends after the result "lost": "Your answer was not stored" is not said
+ok 68 - US7-6: the sign-in ends after the result "lost": "Your answer was not stored" is not said
+  ---
+  duration_ms: 917.214333
+  type: 'test'
+  ...
+# Subtest: US7-6: the sign-in ends after the result "signed-out": "Your answer was not stored" is said
+ok 69 - US7-6: the sign-in ends after the result "signed-out": "Your answer was not stored" is said
+  ---
+  duration_ms: 875.162429
+  type: 'test'
+  ...
+# Subtest: US2-15: details that could not be read: only "Read it again", which sends its event
+ok 70 - US2-15: details that could not be read: only "Read it again", which sends its event
+  ---
+  duration_ms: 905.965647
+  type: 'test'
+  ...
+# Subtest: the newest text that was shown stays while its details are "reading"
+ok 71 - the newest text that was shown stays while its details are "reading"
+  ---
+  duration_ms: 821.38902
+  type: 'test'
+  ...
+# Subtest: the newest text that was shown stays while its details are "unread"
+ok 72 - the newest text that was shown stays while its details are "unread"
+  ---
+  duration_ms: 884.587814
+  type: 'test'
+  ...
+# Subtest: a text that is missing is said at its place, and only "Reject" is offered
+ok 73 - a text that is missing is said at its place, and only "Reject" is offered
+  ---
+  duration_ms: 698.103418
+  type: 'test'
+  ...
+# Subtest: a project of the preview becomes public or private: the modal names it and offers only to go on
+ok 74 - a project of the preview becomes public or private: the modal names it and offers only to go on
+  ---
+  duration_ms: 1031.04582
+  type: 'test'
+  ...
+# Subtest: no state of the modal has a field to fill in, or asks for a password
+ok 75 - no state of the modal has a field to fill in, or asks for a password
+  ---
+  duration_ms: 922.15057
+  type: 'test'
+  ...
+# Subtest: the address in the offline modal is the one of the host
+ok 76 - the address in the offline modal is the one of the host
+  ---
+  duration_ms: 783.47129
+  type: 'test'
+  ...
+# Subtest: a rule text that is copied from the screen equals the original, without its marks
+ok 77 - a rule text that is copied from the screen equals the original, without its marks
+  ---
+  duration_ms: 775.715809
+  type: 'test'
+  ...
+# Subtest: two texts that are copied together are two lines
+ok 78 - two texts that are copied together are two lines
+  ---
+  duration_ms: 766.929143
+  type: 'test'
+  ...
+# Subtest: line breaks of a rule text are shown, in the modal and in the tile
+ok 79 - line breaks of a rule text are shown, in the modal and in the tile
+  ---
+  duration_ms: 715.161423
+  type: 'test'
+  ...
+1..79
+# tests 79
+# suites 0
+# pass 79
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 74579.418926
+story-test: studio-rules: packages/studio-rules/test/browser/proposal.test.mjs exit 0
+TAP version 13
+# file://<tmp>/packages/studio-rules/test/browser/rule.test.mjs:9
+#   PUBLIC_YES,
+#   ^^^^^^^^^^
+# SyntaxError: The requested module '../support/data.mjs' does not provide an export named 'PUBLIC_YES'
+#     at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+#     at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/browser/rule.test.mjs
+not ok 1 - packages/studio-rules/test/browser/rule.test.mjs
+  ---
+  duration_ms: 404.217492
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/browser/rule.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 414.953467
+story-test: studio-rules: packages/studio-rules/test/browser/rule.test.mjs exit 2 (syntax or module error: SyntaxError)
+TAP version 13
+# Subtest: waiting rules and questions are added up; approved rules do not count
+ok 1 - waiting rules and questions are added up; approved rules do not count
+  ---
+  duration_ms: 0.984912
+  type: 'test'
+  ...
+# Subtest: nothing waits: the number is 0, not "not known"
+ok 2 - nothing waits: the number is 0, not "not known"
+  ---
+  duration_ms: 0.100895
+  type: 'test'
+  ...
+# Subtest: a list that could not be read again keeps its number
+ok 3 - a list that could not be read again keeps its number
+  ---
+  duration_ms: 0.181913
+  type: 'test'
+  ...
+# Subtest: not known while one of the two lists is "reading"
+ok 4 - not known while one of the two lists is "reading"
+  ---
+  duration_ms: 0.117209
+  type: 'test'
+  ...
+# Subtest: not known while one of the two lists is "unread"
+ok 5 - not known while one of the two lists is "unread"
+  ---
+  duration_ms: 0.082851
+  type: 'test'
+  ...
+# Subtest: not known while the screen is "loading", also with the last data
+ok 6 - not known while the screen is "loading", also with the last data
+  ---
+  duration_ms: 0.085282
+  type: 'test'
+  ...
+# Subtest: not known while the screen is "error", also with the last data
+ok 7 - not known while the screen is "error", also with the last data
+  ---
+  duration_ms: 0.091114
+  type: 'test'
+  ...
+# Subtest: not known while the screen is "offline", also with the last data
+ok 8 - not known while the screen is "offline", also with the last data
+  ---
+  duration_ms: 0.061772
+  type: 'test'
+  ...
+# Subtest: not known while the screen is "signed-out", also with the last data
+ok 9 - not known while the screen is "signed-out", also with the last data
+  ---
+  duration_ms: 0.198131
+  type: 'test'
+  ...
+# Subtest: the list of approved rules does not matter
+ok 10 - the list of approved rules does not matter
+  ---
+  duration_ms: 1.517478
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 154.688804
+story-test: studio-rules: packages/studio-rules/test/logic/count.test.mjs exit 0
+TAP version 13
+# Subtest: today: "Today, 09:12"
+ok 1 - today: "Today, 09:12"
+  ---
+  duration_ms: 26.182642
+  type: 'test'
+  ...
+# Subtest: another day of this year: "28 December, 15:20"
+ok 2 - another day of this year: "28 December, 15:20"
+  ---
+  duration_ms: 0.33746
+  type: 'test'
+  ...
+# Subtest: yesterday has its date: "29 December, 09:12"
+ok 3 - yesterday has its date: "29 December, 09:12"
+  ---
+  duration_ms: 0.250487
+  type: 'test'
+  ...
+# Subtest: another year is named: "28 December 2025, 15:20"
+ok 4 - another year is named: "28 December 2025, 15:20"
+  ---
+  duration_ms: 0.154937
+  type: 'test'
+  ...
+# Subtest: a day and an hour with one digit: "5 January, 07:05"
+ok 5 - a day and an hour with one digit: "5 January, 07:05"
+  ---
+  duration_ms: 0.204974
+  type: 'test'
+  ...
+# Subtest: summer time counts: "Today, 09:12"
+ok 6 - summer time counts: "Today, 09:12"
+  ---
+  duration_ms: 0.137872
+  type: 'test'
+  ...
+# Subtest: a time with an offset of its own: "Today, 09:12"
+ok 7 - a time with an offset of its own: "Today, 09:12"
+  ---
+  duration_ms: 0.383271
+  type: 'test'
+  ...
+# Subtest: after midnight in the zone: today: "Today, 00:30"
+ok 8 - after midnight in the zone: today: "Today, 00:30"
+  ---
+  duration_ms: 0.158439
+  type: 'test'
+  ...
+# Subtest: the same moment in UTC: the day before: "29 December, 23:30"
+ok 9 - the same moment in UTC: the day before: "29 December, 23:30"
+  ---
+  duration_ms: 0.3554
+  type: 'test'
+  ...
+# Subtest: the same moment west of it: the day before: "29 December, 18:30"
+ok 10 - the same moment west of it: the day before: "29 December, 18:30"
+  ---
+  duration_ms: 0.400364
+  type: 'test'
+  ...
+# Subtest: midnight itself is 00:00: "Today, 00:00"
+ok 11 - midnight itself is 00:00: "Today, 00:00"
+  ---
+  duration_ms: 0.205332
+  type: 'test'
+  ...
+# Subtest: the new year has begun in the zone: today: "Today, 00:10"
+ok 12 - the new year has begun in the zone: today: "Today, 00:10"
+  ---
+  duration_ms: 0.118596
+  type: 'test'
+  ...
+# Subtest: the new year has begun in the zone: the old year is named: "31 December 2026, 23:30"
+ok 13 - the new year has begun in the zone: the old year is named: "31 December 2026, 23:30"
+  ---
+  duration_ms: 0.11431
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 218.805755
+story-test: studio-rules: packages/studio-rules/test/logic/dates.test.mjs exit 0
+TAP version 13
+# Subtest: a changed text is a difference
+ok 1 - a changed text is a difference
+  ---
+  duration_ms: 1.176405
+  type: 'test'
+  ...
+# Subtest: no difference: the same data under other numbers
+ok 2 - no difference: the same data under other numbers
+  ---
+  duration_ms: 0.64649
+  type: 'test'
+  ...
+# Subtest: another order of kinds, files and named fields is no difference, also in a rule beside it and in the preview
+ok 3 - another order of kinds, files and named fields is no difference, also in a rule beside it and in the preview
+  ---
+  duration_ms: 1.262811
+  type: 'test'
+  ...
+# Subtest: another number of the same kind is a difference
+ok 4 - another number of the same kind is a difference
+  ---
+  duration_ms: 0.482089
+  type: 'test'
+  ...
+# Subtest: the order of links is a difference: only the order of kinds, files and named fields says nothing
+ok 5 - the order of links is a difference: only the order of kinds, files and named fields says nothing
+  ---
+  duration_ms: 0.283387
+  type: 'test'
+  ...
+# Subtest: a difference: the version
+ok 6 - a difference: the version
+  ---
+  duration_ms: 0.14006
+  type: 'test'
+  ...
+# Subtest: a difference: the state of the version
+ok 7 - a difference: the state of the version
+  ---
+  duration_ms: 0.132217
+  type: 'test'
+  ...
+# Subtest: a difference: the reason
+ok 8 - a difference: the reason
+  ---
+  duration_ms: 0.106976
+  type: 'test'
+  ...
+# Subtest: a difference: the priority
+ok 9 - a difference: the priority
+  ---
+  duration_ms: 0.21886
+  type: 'test'
+  ...
+# Subtest: a difference: where it counts
+ok 10 - a difference: where it counts
+  ---
+  duration_ms: 0.322332
+  type: 'test'
+  ...
+# Subtest: a difference: the name of the project
+ok 11 - a difference: the name of the project
+  ---
+  duration_ms: 0.145518
+  type: 'test'
+  ...
+# Subtest: a difference: whether that project is public
+ok 12 - a difference: whether that project is public
+  ---
+  duration_ms: 0.111226
+  type: 'test'
+  ...
+# Subtest: a difference: whether it applies to a public project
+ok 13 - a difference: whether it applies to a public project
+  ---
+  duration_ms: 0.098175
+  type: 'test'
+  ...
+# Subtest: a difference: the kinds of work
+ok 14 - a difference: the kinds of work
+  ---
+  duration_ms: 0.097866
+  type: 'test'
+  ...
+# Subtest: a difference: the files
+ok 15 - a difference: the files
+  ---
+  duration_ms: 0.097292
+  type: 'test'
+  ...
+# Subtest: a difference: the source
+ok 16 - a difference: the source
+  ---
+  duration_ms: 0.110147
+  type: 'test'
+  ...
+# Subtest: a difference: the links
+ok 17 - a difference: the links
+  ---
+  duration_ms: 0.111489
+  type: 'test'
+  ...
+# Subtest: a difference: who proposed it
+ok 18 - a difference: who proposed it
+  ---
+  duration_ms: 0.521054
+  type: 'test'
+  ...
+# Subtest: a difference: the answer
+ok 19 - a difference: the answer
+  ---
+  duration_ms: 0.094801
+  type: 'test'
+  ...
+# Subtest: a difference: the fields that Kiblet names
+ok 20 - a difference: the fields that Kiblet names
+  ---
+  duration_ms: 0.073634
+  type: 'test'
+  ...
+# Subtest: a difference: a field that this screen does not know
+ok 21 - a difference: a field that this screen does not know
+  ---
+  duration_ms: 0.074848
+  type: 'test'
+  ...
+# Subtest: a difference: a version in force that is there now
+ok 22 - a difference: a version in force that is there now
+  ---
+  duration_ms: 0.10678
+  type: 'test'
+  ...
+# Subtest: a difference: the text of the version in force
+ok 23 - a difference: the text of the version in force
+  ---
+  duration_ms: 0.486133
+  type: 'test'
+  ...
+# Subtest: a difference: a rule that the yes ends
+ok 24 - a difference: a rule that the yes ends
+  ---
+  duration_ms: 1.828426
+  type: 'test'
+  ...
+# Subtest: a difference: the text of a rule that the yes ends
+ok 25 - a difference: the text of a rule that the yes ends
+  ---
+  duration_ms: 0.164321
+  type: 'test'
+  ...
+# Subtest: a difference: the text of an ending rule that is missing now
+ok 26 - a difference: the text of an ending rule that is missing now
+  ---
+  duration_ms: 0.118403
+  type: 'test'
+  ...
+# Subtest: a difference: a version that goes away
+ok 27 - a difference: a version that goes away
+  ---
+  duration_ms: 0.16678
+  type: 'test'
+  ...
+# Subtest: a difference: a clash
+ok 28 - a difference: a clash
+  ---
+  duration_ms: 0.123876
+  type: 'test'
+  ...
+# Subtest: a difference: the state of the rule it goes against
+ok 29 - a difference: the state of the rule it goes against
+  ---
+  duration_ms: 4.469828
+  type: 'test'
+  ...
+# Subtest: a difference: a replaced part
+ok 30 - a difference: a replaced part
+  ---
+  duration_ms: 0.201063
+  type: 'test'
+  ...
+# Subtest: a difference: only the preview changes, another text
+ok 31 - a difference: only the preview changes, another text
+  ---
+  duration_ms: 0.508169
+  type: 'test'
+  ...
+# Subtest: a difference: only the preview changes, another project
+ok 32 - a difference: only the preview changes, another project
+  ---
+  duration_ms: 0.169925
+  type: 'test'
+  ...
+# Subtest: a difference: only the preview changes, one more group
+ok 33 - a difference: only the preview changes, one more group
+  ---
+  duration_ms: 0.17719
+  type: 'test'
+  ...
+# Subtest: a difference: only the preview changes, no group
+ok 34 - a difference: only the preview changes, no group
+  ---
+  duration_ms: 0.097265
+  type: 'test'
+  ...
+# Subtest: a difference: only the preview changes, the source is not left out any more
+ok 35 - a difference: only the preview changes, the source is not left out any more
+  ---
+  duration_ms: 0.150653
+  type: 'test'
+  ...
+# Subtest: a difference: only the preview changes, a link that is left out
+ok 36 - a difference: only the preview changes, a link that is left out
+  ---
+  duration_ms: 0.112854
+  type: 'test'
+  ...
+# Subtest: a difference: whether a link can appear later
+ok 37 - a difference: whether a link can appear later
+  ---
+  duration_ms: 0.234302
+  type: 'test'
+  ...
+# Subtest: a difference: only the public flag of a project in the preview goes from false to true
+ok 38 - a difference: only the public flag of a project in the preview goes from false to true
+  ---
+  duration_ms: 0.277193
+  type: 'test'
+  ...
+# Subtest: a difference: only the public flag of a project in the preview goes from true to false
+ok 39 - a difference: only the public flag of a project in the preview goes from true to false
+  ---
+  duration_ms: 0.196046
+  type: 'test'
+  ...
+# Subtest: a difference: only the public flag of a project in the preview goes from null to true
+ok 40 - a difference: only the public flag of a project in the preview goes from null to true
+  ---
+  duration_ms: 0.274418
+  type: 'test'
+  ...
+# Subtest: a difference: only the public flag of a project in the preview goes from null to false
+ok 41 - a difference: only the public flag of a project in the preview goes from null to false
+  ---
+  duration_ms: 0.489129
+  type: 'test'
+  ...
+# Subtest: a difference: only the public flag of a project in the preview goes from true to null
+ok 42 - a difference: only the public flag of a project in the preview goes from true to null
+  ---
+  duration_ms: 0.285551
+  type: 'test'
+  ...
+# Subtest: a difference: only the public flag of a project in the preview goes from false to null
+ok 43 - a difference: only the public flag of a project in the preview goes from false to null
+  ---
+  duration_ms: 0.205075
+  type: 'test'
+  ...
+# Subtest: a preview that is missing is no difference, whatever its projects are; other details still are one
+ok 44 - a preview that is missing is no difference, whatever its projects are; other details still are one
+  ---
+  duration_ms: 0.240716
+  type: 'test'
+  ...
+# Subtest: a preview that is being read is no difference, whatever its projects are; other details still are one
+ok 45 - a preview that is being read is no difference, whatever its projects are; other details still are one
+  ---
+  duration_ms: 0.152057
+  type: 'test'
+  ...
+# Subtest: a preview that is not read is no difference, whatever its projects are; other details still are one
+ok 46 - a preview that is not read is no difference, whatever its projects are; other details still are one
+  ---
+  duration_ms: 0.171409
+  type: 'test'
+  ...
+# Subtest: details without content are no difference: missing
+ok 47 - details without content are no difference: missing
+  ---
+  duration_ms: 0.122775
+  type: 'test'
+  ...
+# Subtest: details without content are no difference: reading
+ok 48 - details without content are no difference: reading
+  ---
+  duration_ms: 0.093324
+  type: 'test'
+  ...
+# Subtest: details without content are no difference: unread
+ok 49 - details without content are no difference: unread
+  ---
+  duration_ms: 0.084655
+  type: 'test'
+  ...
+# Subtest: details without content are no difference: gone
+ok 50 - details without content are no difference: gone
+  ---
+  duration_ms: 0.073295
+  type: 'test'
+  ...
+# Subtest: a snapshot holds the details, the preview that the yes needs, and the public flag of each project in it
+ok 51 - a snapshot holds the details, the preview that the yes needs, and the public flag of each project in it
+  ---
+  duration_ms: 0.419422
+  type: 'test'
+  ...
+# Subtest: a project is found by its id: one with the same name does not count
+ok 52 - a project is found by its id: one with the same name does not count
+  ---
+  duration_ms: 6.777865
+  type: 'test'
+  ...
+# Subtest: the project of the rule is always in the snapshot, also with an empty preview
+not ok 53 - the project of the rule is always in the snapshot, also with an empty preview
+  ---
+  duration_ms: 0.990409
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/differences.test.mjs:158:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + {}
+    - {
+    -   'p-docs': true
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    p-docs: true
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/logic/differences.test.mjs:161:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the project of the rule is always in the snapshot, also with one with only a part for later projects
+not ok 54 - the project of the rule is always in the snapshot, also with one with only a part for later projects
+  ---
+  duration_ms: 1.14716
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/differences.test.mjs:158:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + {}
+    - {
+    -   'p-docs': true
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    p-docs: true
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/logic/differences.test.mjs:161:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the project of the rule stays in the snapshot while the details are read again, with the preview that was there
+not ok 55 - the project of the rule stays in the snapshot while the details are read again, with the preview that was there
+  ---
+  duration_ms: 0.407448
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/differences.test.mjs:166:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+          content: [],
+          order: 6,
+          version: 'v-dates-2'
+        },
+    +   {}
+    -   {
+    -     'p-docs': true
+    -   }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      version: 'v-dates-2'
+      order: 6
+      content:
+    1:
+      p-docs: true
+  actual:
+    0:
+      version: 'v-dates-2'
+      order: 6
+      content:
+    1:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/logic/differences.test.mjs:169:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a yes that needs no preview has none in its snapshot, also if the host supplies one
+ok 56 - a yes that needs no preview has none in its snapshot, also if the host supplies one
+  ---
+  duration_ms: 0.111838
+  type: 'test'
+  ...
+# Subtest: a preview that is "reading" has no projects
+ok 57 - a preview that is "reading" has no projects
+  ---
+  duration_ms: 0.106469
+  type: 'test'
+  ...
+# Subtest: a preview that is "unread" has no projects
+ok 58 - a preview that is "unread" has no projects
+  ---
+  duration_ms: 0.045959
+  type: 'test'
+  ...
+# Subtest: details and previews with a lower number than the shown ones are ignored; an equal or a higher one counts
+ok 59 - details and previews with a lower number than the shown ones are ignored; an equal or a higher one counts
+  ---
+  duration_ms: 0.154737
+  type: 'test'
+  ...
+# Subtest: a public flag that changed counts also if the preview with it is an old one
+ok 60 - a public flag that changed counts also if the preview with it is an old one
+  ---
+  duration_ms: 0.523379
+  type: 'test'
+  ...
+# Subtest: the first details and the first preview are taken over, each when it arrives
+ok 61 - the first details and the first preview are taken over, each when it arrives
+  ---
+  duration_ms: 0.167297
+  type: 'test'
+  ...
+# Subtest: what is there already is kept: changed, unread and missing parts replace nothing
+ok 62 - what is there already is kept: changed, unread and missing parts replace nothing
+  ---
+  duration_ms: 0.122318
+  type: 'test'
+  ...
+# Subtest: the public flags go with their preview: a kept preview keeps its own
+ok 63 - the public flags go with their preview: a kept preview keeps its own
+  ---
+  duration_ms: 0.189822
+  type: 'test'
+  ...
+# Subtest: going on takes everything that is shown
+ok 64 - going on takes everything that is shown
+  ---
+  duration_ms: 0.068173
+  type: 'test'
+  ...
+# Subtest: going on while the preview is missing keeps the old one, with its flags, but only of the same version
+ok 65 - going on while the preview is missing keeps the old one, with its flags, but only of the same version
+  ---
+  duration_ms: 0.057003
+  type: 'test'
+  ...
+# Subtest: going on while the preview is reading keeps the old one, with its flags, but only of the same version
+ok 66 - going on while the preview is reading keeps the old one, with its flags, but only of the same version
+  ---
+  duration_ms: 0.031235
+  type: 'test'
+  ...
+# Subtest: going on while the preview is unread keeps the old one, with its flags, but only of the same version
+ok 67 - going on while the preview is unread keeps the old one, with its flags, but only of the same version
+  ---
+  duration_ms: 0.026786
+  type: 'test'
+  ...
+# Subtest: a change while the modal was closed is a change when it is opened again with the answered state
+ok 68 - a change while the modal was closed is a change when it is opened again with the answered state
+  ---
+  duration_ms: 0.193033
+  type: 'test'
+  ...
+1..68
+# tests 68
+# suites 0
+# pass 65
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 301.405304
+story-test: studio-rules: packages/studio-rules/test/logic/differences.test.mjs exit 1 (assertion failures)
+TAP version 13
+# Subtest: an empty text has no piece
+ok 1 - an empty text has no piece
+  ---
+  duration_ms: 1.660887
+  type: 'test'
+  ...
+# Subtest: ordinary text is one piece, with its markup and line feeds
+ok 2 - ordinary text is one piece, with its markup and line feeds
+  ---
+  duration_ms: 2.919706
+  type: 'test'
+  ...
+# Subtest: a hidden character is a piece of its own
+ok 3 - a hidden character is a piece of its own
+  ---
+  duration_ms: 5.048175
+  type: 'test'
+  ...
+# Subtest: two hidden characters are two pieces
+ok 4 - two hidden characters are two pieces
+  ---
+  duration_ms: 0.105219
+  type: 'test'
+  ...
+# Subtest: a hidden character at the start and at the end
+ok 5 - a hidden character at the start and at the end
+  ---
+  duration_ms: 0.132588
+  type: 'test'
+  ...
+# Subtest: one and two spaces are not marked, also not at the end of a line
+ok 6 - one and two spaces are not marked, also not at the end of a line
+  ---
+  duration_ms: 0.131916
+  type: 'test'
+  ...
+# Subtest: three spaces are marked
+ok 7 - three spaces are marked
+  ---
+  duration_ms: 0.077368
+  type: 'test'
+  ...
+# Subtest: a row of spaces at the end of a line is marked
+ok 8 - a row of spaces at the end of a line is marked
+  ---
+  duration_ms: 0.099785
+  type: 'test'
+  ...
+# Subtest: a single tab is marked
+ok 9 - a single tab is marked
+  ---
+  duration_ms: 0.216556
+  type: 'test'
+  ...
+# Subtest: a row of tabs is one piece
+ok 10 - a row of tabs is one piece
+  ---
+  duration_ms: 0.209549
+  type: 'test'
+  ...
+# Subtest: a tab after one space: only the tab is marked
+ok 11 - a tab after one space: only the tab is marked
+  ---
+  duration_ms: 0.090923
+  type: 'test'
+  ...
+# Subtest: a mixed row of three has one piece for each kind in a row
+ok 12 - a mixed row of three has one piece for each kind in a row
+  ---
+  duration_ms: 0.044973
+  type: 'test'
+  ...
+# Subtest: a longer mixed row
+ok 13 - a longer mixed row
+  ---
+  duration_ms: 0.03598
+  type: 'test'
+  ...
+# Subtest: a carriage return before a line feed is ordinary
+ok 14 - a carriage return before a line feed is ordinary
+  ---
+  duration_ms: 0.030628
+  type: 'test'
+  ...
+# Subtest: a carriage return alone is hidden
+ok 15 - a carriage return alone is hidden
+  ---
+  duration_ms: 0.02862
+  type: 'test'
+  ...
+# Subtest: of two carriage returns before a line feed only the first is hidden
+ok 16 - of two carriage returns before a line feed only the first is hidden
+  ---
+  duration_ms: 0.029566
+  type: 'test'
+  ...
+# Subtest: a carriage return after a line feed is hidden
+ok 17 - a carriage return after a line feed is hidden
+  ---
+  duration_ms: 0.02937
+  type: 'test'
+  ...
+# Subtest: a carriage return at the end of the text is hidden
+ok 18 - a carriage return at the end of the text is hidden
+  ---
+  duration_ms: 0.026754
+  type: 'test'
+  ...
+# Subtest: the list of unusual spaces is the one of Unicode
+ok 19 - the list of unusual spaces is the one of Unicode
+  ---
+  duration_ms: 6.380774
+  type: 'test'
+  ...
+# Subtest: an unusual space, alone between letters: not marked
+ok 20 - an unusual space, alone between letters: not marked
+  ---
+  duration_ms: 0.630961
+  type: 'test'
+  ...
+# Subtest: an unusual space, alone at the start and at the end of the text: not marked
+ok 21 - an unusual space, alone at the start and at the end of the text: not marked
+  ---
+  duration_ms: 0.159353
+  type: 'test'
+  ...
+# Subtest: an unusual space, two of them with a letter between: not marked
+ok 22 - an unusual space, two of them with a letter between: not marked
+  ---
+  duration_ms: 0.122954
+  type: 'test'
+  ...
+# Subtest: an unusual space, at the start of a row
+ok 23 - an unusual space, at the start of a row
+  ---
+  duration_ms: 0.266338
+  type: 'test'
+  ...
+# Subtest: an unusual space, in the middle of a row
+ok 24 - an unusual space, in the middle of a row
+  ---
+  duration_ms: 0.14813
+  type: 'test'
+  ...
+# Subtest: an unusual space, at the end of a row
+ok 25 - an unusual space, at the end of a row
+  ---
+  duration_ms: 0.114916
+  type: 'test'
+  ...
+# Subtest: an unusual space, two in a row: both
+ok 26 - an unusual space, two in a row: both
+  ---
+  duration_ms: 0.21477
+  type: 'test'
+  ...
+# Subtest: an unusual space, next to another unusual one: both
+ok 27 - an unusual space, next to another unusual one: both
+  ---
+  duration_ms: 0.125532
+  type: 'test'
+  ...
+# Subtest: an unusual space, a row at the end of the text
+ok 28 - an unusual space, a row at the end of the text
+  ---
+  duration_ms: 0.092316
+  type: 'test'
+  ...
+# Subtest: an unusual space, a row at the start of the text
+ok 29 - an unusual space, a row at the start of the text
+  ---
+  duration_ms: 0.098717
+  type: 'test'
+  ...
+# Subtest: an unusual space, after three ordinary spaces: both have a mark
+ok 30 - an unusual space, after three ordinary spaces: both have a mark
+  ---
+  duration_ms: 0.181946
+  type: 'test'
+  ...
+# Subtest: an unusual space, between two pairs of ordinary spaces: the pairs are not one row
+ok 31 - an unusual space, between two pairs of ordinary spaces: the pairs are not one row
+  ---
+  duration_ms: 0.144623
+  type: 'test'
+  ...
+# Subtest: every code point of the properties and every blank sign is hidden, except the named ones
+not ok 32 - every code point of the properties and every blank sign is hidden, except the named ones
+  ---
+  duration_ms: 3730.430648
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/hidden.test.mjs:95:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   first: [
+    +     '0378',
+    +     '0379',
+    +     '0380',
+    +     '0381',
+    +     '0382',
+    +     '0383',
+    +     '038B',
+    +     '038D',
+    +     '03A2',
+    +     '0530',
+    +     '0557',
+    +     '0558',
+    +     '058B',
+    +     '058C',
+    +     '0590',
+    +     '05C8',
+    +     '05C9',
+    +     '05CA',
+    +     '05CB',
+    +     '05CC'
+    +   ],
+    +   wrong: 810961
+    -   first: [],
+    -   wrong: 0
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    wrong: 0
+    first:
+  actual:
+    wrong: 810961
+    first:
+      0: '0378'
+      1: '0379'
+      2: '0380'
+      3: '0381'
+      4: '0382'
+      5: '0383'
+      6: '038B'
+      7: '038D'
+      8: '03A2'
+      9: '0530'
+      10: '0557'
+      11: '0558'
+      12: '058B'
+      13: '058C'
+      14: '0590'
+      15: '05C8'
+      16: '05C9'
+      17: '05CA'
+      18: '05CB'
+      19: '05CC'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/logic/hidden.test.mjs:109:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a code point without a meaning gets a mark with its number
+not ok 33 - a code point without a meaning gets a mark with its number
+  ---
+  duration_ms: 1.00884
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/hidden.test.mjs:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'plain: a\\u{0378}b'
+    -   'plain: a',
+    -   'hidden: \\u{0378}',
+    -   'plain: b'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'plain: a'
+    1: 'hidden: \\u{0378}'
+    2: 'plain: b'
+  actual:
+    0: 'plain: a\\u{0378}b'
+  operator: 'deepStrictEqual'
+  stack: |-
+    assertPieces (file://<tmp>/packages/studio-rules/test/logic/hidden.test.mjs:16:51)
+    TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/logic/hidden.test.mjs:114:5)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: no other code point of the basic plane is marked
+ok 34 - no other code point of the basic plane is marked
+  ---
+  duration_ms: 286.550897
+  type: 'test'
+  ...
+# Subtest: an ordinary emoji is not marked: with a variation selector
+ok 35 - an ordinary emoji is not marked: with a variation selector
+  ---
+  duration_ms: 0.20118
+  type: 'test'
+  ...
+# Subtest: an ordinary emoji is not marked: a face with a variation selector
+ok 36 - an ordinary emoji is not marked: a face with a variation selector
+  ---
+  duration_ms: 0.055972
+  type: 'test'
+  ...
+# Subtest: an ordinary emoji is not marked: a keycap
+ok 37 - an ordinary emoji is not marked: a keycap
+  ---
+  duration_ms: 0.04843
+  type: 'test'
+  ...
+# Subtest: an ordinary emoji is not marked: a family, with joiners
+ok 38 - an ordinary emoji is not marked: a family, with joiners
+  ---
+  duration_ms: 1.645196
+  type: 'test'
+  ...
+# Subtest: an ordinary emoji is not marked: joiners and variation selectors
+ok 39 - an ordinary emoji is not marked: joiners and variation selectors
+  ---
+  duration_ms: 0.139434
+  type: 'test'
+  ...
+# Subtest: an ordinary emoji is not marked: with a skin colour
+ok 40 - an ordinary emoji is not marked: with a skin colour
+  ---
+  duration_ms: 0.115649
+  type: 'test'
+  ...
+# Subtest: an ordinary emoji is not marked: a flag of two letters
+ok 41 - an ordinary emoji is not marked: a flag of two letters
+  ---
+  duration_ms: 0.067443
+  type: 'test'
+  ...
+# Subtest: a variation selector after a letter is hidden
+ok 42 - a variation selector after a letter is hidden
+  ---
+  duration_ms: 0.043136
+  type: 'test'
+  ...
+# Subtest: a second variation selector after an emoji is hidden
+ok 43 - a second variation selector after an emoji is hidden
+  ---
+  duration_ms: 0.060583
+  type: 'test'
+  ...
+# Subtest: the selector for the text form is hidden
+ok 44 - the selector for the text form is hidden
+  ---
+  duration_ms: 0.033838
+  type: 'test'
+  ...
+# Subtest: a variation selector after a digit without its keycap is hidden
+ok 45 - a variation selector after a digit without its keycap is hidden
+  ---
+  duration_ms: 0.044748
+  type: 'test'
+  ...
+# Subtest: a joiner between letters is hidden
+ok 46 - a joiner between letters is hidden
+  ---
+  duration_ms: 0.034231
+  type: 'test'
+  ...
+# Subtest: a joiner that follows a whole emoji is hidden
+ok 47 - a joiner that follows a whole emoji is hidden
+  ---
+  duration_ms: 0.043474
+  type: 'test'
+  ...
+# Subtest: a joiner between emoji that are no sequence is hidden
+ok 48 - a joiner between emoji that are no sequence is hidden
+  ---
+  duration_ms: 0.086057
+  type: 'test'
+  ...
+# Subtest: a flag made with tag characters: each tag is hidden
+ok 49 - a flag made with tag characters: each tag is hidden
+  ---
+  duration_ms: 0.053606
+  type: 'test'
+  ...
+# Subtest: the non-joiner of a Persian word is hidden
+ok 50 - the non-joiner of a Persian word is hidden
+  ---
+  duration_ms: 0.043959
+  type: 'test'
+  ...
+# Subtest: joining the pieces gives the text again, and no piece is empty
+ok 51 - joining the pieces gives the text again, and no piece is empty
+  ---
+  duration_ms: 207.548539
+  type: 'test'
+  ...
+# Subtest: the names of marks
+ok 52 - the names of marks
+  ---
+  duration_ms: 0.391594
+  type: 'test'
+  ...
+# Subtest: a hidden character without a name of its own is named by its number
+ok 53 - a hidden character without a name of its own is named by its number
+  ---
+  duration_ms: 0.086299
+  type: 'test'
+  ...
+# Subtest: each unusual space has a name of its own
+ok 54 - each unusual space has a name of its own
+  ---
+  duration_ms: 0.196781
+  type: 'test'
+  ...
+# Subtest: plainText has each mark in brackets, in place of its characters
+ok 55 - plainText has each mark in brackets, in place of its characters
+  ---
+  duration_ms: 0.125454
+  type: 'test'
+  ...
+# Subtest: plainText of the pieces is the one of the text
+ok 56 - plainText of the pieces is the one of the text
+  ---
+  duration_ms: 0.052916
+  type: 'test'
+  ...
+# Subtest: plainText leaves no hidden character
+ok 57 - plainText leaves no hidden character
+  ---
+  duration_ms: 143.704339
+  type: 'test'
+  ...
+# Subtest: a text of up to 280 units is not cut
+ok 58 - a text of up to 280 units is not cut
+  ---
+  duration_ms: 0.409441
+  type: 'test'
+  ...
+# Subtest: one unit more is cut at 280, with an ellipsis
+ok 59 - one unit more is cut at 280, with an ellipsis
+  ---
+  duration_ms: 30.504109
+  type: 'test'
+  ...
+# Subtest: plain text of 10,000 characters is cut at 280
+ok 60 - plain text of 10,000 characters is cut at 280
+  ---
+  duration_ms: 2.326486
+  type: 'test'
+  ...
+# Subtest: one long word is cut inside
+ok 61 - one long word is cut inside
+  ---
+  duration_ms: 0.63864
+  type: 'test'
+  ...
+# Subtest: an emoji across the limit is left out as a whole
+ok 62 - an emoji across the limit is left out as a whole
+  ---
+  duration_ms: 0.577955
+  type: 'test'
+  ...
+# Subtest: an emoji that ends at the limit is kept
+ok 63 - an emoji that ends at the limit is kept
+  ---
+  duration_ms: 0.317978
+  type: 'test'
+  ...
+# Subtest: a row of spaces across the limit is left out, and never split
+ok 64 - a row of spaces across the limit is left out, and never split
+  ---
+  duration_ms: 0.117049
+  type: 'test'
+  ...
+# Subtest: a row of tabs across the limit is left out, and never split
+ok 65 - a row of tabs across the limit is left out, and never split
+  ---
+  duration_ms: 0.073339
+  type: 'test'
+  ...
+# Subtest: a hidden character of two units across the limit is left out, and never split
+ok 66 - a hidden character of two units across the limit is left out, and never split
+  ---
+  duration_ms: 0.270079
+  type: 'test'
+  ...
+# Subtest: a hidden space at the limit keeps its mark, although the space beside it was cut off
+ok 67 - a hidden space at the limit keeps its mark, although the space beside it was cut off
+  ---
+  duration_ms: 0.12642
+  type: 'test'
+  ...
+1..67
+# tests 67
+# suites 0
+# pass 65
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4792.025031
+story-test: studio-rules: packages/studio-rules/test/logic/hidden.test.mjs exit 1 (assertion failures)
+TAP version 13
+# file://<tmp>/packages/studio-rules/test/logic/publicreach.test.mjs:6
+# import { DOCS_SITE, PUBLIC_YES, STARTER_KIT, WEBSHOP, approved, preview, publicVersion, version } from '../support/data.mjs';
+#                     ^^^^^^^^^^
+# SyntaxError: The requested module '../support/data.mjs' does not provide an export named 'PUBLIC_YES'
+#     at ModuleJob._instantiate (node:internal/modules/esm/module_job:226:21)
+#     at async ModuleJob.run (node:internal/modules/esm/module_job:335:5)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/logic/publicreach.test.mjs
+not ok 1 - packages/studio-rules/test/logic/publicreach.test.mjs
+  ---
+  duration_ms: 93.403023
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/publicreach.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 99.381367
+story-test: studio-rules: packages/studio-rules/test/logic/publicreach.test.mjs exit 2 (syntax or module error: SyntaxError)
+TAP version 13
+# node:internal/modules/esm/resolve:275
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<tmp>/packages/studio-rules/test/support/answers-run.mjs' imported from <tmp>/packages/studio-rules/test/logic/session-answers.test.mjs
+#     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:865:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:989:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:783:38)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolve (file://<repo>/tooling/speckit/bin/story-missing-hook.mjs:93:18)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolveWithHooks (node:internal/modules/customization_hooks:417:10)
+#     at ModuleLoader.resolveSync (node:internal/modules/esm/loader:803:14) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file://<tmp>/packages/studio-rules/test/support/answers-run.mjs'
+# }
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/logic/session-answers.test.mjs
+not ok 1 - packages/studio-rules/test/logic/session-answers.test.mjs
+  ---
+  duration_ms: 57.553919
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/session-answers.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.063252
+story-test: studio-rules: packages/studio-rules/test/logic/session-answers.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
+TAP version 13
+# node:internal/modules/esm/resolve:275
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<tmp>/packages/studio-rules/test/support/session.mjs' imported from <tmp>/packages/studio-rules/test/logic/session-messages.test.mjs
+#     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:865:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:989:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:783:38)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolve (file://<repo>/tooling/speckit/bin/story-missing-hook.mjs:93:18)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolveWithHooks (node:internal/modules/customization_hooks:417:10)
+#     at ModuleLoader.resolveSync (node:internal/modules/esm/loader:803:14) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file://<tmp>/packages/studio-rules/test/support/session.mjs'
+# }
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/logic/session-messages.test.mjs
+not ok 1 - packages/studio-rules/test/logic/session-messages.test.mjs
+  ---
+  duration_ms: 93.540429
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/session-messages.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 123.604141
+story-test: studio-rules: packages/studio-rules/test/logic/session-messages.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
+TAP version 13
+# node:internal/modules/esm/resolve:275
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<tmp>/packages/studio-rules/test/support/session.mjs' imported from <tmp>/packages/studio-rules/test/logic/session-proposal.test.mjs
+#     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:865:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:989:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:783:38)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolve (file://<repo>/tooling/speckit/bin/story-missing-hook.mjs:93:18)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolveWithHooks (node:internal/modules/customization_hooks:417:10)
+#     at ModuleLoader.resolveSync (node:internal/modules/esm/loader:803:14) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file://<tmp>/packages/studio-rules/test/support/session.mjs'
+# }
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/logic/session-proposal.test.mjs
+not ok 1 - packages/studio-rules/test/logic/session-proposal.test.mjs
+  ---
+  duration_ms: 111.176304
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/session-proposal.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 122.679604
+story-test: studio-rules: packages/studio-rules/test/logic/session-proposal.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
+TAP version 13
+# node:internal/modules/esm/resolve:275
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<tmp>/packages/studio-rules/test/support/answers-run.mjs' imported from <tmp>/packages/studio-rules/test/logic/session-rule.test.mjs
+#     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:865:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:989:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:783:38)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolve (file://<repo>/tooling/speckit/bin/story-missing-hook.mjs:93:18)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolveWithHooks (node:internal/modules/customization_hooks:417:10)
+#     at ModuleLoader.resolveSync (node:internal/modules/esm/loader:803:14) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file://<tmp>/packages/studio-rules/test/support/answers-run.mjs'
+# }
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/logic/session-rule.test.mjs
+not ok 1 - packages/studio-rules/test/logic/session-rule.test.mjs
+  ---
+  duration_ms: 48.912661
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/logic/session-rule.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55.403736
+story-test: studio-rules: packages/studio-rules/test/logic/session-rule.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
+TAP version 13
+# Subtest: the sentences that the spec names
+ok 1 - the sentences that the spec names
+  ---
+  duration_ms: 0.721597
+  type: 'test'
+  ...
+# Subtest: no exported text is empty
+ok 2 - no exported text is empty
+  ---
+  duration_ms: 0.578625
+  type: 'test'
+  ...
+# Subtest: the file has no "ADR" (FR-026)
+ok 3 - the file has no "ADR" (FR-026)
+  ---
+  duration_ms: 0.193394
+  type: 'test'
+  ...
+# Subtest: the file has no "in force" (FR-026)
+ok 4 - the file has no "in force" (FR-026)
+  ---
+  duration_ms: 0.136019
+  type: 'test'
+  ...
+# Subtest: the file has no "withdraw" (FR-026)
+ok 5 - the file has no "withdraw" (FR-026)
+  ---
+  duration_ms: 0.100413
+  type: 'test'
+  ...
+# Subtest: the file has no "outdated" (FR-026)
+ok 6 - the file has no "outdated" (FR-026)
+  ---
+  duration_ms: 0.079484
+  type: 'test'
+  ...
+# Subtest: the file has no "contradicts" (FR-026)
+ok 7 - the file has no "contradicts" (FR-026)
+  ---
+  duration_ms: 1.186309
+  type: 'test'
+  ...
+# Subtest: the file has no "a code with an underscore" (FR-026)
+ok 8 - the file has no "a code with an underscore" (FR-026)
+  ---
+  duration_ms: 0.14316
+  type: 'test'
+  ...
+# Subtest: no sentence has the code of a refusal (FR-026)
+ok 9 - no sentence has the code of a refusal (FR-026)
+  ---
+  duration_ms: 0.38772
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.769178
+story-test: studio-rules: packages/studio-rules/test/logic/words.test.mjs exit 0
+story-test: studio-rules: ran 19 of 19 files
+story-test: studio-rules: exit 2
