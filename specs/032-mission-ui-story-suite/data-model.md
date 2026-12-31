@@ -5,6 +5,7 @@
 | Variable | Set by | Meaning |
 |---|---|---|
 | `STORY_BROWSER_CACHE` | caller; the flow passes it through; the runner sets it from `PLAYWRIGHT_BROWSERS_PATH` when unset | shared browser cache. Its only default is the caller's `PLAYWRIGHT_BROWSERS_PATH`; with neither set the browser suites are 2 (cause `no-browser`, naming both variables). Kept in every suite's environment. Logged by name, never by value. |
+| `STORY_BROWSER_TOOL_TIMEOUT` | caller (optional); the flow passes it through (it clears only `STORY_TEST_*`) | wall-clock bound of each browser tool run, whole seconds from 1 to 3600; unset or empty: 300. Any other value: 2 before any suite, naming the variable and the range. The runner logs the bound and its source (`default` or the variable's name) once per run (plan D12, spec FR-019). |
 | `STORY_TEST_BROWSER` | flow | browser tools to run, comma-separated `<suite>:<tool>` from `mission-ui:unit`, `mission-ui:perf`, `mission-shell:unit` |
 | `STORY_TEST_BROWSER_SKIPPED` | flow | newline-separated `<package>\t<reason>` lines, reason `source-only` or `shared input only`; each logged |
 | `STORY_TEST_GATES` | flow | `1` when the node suite runs the `gates` tool, else empty |
@@ -18,8 +19,8 @@ per-run directory and `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for the browser tools
 The runner refuses (2, with a cause) an unknown `<suite>:<tool>`, a required `mission-ui` without both tools, a browser
 entry whose suite is neither required nor in `STORY_TEST_SUITES`, a required `mission-ui` named in neither browser
 variable in a flow run, a malformed skipped line, `STORY_TEST_GATES` without `node` required, and any of the three
-variables together with `STORY_TEST_NODE_FILES` (contracts/story-suites.md). A suite in the run set in which no tool
-ran is 2.
+variables together with `STORY_TEST_NODE_FILES` (contracts/story-suites.md), and a `STORY_BROWSER_TOOL_TIMEOUT`
+value outside its range (plan D12). A suite in the run set in which no tool ran is 2.
 
 `STORY_TEST_SUITES` (spec 014, kept from the caller by the flow): in a flow run, a browser suite it names that is not
 in `STORY_TEST_REQUIRED` runs all its tools (`mission-ui`: `unit`, `perf`; `mission-shell`: svelte-check, `logic`,
@@ -54,6 +55,10 @@ runs mission-shell `unit`. `STORY_TEST_NODE_FILES` never runs the `gates` tool, 
 - `browser.cause` is `null`, `no-browser`, `launch-failed` or `disconnected`; `pinned` and `launched` are build
   numbers, never paths.
 - A file signal `disconnected` marks a file-level error caused by a browser disconnect.
+- A browser tool record (mission-ui `unit` and `perf`, mission-shell `unit`) carries `cause`: `null`, or `timeout`
+  when the run reached its bound (plan D12). A timed-out tool is `{"exit": 2, "cause": "timeout", "unhandled": [],
+  "files": {}, "outside": []}`: the report and story-reporter record it may have left are not read, so no file of
+  it is 0 or 1. `countBase` and `moduleRed` refuse a tool record whose `cause` is `timeout`.
 - Verdict keys are `<suite>.<tool>`: `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`, `node.gates`. The
   `node` suite keeps its per-file entries (spec 014) beside `tools.gates`; their verdict key stays `node`.
 - `countBase` (tdd-check's base-run judge): a suite with only tools is judged per tool that gave 2

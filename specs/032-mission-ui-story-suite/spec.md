@@ -104,6 +104,20 @@ orchestrator session_01PdRUzLLMTUsYhrGHpfXHck):
 Requirements this amendment changed: FR-001, FR-018, US8 (title, description, Independent Test, scenarios 4 and 6)
 and SC-003 (the gate self-test accepted case; the runner check's wording for caller-added suites).
 
+At the phase-1 architecture review (receipt 1, finding ARCH-001) the operator amended it again (2026-12-31, ARCH-001 =
+remediate, decided by human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck):
+
+- **ARCH-001, bounded browser tool runs.** On the real tree, mission-ui's `unit` run never ends in a worktree whose
+  vite dependency cache is empty (every flow worktree), and the runner bounded no vitest run, so the run gave no exit
+  at all. Each browser tool run is now bounded by a wall-clock limit; a run that reaches it is ended with every
+  process it started and is 2 with the named cause "unusable: tool timed out" (FR-019). This is fail-closed and
+  visible; it does not make the cold run end with a verdict of its own.
+- **Not in scope: warming vite's dependency cache** before `unit` (the review's option b). It is recorded as a later
+  follow-up only (plan D12).
+
+Requirements this amendment changed: US3 (scenario 6), FR-019 (new), the Edge Cases and SC-003 (the timeout and
+bound cases).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A mission-ui phase gets real red and green evidence (Priority: P1)
@@ -183,6 +197,12 @@ non-executable browser, and at the real cache; expect 2, 2 and a normal result.
    **Then** the results count normally, and the log records both the pinned and the launched build.
 5. **Given** a launch that succeeds but the browser disconnects mid-run, **When** the suite ends, **Then** the
    affected files are file-level errors and the suite is 2.
+6. **Given** a browser tool run that does not end (for example mission-ui `unit` in a worktree whose vite dependency
+   cache is empty, on the real tree at this mission's base), **When** the run reaches its wall-clock bound (FR-019),
+   **Then** the runner ends that run and every process it started (vitest, its workers and the browser), the tool is
+   2 with the log line naming the cause "unusable: tool timed out" and the bound in seconds with its source, no
+   result the run left behind counts as 0 or 1, the suite's other tools still run and are recorded, and the runner
+   itself ends with an exit code instead of waiting.
 
 ---
 
@@ -407,6 +427,8 @@ case.
 - A test writes attachments or screenshots: they stay inside the worktree and do not reach committed paths.
 - A mission-ui test file deleted in the phase: it is not run and not uncovered (deletions select by path only).
 - An unhandled error or unhandled rejection in the browser outside any test: recorded as unhandled, suite 2.
+- A browser tool run that hangs (vite reloading for ever on a cold dependency cache, a browser that stops answering):
+  ended at its bound with every process it started, 2 "unusable: tool timed out", never a wait without end (FR-019).
 
 ## Requirements *(mandatory)*
 
@@ -558,6 +580,16 @@ case.
   PLAN-ARCHITECTURE-2-002 = (a), 2026-12-30, decided by human:MOES-Media, relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck.*
 
+- **FR-019** (ARCH-001): Every browser tool run (a `vitest run` of a browser project: mission-ui `unit`, mission-ui
+  `perf`, mission-shell `unit`) MUST be bounded by a wall-clock limit, each run separately. The plan sets the default
+  and how a caller sets another value; a value that is not a usable bound MUST make the run 2 with a cause before any
+  suite runs. A run that reaches its bound MUST be ended together with every process it started, including a
+  browser started in its own process group, and the tool MUST be 2 with the cause "unusable: tool timed out", logged
+  with the bound in seconds and its source, and recorded in the run result file. A timed-out run MUST NEVER count as
+  0 or 1, whatever report or record it left, and MUST NEVER be retried or given a longer bound by the runner (spec 014
+  FR-010). *Operator decision ARCH-001 = remediate, 2026-12-31, decided by human:MOES-Media, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck.*
+
 ### Key Entities
 
 - **Browser project**: a vitest project run in headless Chromium (mission-ui `unit`, mission-ui `perf`,
@@ -581,7 +613,9 @@ case.
 - **SC-003**: Every new exit mapping has a tooling test that proves it: browser not found, not executable, launch
   failure, disconnect mid-run, pinned/launched build mismatch that launches (counts normally, both builds logged), zero
   tests per browser project, file-level error (`beforeAll`), missing bare package (as import error, as failed file, as
-  assertion message, as dependency-optimisation error), unhandled browser error, `perf` 2 with `unit` 0, caller browser
+  assertion message, as dependency-optimisation error), unhandled browser error, a browser tool run that reaches its
+  bound (FR-019: 2 "unusable: tool timed out", every process it started ended, including one in its own process
+  group, the other tools still recorded), a bound value that is not usable (2 before any suite), `perf` 2 with `unit` 0, caller browser
   variables cleared, no absolute path in the result file or committed logs, and each selection case of US5, including
   FR-012's source-only cases (mission-ui and mission-shell browser projects not selected, logged with the reason), the
   source-plus-test cases (selected), the mission-shell test helper case (mission-shell `unit` selected), the

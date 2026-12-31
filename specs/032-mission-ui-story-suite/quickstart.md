@@ -7,7 +7,10 @@
    `browser: pinned …, launched …` line. On `main` before 031 the suite exits 2: every file that fails to load is 2
    naming `@spec-kitty/…`, and files that load may pass. A hand run runs mission-shell's `unit` project only when
    asked (`STORY_TEST_ONLY=mission-shell` or `STORY_TEST_SUITES=mission-shell`) and logs that it left it out
-   otherwise; that project is 2 until #203 lands.
+   otherwise; that project is 2 until #203 lands. Each browser tool run is bounded (`browser tool bound: 300 s
+   (default)`; set `STORY_BROWSER_TOOL_TIMEOUT` to 1-3600 seconds for another bound). In a worktree whose
+   `packages/mission-ui/node_modules/.vite` is empty, `unit` on the real tree does not end before 031, so it is ended
+   at the bound and logged `mission-ui: unit: unusable: tool timed out (300 s, default)`, exit 2 (plan D12).
 3. Selection for a range: `node tooling/speckit/bin/story-suites.mjs --from <base> --to <head>`; check `browser`,
    `browser_not_selected` and `gates`. The transition flag `BROWSER_SELECTS_SOURCE` in that file is `false` until
    031's phase 1 flips it.

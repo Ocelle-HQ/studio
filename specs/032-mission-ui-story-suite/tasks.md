@@ -1,6 +1,6 @@
 # Tasks: A mission-ui story suite and mission-shell's browser `unit` project for test-first evidence
 
-**Input**: `specs/032-mission-ui-story-suite/` (spec.md, plan.md D1-D11 and § Phasing, data-model.md,
+**Input**: `specs/032-mission-ui-story-suite/` (spec.md, plan.md D1-D12 and § Phasing, data-model.md,
 contracts/story-suites.md, contracts/exit-mapping.md, quickstart.md; squad rounds 1-2 under `reviews/plan/`).
 
 **Tests**: required (class governance-security, constitution VIII). Every phase starts with a red commit holding only
@@ -148,6 +148,53 @@ tooling/speckit/test/story-test-exit.test.mjs` passes; `node --test tooling/spec
   `reviews/phase-1/measurements.md`; any figure above a SC-004 target is listed for the phase gate (analysis E8).
   Adds: `specs/032-mission-ui-story-suite/reviews/phase-1/measurements.md`.
 
+### Fix for ARCH-001: a wall-clock bound on each browser tool run (fix round 1, test-first)
+
+Source: `reviews/phase-1/architecture-1.json` ARCH-001 and `reviews/phase-1/architecture-1-decision.md` (operator:
+remediate in phase 1, 2026-12-31). Spec FR-019 and US3 scenario 6; plan D12; contracts/exit-mapping.md (the `timeout`
+and bound rows); data-model.md (`STORY_BROWSER_TOOL_TIMEOUT`, tool `cause`). Warming vite's cache (option b) is not
+a task here (plan D12, follow-up only). T001-T017 stay as done. Red evidence: the new tests fail on assertions
+because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping do not exist.
+
+- [ ] T017a [US3] Red tests for the bound (plan D12 "Tests"; FR-019, SC-003). Prerequisites: T017. Tests only
+  (`test_pathspec`), committed alone; then run `.specify/extensions/story/scripts/red.sh 1 fix-1`, which must record
+  exit 1 (assertion failures, no module-not-found and no hang).
+  Adds: `tooling/speckit/test/story-bound.test.mjs` (`test:scripts`; stub processes, no browser): a command that ends
+  under the bound keeps its exit code and output and writes `timed_out: false`; a command that hangs, with a child
+  that ignores SIGTERM and a grandchild started in its own process group (as Playwright starts a browser), is ended at
+  `--seconds 1`, every one of those pids gone after the 5 s grace period, status `timed_out: true`, `survivors: 0`;
+  missing or bad arguments exit 2. `story-bound.mjs` is loaded by T006a's guarded dynamic import.
+  Modifies: `tooling/speckit/test/story-test-exit.test.mjs` (with `muRepo`/`muStubs`/`muRun`): a stub vitest for
+  mission-ui `unit` that writes a passing JSON report and story-reporter record and then hangs, with
+  `STORY_BROWSER_TOOL_TIMEOUT=1`: runner exit 2, log `mission-ui: unit: unusable: tool timed out (1 s,
+  STORY_BROWSER_TOOL_TIMEOUT)`, result `tools.unit` `{exit: 2, cause: "timeout", files: {}}` (the passing report is
+  not read), `perf` still run and recorded with `cause: null`, the runner ending within bound + grace + a margin, and
+  no stub process left; unset → log `browser tool bound: 300 s (default)`; each of `0`, `-1`, `1.5`, `abc`, `3601` →
+  2 before any suite with the log naming the variable and the range; a flow worktree run (`story_run_tests_at`)
+  passes the caller's `STORY_BROWSER_TOOL_TIMEOUT` through to the runner. Every runner test with a hanging stub gives
+  `spawnSync` its own timeout and, in `after`, kills leftover stub processes by the pid files the stubs write, so the
+  red run (no bound yet) ends with assertion failures and leaves nothing running.
+- [ ] T017b [US3] Implement the bound (plan D12, D4; contracts/exit-mapping.md; data-model.md). Prerequisites: T017a
+  (red recorded). Adds: `tooling/speckit/bin/story-bound.mjs` (spawn detached, pass output through, at the bound
+  snapshot the tree by `ps -A -o pid=,ppid=`, SIGTERM group and snapshot, SIGKILL survivors after `--grace-ms`, status
+  file `{timed_out, code, signal}` or `{timed_out, seconds, survivors}`). Modifies: `tooling/speckit/bin/story-test.sh`
+  (read and check `STORY_BROWSER_TOOL_TIMEOUT` before any suite, 1-3600, default 300, log the bound and its source
+  once; run each mission-ui tool through `story-bound.mjs`; read the status file, not the exit code; pass the
+  sentinel `timeout` to `MU_MAP`, which records `{exit: 2, cause: "timeout", unhandled: [], files: {}, outside: []}`
+  without reading the report or record, logs `<suite>: <tool>: unusable: tool timed out (<N> s, <source>)` and a
+  survivors line when non-zero, and gives every other browser tool record `cause: null`; a missing status file is 2
+  `the bound helper wrote no status`; the header gains the bound, the variable and the cause), `package.json`
+  (`story-bound.test.mjs` in `test:scripts`). Run `node tooling/speckit/bin/sync-check.mjs` (exit 0) and the phase-1
+  checkpoint commands; T017a's tests pass.
+- [ ] T017c [US4] Evidence for the bound (plan D12 "Not done here"; SC-004). Prerequisites: T017b. In a fresh
+  worktree at this mission's base with an empty `packages/mission-ui/node_modules/.vite`, run the mission-ui suite
+  through the runner with the default bound: record (redacted, plan D1 "Redaction") that it ends, `mission-ui.unit` 2
+  `timeout` after about 300 s, `perf` and its result, no vitest or browser process left, and the wall time; list the
+  run's total time against SC-004 for the phase gate, and that this is not usable mission-ui evidence for 031 on the
+  real tree until the cold hang goes (vite warm-up is a follow-up). Modifies:
+  `specs/032-mission-ui-story-suite/reviews/phase-1/real-tree-run.md`,
+  `specs/032-mission-ui-story-suite/reviews/phase-1/measurements.md`.
+
 **Checkpoint**: `pnpm test:scripts`, `pnpm test:story-flow` (with the cache), hygiene and sync-check pass.
 
 ---
@@ -182,7 +229,9 @@ plan D2 (mission-shell, node `gates`), D3 rules 2, 3, 5 and the flag, D5 (rest),
   and the `gates` mapping (FR-008, analysis E6).
 - [ ] T019 [P] [US2] In `tooling/speckit/test/story-test-exit.test.mjs`: recorded-JSON tests for mission-shell `unit`
   and the `gates` tool through the shared classification, including a missing story-reporter record; mission-shell
-  suite exit is the worst of three tools; no "covered by svelte-check only" line.
+  suite exit is the worst of three tools; no "covered by svelte-check only" line; a mission-shell `unit` stub vitest
+  that hangs is ended at `STORY_BROWSER_TOOL_TIMEOUT=1` and recorded as 2 `cause: "timeout"` (plan D12, FR-019; the
+  phase-1 bound applied to the tool T029 adds).
 - [ ] T020 [P] [US2] In `tooling/speckit/test/story-test-exit.test.mjs`: runner checks for `STORY_TEST_GATES`;
   `STORY_TEST_NODE_FILES` refused with flow variables as before and running no `gates` tool, with a log line; a
   caller-added `mission-shell` in a flow run runs `unit`; a caller-added `node` does not run `gates`; a suite in both
@@ -207,8 +256,8 @@ plan D2 (mission-shell, node `gates`), D3 rules 2, 3, 5 and the flag, D5 (rest),
 
 ### Implementation (green)
 
-- [ ] T029 [US2] In `tooling/speckit/bin/story-test.sh`: mission-shell `unit` tool with the common invocation and the
-  browser start; hand-run rule of fork 2-002 a; node `gates` tool (plan D11: everything `gates/vitest.config.ts`
+- [ ] T029 [US2] In `tooling/speckit/bin/story-test.sh`: mission-shell `unit` tool with the common invocation (run
+  through `story-bound.mjs` under the plan D12 bound, as the mission-ui tools) and the browser start; hand-run rule of fork 2-002 a; node `gates` tool (plan D11: everything `gates/vitest.config.ts`
   includes) run when `STORY_TEST_GATES` is set or in a hand run, never with `STORY_TEST_NODE_FILES`; remove
   `STORY_TEST_SVELTE_ONLY`; the rest of D5's runner checks; header for these.
 - [ ] T030 [US5] In `tooling/speckit/bin/story-suites.mjs`, `tooling/speckit/extensions/story/scripts/common.sh`, `tooling/speckit/extensions/story/story-config.yml` and their copies `.specify/extensions/story/scripts/common.sh` and `.specify/extensions/story/story-config.yml`:
@@ -255,7 +304,8 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
   candidate at base, no scaffold, not red on the scaffold, unhandled error elsewhere, browser not started), the
   mission-shell `unit` case where svelte-check's TS2307 for the same overlaid test file counts under 014's svelte-check
   conditions (FR-018, analysis E5), the
-  importer normalisation from the package directory and from the repository root, and a non-array `unhandled` refused.
+  importer normalisation from the package directory and from the repository root, a non-array `unhandled` refused,
+  and a browser tool record with `cause: "timeout"` refused (plan D7, D12).
 - [ ] T033 [P] [US8] In `tooling/speckit/test/story-browser-real.test.mjs`: a whole `tdd-check` fixture run for the
   accepted case per browser tool (`test:story-flow`).
 - [ ] T034 [P] [US8] In `tooling/speckit/test/story-test-fixtures.test.mjs` with

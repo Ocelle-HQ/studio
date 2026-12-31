@@ -84,7 +84,8 @@ phase 3 (FR-013): the cold and warm fresh-worktree cost and the per-`tdd-check` 
 |---|---|---|
 | VIII Test-first, evidence | Every phase starts with red tooling tests. A browser that did not start, a project that ran zero tests, an unhandled error, a browser that disconnected, a suite in which no tool ran: all 2, never 0 (SC-007, D5). Gate self-tests run when `gates/**` changes, so such a phase has red and green evidence (D11), and FR-018 covers a self-test that imports a module the scaffold adds (D7). | Pass |
 | VIII Not run is reported | "browser projects not selected" lines name the package and the reason, "gate self-tests not selected" says why (D3, D11), and a hand run that leaves out mission-shell `unit` or the `gates` tool logs it (D2). A browser suite a caller adds by `STORY_TEST_SUITES` is logged as added by the caller (D5). A malformed flow variable is 2 with a cause, never a silently skipped tool (D5). | Pass |
-| IX Independent review, no relaxed checks | `perf` ceilings unchanged, no retry (D6). | Pass |
+| VIII Fail closed on a run that does not end | Each browser tool run is bounded (default 300 s, `STORY_BROWSER_TOOL_TIMEOUT`); at the bound its whole process tree is ended and the tool is 2 "unusable: tool timed out", never a wait without an exit (D12, ARCH-001). | Pass |
+| IX Independent review, no relaxed checks | `perf` ceilings unchanged, no retry (D6); a timed-out tool is never retried or given a longer bound (D12). | Pass |
 | Quality gates / dormant gates | `unit-tests` stays dormant; `ci.yml`, `gates/dormant.json` untouched (FR-016). | Pass |
 | VII Public-repository hygiene | No operator id outside the hygiene rule's flow-record exception (none in `contracts/`). The cache path and the per-run directory are replaced by placeholders in every printed or recorded line, also for a cache outside the temp root and home (D1 "Redaction"). | Pass |
 | Security | Browser binary only from the cache the environment names; no download; the pinned build and the launch check come from the provider's own playwright-core, never from `NODE_PATH` or the root; per-run directory outside the worktree; caller browser variables cleared by an exact prefix list (D1, D5). The one write into the shared cache (Playwright's `DEPENDENCIES_VALIDATED` marker) is recorded as accepted, and a read-only cache still starts (D1). | Pass |
@@ -92,7 +93,8 @@ phase 3 (FR-013): the cold and warm fresh-worktree cost and the per-`tdd-check` 
 
 Post-design re-check (after squad round 1 fixes): unchanged in outcome; the VII and Security rows and the VIII rows
 gained the items above. After squad round 2 fixes: unchanged in outcome; the two VIII rows gained the no-tool-ran
-rule, the hand-run and caller-added log lines and the `gates` FR-018 coverage.
+rule, the hand-run and caller-added log lines and the `gates` FR-018 coverage. After the phase-1 architecture fix
+(ARCH-001): unchanged in outcome; a VIII row for the bounded browser tool runs (D12) and the IX row's no-retry note.
 
 ## Design
 
@@ -234,7 +236,7 @@ runner's Node mapper (story-test.sh), called per tool: mission-shell `logic`, mi
 tool's own selector (`--project <name>`, or `--config gates/vitest.config.ts`), `--reporter=json
 --outputFile=<tmp report>`, the story reporter (`story-vitest-reporter.mjs`, spec 014 D14) as a second `--reporter`,
 and `STORY_VITEST_UNHANDLED=<tmp record>` in the tool's environment, as the existing `logic` call does; the browser
-tools add D6's `--browser.api.port`. Each tool gets its own temporary report and record. The working directory is the
+tools add D6's `--browser.api.port` and run under D12's wall-clock bound (`story-bound.mjs`). Each tool gets its own temporary report and record. The working directory is the
 package directory for the mission-ui and mission-shell tools and the repository root for `gates`; file paths from the
 report are made worktree-relative in each case. A tool whose story-reporter record is missing is 2 (spec 014 D14),
 with a recorded-JSON test per phase that introduces a tool (phase 1 for mission-ui, phase 2 for mission-shell `unit`
@@ -286,7 +288,8 @@ Additions:
 
 - Each browser tool gets `--browser.api.port=<free port>` picked by the runner (bind port 0, read, release),
   so two worktrees never race for vitest's default port; vite's cache stays in the worktree's `node_modules/.vite`
-  (so every flow worktree starts vite-cold); attachments stay in the worktree's `test-results/`.
+  (so every flow worktree starts vite-cold; on the real tree that cold `unit` run does not end, which D12 bounds;
+  warming the cache is a later follow-up, not this mission); attachments stay in the worktree's `test-results/`.
 - `perf` runs after `unit`, `fileParallelism: false` from the package config; no retry, no ceiling change. A `perf`
   failure caused by machine load goes through the phase accept gate (spec FR-009, SPEC-1-06).
 - A real-browser test runs two runner invocations at once on fixture packages and asserts both results.
@@ -295,8 +298,8 @@ Additions:
 
 `moduleRed` accepts, besides `mission-shell.logic`, the tools `mission-ui.unit`, `mission-ui.perf`,
 `mission-shell.unit` and `node.gates` (verdict keys `<suite>.<tool>`, as story-suites.mjs keys them), with spec 014
-FR-018's conditions unchanged. For the browser tools, condition 4 also requires `browser.started` and no
-`browser.cause`; `node.gates` has no browser record and no browser condition.
+FR-018's conditions unchanged. For the browser tools, condition 4 also requires `browser.started`, no
+`browser.cause` and no tool `cause` (a `timeout` tool, D12, is never accepted); `node.gates` has no browser record and no browser condition.
 
 - **Test files per tool.** mission-ui: overlaid `packages/mission-ui/test/**` test files; mission-shell `unit`:
   overlaid `packages/mission-shell/test/**/*.test.ts` outside `test/logic/`; `node.gates`: overlaid
@@ -336,7 +339,7 @@ refused case (spec SC-006).
   into a `contracts/` file (hygiene rule `private-repo-ref`); those headers point to this spec's requirements.
 - **This feature's** `contracts/story-suites.md` (suite ids, tools, selection incl. `browser`,
   `browser_not_selected`, `gates`, the transition flag, runner checks), `contracts/exit-mapping.md` (browser start,
-  per-tool mapping, disconnect), `data-model.md` (`STORY_BROWSER_CACHE`, `STORY_TEST_BROWSER`,
+  per-tool mapping, disconnect, tool timeout), `data-model.md` (`STORY_BROWSER_CACHE`, `STORY_BROWSER_TOOL_TIMEOUT`, `STORY_TEST_BROWSER`,
   `STORY_TEST_BROWSER_SKIPPED`, `STORY_TEST_GATES`, result-file additions).
 - **`docs/development-workflow.md`** (phase 3): the section "The red/green check: suites, selection and dependencies"
   (five suites; mission-shell's third tool `unit`; the node suite's `gates` tool; a shared input runs every non-browser
@@ -348,7 +351,9 @@ refused case (spec SC-006).
   mission-ui is 2 until 031 removes the `@spec-kitty/*` imports; every node-suite flow run in any lane needs
   `STORY_BROWSER_CACHE` or `PLAYWRIGHT_BROWSERS_PATH`, without which the real-browser fixture tests fail and the node
   suite is not green, and those tests add the per-worktree time the phases record; the effect on other lanes below; CI
-  `unit-tests` still dormant, #69 open for it). `docs/ci.md`: the new `test:story-flow` and `test:scripts` files.
+  `unit-tests` still dormant, #69 open for it; each browser tool run is bounded by `STORY_BROWSER_TOOL_TIMEOUT`,
+  default 300 s (D12), and until 031 removes the `@spec-kitty/*` imports a flow run that selects mission-ui on the real
+  tree gives `mission-ui.unit` 2 `timeout` in its vite-cold worktree, with warming vite's cache left as a follow-up). `docs/ci.md`: the new `test:story-flow` and `test:scripts` files.
 - **Measurements** (phase 3, FR-013, `reviews/phase-3/measurements.md`): cold = first run in a fresh container, warm =
   a later fresh worktree in the same container, both with an empty `node_modules/.vite`; vite's pre-bundle time on
   its own line; browser start, `unit` and `perf` separately; the mission-shell suite whole and its browser start and
@@ -411,6 +416,73 @@ Every change under `tooling/speckit` reaches `.specify/` and `.claude/skills` co
 - Phase 2 probes the three self-tests on `main` and records the result; a self-test that fails on `main` is reported
   to the operator at the phase gate, not changed (FR-016 leaves `gates/` alone).
 
+### D12. A wall-clock bound on each browser tool run (spec FR-019; ARCH-001 = remediate)
+
+Phase-1 finding ARCH-001 (receipt `reviews/phase-1/architecture-1.json`, decision `architecture-1-decision.md`):
+with an empty `packages/mission-ui/node_modules/.vite`, which every flow worktree has (D6), mission-ui's `unit` run on
+the real tree never ends (`reviews/phase-1/real-tree-run.md`, measurements.md: killed by `timeout 240` and `timeout
+300`, runner stopped by hand after 10 min), and the runner bounded only the launch check (D1). The operator chose the
+bound (option a) and left the vite warm-up (option b) out.
+
+- **Bound.** Each browser tool run (`vitest run --project unit` and `--project perf` for mission-ui; mission-shell's
+  `--project unit` from phase 2) gets its own wall-clock bound, measured from the spawn of vitest to its exit. Default
+  **300 s**: 2.5 times the SC-004 target for mission-ui `unit` and `perf` together (120 s), more than 15 times the
+  measured warm `unit` (17.8 s) and 30 times the cold `perf` (9.5 s); the fixture packages of D10 run in seconds. The
+  measured hang is still running at 240 s and 300 s, so a longer default only delays the same 2. The browser start
+  keeps its own 30 s launch-check bound (D1); the `gates` tool and mission-shell's Node `logic` are not browser tools
+  and are not bounded by this entry.
+- **Configuration.** `STORY_BROWSER_TOOL_TIMEOUT`, whole seconds from 1 to 3600, read once by `story-test.sh`.
+  Unset or empty: 300. Any other value (`0`, negative, a fraction, text, above 3600): 2 before any suite, with the log
+  line `unusable: STORY_BROWSER_TOOL_TIMEOUT must be a whole number of seconds from 1 to 3600`. The runner logs
+  `browser tool bound: <N> s (<source>)`, source `default` or `STORY_BROWSER_TOOL_TIMEOUT`, once per run that has a
+  browser tool. It is not a browser or vitest variable, so D5 does not clear it, and `story_run_tests_at` (common.sh)
+  clears only `STORY_TEST_*`, so a caller's value reaches flow worktree runs with no change to `common.sh`. The
+  ceiling of 3600 keeps every run bounded; the runner never retries a timed-out tool or lengthens its bound (spec 014
+  FR-010, constitution IX).
+- **How the process tree is ended.** A new helper, `tooling/speckit/bin/story-bound.mjs` (Node, no dependencies),
+  runs the tool: `node story-bound.mjs --seconds <N> --grace-ms 5000 --status <file> -- <vitest> run ...`. It spawns
+  the command with `detached: true`, so vitest leads a new process group, and passes stdout and stderr through to the
+  runner's per-tool output file. When the command exits first, the helper writes `{"timed_out": false, "code": <c>,
+  "signal": <s>}` to the status file and exits with the command's code. When the bound is reached, the helper:
+  1. takes a snapshot of the tree: the group leader and every descendant found by walking parent ids in `ps -A -o
+     pid=,ppid=` (Linux and macOS), so a browser that Playwright starts in its own process group (it spawns browsers
+     detached) is included;
+  2. sends SIGTERM to the process group and to each pid of the snapshot;
+  3. waits up to the grace period (5 s) for them to exit, then sends SIGKILL to the group and to every pid of the
+     snapshot still alive;
+  4. writes `{"timed_out": true, "seconds": <N>, "survivors": <count alive after SIGKILL and a further 1 s>}` and
+     exits 2.
+  The runner's existing EXIT trap still removes the per-run browser directory (D1). A non-zero `survivors` adds the
+  log line `<suite>: <tool>: <k> processes still running after the kill` and does not change the exit (already 2).
+  A missing or unreadable status file is 2 with `<suite>: <tool>: unusable: the bound helper wrote no status`.
+- **Exit mapping.** The runner reads the status file, never the helper's exit code, to tell a timeout from vitest's
+  own exit. A timed-out run passes the sentinel code `timeout` to the mapper (as `no-browser` is passed today), and
+  the mapper records the tool as `{"exit": 2, "cause": "timeout", "unhandled": [], "files": {}, "outside": []}`
+  without reading the JSON report or the story-reporter record the run may have left (a partial or passing report
+  never makes it 0 or 1). Log: `<suite>: <tool>: unusable: tool timed out (<N> s, <source>)`. The other browser tools
+  of the suite still run, each with its own bound and record (a timed-out `unit` is followed by `perf`), and the suite
+  exit is the worst, so 2. A browser tool record that did not time out has `cause: null`. contracts/exit-mapping.md
+  and data-model.md carry the rows; `countBase` and `moduleRed` refuse a `timeout` tool (D7).
+- **Tests** (phase 1, test-first; red commit `fix-1`). `tooling/speckit/test/story-bound.test.mjs` (`test:scripts`,
+  stub processes, no browser): a command that ends under the bound keeps its code, output and `timed_out: false`; a
+  command that hangs is ended at a 1 s bound, with a child that ignores SIGTERM and a grandchild in its own process
+  group (as Playwright starts a browser) both gone after the grace period, status `timed_out: true`, `survivors: 0`;
+  bad arguments exit 2. `tooling/speckit/test/story-test-exit.test.mjs` (with `muRepo`/`muStubs`/`muRun`): a stub
+  vitest for `unit` that writes a passing report and then hangs, with `STORY_BROWSER_TOOL_TIMEOUT=1`, gives suite 2,
+  the timeout log line, `tools.unit.cause` `timeout` with no files, `perf` still run and recorded, the runner ending
+  within the bound plus the grace period plus a margin, and no stub process left; the default bound logged as `300 s
+  (default)`; each unusable value (`0`, `-1`, `1.5`, `abc`, `3601`) 2 before any suite; a flow worktree run
+  (`story_run_tests_at`) passes the caller's value through. Red: `story-bound.mjs` is loaded by the guarded dynamic
+  import of T006a; the runner tests give the hanging stub run their own `spawnSync` timeout and kill leftover stub
+  processes by the pid files the stubs write, so the red run fails on assertions (exit 1) and leaves nothing running.
+- **Not done here (follow-up only).** Warming vite's dependency cache in the runner before `unit` (option b) is out of
+  scope by the operator's decision. The bound does not make the cold real-tree `unit` run end with a verdict of its
+  own: until 031 removes the `@spec-kitty/*` imports, or a later change warms the cache without touching the package
+  config (FR-004), every flow worktree that selects mission-ui on the real tree gives `mission-ui.unit` 2 `timeout`
+  after 300 s instead of hanging. That is visible and fail-closed, but it is not usable mission-ui red or green
+  evidence for 031 on the real tree; the phase-1 evidence (T017c) records it, and the D9 known-limitation bullet
+  carries it.
+
 ### Effect on other lanes until #203 and 031 land (operator: R1 = b as specced before the flip)
 
 Today a 029/030 phase that changes a mission-shell test helper outside `test/logic/` or a mounted mission-shell test
@@ -454,7 +526,8 @@ rule of phase 3 is P1 for 031, spec US8; only phase 4 is separable):
   phase 1 and is a precondition of the flip. It is not a 031 task and not a 032 task. Until it lands, mission-shell
   `unit` is 2 for that cause wherever it is selected.
 - **Agreed outcomes.** A test file that cannot load on a missing bare package is 2 with signal `missing-package`; a
-  browser-start failure is 2 with a cause (`no-browser`, `launch-failed`, `disconnected`); `STORY_BROWSER_CACHE`
+  browser-start failure is 2 with a cause (`no-browser`, `launch-failed`, `disconnected`); a browser tool run that
+  reaches its bound (`STORY_BROWSER_TOOL_TIMEOUT`, default 300 s) is 2 with tool cause `timeout` (D12); `STORY_BROWSER_CACHE`
   defaults only to `PLAYWRIGHT_BROWSERS_PATH`; tool keys `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`.
 
 ## Research notes
@@ -493,6 +566,7 @@ specs/032-mission-ui-story-suite/
 ```text
 tooling/speckit/bin/story-test.sh                         # suites, browser and gates tools, env, runner checks, result file, header
 tooling/speckit/bin/story-browser.mjs                     # new: provider chain, cache lookup, per-run directory, launch check, redaction
+tooling/speckit/bin/story-bound.mjs                       # new (D12): wall-clock bound of a browser tool run, process-tree kill, status file
 tooling/speckit/bin/story-suites.mjs                      # selection: browser, browser_not_selected, gates, flag; moduleRed, countBase
 tooling/speckit/bin/story-missing-hook.mjs                # phase 4: workspace-member bare-specifier records
 tooling/speckit/extensions/story/scripts/common.sh        # story_select, story_use_selection, story_run_tests_at
@@ -517,7 +591,7 @@ mission selects a browser project for itself, and the real-browser fixture tests
 the cache, D10). `red.sh` at a red commit uses the tooling committed before it.
 
 1. **Browser start, the mission-ui suite and its selection** (US1, US3, US4, US5 scenarios 1-5 for mission-ui, and 8;
-   FR-001, -002, -004 to -007, -010, -011, -012 for mission-ui). Prerequisites: none. D1, D2 (mission-ui), D4, D5, D6,
+   FR-001, -002, -004 to -007, -010, -011, -012, -019 for mission-ui). Prerequisites: none. D1, D2 (mission-ui), D4, D5, D6, D12,
    D3 rules 1, 2, 4, 5 for mission-ui (including the shared-input exclusion), the `story-test.sh` header for these. Red:
    launch-check tests (no browser, neither variable set, not executable, launch failure, build mismatch that launches,
    read-only cache, decoy Playwright on `NODE_PATH` and at the root not used, provider chain carrying a different
@@ -540,6 +614,11 @@ the cache, D10). `red.sh` at a red commit uses the tooling committed before it.
    `tooling/speckit/test/fixtures/vitest-browser/**`,
    `specs/032-mission-ui-story-suite/reviews/phase-1/real-tree-run.md`,
    `specs/032-mission-ui-story-suite/reviews/phase-1/measurements.md`.
+   **Fix for ARCH-001** (operator: remediate in phase 1; D12, FR-019): red commit `fix-1` with the bound tests (add
+   `tooling/speckit/test/story-bound.test.mjs`, modify `tooling/speckit/test/story-test-exit.test.mjs`), then add
+   `tooling/speckit/bin/story-bound.mjs`, modify `tooling/speckit/bin/story-test.sh` (bound, runner check, mapping,
+   header) and `package.json` (`test:scripts`), and append the bounded real-tree run to `real-tree-run.md` and
+   `measurements.md`.
 2. **mission-shell `unit`, the rest of selection, the transition flag and the gate self-tests** (US2, US5 scenarios
    5-7 and 9-12; FR-003, -008, -012). Prerequisites: phase 1. D2 (mission-shell, node `gates`), D3 rules 2, 3 and 5
    for mission-shell and the flag, D11, removal of `STORY_TEST_SVELTE_ONLY` and `svelte_only`, the rest of D5's
@@ -550,7 +629,8 @@ the cache, D10). `red.sh` at a red commit uses the tooling committed before it.
    log line (story-test-worktree.test.mjs's existing run), a hand run without `mission-shell` named running no
    mission-shell `unit` with its log line (the existing msCase cases keep their 0 and 1), a caller-added
    `mission-shell` in a flow run running `unit`, recorded-JSON tests for the `gates` tool and mission-shell `unit`
-   (including a missing story-reporter record), `countBase` on recorded results for a suite with files and tools (the
+   (including a missing story-reporter record, and a mission-shell `unit` run that reaches D12's bound),
+   `countBase` on recorded results for a suite with files and tools (the
    four cases of D11) in `tdd-check.test.mjs`, one fixture run with a red then green gate self-test, the
    `browser-shell-pkg/` start test of D10, then that fixture with a browser `unit` test (red and green). Probe: the
    three gate self-tests on `main`. Paths: modify `tooling/speckit/bin/story-test.sh`,
@@ -591,6 +671,7 @@ expected.
 | Item | Why needed | Simpler alternative rejected because |
 |---|---|---|
 | Per-run browser directory with symlinks | Offline start without config changes | `executablePath` needs a config change or an overlay that duplicates the package's projects |
+| Bound helper `story-bound.mjs` | D12: end a hung browser tool with every process it started, including the browser Playwright starts in its own process group | coreutils `timeout` signals only its child (or, with job control, its group), not a detached browser, and is not on macOS by default; a bash-only kill would need the same `ps` walk with less testable code |
 | Separate `mission-ui` suite id | Different root, tools and browser selection from `mission-shell`, judged per project | Folding into `mission-shell` would blur the selection log and the per-tool record; the svelte-check cost of a mission-ui phase stays either way under fork (a) |
 | Transition flag constant | Operator D-1: one tracked line 031 flips once its tests can load | Selecting by source from the start would make every mission-ui source phase of 029/030 2 before 031; a config key in story-config.yml would need its synced copy changed too |
 | `gates` tool in the node suite | Operator D-2: honest red and green for `gates/**` phases | A separate suite id would need its own selection and `KNOWN` entry for three files |
