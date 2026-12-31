@@ -20,6 +20,7 @@ import type {
 import { bannerCopy, SHELL_COPY, type BannerText, type ConnectionCondition, type ShellCopyOverrides } from '../core/connection';
 import { displayedKeys, type ResourceKey } from '../core/displayed';
 import { LAYOUT, routeHref, type Destination, type Layout, type SettingsSection, type ShellMode } from '../core/routes';
+import type { ExternalToolsView } from '@moes-media/mission-ui/src/logic/external-tools-types';
 import type { SectionOffer } from './settings-port';
 
 /** What the builder reads of a slot: the value, the EFFECTIVE view (loading/degraded rules applied) and the refusal. */
@@ -158,6 +159,8 @@ export interface SettingsSnapshot {
   readonly closeRoute: string;
   /** The open project's name from the project read, for the project group heading; `null` before it answers. */
   readonly projectName: string | null;
+  /** The External tools screen's data while the destination is `settings/tools`, else `null` (029 phase 3). */
+  readonly tools: ExternalToolsView | null;
 }
 
 /** The open-project dialog's properties, by the element's own names (desktop picker only). */

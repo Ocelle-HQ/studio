@@ -16,7 +16,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { ExternalToolsView } from '../../../mission-ui/src/logic/external-tools-types';
 import { createControllableSettingsHost, type ControllableSettingsHost, type SettingsMember } from '../../src/client/settings-controllable';
-import { createSettingsFixtureHost } from '../../src/client/settings-fixture';
+import { createSettingsFixtureHost, settingsFixtures } from '../../src/client/settings-fixture';
 import type { SettingsPort } from '../../src/controller/settings-port';
 import type { ShellHost } from '../../src/core/host';
 import { createSettingsSession } from '../../src/settings/session';
@@ -208,7 +208,23 @@ describe('refusals without a host call (FR-024)', () => {
   });
 
   it('OQ-1: without tools.edit-path a location patch is refused, while Test still calls the host', async () => {
-    const { session, rec } = await visit(CAPABILITIES.filter((name) => name !== TOOLS_EDIT_PATH));
+    // Every capability but tools.edit-path, and the desktop inventory's rows (their actions list set-custom-path and
+    // reset-to-automatic) without locations, as a host without tools.edit-path must send them: so the refusal below is
+    // the capability's, not the row's.
+    const base = createSettingsFixtureHost({ capabilities: CAPABILITIES.filter((name) => name !== TOOLS_EDIT_PATH) });
+    const desktopRows = structuredClone(settingsFixtures['inventory-desktop']) as { tools: Record<string, unknown>[] };
+    for (const row of desktopRows.tools) delete row['location'];
+    const rec = recorded({
+      ...base,
+      readToolInventory: (envelope) =>
+        Promise.resolve({ schemaVersion: SCHEMA_VERSION, requestId: envelope.requestId, ...(envelope.projectId === undefined ? {} : { projectId: envelope.projectId }), outcome: { ok: true, value: desktopRows } } as never),
+    });
+    const session = createSettingsSession(rec.host);
+    await flushMicrotasks();
+    session.enterTools?.('project-1');
+    await flushMicrotasks();
+    expect(rowOf(session, SPEC_KITTY)?.actions).toContain('reset-to-automatic');
+    expect(rowOf(session, GIT)?.actions).toContain('set-custom-path');
     await fire(session, 'studio-tool-test', testDetail(GIT, '/opt/git'));
     expect(rec.count('testTool')).toBe(1);
     const before = view(session);

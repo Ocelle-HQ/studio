@@ -282,6 +282,10 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   const inDevelopment = options.settings?.inDevelopment === true;
   /** The open project's identity; the External tools visit boundaries bind requests to it (029 research R4). */
   const project: { id: string | undefined } = { id: options.projectId };
+  /** The binding of project-bound settings requests: the identity while a project is open, else none (data-model). */
+  const bindingNow = (): string | null => (client !== null && project.id !== undefined ? project.id : null);
+  /** The External tools visit shown: its route tool and binding; `null` outside External tools. */
+  let toolsVisit: { readonly tool: string | null; readonly binding: string | null } | null = null;
   /** The sections offered for a client; `null` while the first capability resolution is pending; empty without a port. */
   const offerFor = (forClient: MissionStatusClient | null): SectionOffer | null =>
     port === null ? [] : port.offer({ projectOpen: forClient !== null, inDevelopment });
@@ -430,7 +434,42 @@ export function createShellController(options: ShellControllerOptions): ShellCon
       returnPoint,
       closeLabel: target.screen === 'projects' ? 'projects' : 'missions',
       closeRoute: formatRoute(target),
+      tools: toolsVisit === null ? null : (port?.toolsView?.() ?? null),
     };
+  }
+
+  /**
+   * The External tools visit (029 FR-035, FR-041): entered when the shell arrives at `settings/tools` from outside it
+   * (never while the route waits for the offer), left when it arrives anywhere else. Within the visit a route change
+   * passes the route's tool and a change of the project binding is a project change. Called after every change of the
+   * destination or the client; each port member is optional, so a port without External tools gets no call.
+   */
+  function syncToolsVisit(): void {
+    if (port === null || destroyed) return;
+    const shown = destination.screen === 'settings' && destination.section === 'tools' && pending === null ? destination : null;
+    if (shown === null) {
+      if (toolsVisit !== null) {
+        toolsVisit = null;
+        port.leaveTools?.();
+      }
+      return;
+    }
+    const tool = shown.tool ?? null;
+    const binding = bindingNow();
+    if (toolsVisit === null) {
+      toolsVisit = { tool, binding };
+      port.enterTools?.(binding);
+      port.toolsRoute?.(tool);
+      return;
+    }
+    if (binding !== toolsVisit.binding) {
+      toolsVisit = { ...toolsVisit, binding };
+      port.projectChanged?.(binding);
+    }
+    if (tool !== toolsVisit.tool) {
+      toolsVisit = { ...toolsVisit, tool };
+      port.toolsRoute?.(tool);
+    }
   }
 
   /**
@@ -659,6 +698,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     for (const id of [...loadMoreErrors.keys()]) if (!shown.has(id)) loadMoreErrors.delete(id);
     if (rescanKey !== null && !shown.has(rescanKey)) rescanKey = null;
     if (next.screen === 'projects') void loadProjects();
+    syncToolsVisit();
     emit();
     return same;
   }
@@ -729,6 +769,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
         return;
       }
     }
+    syncToolsVisit();
     emit();
   }
 
@@ -916,6 +957,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
       destination = target.destination;
       pending = target.pending ? { route: route ?? waiting?.route ?? previous, push: waiting?.push === true && route === undefined } : null;
       attach(next);
+      syncToolsVisit();
       emit();
       if (target.pending) return;
       // A given route is announced when it was not canonical; a defaulted one when it moves the host's screen.
@@ -1010,6 +1052,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   const releaseOffer = port?.onOfferChange(offerChanged) ?? null;
   const releaseSession = port?.subscribe(emit) ?? null;
   attach(options.client);
+  syncToolsVisit();
   if (options.route !== undefined && !initial.canonical) safeRouteChanged(host, initial.route, true);
   return controller;
 }

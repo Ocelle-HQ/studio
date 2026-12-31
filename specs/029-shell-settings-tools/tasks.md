@@ -499,10 +499,10 @@ and is not touched.
 
 ### Tests (red) for Phase 3
 
-- [ ] T026 Run `.specify/extensions/story/scripts/base.sh 3` before any change.
+- [X] T026 Run `.specify/extensions/story/scripts/base.sh 3` before any change.
   Prerequisites: phase 2 complete.
   Adds: `specs/029-shell-settings-tools/reviews/phase-3/base.sha` (by `base.sh`).
-- [ ] T052 Scaffold commit (signatures only, no test file, no behaviour; tasks header "Story tooling rules"): create
+- [X] T052 Scaffold commit (signatures only, no test file, no behaviour; tasks header "Story tooling rules"): create
   `packages/mission-ui/src/logic/external-tools-types.ts` (types only: the nine types of `data-model.md` "Where types
   live"), `packages/mission-shell/src/settings/subjects.ts` and `packages/mission-shell/src/settings/external-tools.ts`
   (their exports, no behaviour), and add the phase 3 members (`enterTools`, `leaveTools`, `projectChanged`, `intent`,
@@ -520,7 +520,7 @@ and is not touched.
   `packages/mission-shell/src/settings/external-tools.ts`,
   `specs/029-shell-settings-tools/reviews/phase-3/scaffold.sha` (by `scaffold.sh`).
   Modifies: `packages/mission-shell/src/controller/settings-port.ts`, `packages/mission-shell/src/settings/session.ts`.
-- [ ] T027 [P] [US3] [US5] Create `packages/mission-shell/test/logic/settings-tools-session.test.ts`: entry and
+- [X] T027 [P] [US3] [US5] Create `packages/mission-shell/test/logic/settings-tools-session.test.ts`: entry and
   re-entry reads, `status` transitions, visit reset on `enterTools`, `projectChanged` clearing accepted tests,
   project-bound pending and `rescanPending`, newest-issued inventory (FR-036), `expandTool`/`expandSeq`,
   announcements capped at 16 and emptied on entry, `test-not-available` and `test-automatic` carrying the test
@@ -529,7 +529,7 @@ and is not touched.
   `.diagnosticsLink`; session transitions).
   Prerequisites: T052.
   Adds: `packages/mission-shell/test/logic/settings-tools-session.test.ts`.
-- [ ] T028 [P] [US4] Create `packages/mission-shell/test/logic/settings-tools-intents.test.ts`: decode first with
+- [X] T028 [P] [US4] Create `packages/mission-shell/test/logic/settings-tools-intents.test.ts`: decode first with
   `decodeIntentPayload`; a relative test candidate → `invalid-value` (test) on the row with no host call; other
   undecodable details refused silently; capability and `offerAction` refusals with no host call and nothing shown
   (including OQ-1); repeats of a pending request; one device patch at a time (`patchPending`); the shell's Apply
@@ -538,31 +538,31 @@ and is not touched.
   `ExternalToolsView.patchPending`; FR-020, FR-024, FR-040).
   Prerequisites: T052.
   Adds: `packages/mission-shell/test/logic/settings-tools-intents.test.ts`.
-- [ ] T029 [P] [US4] Create `packages/mission-shell/test/logic/settings-tools-stale.test.ts`: late, superseded and
+- [X] T029 [P] [US4] Create `packages/mission-shell/test/logic/settings-tools-stale.test.ts`: late, superseded and
   after-visit answers settled silently through `createLateResults` and the subjects of `src/settings/subjects.ts`;
   the SC-005 session cases (stale A answer; test pending; test failed or not `available`; patch pending; A to B with
   a newer test issued); `browsed` sequencing (`data-model.md` `RowState.browsed`).
   Prerequisites: T052.
   Adds: `packages/mission-shell/test/logic/settings-tools-stale.test.ts`.
-- [ ] T030 [US3] Extend `packages/mission-shell/test/logic/settings-composition.test.ts` (one External tools entry
+- [X] T030 [US3] Extend `packages/mission-shell/test/logic/settings-composition.test.ts` (one External tools entry
   read on the fixture host; project change) and `packages/mission-shell/test/logic/settings-module-graph.test.ts`
   (the new modules; `src/logic/external-tools-types.ts` reached type-only by its deep path).
   Prerequisites: T052.
   Modifies: both files.
-- [ ] T031 Commit T027–T030 alone, signed off: `test(029-shell-settings-tools): phase 3 red — external tools
+- [X] T031 Commit T027–T030 alone, signed off: `test(029-shell-settings-tools): phase 3 red — external tools
   session`. Run `.specify/extensions/story/scripts/red.sh 3 phase`; check `"red":true` and `"recorded":true`.
   Prerequisites: T027–T030.
   Adds: `specs/029-shell-settings-tools/reviews/phase-3/red-commits`, `red-phase.log` (by `red.sh`).
 
 ### Implementation for Phase 3
 
-- [ ] T032 [US3] [US4] Complete `packages/mission-ui/src/logic/external-tools-types.ts`, scaffolded by T052 (the screen's property types,
+- [X] T032 [US3] [US4] Complete `packages/mission-ui/src/logic/external-tools-types.ts`, scaffolded by T052 (the screen's property types,
   all nine of `data-model.md` "Where types live": `ExternalToolsView`, `RowState`, `TestCandidate`, `TestOutcome`,
   `RowFailure`, `ScreenNotice`, `Announcement`, `AnnouncementKey`, `SavedLocations`; `data-model.md`
   `ExternalToolsView` and `RowState` fields), imported by the shell type-only by its deep path, never the root.
   Prerequisites: T031.
   Modifies: `packages/mission-ui/src/logic/external-tools-types.ts`.
-- [ ] T033 [US3] [US4] [US5] Implement, over T052's scaffold, `packages/mission-shell/src/settings/subjects.ts` and
+- [X] T033 [US3] [US4] [US5] Implement, over T052's scaffold, `packages/mission-shell/src/settings/subjects.ts` and
   `packages/mission-shell/src/settings/external-tools.ts` (session transitions of `data-model.md`; decode first;
   refusals; newest-issued inventory; one device patch; the Apply check; failure placement per SC-009; announcements
   as data); extend `packages/mission-shell/src/settings/session.ts` and the port in
@@ -575,7 +575,7 @@ and is not touched.
   Prerequisites: T032.
   Modifies: `packages/mission-shell/src/settings/subjects.ts`, `packages/mission-shell/src/settings/external-tools.ts`,
   `packages/mission-shell/src/settings/session.ts`, `packages/mission-shell/src/controller/settings-port.ts`.
-- [ ] T034 [US3] Extend `packages/mission-shell/src/controller/shell-controller.ts` (enter and leave the tools
+- [X] T034 [US3] Extend `packages/mission-shell/src/controller/shell-controller.ts` (enter and leave the tools
   visit on route changes; `projectChanged` on `setClient` with a new `projectId`) and
   `packages/mission-shell/src/controller/snapshot.ts` (`settings.tools` when the destination is `settings/tools`;
   `data-model.md` controller settings state `tools`).
