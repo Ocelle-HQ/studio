@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Draft
+**Status**: Approved (2026-12-31, `approvals.md`)
 
 **Input**: Triage 034 (`triage/034-kiblet-new-actions.md`, approved), issue #213: "Add to the binding decision record
 specs/029-constitution-kiblet-boundary/spec.md which new Kiblet actions the desktop app may use, exactly as the operator
