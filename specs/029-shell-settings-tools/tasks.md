@@ -69,9 +69,17 @@ hygiene, evidence) are tasks inside each phase.
   gate dormant; on #14's re-run list". Story review and visual baselines: "`storybook-build` and `visual` dormant;
   `pnpm storybook` cannot start".
 - **030 surface** is consumed unchanged (FR-030): any needed addition to 030's contract stops the phase and returns
-  to triage. Node code imports 030's mission-ui vocabulary only through the deep path
+  to triage. Runtime imports of 030's mission-ui vocabulary in Node code (`src/settings/**`, `src/testing.ts`,
+  `src/client/settings-controllable.ts`, `test/logic/**`) use the deep path
   `@moes-media/mission-ui/src/contract/settings/index` (research R1); runtime mission-ui imports stay out of
   `src/core`, `src/controller` and `src/intents` (layering lint).
+- **030 guard** (research R1, R2; architecture execution receipt 3, ARCH-001): 030's
+  `packages/mission-shell/test/logic/settings-surface.test.ts` scans the text of `Shell.svelte`, `src/ui/**` and
+  `src/controller/**` for `contract/settings`, `host-settings`, `late-results`, `settings-fixture`, the seven `safe*`
+  entry-point names and `createLateResults`. No task amends it. `src/controller/**` and `src/ui/**` take 030's
+  vocabulary types (for example `IntentName`) only with `import type` from the mission-ui root
+  `@moes-media/mission-ui`, never the deep contract path, and no file there, comments included, contains a scanned
+  text.
 - Issue references in code and test comments are written `Studio #N`. Run `node scripts/check-hygiene.mjs` before
   each commit that touches docs.
 
@@ -110,7 +118,6 @@ against the scaffold. The `settings` layout frame tests are not written here: th
 `packages/mission-shell/src/ui/MissionShell.svelte`, `packages/mission-shell/src/ui/SettingsPlaceholder.svelte`,
 `packages/mission-shell/src/ui/navigation.ts`, `packages/mission-shell/src/generated/elements.d.ts`,
 `packages/mission-shell/test/logic/routes.test.ts`, `packages/mission-shell/test/shell/entry.test.ts`,
-`packages/mission-shell/test/logic/settings-surface.test.ts` (only if R13's module-match case applies),
 `packages/mission-ui/src/shell-types.ts`, `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`,
 `packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`,
 `packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts`, `packages/mission-ui/custom-elements.json`,
@@ -130,7 +137,10 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   `packages/mission-shell/src/core/late-results.ts`, `packages/mission-ui/src/contract/settings/index.ts`, 030's
   fixture exports from `packages/mission-shell/src/testing.ts`, its `test/logic/settings-surface.test.ts` guard form
   and `eslint.data-driven.config.mjs`; compare each against research R1 (entry points, capability names, intent
-  names, fixture-host options, OQ-1 check order, guard form, data-driven selectors) and against R12 and R13. Write
+  names, fixture-host options, OQ-1 check order, guard form, data-driven selectors) and against R12 and R13. For the
+  guard form, record that "SC-003 (mount half)" matches by text over `Shell.svelte`, `src/ui/**` and
+  `src/controller/**`, with its list of scanned texts, and that the design keeps it green with no amendment (research
+  R2, R13); if the landed guard differs from that, record the difference and stop the phase for the planner. Write
   the commit sha and one line per R1 item (`same` or the difference and its consequence) to the phase evidence. Also
   record whether 030's fixtures provide each FR-038 failure code and an inventory with fewer than four rows (FR-026);
   any that is missing is supplied by T012's controllable host (research R10), never by a 030 fixture addition. A
@@ -195,16 +205,16 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   deep contract path and no `src/ui/**` module; planted type-only and runtime edges as controls (research R1, R2).
   Prerequisites: T050.
   Adds: `packages/mission-shell/test/logic/settings-module-graph.test.ts`.
-- [ ] T007 [US1] [US2] Make the research R13 amendments, and only those, each of FR-004's three kinds:
+- [ ] T007 [US1] [US2] Make the research R13 amendments, and only those, each of one of FR-004's three kinds (this mission uses kinds 1
+  and 2 only):
   `packages/mission-shell/test/logic/routes.test.ts` (layout keys gain `settings`; the layout literal gains
   `settings: 'settings'`); `packages/mission-shell/test/shell/entry.test.ts` (`Destination['screen']` gains
   `'settings'`; `setClient(client, route?, projectId?)`; `keyof ShellOptions` nine keys; the mutual equality with
-  `Omit<ShellControllerOptions, 'afterRender' | 'settingsPort'>`); 030's
-  `packages/mission-shell/test/logic/settings-surface.test.ts` only if it matches by module (allow exactly
-  `src/ui/MissionShell.svelte` → `src/settings/session`). List each amendment with its kind in the phase evidence.
+  `Omit<ShellControllerOptions, 'afterRender' | 'settingsPort'>`). 030's
+  `packages/mission-shell/test/logic/settings-surface.test.ts` gets no amendment: the landed guard matches by text and
+  the design keeps it green (tasks header "030 guard"). List each amendment with its kind in the phase evidence.
   Prerequisites: T050.
-  Modifies: `packages/mission-shell/test/logic/routes.test.ts`, `packages/mission-shell/test/shell/entry.test.ts`,
-  `packages/mission-shell/test/logic/settings-surface.test.ts` (conditional).
+  Modifies: `packages/mission-shell/test/logic/routes.test.ts`, `packages/mission-shell/test/shell/entry.test.ts`.
 - T048 Removed (story-runner amendment, operator option b, 2026-12-31). The `settings` layout frame tests for T009
   are not written in this mission; they are `handoff-14.md` § A, for #14 to write and run. The ID is not reused.
 - [ ] T008 Commit T002–T007 alone, signed off: `test(029-shell-settings-tools): phase 1 red — settings
@@ -244,8 +254,11 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   `packages/mission-shell/src/generated/elements.d.ts`. Adds: `packages/mission-ui/CHANGELOG.md`.
 - [ ] T010 [US2] Complete `packages/mission-shell/src/controller/settings-port.ts` (types only; phase 1 members
   `isKnownTool`, `offer`, `onOfferChange`, `subscribe`, `destroy`; `data-model.md` `SettingsPort`) and
-  `packages/mission-shell/src/settings/sections.ts` (the section-to-capability table, from 030's constants), both
-  scaffolded by T050.
+  `packages/mission-shell/src/settings/sections.ts` (the section-to-capability table, from 030's constants imported
+  by the deep contract path), both scaffolded by T050. `settings-port.ts` takes any 030 vocabulary type only with
+  `import type` from the mission-ui root `@moes-media/mission-ui`, never the deep contract path, and contains no text
+  030's guard scans for (tasks header "030 guard"); `pnpm --filter @moes-media/mission-shell test:logic` keeps
+  `test/logic/settings-surface.test.ts` passing unchanged.
   Prerequisites: T009.
   Modifies: `packages/mission-shell/src/controller/settings-port.ts`, `packages/mission-shell/src/settings/sections.ts`.
 - [ ] T011 [US1] [US2] Extend `packages/mission-shell/src/controller/shell-controller.ts` and
@@ -494,7 +507,11 @@ and is not touched.
   live"), `packages/mission-shell/src/settings/subjects.ts` and `packages/mission-shell/src/settings/external-tools.ts`
   (their exports, no behaviour), and add the phase 3 members (`enterTools`, `leaveTools`, `projectChanged`, `intent`,
   `decodeDiagnostics`, `toolsView`) to `packages/mission-shell/src/controller/settings-port.ts` with inert
-  implementations in `packages/mission-shell/src/settings/session.ts`. Every pre-existing test passes. Commit,
+  implementations in `packages/mission-shell/src/settings/session.ts`. In `settings-port.ts` the signatures take
+  030's vocabulary types (`IntentName` for `intent`'s `name`) only with `import type` from the mission-ui root
+  `@moes-media/mission-ui` and the view types from `@moes-media/mission-ui/src/logic/external-tools-types`; never the
+  deep contract path, and no text 030's guard scans for (tasks header "030 guard"). Every pre-existing test passes,
+  030's `test/logic/settings-surface.test.ts` included, unchanged. Commit,
   signed off: `chore(029-shell-settings-tools): phase 3 scaffold`; run
   `.specify/extensions/story/scripts/scaffold.sh 3` and check `"recorded":true`. Tests import
   `external-tools-types.ts` as `../../../mission-ui/src/logic/external-tools-types` (relative specifier).
@@ -550,7 +567,11 @@ and is not touched.
   refusals; newest-issued inventory; one device patch; the Apply check; failure placement per SC-009; announcements
   as data); extend `packages/mission-shell/src/settings/session.ts` and the port in
   `packages/mission-shell/src/controller/settings-port.ts` with `enterTools`, `leaveTools`, `projectChanged`,
-  `intent`, `decodeDiagnostics`, `toolsView` (`data-model.md` `SettingsPort`).
+  `intent`, `decodeDiagnostics`, `toolsView` (`data-model.md` `SettingsPort`). In `settings-port.ts`, `intent`'s
+  `name` is typed `IntentName` by `import type` from the mission-ui root `@moes-media/mission-ui` and the view types
+  come from `@moes-media/mission-ui/src/logic/external-tools-types`; the file never writes the deep contract path and
+  contains no text 030's guard scans for (tasks header "030 guard"); 030's `test/logic/settings-surface.test.ts`
+  passes unchanged.
   Prerequisites: T032.
   Modifies: `packages/mission-shell/src/settings/subjects.ts`, `packages/mission-shell/src/settings/external-tools.ts`,
   `packages/mission-shell/src/settings/session.ts`, `packages/mission-shell/src/controller/settings-port.ts`.

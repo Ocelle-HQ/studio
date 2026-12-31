@@ -11,8 +11,15 @@ types (`ExternalToolsView`, `RowState`, `TestCandidate`, `TestOutcome`, `RowFail
 from `packages/mission-ui/src/index.ts` (phase 4), and imported with `import type` from the deep path
 `@moes-media/mission-ui/src/logic/external-tools-types` (in every phase, never from the root) by `src/settings/**`,
 `src/controller/settings-port.ts` and `src/controller/snapshot.ts` (mission-ui cannot import mission-shell, and
-`scripts/typings.mjs` needs every element property type exported by mission-ui). Node code reaches the vocabulary only
-through `@moes-media/mission-ui/src/contract/settings/index` (research R1).
+`scripts/typings.mjs` needs every element property type exported by mission-ui). Runtime imports of 030's vocabulary in
+Node code (`src/settings/**`, `src/testing.ts`, `src/client/settings-controllable.ts`, `test/logic/**`) use the deep
+path `@moes-media/mission-ui/src/contract/settings/index` (research R1). `src/controller/**` and `src/ui/**` never use
+that path: they take 030's vocabulary types (for example `IntentName`, the type of `SettingsPort.intent`'s `name`)
+only with `import type` from the mission-ui root `@moes-media/mission-ui`, which re-exports the vocabulary and is erased
+at compile time. No file under `src/controller/**`, `src/ui/**` or `src/Shell.svelte`, comments included, contains a
+text that 030's `test/logic/settings-surface.test.ts` scans for (`contract/settings`, `host-settings`, `late-results`,
+`settings-fixture`, the seven `safe*` entry-point names, `createLateResults`); the guard matches by text and stays
+unamended (research R2).
 
 ## Destination (extends `core/routes.ts`)
 
@@ -58,7 +65,7 @@ unknown in the controller.
 | `offer(state): SectionOffer \| 'pending'` | sections offered for `{ projectOpen, inDevelopment }`; `'pending'` until the first capability resolution settles |
 | `onOfferChange(listener): () => void` | the offer became resolved (once) |
 | `enterTools(binding)` / `leaveTools()` / `projectChanged(binding)` | visit boundaries for External tools (FR-035); `binding: string \| null` |
-| `intent(name, detail)` | an External tools intent from the screen, forwarded by the intent table; `name` is one of the four External tools intents (030's intent-name type), `detail` is undecoded |
+| `intent(name, detail)` | an External tools intent from the screen, forwarded by the intent table; `name` is one of the four External tools intents (030's `IntentName`, imported with `import type` from the mission-ui root, never the deep contract path; "Where types live"), `detail` is undecoded |
 | `decodeDiagnostics(detail): { tool?: string } \| null` | decodes a `studio-open-diagnostics` detail with 030's decoder (null when it does not decode, an unknown tool included) |
 | `toolsView(): ExternalToolsView` | the screen's current data (for the snapshot) |
 | `subscribe(listener)` | session state changed (the controller re-emits its snapshot) |

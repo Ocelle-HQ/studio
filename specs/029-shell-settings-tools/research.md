@@ -31,7 +31,16 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
     deep path above;
   - the element imports the vocabulary relatively (`../../contract/settings/index`);
   - `src/{core,controller,intents}` of mission-shell import mission-ui only with `import type` (layering);
-  - only the Svelte view and the element use the mission-ui root.
+  - `src/controller/**` and `src/ui/**` never write the deep contract path: 030's `settings-surface.test.ts` scans
+    their text (and `Shell.svelte`'s) for `contract/settings`, `host-settings`, `late-results`, `settings-fixture`,
+    the seven `safe*` names and `createLateResults`. They take 030's vocabulary types (for example `IntentName` in
+    `src/controller/settings-port.ts`) only with `import type` from the mission-ui root `@moes-media/mission-ui`,
+    which re-exports the vocabulary (`packages/mission-ui/src/index.ts`) and is erased at compile time, so Node never
+    loads the root; this passes the guard, the layering lint and svelte-check (architecture execution receipt 3,
+    disposable probe). The 029 view types keep their own deep path
+    `@moes-media/mission-ui/src/logic/external-tools-types`, which holds no scanned text. No comment in those
+    directories names a scanned text either;
+  - only the Svelte view and the element use the mission-ui root at runtime.
 - **Module-graph check**: a new logic test `test/logic/settings-module-graph.test.ts` walks the imports of
   `src/settings/session.ts`, `src/client/settings-controllable.ts` and of mission-ui's `src/logic/external-tools-*.ts`
   and asserts that none reaches an `elements/` module, `lit` or `@spec-kitty/*` (positive control: the walk of
@@ -73,11 +82,15 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
 - **Alternatives**: (a) import settings constants into `core/routes.ts` (rejected: breaks layering); (b) put the
   External tools state in the Svelte view (rejected: untestable in the CI-gated Node project, see R9); (c) create the
   session in `mount.ts` (rejected: it would have to cross public `ShellOptions`, and Svelte hosts would get none).
-- **030 guard**: 030's `test/logic/settings-surface.test.ts` asserts that `Shell.svelte`, `src/ui/**` and
-  `src/controller/**` never reference a settings entry point. This design keeps that true: only `src/settings/**`
-  calls `safe*`; `MissionShell.svelte` imports the session factory `createSettingsSession`, not an entry point. If
-  the landed guard matches by module rather than by name, phase 1 amends it to allow exactly the edge
-  `src/ui/MissionShell.svelte` → `src/settings/session` and records the amendment and why (R13).
+- **030 guard**: 030's landed `test/logic/settings-surface.test.ts` ("SC-003 (mount half)") reads every file of
+  `Shell.svelte`, `src/ui/**` and `src/controller/**` and fails if its text contains `contract/settings`,
+  `host-settings`, `late-results`, `settings-fixture`, a `safe*` entry-point name or `createLateResults`. It matches
+  by text, not by module edge. This design keeps it green with no amendment: only `src/settings/**` calls `safe*`
+  and imports the deep contract path; `MissionShell.svelte` imports the session factory `createSettingsSession` from
+  `../settings/session` (no scanned text); `src/controller/settings-port.ts` and `src/controller/snapshot.ts` take
+  030's vocabulary types with `import type` from the mission-ui root and the view types from
+  `@moes-media/mission-ui/src/logic/external-tools-types` (R1). T001 records the landed guard form; no task edits
+  030's test (R13).
 
 ## R3. Route grammar
 
@@ -542,8 +555,9 @@ The approved spec predated two inputs; round 1's fix step applied them to `spec.
 
 Each amendment is one of FR-004's three kinds (Kind column): (1) extends a pinned set with this mission's settings
 members, (2) adds the trailing optional `projectId` to the pinned `setClient` signature (existing parameters, order
-and meaning unchanged), (3) allows the one named edge `src/ui/MissionShell.svelte` → `src/settings/session` in a guard
-that keeps forbidding every other edge. Every other assertion of the file stays as it is. Phase 1 makes them in its red
+and meaning unchanged), (3) allows one named edge in a guard that keeps forbidding every other edge. This mission
+uses kinds (1) and (2) only: 030's `test/logic/settings-surface.test.ts` matches by text, not by module edge, and the
+design keeps it green (R1, R2), so it gets no amendment. Every other assertion of the file stays as it is. Phase 1 makes them in its red
 commit and lists them, with their kind, in its review evidence:
 
 | File | Assertion | Amendment | Kind | Why |
@@ -554,7 +568,7 @@ commit and lists them, with their kind, in its review evidence:
 | `test/shell/entry.test.ts` | `MountedShell` literal: `setClient(client, route?)` | `setClient(client, route?, projectId?)` | 2 | project identity (R4) |
 | `test/shell/entry.test.ts` | `keyof ShellOptions` is seven keys | nine keys: plus `settings` and `projectId` | 1 | new options (`contracts/shell-options.md`) |
 | `test/shell/entry.test.ts` | `ShellOptions` equals `Omit<ShellControllerOptions, 'afterRender'>`, both ways | `Omit<ShellControllerOptions, 'afterRender' \| 'settingsPort'>`, both ways | 1 (the excluded set) | `settingsPort` is controller-only, like `afterRender` |
-| 030 `test/logic/settings-surface.test.ts` | no `src/ui/**` source references a settings entry point | only if it matches by module: allow exactly `src/ui/MissionShell.svelte` → `src/settings/session` | 3 | R2 |
+| 030 `test/logic/settings-surface.test.ts` | "SC-003 (mount half)": no `Shell.svelte`, `src/ui/**` or `src/controller/**` file contains a scanned text | no amendment: the landed guard matches by text and the design keeps it green (`src/controller/**` and `src/ui/**` use the mission-ui root for vocabulary types, never the deep contract path) | — | R1, R2 |
 
 ## R14. Stories, their catalogue and the baselines this mission invalidates
 

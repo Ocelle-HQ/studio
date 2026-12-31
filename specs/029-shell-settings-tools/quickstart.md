@@ -15,8 +15,10 @@ pnpm test:scripts                                       # includes check-manifes
 npm run hygiene
 ```
 
-Expected: all pass. The pre-existing tests pass unchanged except the amendments of research R13, each of FR-004's three kinds (SC-003).
-Red evidence for every phase is the `test:logic` set named in the plan's phase table (research R9), after the phase's
+Expected: all pass. The pre-existing tests pass unchanged except the amendments of research R13, each of one of FR-004's three kinds (SC-003);
+030's `test/logic/settings-surface.test.ts` passes unamended (research R2).
+Red evidence for every phase is the CI-gated Node tests named in the plan's phase table (mission-shell `test:logic`,
+and phase 4's `scripts/check-manifest.test.mjs` in the story tooling's `node` suite; research R9), after the phase's
 signatures-only scaffold commit (`scaffold.sh <N>`). `typecheck` also type-checks every supplementary browser test,
 since all of them live in `packages/mission-shell/test/shell/`. No phase changes a file in `packages/mission-ui/test/`:
 the story tooling runs none of them, so one changed there makes `red.sh` and `tdd-check.sh` unusable (research R9).
