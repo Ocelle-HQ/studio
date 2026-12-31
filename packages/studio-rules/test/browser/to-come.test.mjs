@@ -890,6 +890,184 @@ describe('where nothing can come', { concurrency: 3 }, () => {
     });
   }
 
+  // ---- what was read of a version stays known ----
+
+  /** By the name of the row, where the details do not decide: what the host supplies, with the number of the details. */
+  const UNREAD_ROWS = {
+    'row 9, being read': (read_, of, order) => ({ details: [read_(of, order, 'reading')] }),
+    'row 10, unread': (read_, of, order) => ({ details: [read_(of, order, 'unread')] }),
+    'row 9, no details': () => ({ details: [] }),
+  };
+  /** What `check` throws goes to `wrong`, so that one page tells of all of them. */
+  const collects = (wrong) => (check) => {
+    try {
+      check();
+    } catch (error) {
+      if (error.code !== 'ERR_ASSERTION') throw error;
+      wrong.push(error.message.split('\n')[0].slice(0, 300));
+    }
+  };
+
+  for (const which of ['one', 'all']) {
+    test(`what was read of a version stays known, ${which}: a waiting rule that was answered elsewhere shows this version alone while its details do not decide`, async () => {
+      const of = which === 'one' ? own : forEveryone;
+      const inForce = approved({ id: 'v-old', rule: of.rule, project: of.project, appliesToPublicProject: true, text: 'The text before.' });
+      const content = { ...touches, inForce };
+      const now = { ...of, state: 'in-force', answer: EVE };
+      const tile = proposal(of, true);
+      const base = view({ proposals: read([tile]), rules: read([inForce]), details: [detail(of, 5, content)], previews: [preview(of, 6, leavesOut(of))] });
+      const ways = {
+        'in the list of approved rules': () => ({ rules: read([now]) }),
+        'it left its list': () => ({ proposals: read([]) }),
+        'approved, in the details of another rule': (order) => ({ more: [detail(publicVersion({ id: 'v-later', rule: of.rule, number: 9 }), order, { inForce: now })] }),
+      };
+      const wrong = [];
+      const check = collects(wrong);
+      await openScreen(gallery, { view: base }, async (page) => {
+        await openTile(page, of.text);
+        let order = 10;
+        const next = () => (order += 1);
+        const isAlone = async (where, sentence) => {
+          const now_ = await look(page);
+          assertSays(now_.all, where, of.text, sentence);
+          check(() => assertNothingToCome(now_.all, where));
+          check(() => assertSilent(now_.all, where, 'The text before.', 'The newer one of those.'));
+        };
+        const isOpen = async (where) => assertSays((await look(page)).all, where, TO_COME.AFTER_HEADING, 'The text before.', TO_COME.ENDS_HEADING);
+        await isOpen('at the start');
+        for (const [way, news] of Object.entries(ways)) {
+          const { more = [], ...lists } = news(next());
+          // First this, then the details are read again.
+          await supply(page, { view: { ...base, ...lists, details: [...base.details, ...more] } });
+          // Details that are there decide, whatever the list of approved rules says (host duty 11).
+          if (lists.rules) await isOpen(`${way}, row 15`);
+          for (const [row, unread] of Object.entries(UNREAD_ROWS)) {
+            const { details } = unread(detail, of, next());
+            await supply(page, { view: { ...base, ...lists, details: [...details, ...more] } });
+            await isAlone(`${way}, ${row}`, row.includes('unread') ? 'The details could not be read' : 'being read');
+          }
+          await supply(page, { view: { ...base, details: [detail(of, next(), content)] } });
+          await isOpen(`${way}, then newer details`);
+        }
+        const approvedNow = { ...base, rules: read([now]) };
+        await press(page, 'Approve');
+        await supply(page, { view: approvedNow });
+        await isAlone('row 1, on its way', of.text);
+        await supply(page, { view: { ...approvedNow, results: [result(of, 'approve', 90, { is: 'lost' })] } });
+        await isAlone('row 4, lost', 'Studio does not know if your answer arrived');
+        for (const [row, status] of [[3, 'offline'], [2, 'signed-out']]) {
+          await supply(page, { status });
+          assert.deepEqual((await look(page)).rows, [String(row)], status);
+          await isAlone(`row ${row}, ${status}`, of.text);
+        }
+        await supply(page, { status: 'ready', view: { ...approvedNow, results: [result(of, 'approve', 91, refused('record-changed'))] } });
+        assert.deepEqual((await look(page)).rows, ['5'], 'a refusal, and nothing was read since');
+        await isAlone('row 5, the rule changed', of.text);
+      });
+      assert.deepEqual(wrong, []);
+    });
+
+    test(`what was read of a version stays known, ${which}: an approved rule that does not count any more says nothing of public projects or of the version that waits while its details do not decide`, async () => {
+      const of = { ...(which === 'one' ? mine : forAll), publicApproval: PUBLIC_YES };
+      const newer = { ...of, id: 'v-newer', number: of.number + 1, text: 'The newer text.' };
+      const waits = publicVersion({ id: newer.id, rule: of.rule, number: newer.number, project: of.project, text: newer.text });
+      const content = { waiting: { id: waits.id, version: waits } };
+      const base = view({ rules: read([of]), details: [ruleDetail(of, 5, content)], previews: [preview(of, 6)] });
+      const ways = {
+        'a newer one in the list': () => ({ rules: read([newer]) }),
+        'it left its list': () => ({ rules: read([]) }),
+        'not in force, in the list': () => ({ rules: read([{ ...of, state: 'ended' }]) }),
+      };
+      const wrong = [];
+      const check = collects(wrong);
+      const texts = [HAVE, TO_COME.WAITS_FOR_IT, newer.text];
+      await openRule(gallery, base, of, async (page) => {
+        let order = 10;
+        const next = () => (order += 1);
+        const facts = async () => {
+          const now = await look(page);
+          return `${now.all} ${JSON.stringify(now.facts)}`;
+        };
+        const isAlone = async (where, sentence) => {
+          const all = await facts();
+          assertSays(all, where, of.text, sentence);
+          for (const each of texts) check(() => assertSilent(all, where, each));
+        };
+        const isOpen = async (where) => assertSays(await facts(), where, ...texts);
+        await isOpen('at the start');
+        for (const [way, lists] of Object.entries(ways)) {
+          await supply(page, { view: { ...base, ...lists() } });
+          for (const [row, unread] of Object.entries(UNREAD_ROWS)) {
+            await supply(page, { view: { ...base, ...lists(), ...unread(ruleDetail, of, next()) } });
+            await isAlone(`${way}, ${row}`, row.includes('unread') ? 'The details could not be read' : 'being read');
+          }
+          await supply(page, { view: { ...base, details: [ruleDetail(of, next(), content)] } });
+          await isOpen(`${way}, then newer details`);
+        }
+        // The version that waits was answered: only that part goes, also where the details decide.
+        const answered = { ...base, details: [ruleDetail(of, order, content), detail(waits, next(), 'gone')] };
+        await supply(page, { view: answered });
+        const open = await facts();
+        assertSays(open, 'row 15', HAVE);
+        check(() => assertSilent(open, 'row 15, the version that waited is gone', TO_COME.WAITS_FOR_IT, newer.text));
+        await press(page, 'Stop this rule');
+        const confirming = await facts();
+        assertSays(confirming, 'the confirmation', of.text);
+        check(() => assertSilent(confirming, 'the confirmation', TO_COME.WAITS_AND_GOES, newer.text));
+        await press(page, 'Stop this rule');
+        const stopping = { ...base, rules: read([newer]) };
+        await supply(page, { view: stopping });
+        await isAlone('row 1, on its way', of.text);
+        await supply(page, { view: { ...stopping, results: [result(of, 'stop', 90, { is: 'lost' })] } });
+        await isAlone('row 4, lost', 'Studio does not know if your answer arrived');
+        for (const [row, status] of [[3, 'offline'], [2, 'signed-out']]) {
+          await supply(page, { status });
+          assert.deepEqual((await look(page)).rows, [String(row)], status);
+          await isAlone(`row ${row}, ${status}`, of.text);
+        }
+        await supply(page, { status: 'ready', view: { ...stopping, results: [result(of, 'stop', 91, refused('record-changed'))] } });
+        assert.deepEqual((await look(page)).rows, ['5'], 'a refusal, and nothing was read since');
+        await isAlone('row 5, the rule changed', of.text);
+      });
+      assert.deepEqual(wrong, []);
+    });
+  }
+
+  test('after "newer-version" the modal never shows the text of the old version as that of the newer one, for a waiting and an approved rule', async () => {
+    const wrong = [];
+    const check = collects(wrong);
+    for (const [what, of, read_, lists, action, buttons] of [
+      ['a waiting rule', own, detail, (...all) => ({ proposals: read(all.map((each) => proposal(each))) }), 'approve', ['Approve']],
+      ['an approved rule', mine, ruleDetail, (...all) => ({ rules: read(all) }), 'stop', ['Stop this rule', 'Stop this rule']],
+    ]) {
+      const newer = { ...of, id: 'v-dates-3', number: 3, text: 'The newer text.' };
+      const base = view({ ...lists(of), details: [read_(of, 5)], previews: [preview(of, 6), preview(newer, 7)] });
+      await openScreen(gallery, { view: base }, async (page) => {
+        if (read_ === ruleDetail) await screenHelpers.showApproved(page);
+        await openTile(page, of.text);
+        for (const each of buttons) await press(page, each);
+        const heard = { ...base, results: [result(of, action, 9, refused('newer-version', { next: { kind: read_(of, 1).kind, id: newer.id } }))] };
+        const reads = async (where, content, order, more = {}) => {
+          await supply(page, { view: { ...heard, ...more, details: content === null ? heard.details : [read_(newer, order, content)] } });
+          const { all } = await look(page);
+          check(() => assertSilent(all, `${what}, ${where}`, of.text));
+          return all;
+        };
+        await reads('nothing was read of it', null);
+        await reads('it is being read', 'reading', 12);
+        const boxes = await page.locator('studio-rules-screen ocelle-dialog ocelle-notice:visible').evaluateAll((all) => all.map((each) => each.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
+        check(() => assert.ok(boxes.length === 2 && boxes[1].top - boxes[0].bottom >= 4, `${what}: two boxes that do not touch: ${JSON.stringify(boxes)}`));
+        await reads('it could not be read', 'unread', 12);
+        await reads('gone', 'gone', 13);
+        await reads('gone, and read again', 'reading', 14);
+        assertSays(await reads('with a new list', 'reading', 14, lists(newer)), `${what}, with a new list`, newer.text);
+        assertSays(await reads('its details', {}, 15, lists(newer)), `${what}, its details`, newer.text);
+        assertSays(await reads('read once more', 'reading', 16, lists()), `${what}, read once more`, newer.text);
+      });
+    }
+    assert.deepEqual(wrong, []);
+  });
+
   test('a rule that was stopped, and its details then show another state: its tile and its modal do not say that public projects do not get it yet', async () => {
     for (const of of [mine, forAll]) {
       const base = view({ rules: read([of]), details: [ruleDetail(of, 5)] });

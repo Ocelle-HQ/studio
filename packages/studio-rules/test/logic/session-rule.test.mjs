@@ -29,6 +29,7 @@ import {
 
 // The scaffold of this phase does not have this helper. It is looked up when a test uses it, not while the file loads.
 const saysYet = (...of) => sessionHelpers.saysYet(...of);
+const isStillOpen = (...of) => sessionHelpers.isStillOpen(...of);
 
 const plain = approved();
 const own = forDocs();
@@ -919,8 +920,46 @@ for (const [what, of] of [['for one project', own], ['for all projects', forDocs
       it.taken();
       assertOffer(it, 11, ['go-on']);
       it.press('go-on');
-      assert.deepEqual(both(), [true, true], 'the person went on');
+      assert.deepEqual(both(), [false, true], 'the person went on, and the newer one counts');
     }
+  });
+
+  test(`an approved rule ${what}, and the newer version that a refusal named: the old one is over only when the newer one is known to count`, () => {
+    const newer = { ...of, id: next.id, number: 3, text: next.text };
+    const waits = { ...newer, state: 'waiting', answer: null };
+    for (const [name, more, isYet] of [
+      ['it waits', { details: [ruleDetail(of, 5), detail(waits, 12)] }, true],
+      ['it is gone', { details: [ruleDetail(of, 5), ruleDetail(newer, 12, 'gone')] }, true],
+      ['it is not in force', { details: [ruleDetail(of, 5), ruleDetail({ ...newer, state: 'ended' }, 12)] }, true],
+      ['it counts, and that was read after the refusal', { details: [ruleDetail(of, 5), ruleDetail(newer, 12)] }, false],
+      ['it counts, and that was read before the refusal', { details: [ruleDetail(of, 5), ruleDetail(newer, 7)] }, false],
+      ['it counts, in the details of another rule', { details: [ruleDetail(of, 5), detail(publicVersion({ id: 'v-waits', number: 4 }), 12, { inForce: newer })] }, false],
+      ['it counts, in the list', { rules: read([of, newer]) }, false],
+    ]) {
+      const it = base();
+      it.open(of, 'rule');
+      for (const each of PRESSES.stop) it.press(each);
+      it.supply({ results: [result(of, 'stop', 9, NEWER)] });
+      it.supply(more);
+      it.supply({ results: [] });
+      // Nothing decides any more: only what was read of the two counts.
+      const { standing } = it.session;
+      const old = (session) => saysYet(of, { ...session, standing: {} }, it.view);
+      assert.ok(Object.keys(standing).length > 0 || it.offer() !== null, name);
+      assert.equal(old(it.session), isYet, name);
+      it.supply({ details: [ruleDetail(newer, 13, 'unread'), ruleDetail(of, 14, 'reading')] });
+      assert.equal(old(it.session), isYet, `${name}, then nothing`);
+      it.supply({ details: [ruleDetail(of, 20)] });
+      assert.equal(old(it.session), true, `${name}, then newer details of the old one`);
+    }
+  });
+
+  test(`an approved rule ${what}: a list that shows only its yes says nothing of whether it counts, so details from before that list still end it`, () => {
+    const it = base();
+    it.supply({ rules: read([yes]), details: [ruleDetail(of, 30, 'reading')] });
+    assert.equal(isStillOpen(it.session, 'rule', of.id), true, 'the list');
+    it.supply({ details: [ruleDetail({ ...yes, state: 'ended' }, 30)] });
+    assert.equal(isStillOpen(it.session, 'rule', of.id), false, 'the reading that was under way');
   });
 
   test(`an approved rule ${what}, after a stored yes for public projects: the list first and the details first; an older one of the two brings nothing back`, () => {
@@ -1077,6 +1116,115 @@ for (const [what, of] of [['for one project', own], ['for all projects', forDocs
   });
 }
 
+// ---- what was read of a version stays known ----
+
+for (const [what, project] of [['for one project', DOCS_SITE], ['for all projects', null]]) {
+  const waits = publicVersion({ project });
+  const now = forDocs({ project });
+  const later = forDocs({ id: 'v-dates-3', number: 3, text: 'The next one.', project });
+  const answers = (action, outcome) => (it) => {
+    it.open(now, 'rule');
+    for (const each of { stop: ['stop', 'confirm-stop'], 'give-to-public': ['ask-public', 'give-to-public'] }[action]) it.press(each);
+    it.close();
+    it.supply({ results: [result(now, action, 9, outcome)] });
+  };
+  const rejects = (outcome) => (it) => {
+    it.open(waits);
+    for (const each of ['reject', 'confirm-reject']) it.press(each);
+    it.close();
+    it.supply({ results: [result(waits, 'reject', 9, outcome)] });
+  };
+  const supplies = (over) => (it) => it.supply(over);
+  const KINDS = {
+    proposal: {
+      of: waits,
+      read_: detail,
+      list: { proposals: read([proposal(waits)]) },
+      ways: {
+        'gone': supplies({ details: [detail(waits, 20, 'gone')] }),
+        'it left its list': supplies({ proposals: read([]) }),
+        'it left its list, after it was read in the details of another rule': (it) => {
+          it.supply({ details: [ruleDetail(now, 20, { waiting: { id: waits.id, version: waits } })] });
+          it.supply({ proposals: read([]) });
+        },
+        'a stored answer': rejects({ is: 'stored', version: null }),
+        '"answered"': rejects(refused('answered', { answer: now.answer })),
+        'a no in its details': supplies({ details: [detail({ ...waits, state: 'rejected', answer: { ...now.answer, yes: false } }, 20)] }),
+        'an answer in its details, and the old state': supplies({ details: [detail({ ...waits, answer: now.answer }, 20)] }),
+        'another state in its details': supplies({ details: [detail({ ...waits, state: 'ended' }, 20)] }),
+        'the list of approved rules': supplies({ rules: read([now]) }),
+        'approved, in the details of another rule': supplies({ details: [detail(publicVersion({ id: 'v-other', number: 9 }), 20, { inForce: now })] }),
+      },
+      no: {
+        'a newer one waits': supplies({ proposals: read([proposal(waits), proposal({ ...waits, id: later.id, number: 3 })]) }),
+        'an answer that did not count': rejects({ is: 'no-proof' }),
+      },
+    },
+    rule: {
+      of: now,
+      read_: ruleDetail,
+      list: { rules: read([now]) },
+      ways: {
+        'gone': supplies({ details: [ruleDetail(now, 20, 'gone')] }),
+        'it left its list': supplies({ rules: read([]) }),
+        'a stored stop': answers('stop', { is: 'stored', version: null }),
+        '"rule-ended"': answers('stop', refused('rule-ended')),
+        'another state in its details': supplies({ details: [ruleDetail({ ...now, state: 'ended' }, 20)] }),
+        'another state in the list': supplies({ rules: read([{ ...now, state: 'ended' }]) }),
+        'a newer one beside it in the list': supplies({ rules: read([now, later]) }),
+        'a newer one in its place in the list': supplies({ rules: read([later]) }),
+      },
+      no: {
+        'a stored yes for public projects': answers('give-to-public', { is: 'stored', version: { ...now, publicApproval: PUBLIC_YES } }),
+        'the list with that yes': supplies({ rules: read([{ ...now, publicApproval: PUBLIC_YES }]) }),
+        'it does not wait any more': supplies({ details: [detail(waits, 20, 'gone')] }),
+        'an older one in the list': supplies({ rules: read([now, { ...later, number: 1 }]) }),
+        'a newer one of another rule in the list': supplies({ rules: read([now, { ...later, rule: 'r-other' }]) }),
+        'a newer one that waits': supplies({ proposals: read([proposal({ ...waits, id: later.id, number: 3 })]) }),
+        'an answer that did not count': answers('stop', { is: 'no-proof' }),
+      },
+    },
+  };
+  for (const [kind, { of, read_, list, ways, no }] of Object.entries(KINDS)) {
+    test(`what was read of ${kind === 'rule' ? 'an approved' : 'a waiting'} version stays known, ${what}: each way in which it is over, until newer details with content take it back`, () => {
+      const start = () => {
+        const it = screen(view({ ...list, details: [read_(of, 5)], previews: [preview(of, 6)] }));
+        it.tab(kind === 'rule' ? 'rules' : 'proposals');
+        return it;
+      };
+      const wrong = [];
+      for (const [way, happens] of Object.entries(ways)) {
+        const it = start();
+        const isOpen = () => isStillOpen(it.session, kind, of.id);
+        assert.equal(isOpen(), true, `${way}: before`);
+        happens(it);
+        if (isOpen()) wrong.push(way);
+        for (const [name, data] of [
+          ['reading', { details: [read_(of, 40, 'reading')] }],
+          ['unread', { details: [read_(of, 40, 'unread')] }],
+          ['no details', { details: [] }],
+          ['older details', { details: [read_(of, 4)] }],
+          ['lists that are unread', { rules: { state: 'unread' }, proposals: { state: 'unread' } }],
+          ['a new list like the old one', { rules: read([]), proposals: read([]), ...list }],
+        ]) {
+          it.supply(data);
+          if (isOpen()) wrong.push(`${way}, then ${name}`);
+        }
+        it.supply({ details: [read_(of, 50)] });
+        assert.equal(isOpen(), true, `${way}: newer details`);
+        it.supply({});
+        assert.equal(isOpen(), true, `${way}: it stays so`);
+      }
+      for (const [way, happens] of Object.entries(no)) {
+        const it = start();
+        happens(it);
+        if (!isStillOpen(it.session, kind, of.id)) wrong.push(`${way} ends nothing`);
+      }
+      assert.deepEqual(wrong, []);
+    });
+  }
+}
+
 // ---- random sequences beside the model ----
 
 test('in random sequences the screen offers and sends exactly what data-model.md says, for approved rules and the question', () => {
@@ -1089,5 +1237,6 @@ test('in random sequences the screen offers and sends exactly what data-model.md
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, '10a', 11, '11a', 12, 14, 15]) assert.ok(counts[`U${row}`] > 50, `row ${row} of the question came up: ${JSON.stringify(counts)}`);
   assert.ok(counts.stop > 300 && counts['give-to-public'] > 500, JSON.stringify(counts));
   for (const each of ['a message, short', 'a message, with more', 'a message, cut', 'yet true', 'yet false']) assert.ok(counts[each] > 50, `"${each}" came up: ${JSON.stringify(counts)}`);
+  for (const each of ['another message, short', 'another message, with more', 'rule open true', 'rule open false', 'proposal open true', 'proposal open false']) assert.ok(counts[each] > 50, `"${each}" came up: ${JSON.stringify(counts)}`);
   assert.ok(counts['joined, then ended'] > 20, `a read that was under way at the press ended: ${JSON.stringify(counts)}`);
 });

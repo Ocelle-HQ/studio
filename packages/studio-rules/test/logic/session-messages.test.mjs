@@ -645,6 +645,12 @@ test('an answer that did not count: what the person can do goes for good when ne
     ['being read', { kind: 'proposal' }, { details: [detail(waits, 30, 'reading')] }, false],
     ['could not be read', { kind: 'proposal' }, { details: [detail(waits, 30, 'unread')] }, false],
     ['the host takes the list and the details away', { kind: 'proposal' }, { proposals: { state: 'unread' }, details: [] }, false],
+    ['it is in the list of approved rules', { kind: 'proposal' }, { rules: read([rule]) }, true],
+    ['approved, in the details of another rule', { kind: 'proposal' }, { details: [old, detail(publicVersion({ id: 'v-later', number: 9 }), 30, { inForce: rule })] }, true],
+    ['a newer version of it waits', { kind: 'proposal' }, { proposals: read([proposal(waits), proposal({ ...waits, id: NEXT.id, number: 3 })]) }, false],
+    ['a newer version of it is in the list', { kind: 'rule' }, { rules: read([rule, { ...NEXT, project: null }]) }, true],
+    ['not in force, in the details of another rule', { kind: 'rule' }, { details: [detail(publicVersion({ id: 'v-later', number: 9 }), 30, { inForce: { ...rule, state: 'ended' } })] }, true],
+    ['a newer version of it waits', { kind: 'rule' }, { proposals: read([proposal({ ...waits, id: NEXT.id, number: 3 })]) }, false],
     ['gone', { kind: 'rule' }, { details: [ruleDetail(rule, 30, 'gone')] }, true],
     ['given to public projects', { kind: 'rule' }, { details: [ruleDetail({ ...rule, publicApproval: PUBLIC_YES }, 30)] }, true],
     ['it left its list', { kind: 'rule' }, { rules: read([]) }, true],
@@ -668,7 +674,7 @@ test('an answer that did not count: what the person can do goes for good when ne
       assert.deepEqual(messageAt(it, 9, where), { isCut: false, isOld: false }, `${where}: before`);
       it.supply(news);
       if (messageAt(it, 9, where).isCut !== isCut) wrong.push(where);
-      it.supply({ proposals: read([proposal(waits)]), rules: read([rule]), details: [isRule ? ruleDetail(rule, 90) : detail(waits, 90)] });
+      it.supply({ proposals: read([proposal(waits)]), rules: read(isRule ? [rule] : []), details: [isRule ? ruleDetail(rule, 90) : detail(waits, 90)] });
       if (messageAt(it, 9, where).isCut !== isCut) wrong.push(`${where}, then data that would allow it`);
     }
   }
