@@ -296,6 +296,62 @@ describe('where nothing can come', { concurrency: 3 }, () => {
     });
   }
 
+  // ---- row 11: the state, if it is why nothing can come ----
+
+  const CANNOT = { P: 'Studio does not know the state of this rule, so you cannot answer it here:', R: 'Studio does not know the state of this rule, so you cannot change anything here:' };
+  const NOT_SHOWN = 'The change is in details that are not shown here.';
+  for (const [what, name, of, sentence] of [
+    ['a waiting rule for one project', 'P', own, CANNOT.P],
+    ['a waiting rule for all projects', 'P', forEveryone, CANNOT.P],
+    ['an approved rule for one project', 'R', mine, CANNOT.R],
+    ['an approved rule for all projects', 'R', forAll, CANNOT.R],
+    ['the question for one project', 'U', mine, CANNOT.R],
+    ['the question for all projects', 'U', forAll, CANNOT.R],
+  ]) {
+    test(`row 11 of ${what}: the box says the new state if nothing can come because of it, in the words of row 12`, async () => {
+      const read_ = name === 'P' ? detail : ruleDetail;
+      const base = view({ ...(name === 'P' ? { proposals: read([proposal(of)]) } : { rules: read([of]) }), details: [read_(of, 5)], previews: [preview(of, 6)] });
+      const use = async (page) => {
+        if (name === 'U') await press(page, 'Give it to public projects');
+        const box = async (row) => {
+          const found = page.locator(`studio-rules-screen ocelle-dialog ocelle-notice[data-row="${row}"]`);
+          assert.equal(await found.count(), 1, `the box of row ${row}`);
+          return (await found.textContent()).replace(/\s+/g, ' ').trim();
+        };
+        const news = (order, over) => supply(page, { view: { ...base, details: [read_({ ...of, ...over }, order)] } });
+        // It still waits or counts: nothing is said of its state.
+        await news(10, { reason: 'Another one.' });
+        assertSilent(await box(11), 'still open', 'the state of this rule');
+        for (const [order, state] of [[11, 'ended'], [12, 'paused']]) {
+          await news(order, { state });
+          const now = await box(11);
+          assertSays(now, state, 'This rule has changed', `${sentence} ${state}`);
+          assertSilent(now, state, NOT_SHOWN);
+        }
+        await press(page, 'Go on with the new state');
+        const [said, ...rest] = (await box(12)).split(sentence);
+        assert.deepEqual([said, rest.map((each) => each.trim())], ['', ['paused']], 'row 12 has the same words');
+      };
+      if (name !== 'P') return openRule(gallery, base, of, use);
+      return openScreen(gallery, { view: base }, async (page) => {
+        await openTile(page, of.text);
+        await use(page);
+      });
+    });
+  }
+
+  test('a state with a hidden character in the question: its mark and the warning, in rows 11 and 12 (FR-009)', async () => {
+    const base = view({ rules: read([forAll]), details: [ruleDetail(forAll, 5)], previews: [preview(forAll, 6)] });
+    await openRule(gallery, base, forAll, async (page) => {
+      await press(page, 'Give it to public projects');
+      await supply(page, { view: { ...base, details: [ruleDetail({ ...forAll, state: 'pau\u200Bsed' }, 12)] } });
+      for (const row of [11, 12]) {
+        assertSays((await look(page)).text, `row ${row}`, 'zero-width space', 'This rule has a character you cannot see', 'its state');
+        if (row === 11) await press(page, 'Go on with the new state');
+      }
+    });
+  });
+
   // ---- row 7 of a waiting rule, and the public flag of its project ----
 
   test('row 7 of a rule for one project: that no project gets it yet is said only while that project is known to be public', async () => {

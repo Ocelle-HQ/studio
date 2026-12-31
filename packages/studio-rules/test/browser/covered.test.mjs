@@ -291,7 +291,8 @@ test('each text from Kiblet in the modal: a hidden character has its mark and a 
   base.detail.version = { ...of, links: [...of.links, toRule] };
   base.preview[0].leftOut.push({ link: { ...toRule, rule: 'r-any-left' }, canAppear: true });
   const LINKS_TO_RULES = ['detail.version.links[1].rule', 'preview[0].leftOut[1].link.rule'];
-  const isShown = (path) => LINKS_TO_RULES.includes(path) || (path !== 'detail.version.state' && !NOT_SHOWN.some(([which]) => which.test(path)));
+  // The state counts as shown: the box in row 11 names one that is not `waiting`.
+  const isShown = (path) => LINKS_TO_RULES.includes(path) || !NOT_SHOWN.some(([which]) => which.test(path));
   let order = 10;
   const dataOf = (parts) => {
     order += 1;
