@@ -400,6 +400,9 @@ lost approval of the open modal does not come to row 7 in this case (next paragr
 there, then details with an answer of somebody else; a yes and a no; with and without the missing yes for public
 projects; an approved version that is not in force any more: nothing about public projects or the tab "Approved".
 
+In rows 7 and 8 no yes can come any more. So the modal does not say there which rules a yes would end, what
+it would take away from public projects, or that Studio asks about them next. Tests: a yes and a no in the details of a version that ends other rules.
+
 **A lost approval that was stored (US3-4, FR-037).** It counts as done, so U takes the place of the open modal, as after
 `stored` (US4-3), if all of these hold when details end the loss:
 
