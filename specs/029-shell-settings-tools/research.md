@@ -170,8 +170,9 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
 ## R6. The settings frame inside today's `sk-mission-shell`
 
 - **Decision**: add one layout value `settings` to `sk-mission-shell` and to mission-ui's `ShellLayout`
-  (`src/shell-types.ts`), additive (FR-012). In that layout the frame draws no nav items, no rail, no project or
-  mission head of its own, and no section navigation landmark (no empty `<nav aria-label="Section navigation">`). It
+  (`src/shell-types.ts`), additive (FR-012). In that layout the frame draws, at every tier (sidebar, icon column,
+  flyout and drawer), no nav items (the footer item included), no rail or drawer rail strip, no project or mission
+  head of its own, and no section navigation landmark (no empty `<nav aria-label="Section navigation">`). It
   renders the `sidebar-section` slot as the sidebar's content at the expanded tier, in the flyout at the collapsed
   tier and in the drawer at the mobile tier, with the sidebar label "Settings sidebar".
 - **Collapsed-tier flyout toggle** (squad PLAN-A11Y-1-002): in layout `settings` the icon column holds one
@@ -270,8 +271,8 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   intents. Expansion state, the mode choice and the draft text are internal UI state of the element (like an input's
   value). **No new event** is added (FR-030).
 - **Pure modules** (operator fork F5 = a): the element's decisions live in pure modules under
-  `packages/mission-ui/src/logic/` that a CI-gated Node test can import by deep path; the element only renders their
-  results and wires events:
+  `packages/mission-ui/src/logic/` that a CI-gated Node test can import by a relative file path (R1); the element
+  only renders their results and wires events:
   - `external-tools-types.ts`: `RowState`, `TestCandidate`, `TestOutcome`, `RowFailure`, `ScreenNotice`,
     `Announcement`, `AnnouncementKey`, `SavedLocations`, `ExternalToolsView` (data-model). Declared here, exported from
     `packages/mission-ui/src/index.ts` (phase 4, for `typings.mjs` and hosts), and imported by the shell with
@@ -355,14 +356,15 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
     change on `setClient`, one External tools entry read); the fake port is kept for controller-only edge cases;
   - the settings session (reads, decode first, intents, refusals, stale results, pending, project change,
     announcements as data);
-  - the element's row model and copy table through their deep paths (`external-tools-row`, `external-tools-copy`);
+  - the element's row model and copy table through their relative file paths (R1; `external-tools-row`,
+    `external-tools-copy`);
   - the intent table forwarding and `openDiagnostics`;
   - the module graph (R1) and the element manifest (it declares exactly the five fired intents and no
     `studio-open-setup-guidance`).
 - **Success criteria split**:
   - SC-001, SC-002 (destination and notification part) and SC-004 (shell refusal part): Node.
   - SC-005: the session carries the stale A answer, test pending, test failed or not `available`, patch pending,
-    and A to B with a newer test issued; the row model (Node, deep path) carries any edit, edit back to A, empty
+    and A to B with a newer test issued; the row model (Node, relative path) carries any edit, edit back to A, empty
     draft and mode switch.
   - SC-006: the view-model rows and totals (from `inventoryTotals`) in Node; the rendered rows and totals in the
     element's browser tests (recorded or "not run").
@@ -443,8 +445,9 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
 - **Themes**: light and dark are exercised by the supplementary browser tests above (setting `data-theme`), and by
   story-level light variants (R14); any theme case that does not run is reported "not run".
 - **Rationale**: "Keep CI lean" — no new CI job. Constitution VIII: a check that did not run is reported, never passed.
-- **Alternatives**: a tooling change adding a mission-ui suite to the story runner or a new exemption kind (fork
-  option b, not chosen); a test-only stand-in for `@spec-kitty/elements` (fork option c, not chosen); keeping the
+- **Alternatives**: a tooling change adding a mission-ui suite to the story runner or a new exemption kind (squad
+  fork F5, PLAN-TESTABILITY-1-001, its second option, not chosen); a test-only stand-in for `@spec-kitty/elements`
+  (squad fork F6, PLAN-TESTABILITY-1-002, its third option, not chosen); keeping the
   element's browser tests in `packages/mission-ui/test/` (rejected by the story-runner amendment: no runner, exit 2);
   writing the frame tests in this mission's red commits (the former C1 option c, replaced by option b for the same
   reason).

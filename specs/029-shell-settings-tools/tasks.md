@@ -218,12 +218,17 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   marker results (`data-model.md` `Destination`). Widen `Screen` and `Layout` in
   `packages/mission-ui/src/shell-types.ts` and accept layout `settings` in
   `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts` (additive, as `handoff-14.md` § A states
-  for #14's tests; reviewed against that section at the phase review), with the
+  for #14's tests; the phase review checks the diff against all four items of § A, since no test in this mission
+  does), with the
   rendering in the sibling files that draw it: in `packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`
-  the sidebar (`renderSidebar`) and the icon column (`renderIconColumn`) render no nav items, no section navigation
-  landmark (no `<nav aria-label="Section navigation">`) and no project or mission head in layout `settings`, with the
-  sidebar label "Settings sidebar"; in `packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts` the
-  flyout (`renderFlyout`) and the drawer (`renderDrawer`) use the same label and render the `sidebar-section` slot
+  the sidebar (`renderSidebar`) and the icon column (`renderIconColumn`) render no nav items (the footer item
+  included), no section navigation landmark (no `<nav aria-label="Section navigation">`) and no project or mission
+  head in layout `settings`, with the sidebar label "Settings sidebar"; in
+  `packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts` the flyout (`renderFlyout`) and the drawer
+  (`renderDrawer`) use the same label and render the `sidebar-section` slot, and in layout `settings` they too draw
+  no head (`renderHead`), no section navigation (`renderSectionNav`), no footer item (`renderFooter`) and no rail
+  strip (`renderStrip`); the drawer keeps its close button. One way is to make `renderHead`, `renderSectionNav` and
+  `renderFooter` return `nothing` in layout `settings`, which serves the sidebar, flyout and drawer alike
   (research R6); regenerate `packages/mission-ui/custom-elements.json` and `packages/mission-shell/src/generated/elements.d.ts`;
   create `packages/mission-ui/CHANGELOG.md` with the entry.
   Prerequisites: T008.
@@ -582,8 +587,8 @@ the evidence); against the scaffold they also carry svelte-check diagnostics (ta
 `packages/mission-shell/src/generated/elements.d.ts`, `packages/mission-shell/src/intents/table.ts`,
 `packages/mission-shell/src/controller/shell-controller.ts`, `packages/mission-shell/src/ui/MissionShell.svelte`,
 `packages/mission-shell/src/stories/settings.stories.ts`, `scripts/check-manifest.mjs`,
-`scripts/check-manifest.test.mjs`, `scripts/settings-story-catalogue.test.mjs`, `package.json`,
-`eslint.data-driven.config.mjs` (only if T001 found 030's selectors flag the intent literals),
+`scripts/check-manifest.test.mjs`, `scripts/settings-story-catalogue.test.mjs`, `package.json` (`test:scripts`, in
+T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 found 030's selectors flag the intent literals),
 `packages/mission-shell/test/shell/studio-external-tools-screen.render.test.ts`,
 `packages/mission-shell/test/shell/studio-external-tools-screen.states.test.ts`,
 `packages/mission-shell/test/shell/studio-external-tools-screen.editing.test.ts`,
@@ -605,7 +610,7 @@ the evidence); against the scaffold they also carry svelte-check diagnostics (ta
   `packages/mission-ui/src/logic/external-tools-row.ts` and `packages/mission-ui/src/logic/external-tools-copy.ts`
   (their exports with signatures, no behaviour);
   `packages/mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen.ts` (the element class
-  registered under `studio-external-tools-screen`, rendering nothing, with no public properties, no Ocelle
+  `StudioExternalToolsScreen`, exported and registered under `studio-external-tools-screen`, rendering nothing, with no public properties, no Ocelle
   registration imports and no events, so T046's files are red on the scaffold by svelte-check diagnostics); and
   `packages/mission-ui/src/elements/studio-external-tools-screen/fixtures.ts` (the element-local fixtures: data only,
   typed by `external-tools-types.ts`, which T046 imports). Do not export the element from
@@ -666,10 +671,13 @@ the evidence); against the scaffold they also carry svelte-check diagnostics (ta
   events in `packages/mission-ui/custom-elements.json` equal 030's constants for the five fired intents and omit
   `studio-open-setup-guidance` (research R12). Extend `packages/mission-shell/test/logic/settings-module-graph.test.ts`
   to the mission-ui logic modules. Create `scripts/check-manifest.test.mjs` (plants `studio-x` passes, `other-x`
-  fails, a non-literal dispatch name fails) and add it to `test:scripts` in `package.json`.
+  fails, a non-literal dispatch name fails). Do not change `package.json` here: it is not in the story configuration's
+  `test_pathspec`, so it would make T041's red commit not tests-only (`red.sh` would record nothing). The story
+  tooling's `node` suite runs every `*.test.mjs`, so the new file is red evidence without being listed; T044 adds it
+  to `test:scripts`.
   Prerequisites: T053.
   Adds: `packages/mission-shell/test/logic/external-tools-manifest.test.ts`, `scripts/check-manifest.test.mjs`.
-  Modifies: `packages/mission-shell/test/logic/settings-module-graph.test.ts`, `package.json`.
+  Modifies: `packages/mission-shell/test/logic/settings-module-graph.test.ts`.
 - [ ] T046 [P] [US3] [US4] [US5] Supplementary browser tests (not red evidence), written before the implementation,
   in mission-shell (story-runner amendment, operator option b: the story tooling runs no `packages/mission-ui/test/`
   file, so these are svelte-check-only for it, type-checked in CI by mission-shell's `typecheck` and run focused in
@@ -690,7 +698,12 @@ the evidence); against the scaffold they also carry svelte-check diagnostics (ta
   `../../../mission-ui/src/elements/studio-external-tools-screen/fixtures`) and the property types with `import type`
   from `../../../mission-ui/src/logic/external-tools-types`; never the mission-ui root, never the bare
   `@moes-media/mission-ui/src/...` form, never `lit` (mission-shell has no `lit` dependency; create the element with
-  `document.createElement`, set its typed properties and await `updateComplete`). Each file sets the element's typed
+  `document.createElement`, set its typed properties and await `updateComplete`). Each file types the created
+  element with the class it imports from the element module
+  (`document.createElement('studio-external-tools-screen') as StudioExternalToolsScreen`), never through
+  `HTMLElementTagNameMap` or as a plain `HTMLElement`: on the phase base the missing import makes the class `any`, so
+  the file's only diagnostic is the missing module (TS2307, module-not-found alone, as FR-018 requires), and on the
+  scaffold the undeclared properties give a test-located diagnostic (TS2339). Each file sets the element's typed
   properties, which T053's scaffold does not declare, so it is red on the scaffold by svelte-check. The Ocelle tokens
   come from `packages/mission-shell/test/setup/browser.ts` (T023), so the files import no stylesheet. The files do not
   import `@ocelle/elements` themselves: the render file imports only the element module and asserts that
@@ -706,7 +719,9 @@ the evidence); against the scaffold they also carry svelte-check diagnostics (ta
   `packages/mission-shell/test/shell/studio-external-tools-screen.events.test.ts`.
 - [ ] T041 Commit T037–T040 and T046 alone, signed off: `test(029-shell-settings-tools): phase 4 red — external tools
   screen and wiring`. Run `.specify/extensions/story/scripts/red.sh 4 phase`; check `"red":true` and
-  `"recorded":true`; record the `scripts/check-manifest.test.mjs` failure and the failing output of quickstart's
+  `"recorded":true` (the commit changes only `test_pathspec` files: no `package.json`, T040);
+  check that `red-phase.log` shows `scripts/check-manifest.test.mjs` failing on the `studio-x` plant in the `node`
+  suite; record the failing output of quickstart's
   phase 4 mission-shell `unit` command on T046's files in the evidence, as additional red. The commit changes no file
   in `packages/mission-ui/test/`.
   Prerequisites: T037–T040, T046.
@@ -744,7 +759,7 @@ the evidence); against the scaffold they also carry svelte-check diagnostics (ta
   `packages/mission-ui/src/elements/studio-external-tools-screen/fixtures.ts`, `packages/mission-ui/src/index.ts`,
   `packages/mission-ui/custom-elements.json`, `packages/mission-ui/CHANGELOG.md`.
 - [ ] T044 [US3] [US4] Accept the `studio-` prefix beside `sk-` in `scripts/check-manifest.mjs`, keeping the
-  literal-name rule. Regenerate `packages/mission-shell/src/generated/elements.d.ts`; add the table entries to
+  literal-name rule, and add `scripts/check-manifest.test.mjs` (T040) to `test:scripts` in `package.json`. Regenerate `packages/mission-shell/src/generated/elements.d.ts`; add the table entries to
   `packages/mission-shell/src/intents/table.ts` (`satisfies` 030's intent-name type) and give `HostingTag`, declared
   in that file, the element's tag; add `settingsIntent` and `openDiagnostics` to
   `packages/mission-shell/src/controller/shell-controller.ts`; render the
@@ -752,7 +767,7 @@ the evidence); against the scaffold they also carry svelte-check diagnostics (ta
   found 030's data-driven selectors flag the element file or `table.ts`, add a narrow allow-list entry for exactly
   those files to `eslint.data-driven.config.mjs` and record it.
   Prerequisites: T043.
-  Modifies: `scripts/check-manifest.mjs`, `packages/mission-shell/src/generated/elements.d.ts`,
+  Modifies: `scripts/check-manifest.mjs`, `package.json`, `packages/mission-shell/src/generated/elements.d.ts`,
   `packages/mission-shell/src/intents/table.ts`, `packages/mission-shell/src/controller/shell-controller.ts`,
   `packages/mission-shell/src/ui/MissionShell.svelte`, `eslint.data-driven.config.mjs` (conditional).
 - [ ] T045 [P] [US3] [US4] [US5] Stories SET-S-01 to SET-S-15 in
