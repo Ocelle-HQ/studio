@@ -1000,7 +1000,6 @@ for (const [what, of] of [['for one project', own], ['for all projects', forDocs
   test(`an approved rule ${what}: once it is known that no yes for public projects can come, no later reading without content and no list brings "yet" back; newer details do`, () => {
     const eve = { ...of, publicApproval: { ...PUBLIC_YES, by: 'Eve' } };
     const ended = { ...of, state: 'ended' };
-    const nobody = { ...of, appliesToPublicProject: false };
     const answers = (action, outcome) => (it, isClosed) => {
       if (it.offer() === null) it.open(of, 'rule');
       for (const each of PRESSES[action]) it.press(each);
@@ -1022,11 +1021,9 @@ for (const [what, of] of [['for one project', own], ['for all projects', forDocs
       '"answered", then details with a yes': [answers('give-to-public', refused('answered', { answer: { yes: true, by: 'Eve', at: PUBLIC_YES.at } })), reads(eve)],
       'details with the yes of Eve': [reads(eve)],
       'the same details as a waiting rule': [(it) => it.supply({ details: [detail(eve, 20)] })],
-      'details that apply to no public project': [reads(nobody)],
       'details that are not in force': [reads(ended)],
       'details that are gone': [reads(of, 'gone')],
       'a list with the yes of Eve': [lists(eve)],
-      'a list in which it applies to no public project': [lists(nobody)],
       'a list in which it is not in force': [lists(ended)],
       'a stop that was lost, and details that are not in force': [answers('stop', { is: 'lost' }), reads(ended)],
       'a stop that was lost, and details that are gone': [answers('stop', { is: 'lost' }), reads(of, 'gone')],
@@ -1115,6 +1112,93 @@ for (const [what, of] of [['for one project', own], ['for all projects', forDocs
     assert.equal(saysYet(of, it.session, it.view), true, 'it does not wait any more');
   });
 }
+
+// ---- a project becomes public, or private ----
+
+for (const [what, isOne] of [['for one project', true], ['for all projects', false]]) {
+  const needs = isOne ? own : forDocs({ project: null });
+  const none = { ...needs, appliesToPublicProject: false, project: isOne ? { ...DOCS_SITE, public: false } : null };
+  /** The projects, and what the host reads while no public project is there for the rule, or one is. */
+  const flags = (isPublic) => ({ projects: projects({ [DOCS_SITE.id]: isPublic, [STARTER_KIT.id]: isOne }) });
+  const asRead = (isPublic) => (isPublic ? needs : none);
+  const list = (isPublic) => ({ rules: read([asRead(isPublic)]) });
+  const details = (isPublic, order, content) => ({ details: [ruleDetail(asRead(isPublic), order, content)] });
+  const start = (isPublic, order = null) => {
+    const it = screen(view({ ...flags(isPublic), ...list(isPublic), ...(order === null ? {} : details(isPublic, order)) }));
+    it.tab('rules');
+    return it;
+  };
+  const tile = (it) => saysYet(it.view.rules.items[0], it.session, it.view);
+  /** What R says: by its details, and before any were read by the list. */
+  const modal = (it) => saysYet(it.view.details.find(({ content }) => content.version)?.content.version ?? it.view.rules.items[0], it.session, it.view);
+
+  test(`an approved rule ${what}: its project becomes public, and with the new list the tile says who does not get it yet, whatever the details of before said`, () => {
+    const NEWS = { ...flags(true), ...list(true) };
+    const wrong = [];
+    for (const [name, order, steps, isInModal] of [
+      ['never opened', null, [NEWS], true],
+      ['never opened, the projects first', null, [flags(true), list(true)], true],
+      ['never opened, the list first', null, [list(true), flags(true)], true],
+      ['read before, and read again', 5, [{ ...NEWS, ...details(true, 20) }], true],
+      ['read before, being read', 5, [NEWS, details(true, 20, 'reading')]],
+      ['read before, and the new read fails', 5, [NEWS, details(true, 20, 'unread')]],
+      ['read before, and the details are taken away', 5, [{ ...NEWS, details: [] }]],
+      ['the old list as a new object while the details are being read', 5, [{ ...details(false, 20, 'reading'), ...list(false) }, { ...NEWS, ...details(true, 20) }], true],
+      ['the same, never opened', null, [{ ...details(false, 20, 'reading'), ...list(false) }, { ...NEWS, ...details(true, 20) }], true],
+      ['the new list first, then the details of before', null, [NEWS, details(false, 20)]],
+      ['the details of before first, then the new list', null, [flags(true), details(false, 20), list(true)]],
+      ['the details of before, of the same version as a waiting rule', null, [NEWS, { details: [detail(none, 20)] }]],
+      ['the details of before, in those of another rule', null, [NEWS, { details: [detail(publicVersion({ id: 'v-later', number: 9 }), 20, { inForce: none })] }]],
+      ['public, private and public again', null, [NEWS, { ...flags(false), ...list(false) }, details(false, 20), NEWS]],
+    ]) {
+      const it = start(false, order);
+      assert.deepEqual([tile(it), modal(it)], [false, false], `${name}: before`);
+      for (const each of steps) it.supply(each);
+      it.open(needs, 'rule');
+      it.close();
+      if (!tile(it)) wrong.push(`${name}, the tile`);
+      if (isInModal && !modal(it)) wrong.push(`${name}, the modal`);
+      it.supply({ rules: { state: 'unread' } });
+      it.supply(list(true));
+      if (!tile(it)) wrong.push(`${name}, the list once more`);
+    }
+    assert.deepEqual(wrong, []);
+  });
+
+  test(`an approved rule ${what}: its project becomes private, and from then on nothing says who does not get it yet, also not by a list or details of before`, () => {
+    const wrong = [];
+    for (const [name, order, steps] of [
+      ['the projects alone', 5, [flags(false)]],
+      ['the list is new', 5, [{ ...flags(false), ...list(false) }]],
+      ['the details are new', 5, [{ ...flags(false), ...details(false, 20) }]],
+      ['the details of before come after the list', null, [{ ...flags(false), ...list(false) }, details(true, 20)]],
+      ['the list of before comes after the details', null, [{ ...flags(false), ...details(false, 20) }, list(true)]],
+    ]) {
+      const it = start(true, order);
+      assert.deepEqual([tile(it), modal(it)], [true, true], `${name}: before`);
+      for (const each of steps) it.supply(each);
+      if (tile(it) || modal(it)) wrong.push(`${name}: ${tile(it)}, ${modal(it)}`);
+      it.supply({ ...flags(true), ...list(true), ...details(true, 30) });
+      if (!tile(it) || !modal(it)) wrong.push(`${name}, and public again: ${tile(it)}, ${modal(it)}`);
+    }
+    assert.deepEqual(wrong, []);
+  });
+
+  test(`an approved rule ${what}: that it needs no yes for public projects does not take back a yes that is known`, () => {
+    const it = start(true, 5);
+    it.supply({ rules: read([{ ...needs, publicApproval: PUBLIC_YES }]) });
+    it.supply({ ...flags(false), ...list(false), ...details(false, 20) });
+    it.supply({ ...flags(true), ...list(true), ...details(true, 20, 'unread') });
+    assert.equal(tile(it), false, 'content without that yes does not show that it is still needed');
+    it.supply(details(true, 21));
+    assert.equal(tile(it), true, 'this does');
+  });
+}
+
+test('an approved rule for one project that is not in the list of projects: that hides nothing', () => {
+  const it = screen(view({ projects: projects({ [DOCS_SITE.id]: null }), rules: read([own]), details: [ruleDetail(own, 5)] }));
+  assert.equal(saysYet(own, it.session, it.view), true);
+});
 
 // ---- what was read of a version stays known ----
 
@@ -1237,6 +1321,7 @@ test('in random sequences the screen offers and sends exactly what data-model.md
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, '10a', 11, '11a', 12, 14, 15]) assert.ok(counts[`U${row}`] > 50, `row ${row} of the question came up: ${JSON.stringify(counts)}`);
   assert.ok(counts.stop > 300 && counts['give-to-public'] > 500, JSON.stringify(counts));
   for (const each of ['a message, short', 'a message, with more', 'a message, cut', 'yet true', 'yet false']) assert.ok(counts[each] > 50, `"${each}" came up: ${JSON.stringify(counts)}`);
+  for (const each of ['became public', 'became private', 'a message without a public project, true', 'a message without a public project, false']) assert.ok(counts[each] > 50, `"${each}" came up: ${JSON.stringify(counts)}`);
   for (const each of ['another message, short', 'another message, with more', 'rule open true', 'rule open false', 'proposal open true', 'proposal open false']) assert.ok(counts[each] > 50, `"${each}" came up: ${JSON.stringify(counts)}`);
   assert.ok(counts['joined, then ended'] > 20, `a read that was under way at the press ended: ${JSON.stringify(counts)}`);
 });

@@ -556,6 +556,54 @@ for (const which of ['one', 'all']) {
   });
 }
 
+for (const which of ['one', 'all']) {
+  test(`the message "agents get it" about a rule without a public project, ${which}: a list or newer details that show that it needs a yes for public projects now cut it for good`, () => {
+    const isOne = which === 'one';
+    const flags = (isPublic) => ({ projects: projects({ [DOCS_SITE.id]: isPublic, [STARTER_KIT.id]: isOne }) });
+    const needs = nowOf(FOR[which]);
+    const none = { ...needs, appliesToPublicProject: false, project: isOne ? { ...DOCS_SITE, public: false } : null };
+    const wrong = [];
+    for (const [name, news, isCutting = true] of [
+      ['the list', { rules: read([needs]) }],
+      ['newer details', { details: [ruleDetail(needs, 30)] }],
+      ['newer details as a waiting rule', { details: [detail(needs, 30)] }],
+      ['newer details of another rule', { details: [detail(second, 30, { clashes: [{ other: needs }] })] }],
+      ['older details', { details: [ruleDetail(needs, 8)] }, false],
+      ['newer details that are the same', { details: [ruleDetail(none, 30)] }, false],
+      ['newer details that could not be read', { details: [ruleDetail(needs, 30, 'unread')] }, false],
+      ['newer details of another rule with the same text', { details: [ruleDetail({ ...needs, id: 'v-twin' }, 30)] }, false],
+      ['only the projects', {}, false],
+    ]) {
+      for (const isTogether of [false, true]) {
+        const { it, of } = approvedAfterClosing(which);
+        const [stored, where] = [{ results: [storedNow(of, none)] }, `${name}, ${isTogether ? 'together with the result' : 'later'}`];
+        it.supply({ ...flags(false), rules: read([none]), ...(isTogether ? {} : stored) });
+        if (!isTogether) assert.deepEqual(messageAt(it, 9, where), { isCut: false, isOld: false }, `${where}: before`);
+        it.supply({ ...stored, ...flags(true), ...news });
+        const expected = JSON.stringify({ isCut: isCutting, isOld: isCutting && !isTogether });
+        for (const [when, data] of [['', {}], [', then private again', { ...flags(false), rules: read([none]), details: [ruleDetail(none, 90)] }]]) {
+          it.supply(data);
+          const actual = JSON.stringify(messageAt(it, 9, where));
+          if (actual !== expected) wrong.push(`${where}${when}: ${actual}`);
+        }
+      }
+    }
+    assert.deepEqual(wrong, []);
+  });
+}
+
+test('the message "not yet" of a rule for all projects: with no public project left it is cut for good, before the list is new', () => {
+  const { it, of } = approvedAfterClosing('all');
+  const now = nowOf(of);
+  it.supply({ rules: read([now]), results: [storedNow(of, now)] });
+  it.supply({ projects: projects({ [DOCS_SITE.id]: false }) });
+  assert.equal(messageAt(it, 9, 'one is left').isCut, false);
+  it.supply({ projects: projects({ [DOCS_SITE.id]: false, [STARTER_KIT.id]: false }) });
+  assert.deepEqual(messageAt(it, 9, 'none is left'), { isCut: true, isOld: true });
+  it.supply(ALLOWS(of));
+  assert.equal(messageAt(it, 9, 'public again').isCut, true);
+});
+
 test('the first list after an approval has another version of the rule in its place: a newer one cuts the message for good, an older one, a waiting one and another rule do not', () => {
   for (const [form, over] of FORMS) {
     for (const which of ['one', 'all']) {
