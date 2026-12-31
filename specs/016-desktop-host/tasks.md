@@ -171,7 +171,7 @@ exact `Gate: rust` command of contracts/ci.md passes; its seven plants fail as d
   T015's evidence), then gate. Prerequisites: T002, T113. Paths: modifies `crates/studio-core/tests/common/mod.rs`, both
   `claims.rs` copies or `crates/studio-core/examples/studio-fake-service/main.rs`, and the files of T002's Linux-only
   list (including `crates/studio-stub/src/lib.rs` only if T002 lists it)
-- [ ] T010 [US7] In `.github/workflows/ci.yml` set the `rust` job's gate step to the exact `Gate: rust` command of
+- [X] T010 [US7] In `.github/workflows/ci.yml` set the `rust` job's gate step to the exact `Gate: rust` command of
   contracts/ci.md (fmt, the two `studio-core` cross-target checks, clippy and test with `--exclude studio-desktop`);
   the toolchain step installs both targets from `rust-toolchain.toml`; the job stays pnpm-free with no apt step
   (FR-017, FR-020, SC-006). Accepted interval (analysis U4): from this task until T047 adds the `desktop` gate in
@@ -179,7 +179,7 @@ exact `Gate: rust` command of contracts/ci.md passes; its seven plants fail as d
   phase 3, and the interval lies inside this branch, never on `main`. T010 and T011 land in one commit: the hygiene
   gate's `scripts/gate-proof/gate-proof.test.mjs` requires the gate step to equal every plant's `ciCommand`, so a
   commit with only one of them leaves that gate red (analysis I7)
-- [ ] T011 [US7] In `gates/plants/rust/plant.json` change the three existing plants' `ciCommand` to that exact string,
+- [X] T011 [US7] In `gates/plants/rust/plant.json` change the three existing plants' `ciCommand` to that exact string,
   and add the four plants of contracts/ci.md: a workspace member missing from the expected list of
   `crates/studio-workspace-check/tests/members.rs` (the overlay edits that list, so the root `Cargo.toml` and
   `Cargo.lock` stay valid under `--frozen` and the check itself still runs; `plant_member_rust`), a `[[bin]]` added to a
