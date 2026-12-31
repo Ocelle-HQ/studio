@@ -1242,6 +1242,22 @@ does not change.
   T048-R2, T051-R2, T052-R2. Modifies: the evidence files, `red-commits`, `tdd-check.json` and `round-2-fixes.md`
   under `specs/006-studio-core-follow-ups/reviews/phase-4/`
 
+### Review round 6 fix (operator decision phase 4 OP-05 option A)
+
+Added after phase 4 review round 6 (`reviews/phase-4/round-6.md`, the operator round: phase 4 OP-05, blocking): after
+the merge of `origin/main`, `mission_status_health` does not cover `DegradedReason::SupervisorPanicked`. The row it
+gets is spec.md FR-019 (an amendment to `specs/030-tool-vocabulary/spec.md` FR-016, which is not changed). The red
+row is in `tests/`, so this fix round records no `tdd-exempt.md`.
+
+- [ ] T054 [US2] Red first, then green (phase 4 OP-05, option A; FR-019): in
+  `crates/studio-core/tests/settings_health.rs` add a row for `DegradedReason::SupervisorPanicked` that expects
+  (`Availability::Unavailable`, `Some(Reason::Crashing)`) in every `SupervisionState`; then in
+  `crates/studio-core/src/settings/health.rs` add a named `DegradedReason::SupervisorPanicked` arm of
+  `mission_status_health` with that result, with no wildcard or catch-all arm, and update the module and function
+  doc comments to cite FR-019 beside FR-016. No change to the Rust or TypeScript vocabularies, their fixtures or
+  `specs/030-tool-vocabulary/spec.md`. Prerequisite: T053-R2. Modifies: `crates/studio-core/tests/settings_health.rs`,
+  `crates/studio-core/src/settings/health.rs`
+
 **Checkpoint**: all fifteen Studio #31 items delivered; every R11 row has a measured value.
 
 ---
@@ -1268,6 +1284,7 @@ does not change.
 | FR-016 readiness-race integration test | 4 | T050, T052, T052-R2 |
 | FR-017 red first / evidence | all | T013, T026, T042, T053; review round 2 fix rounds (red and evidence): phase 3 T030-R2, T042-R2; phase 4 T045-R2, T053-R2 |
 | FR-018 phase 1 holds FR-001 and FR-005 | 1 | T001–T013 |
+| FR-019 `SupervisorPanicked` row of the 030 FR-016 mapping (phase 4 OP-05) | 4 | T054 |
 | SC-001 Studio #31 items traceable | all | the item table below, T053 |
 | SC-002 / SC-003 / SC-004 / SC-006 / SC-008 | 1, 3, 4 | T012, T041, T052, T052-R2 |
 | SC-005 / SC-007 | 4, 1 | T053, T003 |
@@ -1327,6 +1344,7 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
 |  |  | T051 | T048 |
 |  |  | T052 | T050 |
 |  |  | T053 | T044–T052 |
+|  |  | T054 | T053-R2 |
 
 ## Dependencies and execution order
 

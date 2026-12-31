@@ -331,6 +331,17 @@ Across all:
 - **FR-018**: The work MUST be deliverable in phases; the first phase MUST contain FR-001 and FR-005, which the hosts
   consume first.
 
+Amendments:
+
+- **FR-019**: Amendment to the mapping of core health to the `mission-status` observation in
+  `specs/030-tool-vocabulary/spec.md` FR-016 (operator decision phase 4 OP-05, option A, `reviews/phase-4/round-6.md`):
+  the mapping MUST also cover the variant FR-005 adds, with one row in addition to that table:
+  `DegradedReason::SupervisorPanicked`, with any `SupervisionState`, maps to availability `unavailable` and reason
+  `crashing`. It is matched by name, with no wildcard or catch-all arm, and a test asserts (`unavailable`,
+  `crashing`) for it in every `SupervisionState`. 030's spec, the Rust and TypeScript vocabularies and their fixtures
+  are not changed. A dedicated reason for a supervisor panic is the follow-up Studio #217
+  (https://github.com/Ocelle-HQ/studio/issues/217).
+
 ### Key Entities
 
 - **Route classification**: the result of classifying a path: a read operation, the stream operation, or no match.
