@@ -58,7 +58,9 @@ runs mission-shell `unit`. `STORY_TEST_NODE_FILES` never runs the `gates` tool, 
 - A browser tool record (mission-ui `unit` and `perf`, mission-shell `unit`) carries `cause`: `null`, or `timeout`
   when the run reached its bound (plan D12). A timed-out tool is `{"exit": 2, "cause": "timeout", "unhandled": [],
   "files": {}, "outside": []}`: the report and story-reporter record it may have left are not read, so no file of
-  it is 0 or 1. `countBase` and `moduleRed` refuse a tool record whose `cause` is `timeout`.
+  it is 0 or 1. `countBase` and `moduleRed` refuse a tool record whose `cause` is `timeout`. A tool whose bound
+  helper was interrupted (SIGINT, SIGTERM or SIGHUP, plan D12) or wrote no status is `{"exit": 2, "cause": null,
+  "unhandled": [], "files": {}, "outside": []}`, its report and record not read.
 - Verdict keys are `<suite>.<tool>`: `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`, `node.gates`. The
   `node` suite keeps its per-file entries (spec 014) beside `tools.gates`; their verdict key stays `node`.
 - `countBase` (tdd-check's base-run judge): a suite with only tools is judged per tool that gave 2

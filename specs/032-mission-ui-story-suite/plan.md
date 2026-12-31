@@ -84,7 +84,7 @@ phase 3 (FR-013): the cold and warm fresh-worktree cost and the per-`tdd-check` 
 |---|---|---|
 | VIII Test-first, evidence | Every phase starts with red tooling tests. A browser that did not start, a project that ran zero tests, an unhandled error, a browser that disconnected, a suite in which no tool ran: all 2, never 0 (SC-007, D5). Gate self-tests run when `gates/**` changes, so such a phase has red and green evidence (D11), and FR-018 covers a self-test that imports a module the scaffold adds (D7). | Pass |
 | VIII Not run is reported | "browser projects not selected" lines name the package and the reason, "gate self-tests not selected" says why (D3, D11), and a hand run that leaves out mission-shell `unit` or the `gates` tool logs it (D2). A browser suite a caller adds by `STORY_TEST_SUITES` is logged as added by the caller (D5). A malformed flow variable is 2 with a cause, never a silently skipped tool (D5). | Pass |
-| VIII Fail closed on a run that does not end | Each browser tool run is bounded (default 300 s, `STORY_BROWSER_TOOL_TIMEOUT`); at the bound its whole process tree is ended and the tool is 2 "unusable: tool timed out", never a wait without an exit (D12, ARCH-001). | Pass |
+| VIII Fail closed on a run that does not end | Each browser tool run is bounded (default 300 s, `STORY_BROWSER_TOOL_TIMEOUT`); at the bound, or when the bound helper is interrupted, its whole process tree is ended and the tool is 2 ("unusable: tool timed out" at the bound), never a wait without an exit and no process left behind (D12, ARCH-001, ARCH-008). | Pass |
 | IX Independent review, no relaxed checks | `perf` ceilings unchanged, no retry (D6); a timed-out tool is never retried or given a longer bound (D12). | Pass |
 | Quality gates / dormant gates | `unit-tests` stays dormant; `ci.yml`, `gates/dormant.json` untouched (FR-016). | Pass |
 | VII Public-repository hygiene | No operator id outside the hygiene rule's flow-record exception (none in `contracts/`). The cache path and the per-run directory are replaced by placeholders in every printed or recorded line, also for a cache outside the temp root and home (D1 "Redaction"). | Pass |
@@ -95,6 +95,8 @@ Post-design re-check (after squad round 1 fixes): unchanged in outcome; the VII 
 gained the items above. After squad round 2 fixes: unchanged in outcome; the two VIII rows gained the no-tool-ran
 rule, the hand-run and caller-added log lines and the `gates` FR-018 coverage. After the phase-1 architecture fix
 (ARCH-001): unchanged in outcome; a VIII row for the bounded browser tool runs (D12) and the IX row's no-retry note.
+After execution receipt 3 (ARCH-007, ARCH-008): unchanged in outcome; the bounded-run VIII row also covers an
+interrupted bound helper.
 
 ## Design
 
@@ -336,7 +338,7 @@ refused case (spec SC-006).
   `*.test.ts` and the included gate self-tests leave it), open question 1 and the appendix pointing here;
   `contracts/exit-mapping.md` and `contracts/story-suites.md` gain a "superseded in part by 032" header pointing to
   this feature's `contracts/` (the `contracts/exit-mapping.md` header names the rows 032 adds: browser start,
-  disconnect, and the browser tool `timeout` and bound rows of FR-019, D12), and `data-model.md` the same for "Suite"
+  disconnect, the browser tool `timeout` and bound rows of FR-019, D12, and the interrupted bound helper row), and `data-model.md` the same for "Suite"
   and "Runner environment". No operator id goes into a `contracts/` file (hygiene rule `private-repo-ref`); those
   headers point to this spec's requirements.
 - **This feature's** `contracts/story-suites.md` (suite ids, tools, selection incl. `browser`,
@@ -355,7 +357,7 @@ refused case (spec SC-006).
   suite is not green, and those tests add the per-worktree time the phases record; the effect on other lanes below; CI
   `unit-tests` still dormant, #69 open for it; each browser tool run is bounded by `STORY_BROWSER_TOOL_TIMEOUT`,
   default 300 s (D12), and until 031 removes the `@spec-kitty/*` imports a flow run that selects mission-ui on the real
-  tree gives `mission-ui.unit` 2 `timeout` in its vite-cold worktree, with warming vite's cache left as a follow-up). `docs/ci.md`: the new `test:story-flow` and `test:scripts` files.
+  tree gives `mission-ui.unit` 2 `timeout` in its vite-cold worktree, with warming vite's cache left as follow-up issue #216). `docs/ci.md`: the new `test:story-flow` and `test:scripts` files.
 - **Measurements** (phase 3, FR-013, `reviews/phase-3/measurements.md`): cold = first run in a fresh container, warm =
   a later fresh worktree in the same container, both with an empty `node_modules/.vite`; vite's pre-bundle time on
   its own line; browser start, `unit` and `perf` separately; the mission-shell suite whole and its browser start and
@@ -457,9 +459,17 @@ bound (option a) and left the vite warm-up (option b) out.
      snapshot still alive;
   4. writes `{"timed_out": true, "seconds": <N>, "survivors": <count alive after SIGKILL and a further 1 s>}` and
      exits 2.
+  When the helper itself receives SIGINT, SIGTERM or SIGHUP before the command exits (an interrupted runner or flow
+  run, or a test harness's `spawnSync` timeout), it ends the tree the same way (ARCH-008, execution receipt 3): vitest
+  leads its own process group, so it no longer shares the runner's signals, and without this it and its browser would
+  keep running. The helper runs steps 1-3, writes `{"timed_out": false, "interrupted": "<SIGINT|SIGTERM|SIGHUP>",
+  "survivors": <count>}` and exits 128 plus the signal number (130, 143, 129); a further signal during the sequence
+  does not restart it. SIGKILL of the helper cannot be caught and is not covered.
   The runner's existing EXIT trap still removes the per-run browser directory (D1). A non-zero `survivors` adds the
   log line `<suite>: <tool>: <k> processes still running after the kill` and does not change the exit (already 2).
-  A missing or unreadable status file is 2 with `<suite>: <tool>: unusable: the bound helper wrote no status`.
+  A missing or unreadable status file is 2 with `<suite>: <tool>: unusable: the bound helper wrote no status`; a
+  status with `interrupted` is 2 the same way (report and record not read, `cause: null`), logged `<suite>: <tool>:
+  unusable: the bound helper was interrupted (<signal>)`.
 - **Exit mapping.** The runner reads the status file, never the helper's exit code, to tell a timeout from vitest's
   own exit. A timed-out run passes the sentinel code `timeout` to the mapper (as `no-browser` is passed today), and
   the mapper records the tool as `{"exit": 2, "cause": "timeout", "unhandled": [], "files": {}, "outside": []}`
@@ -472,7 +482,8 @@ bound (option a) and left the vite warm-up (option b) out.
   stub processes, no browser): a command that ends under the bound keeps its code, output and `timed_out: false`; a
   command that hangs is ended at a 1 s bound, with a child that ignores SIGTERM and a grandchild in its own process
   group (as Playwright starts a browser) both gone after the grace period, status `timed_out: true`, `survivors: 0`;
-  bad arguments exit 2. `tooling/speckit/test/story-test-exit.test.mjs` (with `muRepo`/`muStubs`/`muRun`): a stub
+  the same hanging command with SIGTERM sent to the helper (not to its child) under a long bound: the helper exits
+  143, status `interrupted: "SIGTERM"`, and no stub process is left (ARCH-008); bad arguments exit 2. `tooling/speckit/test/story-test-exit.test.mjs` (with `muRepo`/`muStubs`/`muRun`): a stub
   vitest for `unit` that writes a passing report and then hangs, with `STORY_BROWSER_TOOL_TIMEOUT=1`, gives suite 2,
   the timeout log line, `tools.unit.cause` `timeout` with no files, `perf` still run and recorded, the runner ending
   within the bound plus the grace period plus a margin, and no stub process left; the default bound logged as `300 s
@@ -481,12 +492,13 @@ bound (option a) and left the vite warm-up (option b) out.
   import of T006a; the runner tests give the hanging stub run their own `spawnSync` timeout and kill leftover stub
   processes by the pid files the stubs write, so the red run fails on assertions (exit 1) and leaves nothing running.
 - **Not done here (follow-up only).** Warming vite's dependency cache in the runner before `unit` (option b) is out of
-  scope by the operator's decision. The bound does not make the cold real-tree `unit` run end with a verdict of its
+  scope by the operator's decision; it is filed as GitHub issue #216. The bound does not make the cold real-tree `unit` run end with a verdict of its
   own: until 031 removes the `@spec-kitty/*` imports, or a later change warms the cache without touching the package
   config (FR-004), every flow worktree that selects mission-ui on the real tree gives `mission-ui.unit` 2 `timeout`
   after 300 s instead of hanging. That is visible and fail-closed, but it is not usable mission-ui red or green
   evidence for 031 on the real tree; the phase-1 evidence (T017c) records it, and the D9 known-limitation bullet
-  carries it.
+  carries it. What 031 gets, and its route for the phase that removes the imports, is in "Interface for 031"
+  (ARCH-007, execution receipt 3).
 
 ### Effect on other lanes until #203 and 031 land (operator: R1 = b as specced before the flip)
 
@@ -508,7 +520,9 @@ times per `tdd-check`). The D9 known-limitation bullet records both effects, and
 ### Interface for 031 (pin)
 
 What 031 relies on, stable once phases 1-3 of this mission have landed (031 needs phases 1-3: the FR-018 browser base
-rule of phase 3 is P1 for 031, spec US8; only phase 4 is separable):
+rule of phase 3 is P1 for 031, spec US8; only phase 4 is separable). Stable means the commands, selection, flag,
+outcomes and record shape below; it does not mean a usable mission-ui `unit` verdict in every flow worktree (see
+"What 031 gets on the real tree"):
 
 - **Commands.** Suite `mission-ui`: in `packages/mission-ui`, vitest `--project unit`, then vitest `--project perf`
   (one file at a time). Suite `mission-shell`: svelte-check (the package typecheck script's flags), vitest `--project
@@ -534,6 +548,20 @@ rule of phase 3 is P1 for 031, spec US8; only phase 4 is separable):
   browser-start failure is 2 with a cause (`no-browser`, `launch-failed`, `disconnected`); a browser tool run that
   reaches its bound (`STORY_BROWSER_TOOL_TIMEOUT`, default 300 s) is 2 with tool cause `timeout` (D12); `STORY_BROWSER_CACHE`
   defaults only to `PLAYWRIGHT_BROWSERS_PATH`; tool keys `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`.
+- **What 031 gets on the real tree** (operator: ARCH-007 = remediate by route (a), execution receipt 3, decided by
+  human:MOES-Media). This mission delivers a fail-closed mission-ui flow, not one that is usable in every worktree. A
+  mission-ui `unit` run gives usable evidence (0, 1, or 2 for a named file cause) only when vite's dependency cache in
+  that worktree is warm. Otherwise (every fresh flow worktree, D6) it gives `mission-ui.unit` 2 `timeout` after the
+  bound (D12). `red.sh` records a red commit only at exit 1, and `countBase` and `moduleRed` refuse a `timeout` tool
+  (D7), so such a run is neither red nor green evidence. Whether removing the `@spec-kitty/*` imports clears the cold
+  hang is unproven (`reviews/phase-1/architecture-1.json`).
+- **031's route for the phase that removes the `@spec-kitty/*` imports.** 031 chooses, and records the choice in its
+  own plan, one of:
+  1. land the vite warm-up follow-up (GitHub issue #216, D12 "Not done here") on `main` first, so its mission-ui
+     flow runs start vite-warm; or
+  2. a `tdd-exempt.md` record for that phase, naming this limitation (`mission-ui.unit` 2 `timeout` in a vite-cold
+     worktree) as the reason red and green cannot be recorded.
+  Neither is a 032 task.
 
 ## Research notes
 
@@ -625,7 +653,7 @@ the cache, D10). `red.sh` at a red commit uses the tooling committed before it.
    header) and `package.json` (`test:scripts`), and append the bounded real-tree run to `real-tree-run.md` and
    `measurements.md`.
 2. **mission-shell `unit`, the rest of selection, the transition flag and the gate self-tests** (US2, US5 scenarios
-   5-7 and 9-12; FR-003, -008, -012). Prerequisites: phase 1. D2 (mission-shell, node `gates`), D3 rules 2, 3 and 5
+   5-7 and 9-12; FR-003, -008, -012, -019 for the mission-shell tool). Prerequisites: phase 1. D2 (mission-shell, node `gates`), D12 (mission-shell `unit`), D3 rules 2, 3 and 5
    for mission-shell and the flag, D11, removal of `STORY_TEST_SVELTE_ONLY` and `svelte_only`, the rest of D5's
    runner checks, the hand-run rules of D2, the caller-added `mission-shell` of D5, the `countBase` change of D11, the
    `story-test.sh` header for these. Red: story-suites cases of US5 5-7 and 9-12 (flag on and off, the flag read from
@@ -648,7 +676,8 @@ the cache, D10). `red.sh` at a red commit uses the tooling committed before it.
    `tooling/speckit/test/fixtures/browser-shell-pkg/**`, `tooling/speckit/test/fixtures/gates-selftest/**`,
    `specs/032-mission-ui-story-suite/reviews/phase-2/measurements.md`.
 3. **Base rule for browser tools and gate self-tests, cost, docs** (US6, US8; FR-013, -014, -018). Prerequisites: phase
-   2 only. D7, D9 (spec 014, docs, measurements). Red: `moduleRed`/`countBase` on recorded results for the accepted case
+   2 only. D7, D9 (spec 014, docs, measurements), D12 (`timeout` refused by the base rule, its docs and how a bounded
+   run is recorded). Red: `moduleRed`/`countBase` on recorded results for the accepted case
    per browser tool and for `node.gates`, and every refused case (including the importer normalisation for the package
    directory and for the repository root, and a non-array `unhandled`), in `tdd-check.test.mjs`; real-browser
    `tdd-check` runs for the accepted case per browser tool only; one whole `tdd-check` fixture run for the `node.gates`
@@ -668,7 +697,7 @@ the cache, D10). `red.sh` at a red commit uses the tooling committed before it.
    `tooling/speckit/test/tdd-check.test.mjs`, `tooling/speckit/test/story-test-fixtures.test.mjs`; add
    `tooling/speckit/test/fixtures/workspace-deep/**`, `specs/032-mission-ui-story-suite/reviews/phase-4/measurements.md`.
 
-031 needs phases 1-3; phase 4 is separable. No phase changes Rust, so no `tdd-exempt.md` of kind `rust-inline` is
+031 needs phases 1-3 (with the real-tree limit of "Interface for 031"); phase 4 is separable. No phase changes Rust, so no `tdd-exempt.md` of kind `rust-inline` is
 expected.
 
 ## Complexity Tracking

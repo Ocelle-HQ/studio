@@ -168,7 +168,9 @@ because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping
   under the bound keeps its exit code and output and writes `timed_out: false`; a command that hangs, with a child
   that ignores SIGTERM and a grandchild started in its own process group (as Playwright starts a browser), is ended at
   `--seconds 1`, every one of those pids gone after the 5 s grace period, status `timed_out: true`, `survivors: 0`;
-  missing or bad arguments exit 2. `story-bound.mjs` is loaded by T006a's guarded dynamic import.
+  the same hanging command under a long bound with SIGTERM sent to the helper itself (not to its child): the helper
+  exits 143, status `interrupted: "SIGTERM"`, and none of those pids is left (plan D12; execution receipt 3
+  ARCH-008); missing or bad arguments exit 2. `story-bound.mjs` is loaded by T006a's guarded dynamic import.
   Modifies: `tooling/speckit/test/story-test-exit.test.mjs` (with `muRepo`/`muStubs`/`muRun`): a stub vitest for
   mission-ui `unit` that writes a passing JSON report and story-reporter record and then hangs, with
   `STORY_BROWSER_TOOL_TIMEOUT=1`: runner exit 2, log `mission-ui: unit: unusable: tool timed out (1 s,
@@ -183,21 +185,25 @@ because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping
   (plan D12, D4; contracts/exit-mapping.md; data-model.md). Prerequisites: T017a (red recorded). Adds:
   `tooling/speckit/bin/story-bound.mjs` (spawn detached, pass output through, at the bound snapshot the tree by
   `ps -A -o pid=,ppid=`, SIGTERM group and snapshot, SIGKILL survivors after `--grace-ms`, status file
-  `{timed_out, code, signal}` or `{timed_out, seconds, survivors}`). Modifies: `tooling/speckit/bin/story-test.sh`
+  `{timed_out, code, signal}` or `{timed_out, seconds, survivors}`; on SIGINT, SIGTERM or SIGHUP to the helper the
+  same snapshot, SIGTERM, grace and SIGKILL sequence, status `{timed_out: false, interrupted, survivors}`, exit 128 +
+  the signal number, ARCH-008). Modifies: `tooling/speckit/bin/story-test.sh`
   (read and check `STORY_BROWSER_TOOL_TIMEOUT` before any suite, 1-3600, default 300, log the bound and its source
   once; run each mission-ui tool through `story-bound.mjs`; read the status file, not the exit code; pass the
   sentinel `timeout` to `MU_MAP`, which records `{exit: 2, cause: "timeout", unhandled: [], files: {}, outside: []}`
   without reading the report or record, logs `<suite>: <tool>: unusable: tool timed out (<N> s, <source>)` and a
   survivors line when non-zero, and gives every other browser tool record `cause: null`; a missing status file is 2
-  `the bound helper wrote no status`; the header gains the bound, the variable and the cause), `package.json`
+  `the bound helper wrote no status`, and a status with `interrupted` is 2 the same way, logged `the bound helper
+  was interrupted (<signal>)`; the header gains the bound, the variable and the cause), `package.json`
   (`story-bound.test.mjs` in `test:scripts`). Run `node tooling/speckit/bin/sync-check.mjs` (exit 0) and the phase-1
   checkpoint commands; T017a's tests pass.
 - [ ] T017c [US4] Evidence for the bound (plan D12 "Not done here"; SC-004). Prerequisites: T017b. In a fresh
   worktree at this mission's base with an empty `packages/mission-ui/node_modules/.vite`, run the mission-ui suite
   through the runner with the default bound: record (redacted, plan D1 "Redaction") that it ends, `mission-ui.unit` 2
   `timeout` after about 300 s, `perf` and its result, no vitest or browser process left, and the wall time; list the
-  run's total time against SC-004 for the phase gate, and that this is not usable mission-ui evidence for 031 on the
-  real tree until the cold hang goes (vite warm-up is a follow-up). Modifies:
+  run's total time for the phase gate marked as including a run ended at the bound, never judged as a time or a lower
+  bound against SC-004 (plan D9, as T038 does; analysis I12), and that this is not usable mission-ui evidence for 031
+  on the real tree until the cold hang goes (vite warm-up is a follow-up, issue #216; plan "Interface for 031"). Modifies:
   `specs/032-mission-ui-story-suite/reviews/phase-1/real-tree-run.md`,
   `specs/032-mission-ui-story-suite/reviews/phase-1/measurements.md`.
 
@@ -218,8 +224,9 @@ fixture starts and gives red then green; the gate self-test fixture gives red th
 section, not part of the red commit). Red evidence: the new cases fail because the flag rules, the
 mission-shell `unit` tool, the `gates` tool and the `countBase` change do not exist.
 
-**Covers**: US2, US5 scenarios 5-7 and 9-12; FR-003, -008, -012; SC-001 (mission-shell), SC-003 (phase-2 cases);
-plan D2 (mission-shell, node `gates`), D3 rules 2, 3, 5 and the flag, D5 (rest), D11.
+**Covers**: US2, US5 scenarios 5-7 and 9-12; FR-003, -008, -012, -019 (mission-shell tool); SC-001 (mission-shell),
+SC-003 (phase-2 cases); plan D2 (mission-shell, node `gates`), D3 rules 2, 3, 5 and the flag, D5 (rest), D11, D12
+(mission-shell `unit`).
 
 ### Tests (red commit)
 
@@ -300,7 +307,7 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
 **Test-first**: yes. Red commit (tests only): T032-T035. Red evidence: `moduleRed` refuses the browser tools and
 `node.gates` today.
 
-**Covers**: US6, US8; FR-013, FR-014, FR-018; SC-003 (FR-018 cases), SC-004; plan D7, D9.
+**Covers**: US6, US8; FR-013, FR-014, FR-018; SC-003 (FR-018 cases), SC-004; plan D7, D9, D12.
 
 ### Tests (red commit)
 
@@ -330,12 +337,14 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
   spec 014 notes on FR-002, FR-005, FR-008's covered and "Not covered" lists,
   open question 1 and the appendix; "superseded in part by 032" headers on 014's `contracts/exit-mapping.md`,
   `contracts/story-suites.md` and `data-model.md`, the `contracts/exit-mapping.md` header naming the rows 032 adds
-  (browser start, disconnect, and the browser tool `timeout` and bound rows of FR-019); `docs/development-workflow.md`
+  (browser start, disconnect, the browser tool `timeout` and bound rows of FR-019, and the interrupted bound helper
+  row of plan D12); `docs/development-workflow.md`
   suites section (five suites, shared inputs, browser projects selected only by their own tests, the D-1 flag and #203
   precondition) and the known-limitation bullet (CI `unit-tests` still dormant, #69 open for its bullet 1; node-suite
   runs need the cache; each browser tool run is bounded by `STORY_BROWSER_TOOL_TIMEOUT`, whole seconds from 1 to 3600,
   default 300 s (plan D12); until 031 removes the `@spec-kitty/*` imports, a flow run that selects mission-ui on the
-  real tree gives `mission-ui.unit` 2 `timeout` in its vite-cold worktree; warming vite's cache is a follow-up);
+  real tree gives `mission-ui.unit` 2 `timeout` in its vite-cold worktree; warming vite's cache is follow-up issue
+  #216);
   `docs/ci.md` (`test:story-flow` files); story-config prose, then sync the `.specify` copy and run sync-check.
 - [ ] T038 [US6] Measure (plan D9, FR-013): a throwaway phase range against the real mission-ui in fresh worktrees;
   record the worktree count (N + 3 with a scaffold, N + 2 without; SPEC-4-04), time per worktree, loaded-file counts,
@@ -353,7 +362,10 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
 `PLAYWRIGHT_BROWSERS_PATH` finds nothing (SC-005, analysis E7). A variable is grepped only when it is set and
 non-empty (an empty pattern matches every line); at least one of the two must be set and non-empty, otherwise the
 checkpoint does not pass; `reviews/phase-3/measurements.md` records which variables were checked, by name, never by
-value. 031's needs are met.
+value. What 031 gets (plan "Interface for 031", execution receipt 3 ARCH-007 = remediate): the stable runner
+interface of phases 1-3, with usable mission-ui evidence only in a worktree whose vite cache is warm; otherwise
+`mission-ui.unit` 2 `timeout`. For its phase that removes the `@spec-kitty/*` imports, 031 chooses between landing the
+vite warm-up follow-up (issue #216) first and a `tdd-exempt.md` record; neither is a 032 task.
 
 ---
 
@@ -394,7 +406,8 @@ conditions; everything else stays 2.
 
 ## Dependencies
 
-Phase 1 → phase 2 → phase 3 → phase 4 (each needs the previous phase's runner and result shape). 031 needs phases 1-3;
+Phase 1 → phase 2 → phase 3 → phase 4 (each needs the previous phase's runner and result shape). 031 needs phases 1-3
+(with the real-tree limit of plan "Interface for 031");
 phase 4 is separable. Within a phase, the `[P]` test tasks are independent; the red commit task waits for them; the
 implementation tasks follow the red commit.
 
