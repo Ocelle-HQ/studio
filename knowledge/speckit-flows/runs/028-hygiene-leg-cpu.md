@@ -1,7 +1,7 @@
 ---
 type: Run Summary
 title: 028-hygiene-leg-cpu
-generated: { by: process:story-summary, at: 2026-12-30T23:14:21Z }
+generated: { by: process:story-summary, at: 2026-12-31T00:46:17Z }
 ---
 
 # Totals
