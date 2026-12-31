@@ -20,7 +20,8 @@ the screens of #211 and #212 need. The operator decided about them on 31 Decembe
 before code exists.
 
 **The words of the operator's decision** are the table of #213, with: one press answers one entry on the screen, and the
-person may leave corrections out of that entry before answering. They are not reopened here.
+person may leave corrections out of that entry before answering. They are not reopened here. D29 of the addition is a later
+answer of the same day.
 
 **Why the constitution does not change.** Principle II limits a change of "a rule or a question" to an act of the person
 for exactly one item, and leaves the list of actions to the record of 029, which it calls binding. Answering an entry, or
@@ -44,14 +45,16 @@ Two edits of `specs/029-constitution-kiblet-boundary/spec.md`, and no other.
 ````markdown
 ## Addition 1: corrections and the map (2026-12-31)
 
-Decided by the operator in [#213](https://github.com/Ocelle-HQ/studio/issues/213) on 2026-12-31. Everything above stays as
-it was decided, and its limits hold here too: T1 to T4, D1 to D26 and FR-002 to FR-022. The terms below say what "item" and
-"write" also mean, and for which actions. The counts in the success criteria above are those of 2026-12-30.
+Decided by the operator on 2026-12-31, in [#213](https://github.com/Ocelle-HQ/studio/issues/213) and, for D29, when asked
+again. Everything above stays as it was decided, and its limits hold here too: T1 to T4, D1 to D26 and FR-002 to FR-022.
+The terms below say what "item" and "write" also mean, and for which actions. The counts in the success criteria above are
+those of 2026-12-30.
 
 | # | Decision | Date |
 |---|---|---|
 | D27 | The closed list of D17 grows by the actions of the table below, and by nothing else. | 2026-12-31 |
 | D28 | For joining and separating, the one item is one entry on the screen. One press answers one entry. The person may leave corrections out of it before the answer. | 2026-12-31 |
+| D29 | Before the person answers that corrections do not belong together, the screen says that this is lasting: Kiblet does not put separated corrections into one group again, and does not show a refused pair again. This adds no press. | 2026-12-31 |
 
 **Terms**
 
@@ -76,9 +79,9 @@ it was decided, and its limits hold here too: T1 to T4, D1 to D26 and FR-002 to 
 
 | Action | Desktop app | The screen shows before | Loopback dashboard | Decided by |
 |---|---|---|---|---|
-| Say that the corrections of a proposal don't belong together | allowed; press and confirm in Studio's screen for this proposal; only for a proposal that comes from corrections | all its corrections; that they count alone again, and that the rule is not rejected and can come back | refused | T1, T2, T4 with D16, D27 and FR-025 |
+| Say that the corrections of a proposal don't belong together | allowed; press and confirm in Studio's screen for this proposal; only for a proposal that comes from corrections | all its corrections; that they count alone again, and that the rule is not rejected and can come back; that separating is lasting, in the sense of D29 | refused | T1, T2, T4 with D16, D27, D29 and FR-025 |
 | Say that the corrections of an entry belong together | allowed; one press for this entry | all texts of the entry, each with its project | refused | T1, T4 with D27, D28 and FR-025 |
-| Say that the corrections of an entry do not belong together | allowed; one press for this entry | all texts of the entry, each with its project | refused | T1, T4 with D27, D28 and FR-025 |
+| Say that the corrections of an entry do not belong together | allowed; one press for this entry | all texts of the entry, each with its project; that separating is lasting, in the sense of D29 | refused | T1, T4 with D27, D28, D29 and FR-025 |
 | Write a rule from joined corrections and approve it | allowed; this is "Write a version and approve it" with all its conditions, and an act of its own | as there | refused | T1, T2, T4 with D4, D17, D18, D24 and D27 |
 | Say that a joined group needs no rule | allowed; press and confirm in Studio's screen for this group | all corrections of the group | refused | T1, T4 with D16, D27 and FR-025 |
 | Read corrections, approvals, scan findings and groups | allowed; needs no act for each item | – | refused | T1, T4 with D27 |
@@ -147,9 +150,10 @@ minutes in which it could. Asked again on the same day, the operator also accept
 - separate corrections for good, because Kiblet never puts separated corrections into one group again;
 - read the texts of the person's projects that are on the page.
 
-The questions to the operator did not name these further effects (K19, K20):
+The questions about this risk did not name these further effects (K19, K20):
 
-- A separated pair is not shown again.
+- A separated pair is not shown again. The operator was told this in the question for D29, but was not asked to accept it as
+  a risk.
 - Joined corrections can be separated again through a proposal that comes from them. Kiblet's text names no way before
   there is a proposal.
 - A joined group can reach the number at which a rule is due. That rule still needs its own yes.
@@ -270,10 +274,7 @@ FR-024 to FR-027 are inside the addition and belong to the record of 029. The re
   again, together with the published interface.
 - Kiblet's text does not say what a request for joining names, or what happens after a lost answer. The addition therefore
   states what Studio needs, and sends the action back to the operator if Kiblet cannot do it.
-- The confirmation for a proposal keeps the words of #211. They do not say that the separated corrections never come into
-  one group again (K19). The answer "they do not belong together" for an entry does not say that a refused pair is not
-  shown again (K20). Whether the screen should say this is an open question for the operator at the gate
-  (`reviews/spec/check-1-fixes.md`).
+- The screens planned in #211 need one extra sentence, because of D29.
 
 ## Out of scope
 

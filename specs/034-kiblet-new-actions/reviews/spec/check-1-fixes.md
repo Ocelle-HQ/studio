@@ -11,7 +11,7 @@ The operator's answer is of 2026-12-31. "Addition" means the text for the record
 | SPEC-1-05 | fixed | Background; Addition, row 1 names T2, with the reason below the table |
 | SPEC-1-06 | fixed | Addition, FR-025, first paragraph |
 | SPEC-1-07 | fixed | Addition, FR-025, point on the lost answer; one example |
-| SPEC-1-08 | disputed: left out for now, because the words of the confirmation come from #211 and adding to them is the operator's choice; see the open question below | Assumptions |
+| SPEC-1-08 | answered | Operator: "Yes, say it first". Addition, D29 and the two separating rows ("The screen shows before", "Decided by"); Background and first paragraph of the addition; "Accepted risk", first further effect; Assumptions: #211 needs one extra sentence |
 | SPEC-1-09 | fixed | Addition, FR-024 |
 | SPEC-1-10 | fixed | Addition, sentence above the facts table |
 | SPEC-1-11 | fixed | SC-001 |
@@ -35,15 +35,11 @@ The operator did not decide these.
    to show them.
 6. `/owner/reports`, drift reports and requests for an exception stay refused.
 
-## Not told to the operator so far
+## Not accepted as a risk so far
 
 The questions about the accepted risk did not name these. The addition says so.
 
-- A separated pair is not shown again.
+- A separated pair is not shown again. The question for SPEC-1-08 told the operator this, but did not ask to accept it as a
+  risk.
 - Joined corrections can be separated again only through a proposal that comes from them, as far as Kiblet's text says.
 - Joining can bring a group to the number at which a rule is due. That rule still needs its own yes.
-
-## Open question for the operator
-
-SPEC-1-08: The corrections of a proposal that are separated never come into one group again (K19), and a refused pair of
-an entry is not shown again (K20). Should the screen say this before the person answers? #211 does not ask for it now.

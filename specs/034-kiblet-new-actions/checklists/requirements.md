@@ -33,5 +33,5 @@
 
 - This is a governance change: file paths and Kiblet's interface are the subject of the rule, not implementation details.
 - The operator decided the content in #213 on 2026-12-31.
-- After check 1: the three blocking findings are fixed, and the operator answered SPEC-1-04 on 2026-12-31. The readings to
-  confirm and one open question for the gate are in `reviews/spec/check-1-fixes.md`.
+- After check 1: the three blocking findings are fixed, and the operator answered SPEC-1-04 and SPEC-1-08 on
+  2026-12-31. The readings to confirm at the gate are in `reviews/spec/check-1-fixes.md`.
