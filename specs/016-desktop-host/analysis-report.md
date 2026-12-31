@@ -1,120 +1,110 @@
 ---
-analyzed_at: 2026-12-31T16:33:12Z
-input_digest: sha256:312e0ca46ffbf7849f1e2db16be07cb169ffb9e28fedde3392e110e8c6bcd4b9
+analyzed_at: 2026-12-31T16:42:28Z
+input_digest: sha256:209abb52347da69e18cbc6c2b17d938d1ff5476a4886fb70d8606cb8a1deae58
 critical: 0
 high: 1
-medium: 2
-low: 3
+medium: 0
+low: 2
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature `specs/016-desktop-host`, analysed at c71735f (branch `claude/w2-design-hosts-016`; `origin/main` 36397b6 is
-in the branch). Inputs: spec.md, plan.md, research.md (R1 to R22), data-model.md, contracts/ipc.md,
-contracts/rust-api.md, contracts/ci.md, quickstart.md, tasks.md (T001 to T112), approvals.md and
-`.specify/memory/constitution.md`. `.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hook.
+Feature `specs/016-desktop-host`, analysed at 538bbb8 (branch `claude/w2-design-hosts-016`; `origin/main` 36397b6 is
+in the branch; `.specify/feature.json` names `specs/016-desktop-host`). Inputs: spec.md, plan.md, research.md (R1 to
+R22), data-model.md, contracts/ipc.md, contracts/rust-api.md, contracts/ci.md, quickstart.md, tasks.md (T001 to
+T112), approvals.md and `.specify/memory/constitution.md`. `.specify/extensions.yml` registers no `before_analyze` or
+`after_analyze` hook.
 
-This is the fifth analysis and the last before implementation. It checks that c71735f resolved the twelve findings of
-the fourth analysis (cf2e7e5: 0 critical, 0 high, 5 medium, 7 low), and it checks the phases against the code on `main`
-with a focus on what would make phase 1 or 2 fail.
+This is the sixth analysis and the record for implementation. It checks that 538bbb8 resolved the six findings of the
+fifth analysis (265a92f: 0 critical, 1 high, 2 medium, 3 low) and that the edits are consistent across
+contracts/ci.md, tasks.md, plan.md and quickstart.md, against the code on `main`.
 
-Resolution of the fourth analysis, each checked against `main`:
+Resolution of the fifth analysis:
 
-- I7 (gate step and plants in one commit): resolved. T010 with T011, T047 with T048, T090, T111 and T112 each change a
-  gate step and its plants' `ciCommand` in one commit, as `scripts/gate-proof/gate-proof.test.mjs` requires: line 427
-  asserts that `coverageCheck` over the real `ci.yml` and plant directories is empty, and lines 355-359 and 418-421
-  require each gate step to equal its plants' single `ciCommand`.
-- U4 (stop during start-up): resolved. `Core::start` (`crates/studio-core/src/facade.rs:216-264`) is synchronous and
-  only calls `spawn_supervisor`. T055 now issues stop-all after the open has answered and while the core is still
-  `Starting`, using the serve delay of the pid-and-child scenario (T021, T028, R8). data-model.md "SessionManager" and
-  T064 state the same thing.
-- C4 (two node tests in no active gate): resolved. T111 and T112 append
-  `node --test apps/desktop/e2e/run.test.mjs apps/desktop/scripts/check-release-binary.test.mjs` to the `desktop`
-  `ciCommand`, and contracts/ci.md "How it grows" records the change. The hygiene gate's `test:scripts`
-  (`package.json:35`) is still an explicit list without them, so the `desktop` gate is their only CI run, as intended.
-- C5 (rust gate not re-measured): resolved. T109 re-measures the rust job and its leg after T033, and a later phase
-  that changes `Cargo.lock` repeats the measurement.
-- U5 (listings on `{ ok: false }`): resolved. data-model.md "Web host", contracts/ipc.md, T083 and T088 say the
-  listings reject. `packages/mission-shell/src/core/host.ts:130-152` maps a rejection to `{ ok: false }`.
-- I5 (`typecheck:full` wording): resolved in plan.md:60, contracts/ci.md (block, "How it grows", the
-  `plant_types_desktop` row) and T100.
-- I9 (T106's first line): resolved. `route-implementer.mjs 7` (run without `--record`) no longer lists
-  `desktop-installers.yml`. Phase 7 now lists `.github/workflows/ci.yml` because of T112, which really edits it.
-- I10: resolved by the spec edge-case reword (an unavailable entry that cannot be opened; the native message covers
-  a folder that disappears after listing).
-- I11: resolved. R4, T024 and T033 name the active `supply-chain` gate as the enforcement, and T012 cites "The proof
-  leg (specs/027)".
-- U6: resolved. T110 adds `apps/desktop/dist/**` to the top-level `ignores` of `eslint.config.mjs` (lines 95-110 hold
-  only narrow ignores today) and `apps/desktop/dist/` to `.gitignore`, beside `apps/desktop/src-tauri/gen/`, which
-  exists. T050, T076, T091, T100 and T108 run `pnpm lint`.
-- U7: resolved. plan.md Constitution Check II, R13 and contracts/ipc.md cite D3 (ii) for `.kittify/` and treat the
-  `kitty-specs/` check as the same existence-only check.
-- U8: resolved. plan.md:136 and the tasks header record G3 a as concerning mission 017 only.
+- I12 (phase-3 `ciCommand` named the missing `exit_paths` target): resolved. contracts/ci.md:93-107 now has a
+  phase-by-phase "How it grows" table: phase 3 (T047, T048) without the `exit_paths` line, phase 4 (T074) inserts it
+  after `xvfb-run -a cargo test -p studio-desktop --frozen`, phase 5 (T090), 6 (T111) and 7 (T112) as before. The
+  final block (lines 78-91) is unchanged and matches the sum of the steps. T047, T048, T049 and T050 name the phase-3
+  command without the line; T074 changes the gate step and every plant in one commit and runs
+  `gate-proof.test.mjs`, the proof and coverage; T075 re-measures with the line; the ordering note (tasks.md:908-912)
+  lists T074 among the one-commit changes; the "`exit_paths` red evidence" note (tasks.md:961-964), plan.md phase 4
+  (lines 300-302), quickstart §3 (line 39) and §4 (line 53) agree. T074's prerequisites (T060, T070-T072) put
+  `tests/exit_paths.rs` in place first.
+- U9 (stub library on the cross targets): resolved. T028 (tasks.md:249-257) keeps `crates/studio-stub/src/lib.rs`
+  portable and warning-free on both targets, with Unix-only code in `src/main.rs` or gated with every item it uses;
+  T002 includes the stub library in the probe; T009 may gate it with attributes; T030 records both checks clean. On
+  `main`, `crates/studio-core/Cargo.toml:23-24` has `studio-stub` as a dev-dependency, the stub library has no
+  `cfg(unix)` code (the four `cfg` items are in `src/main.rs`), and the workspace `tokio` has the `time` feature
+  T028's serve delay needs.
+- U10 (probe timing; icons): resolved as asked. T034 (tasks.md:354-362) now follows T036's scaffold commit, runs
+  `build:minimal` first (the context reads `frontendDist`) and stops before the red commit; `scaffold.sh` and
+  `red.sh` allow a step between the scaffold and the red commit that makes no commit. T036 lists the three icons and
+  `icons/README.md` in its paths, plan.md "Project structure" (lines 221-222) and phase 3 (lines 281-286) name them.
+  Moving the probe onto the scaffold exposes I14 below.
+- I13 (README on a dormant gate): resolved. T013 says `unit-tests` is dormant (`gates/dormant.json:6` confirms) and
+  T105 confirms that note. I15 concerns the phase in which T013's new sentence is true.
+- U11 (serve delay): resolved. T055 states a 5 s serve delay, a 2 s bound on the test's own wait and the default
+  `Timings` with `start_timeout` 10 s. `crates/studio-core/src/client.rs:93` has 10 s, and
+  `crates/studio-core/src/supervisor/mod.rs:599` computes one deadline for all launch attempts of a start, as T055
+  says. research.md:203 and T021 keep the delay optional with no conflicting value.
+- U12 (helper import): resolved. T083 asserts the rejection only and takes no import from `mission-shell`'s `src/`.
+  `packages/mission-shell/test/logic/host.test.ts:91-101` already pins that a rejecting `listRecentProjects` or
+  `listFolders` gives `{ ok: false }`, and the package `exports` (`.`, `./testing`, `./shell`) are as T083 says.
 
-Other facts checked on `main`:
+Other facts checked:
 
-- `crates/studio-core/tests/workspace.rs` still lists four members. T003's scaffold adds a fifth, so that test fails at
-  the scaffold commit until T004 moves it. This lies inside the branch, `scaffold.sh` runs no tests, and the cargo
-  suite's scaffold run is meant to be exit 1. It is not a finding.
-- `apps/dashboard/server/src/main.rs` is the only `bin` among the planned default members (`studio-core` has no
-  `src/bin`), so T005's expectation is reachable.
-- `rustup toolchain install` in the rust job and in the proof leg reads `rust-toolchain.toml`, so T008's `targets`
-  reach both. `scripts/hygiene/rust-toolchain.test.mjs` checks only the channel pin.
-- The gate-proof runner executes a `ciCommand` through `/bin/bash -c` or `sh -c` (`scripts/gate-proof/lib.mjs:221,
-  266`), so the inline `RUSTFLAGS='-D warnings'` of the new rust command works there.
-- `studio-core`'s normal dependencies have no C build step. Its dev-dependency `studio-stub` (lib only) is compiled by
-  the cross-target `--all-targets` checks (U9).
-- Routing (`route-implementer.mjs N`, without `--record`, wrote nothing): phase 2 goes to `rust-randy`. Phases 1, 3
-  and 4 are `mixed` and phases 5, 6 and 7 are `unmatched`, all on the default profile. No phase is refused.
+- Routing (`route-implementer.mjs N`, without `--record`, wrote nothing): phase 2 goes to `rust-randy`; phases 1, 3
+  and 4 are `mixed` and phases 5, 6 and 7 `unmatched`, all on the default profile; no phase is refused. Unchanged.
+- `apps/desktop/src-tauri/` on `main` holds the 005 placeholder (`Cargo.toml` with no dependencies, an empty
+  `fn main() {}`), so T036's "modifies `src/main.rs`" is correct.
+- The hygiene gate's PNG rule (`scripts/check-hygiene.mjs:183-191`) covers only the visual snapshots, so T036's
+  committed `icons/icon.png` is not checked by it.
 
-The A1, T1, I3 a, D1–D6, F2, O1 and G1–G4 decisions are applied consistently. Op 034 (#225) is not on `main`. That
-is accepted (G1), T031 stops phase 3 until it lands, and it is not a finding. No finding conflicts with a constitution
+The A1, T1, I3 a, D1–D6, F2, O1 and G1–G4 decisions are applied consistently. Op 034 (#225) is not on `main`; that is
+accepted (G1), T031 stops phase 3 until it lands, and it is not a finding. No finding conflicts with a constitution
 MUST.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I12 | Inconsistency | HIGH | contracts/ci.md:78-96 (final `ciCommand`, line 88, and "How it grows"); tasks.md:374-376 (T047), 386-393 (T048), 394-398 (T049), 413-416 (T050), 523-527 (T060), 598-603 (T074); quickstart.md §3, §4 | Phase 3 sets the `desktop` `ciCommand` to "its final form with `typecheck` … and without the last `node --test` line". That form still contains `xvfb-run -a cargo test -p studio-desktop --features e2e-faults --frozen --test exit_paths`. `tests/exit_paths.rs` arrives only in phase 4 (T060), and cargo exits with an error when `--test` names a missing target ("no test target named `exit_paths`"). So in phase 3 the gate step fails: the `desktop` job, the clean run of the gate's proof (T048), the measurement (T049) and the evidence's "exact gate command passing" (T050). T074 in phase 4 adds plants but does not touch the `ciCommand`. | In contracts/ci.md "How it grows" and T047, set phase 3's command without the `exit_paths` line. Let T074 (phase 4) append `&& xvfb-run -a cargo test -p studio-desktop --features e2e-faults --frozen --test exit_paths` to the gate step and every plant in one commit (as T111 does), and run the gate-proof test and coverage there. T075 already re-measures afterwards. |
-| U9 | Underspecification | MEDIUM | tasks.md:208-216 (T021), 242-245 (T028); contracts/ci.md:16-17 (`Gate: rust` cross-target checks); `crates/studio-core/Cargo.toml` (`[dev-dependencies] studio-stub`); `crates/studio-core/tests/common/mod.rs:19` (`use studio_stub::…`); `crates/studio-stub/src/lib.rs` | Phase 2 risk. `cargo check -p studio-core --all-targets --target x86_64-pc-windows-msvc` (and `aarch64-apple-darwin`) with `RUSTFLAGS='-D warnings'` compiles the library of the dev-dependency `studio-stub` for each target. A path crate gets no `--cap-lints`, so its warnings fail the check. T028 adds the scenarios to the stub: per-project scenario files, per-request sequencing, and pid-and-child, which writes pid files, starts a child and adds a serve delay. If any of that lands in `src/lib.rs` with Unix-only code (`std::os::unix`, `libc`, signals) or code left unused under a `cfg`, `Gate: rust` fails on Windows or macOS. T009 allows only `cfg` attributes in `studio-core`'s tests and examples, and T002's probe lists only `studio-core` files, so neither covers the stub library. Today `src/lib.rs` has no `cfg(unix)` code, and the two `#[cfg(unix)]` items are in `src/main.rs`, which these checks do not build. | In T028, require the scenario code in `crates/studio-stub/src/lib.rs` to stay portable and warning-free on both cross targets, with Unix-only process code kept in `src/main.rs` or gated so no target warns. Let T030 confirm it with the two cross-target checks, which are already in the gate command. |
-| U10 | Underspecification | MEDIUM | tasks.md:304-308 (T034), 317-329 (T036), 595-597 (T073); plan.md D4; contracts/ci.md:82-83, 116-118 | Phase 3 risk. Two parts. (a) T034's cross-target probe runs "with T033 in place", before T036 adds `build.rs` (`tauri_build`), `tauri.conf.json` and `generate_handler!`/the context. It therefore checks the empty placeholder crate with the Tauri dependencies, not the parts that need the target: Tauri's build step for a Windows target creates a Windows resource from the app icon, and the context macro reads the app icons. A passing probe at T034 does not answer D4's question, and the failure would first show in T048's gate run. (b) No task or plan path adds the app icons (`apps/desktop/src-tauri/icons/`), and T036 does not name them, although T073's bundle targets and the context macro need them. | Move T034 after T036 (the scaffold commit), or let the probe use a minimal `build.rs` and `tauri.conf.json`, so that it covers the build step and the context for both targets. Add the icon files (placeholder icons under `apps/desktop/src-tauri/icons/`, with a licence note) to T036's file list and to plan.md "Project structure". |
-| I13 | Inconsistency | LOW | tasks.md:154-155 (T013), 824-831 (T105); spec.md:326-327 (US7-7), 530 (FR-022); `gates/dormant.json` (`unit-tests` dormant); `README.md:511, 528` | Phase 1. T013 asks the README to say which packages run in `Gate: unit-tests` and that any `apps/*` package with a `test` script joins it. `unit-tests` is dormant (`gates/dormant.json`), so `apps/desktop`'s tests run in CI only through the `desktop` gate. A sentence written without that context reads as an active CI run, which principle VIII's "not run is reported as not run" warns against. | In T013 (and T105's confirmation), state that `unit-tests` is dormant until #9–#14, that `apps/desktop` joins it on re-activation, and that the `desktop` gate runs its tests meanwhile. |
-| U11 | Underspecification | LOW | tasks.md:212-216 (T021), 485-492 (T055); research.md R8 | Phase 4. The start-up stop test depends on the serve delay outlasting the window between the open's answer and stop-all, while the core stays `Starting` and does not move to `Degraded` while it waits for the stub to accept connections. Neither T021 nor T055 states the delay value, or how it relates to the core's start-up wait in the `Timings` the session uses. A delay that is too short makes the test racy, and one that is too long can let the core give up first. | In T055, state the serve delay and the core timings the test uses: the delay well above the test's own wait for both pid files and below the core's start-up wait. |
-| U12 | Underspecification | LOW | tasks.md:666-672 (T083); data-model.md "Web host"; `packages/mission-shell/package.json` `exports` (`.`, `./testing`, `./shell`); `packages/mission-shell/src/shell.ts`, `src/index.ts` | Phase 5. T083 asserts that "the shell's `safeListRecentProjects` and `safeListFolders` turn that rejection into `{ ok: false }`". None of the three package entries exports those helpers; they live in `src/core/host.ts`. The package `exports` map blocks a deep specifier, and `./shell` is the run-time entry that only `src/main.ts` may import (R2). The test can reach them only through a relative file path into another package, which T083 does not specify. | Let T083 assert only the rejection (the shell's own tests pin the mapping), or name the relative import of `packages/mission-shell/src/core/host.ts` as a type-safe, Svelte-free test-only import. |
+| I14 | Inconsistency | HIGH | tasks.md:327-352 (T036, `src/commands.rs` "the 13 command signatures of contracts/ipc.md and `unimplemented!("Studio #20: phase 4")` bodies", `build_app(builder, deps)`), 354-362 (T034), 407-453 (T047, T048, T050), 468-481 (T052, phase 4 replaces the bodies); contracts/ipc.md:23-35 (11 of the 13 commands take named arguments); contracts/ci.md:78-91 (`RUSTFLAGS='-D warnings' cargo check … --target …`, `cargo clippy … -- -D warnings`) | Phase 3. A function whose body is only `unimplemented!(…)` leaves its parameters unused, and rustc reports `unused_variables` for each; under `-D warnings` that is an error. Checked here with rustc 1.97.0 on a plain file: `pub fn f(x: String) -> u32 { unimplemented!("phase 4") }` fails with "unused variable: `x`" (`-D unused-variables` implied by `-D warnings`), and so does an `async fn`. `#[tauri::command]` keeps the original function, so the scaffold's command stubs (`channel`, `target`, `location`, `text`, `href`, `session`, `op`, `params`, `scope`, `id`, `epoch`, `cursor`), and `deps` if `build_app` does not use it yet, fail the T034 probe's two `cargo check` runs and every phase-3 run of the `desktop` gate's cross-target checks and clippy: the clean run of T048's proof, T049's measurement and T050's "gate command passing". Phase 3's green tasks (T042-T046) do not touch the command bodies, which stay stubs until phase 4. Since 538bbb8 moved T034 onto the scaffold, the probe would fail on this lint and look like a D4 feasibility failure, stopping for an operator decision for the wrong reason. Renaming the parameters is not a safe fix, because Tauri derives each argument key from the parameter name (contracts/ipc.md fixes the keys). | In T036, require the phase-3 command stubs to keep the parameter names of contracts/ipc.md and use them before `unimplemented!` (for example `let _ = (target,);`), or put one `#[allow(unused_variables)]` on `src/commands.rs` that T052 or the phase-4 green removes, and say what phase 3's `deps` is and that it is used. Let T034 state that a failure caused by a lint in project code is fixed in the scaffold, not reported as D4 infeasibility. |
+| I15 | Inconsistency | LOW | tasks.md:158-162 (T013, phase 1), 407 (T047, phase 3), 879 (T105); tasks.md "Implementation strategy" (phase 1 "which other missions can consume on its own") | T013 writes in phase 1 that "until then the `desktop` gate runs `apps/desktop`'s tests in CI". The `desktop` gate is added in phase 3 (T047), and `apps/desktop` has no package or test before phase 3. If phase 1 is consumed on its own, as the implementation strategy allows, the README names a CI run that does not yet exist (principle VIII). T105 (phase 7) confirms the note, so the final state is correct. | In T013, write the `desktop` clause as arriving with phase 3 (or add it in T047 or T050), and keep T105's confirmation. |
+| U13 | Underspecification | LOW | tasks.md:354-362 (T034), 400-406 (T046, the `desktop-env` apt list); contracts/ci.md:42-50 (`desktop-env` apt list), 122-124 (cross-target checks) | Phase 3. For a `*-pc-windows-msvc` target, `tauri_build` compiles a Windows resource from `icons/icon.ico`. On a Linux host that step needs a resource compiler that is not part of the Rust toolchain: Tauri's documentation for building Windows apps on Linux installs `llvm` for `llvm-rc`. T034 runs on the implementer's machine, while the gate runs on the CI image with T046's apt list (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `xvfb`), which does not name a resource compiler. The probe can pass locally and the first CI run (T048) still fail. This rests on documented behaviour, not on a run. | In T034, record which resource compiler the Windows check used and where it came from. If it is not on the CI image, add it to T046's apt list (and to contracts/ci.md) before T047. |
 
 **Coverage Summary Table:**
 
 | Requirement Key | Has Task? | Task IDs | Notes |
 |-----------------|-----------|----------|-------|
 | FR-001 tauri-app-registers-elements-mounts-desktop | Yes | T033, T036, T064, T081, T089, T090 | web entry typechecked by the active gate from phase 5; running observation Deferred (F1) |
-| FR-002 full-port-over-commands-and-channels | Yes | T042, T043, T062, T066, T079, T085, T090 | |
+| FR-002 full-port-over-commands-and-channels | Yes | T042, T043, T062, T066, T079, T085, T090 | phase-3 command stubs (I14) |
 | FR-003 read-result-shapes | Yes | T055, T066, T079, T085 | |
 | FR-004 channel-carries-raw-changes | Yes | T054, T065, T079 | |
 | FR-005 connection-state-follows-hint | Yes | T055, T079, T085 | |
-| FR-006 ipc-payloads-pinned-both-sides | Yes | T032, T037, T038, T039, T042, T043, T048 | phase-3 gate command (I12) |
+| FR-006 ipc-payloads-pinned-both-sides | Yes | T032, T037, T038, T039, T042, T043, T048 | phase-3 command without `exit_paths` (I12 resolved) |
 | FR-007 csp-and-exact-capabilities | Yes | T061, T062, T071, T074 | |
 | FR-008 real-webview-e2e-on-linux-ci | Yes | T093 to T100, T111 | Deferred (F1); launcher test in the active `desktop` gate (T111) |
-| FR-009 one-client-and-core-per-project | Yes | T055, T064, T081, T087 | start-up stop after `opened` (U4 resolved); delay value (U11) |
+| FR-009 one-client-and-core-per-project | Yes | T055, T064, T081, T087 | serve delay 5 s, wait 2 s, `start_timeout` 10 s (U11 resolved) |
 | FR-010 history-push-replace | Yes | T082, T087 | |
 | FR-011 reason-specific-degraded-copy | Yes | T080, T081, T086 | |
 | FR-012 retry-native-menu-only | Yes | T055, T058, T069 | |
-| FR-013 desktop-shellhost-members | Yes | T055, T056, T057, T058, T066, T067, T068, T082, T083, T088 | listings reject on `ok: false` (U5 resolved); helper import (U12) |
+| FR-013 desktop-shellhost-members | Yes | T055, T056, T057, T058, T066, T067, T068, T082, T083, T088 | T083 asserts the rejection only (U12 resolved) |
 | FR-014 about-licence-zoom-menu | Yes | T056, T058, T068, T069, T073 | built-bundle part Deferred (F1) |
-| FR-015 exit-paths-await-stop | Yes | T059, T060, T064, T070, T072 | |
+| FR-015 exit-paths-await-stop | Yes | T059, T060, T064, T070, T072, T074 | `exit_paths` in the gate from phase 4 (T074) |
 | FR-016 job-object-pathext-exit-hook-proof | Yes | T017 to T019, T023 to T026, T029, T030, T034, T047, T059 | runtime on macOS/Windows recorded not run |
-| FR-017 studio-core-cross-target-warning-free | Yes | T002, T008, T009, T010 | stub library portability (U9) |
+| FR-017 studio-core-cross-target-warning-free | Yes | T002, T008, T009, T010, T028, T030 | stub library covered (U9 resolved) |
 | FR-018 workspace-check-out-of-studio-core | Yes | T003, T004, T011, T012 | |
 | FR-019 default-members-no-test-binaries | Yes | T005, T007, T015, T028 | |
-| FR-020 tauri-gate-decision | Yes | T010, T011, T014, T046, T047, T048, T049, T109 | phase-3 command (I12); probe timing (U10) |
-| FR-021 unsigned-installers-workflow | Yes | T073, T103, T104, T106, T112 | Deferred (O1); release-binary test in the active gate (T112) |
-| FR-022 readme-gates-and-limits | Yes | T013, T105 | dormant `unit-tests` wording (I13) |
+| FR-020 tauri-gate-decision | Yes | T010, T011, T014, T034, T046, T047, T048, T049, T074, T109 | probe after the scaffold (U10 resolved); lint in the stubs (I14); resource compiler (U13) |
+| FR-021 unsigned-installers-workflow | Yes | T036, T073, T103, T104, T106, T112 | icons in T036; Deferred (O1); release-binary test in the active gate (T112) |
+| FR-022 readme-gates-and-limits | Yes | T013, T105 | dormant note (I13 resolved); phase of the `desktop` clause (I15) |
 | FR-023 shell-packages-unchanged | Yes | T107 | |
 | FR-024 subscription-lifecycle | Yes | T020, T027, T054, T065, T079, T085 | |
 | SC-001 nine-reads-five-changes-e2e | Yes | T096 | Deferred (F1) |
 | SC-002 zero-outside-requests-and-csp | Yes | T061, T096 | CSP half active; webview half Deferred (F1) |
 | SC-003 six-degraded-texts | Yes | T080, T097 | running-app part Deferred (F1) |
-| SC-004 no-process-after-each-exit-path | Yes | T060 | |
+| SC-004 no-process-after-each-exit-path | Yes | T060, T074 | |
 | SC-005 three-unsigned-installers | Yes | T104, T106 | Deferred (O1) |
-| SC-006 rust-gate-budget-and-cross-target | Yes | T010, T012, T014, T109 | re-measured after the lockfile grows (C5 resolved) |
+| SC-006 rust-gate-budget-and-cross-target | Yes | T010, T012, T014, T109 | |
 | SC-007 workspace-member-change-no-core-edit | Yes | T004, T005, T015 | |
 | SC-008 ten-switches-one-process | Yes | T055, T098 | data part Deferred (F1) |
 | SC-009 about-text-and-menu-tests | Yes | T056, T058 | |
@@ -123,8 +113,8 @@ MUST.
 
 **Constrained-Field Coverage:**
 
-c71735f changed data-model.md only in the prose of "SessionManager" Open (start-up window) and "Web host"
-(`desktop-host.ts` listings). Neither adds or changes a constrained field, and the citations are unchanged.
+538bbb8 did not change data-model.md; the field inventory and the task citations are unchanged from the fifth
+analysis. T055's added timings name `Timings` of `studio-core`, which is not a data-model.md entity.
 
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
@@ -154,11 +144,11 @@ c71735f changed data-model.md only in the prose of "SessionManager" Open (start-
 
 **Constitution Alignment Issues:** none. Notes for the operator:
 
-- Principle II: `valid` checks only that `.kittify/` and `kitty-specs/` exist (U7 resolved).
-- Principle VIII: I13 concerns the README describing a dormant gate. The deferred criteria stay in the T100, T105 and
-  T108 not-run records.
-- Quality gates: after I12 is fixed, every active gate stays green at each commit that changes a gate step. The
-  `desktop-e2e` and `desktop-bundle` gates stay dormant and never count as coverage.
+- Quality gates ("Rust code passes … `cargo clippy -- -D warnings`"): I14 is where the phase-3 scaffold, as written,
+  would not meet this. The fix is a wording change in T036, and the rule itself is not in question.
+- Principle VIII: I15 concerns a README sentence that is true only from phase 3. The deferred criteria stay in the
+  T100, T105 and T108 not-run records.
+- The `desktop-e2e` and `desktop-bundle` gates stay dormant and never count as coverage.
 
 **Unmapped Tasks:** none. T109 serves SC-006, T110 the active `eslint` gate (US7), and T111 and T112 FR-008 and
 FR-021/R10. Preconditions (T001, T016, T031, T051, T077, T092, T101) and evidence tasks (T015, T030, T050, T076, T091,
@@ -174,21 +164,21 @@ T100, T108) serve the stories of their phases.
 - Duplication count: 0
 - Critical issues count: 0
 
-**Checks not run:** the pnpm hygiene gate (`npm run hygiene`, which includes `test:scripts` and the gate-proof
-tests) did not run, because this checkout has no `node_modules`. No cargo command ran: the locked crates are not in
-the local cache, so neither the T002 probe nor any cross-target check ran here. I12 and U10 rest on cargo's and
-Tauri's documented behaviour, not on a run. Op 034's legs (T031) and the T089 typecheck probe are implementation
-steps. `route-implementer.mjs` ran for phases 1 to 7 without `--record` and wrote nothing.
+**Checks not run:** pnpm did not run (no `node_modules` in this checkout), so neither the hygiene gate
+(`npm run hygiene`, with `test:scripts` and the gate-proof tests) nor any `apps/desktop` script ran. cargo did not run
+on the workspace (the locked crates are not in the local cache), so neither T002's nor T034's probe nor any
+cross-target check ran here. I14 rests on one rustc 1.97.0 compile of a plain file outside the repository (no crates
+needed), not on a build of `studio-desktop`. U13 rests on Tauri's documented behaviour. Op 034's legs (T031) and the
+T089 typecheck probe are implementation steps. `route-implementer.mjs` ran for phases 1 to 7 without `--record` and
+wrote nothing.
 
 ### Next Actions
 
-- Phases 1 and 2 can start. No finding blocks phase 1. Fix U9 (the stub library on the cross targets) in T028's
-  wording before or during phase 2: it decides whether `Gate: rust` stays green once the stub scenarios land.
-  Optionally fix I13 in T013.
-- Fix I12 (HIGH) in tasks.md (T047, T074) and contracts/ci.md ("How it grows", quickstart §3) before phase 3 starts.
-  As written, the phase-3 `desktop` gate cannot pass. Fix U10 at the same time (T034 after T036; icons in T036).
-- Before their phases: U11 (phase 4, T055) and U12 (phase 5, T083). Each is a wording change in tasks.md, and none
-  needs an operator decision.
+- Phases 1 and 2 can start; no finding blocks them. I15 is a one-line wording change in T013 and can be made
+  before or during phase 1.
+- Before phase 3's scaffold (T036): fix I14 (HIGH) in tasks.md T036 (and the T034 note). As written, the T034 probe
+  and the phase-3 `desktop` gate fail on `unused_variables` under `-D warnings`. Fix U13 at the same time (T034
+  records the resource compiler; T046 installs it if CI lacks it).
 - Phase 3 stays blocked by T031 until op 034 (#225) is on `origin/main` and in this branch (G1).
-- Suggested commands: edit tasks.md (I12, U9, U10, I13, U11, U12), contracts/ci.md and quickstart.md (I12) and
-  plan.md "Project structure" (U10). Then re-run `/speckit-squad-analyze`.
+- Suggested commands: edit tasks.md (I14 in T036 and T034, I15 in T013, U13 in T034 and T046) and, for U13,
+  contracts/ci.md's `desktop-env` description. None needs an operator decision. Then re-run `/speckit-squad-analyze`.
