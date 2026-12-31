@@ -200,7 +200,7 @@ exact `Gate: rust` command of contracts/ci.md passes; its seven plants fail as d
   `docs/ci.md` record the new rust gate command, the measured timings, the leg timeout re-sized to about 2× the
   measured p95 (and set it in `ci.yml`'s proof-leg matrix), and the "Rust caching" re-evaluation against the
   2-minute line with the numbers (contracts/ci.md, SC-006)
-- [ ] T015 [US7] Write `specs/016-desktop-host/reviews/phase-1/evidence.md` (redacted): the origin/main SHA and
+- [X] T015 [US7] Write `specs/016-desktop-host/reviews/phase-1/evidence.md` (redacted): the origin/main SHA and
   prerequisite checks of T001, quickstart §1 output (`cargo test -p studio-workspace-check`,
   `cargo build --release --frozen && ls target/release` listing with no stub, fake-service or desktop binary), both
   cross-target checks clean, T113's red commit SHA with `red-t113.log` and its green commit with the `cross_target`
