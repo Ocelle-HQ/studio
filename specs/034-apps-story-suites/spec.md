@@ -1,0 +1,325 @@
+# Feature Specification: Story test suites for apps/* (desktop, dashboard web) and the desktop cargo legs
+
+**Feature Branch**: `claude/034-apps-story-suites`
+
+**Created**: 2026-12-31
+
+**Status**: Draft
+
+**Input**: Triage 034 (`triage/034-apps-story-suites.md`, approved 2026-12-31 by the operator as a mission): "give
+tooling/speckit/bin/story-test.sh, story-suites.mjs and tdd-check.sh, under spec 014's 0/1/2 exit contract and path
+selection, an apps/desktop vitest suite and an apps/dashboard/web vitest suite (each with its package typecheck),
+test_pathspec entries for their test helpers, the dashboard integration leg and the dormant e2e spec handling that
+017's T001 lists, FR-018-style counting for modules and packages a phase's scaffold adds (the package absent on base
+included), and a cargo suite scoped to default-members with an opt-in studio-desktop leg (build:minimal first,
+webkit2gtk present) and an opt-in e2e-faults leg (xvfb-run), each opt-in documented in story-test.sh's header and
+docs/development-workflow.md; record a problems[] entry for every vitest tool that runs no tests or fails at tool
+level (#152), mission-shell logic included; amend spec 014 accordingly; no new required CI job; must be on main
+before 016 phase 3 (T031) and 017 phase 1 (T001)."
+
+## Context
+
+Mission 014 (`specs/014-story-test-ts-suites`) gave the story flow's test command suites selected by the paths a
+phase changes: `node`, `contract`, `cargo` and `mission-shell`. A changed test file that no selected suite runs is
+`uncovered`, and the run is unusable (exit 2). Nothing runs tests under `apps/` except the Rust crates under
+`apps/*/src-tauri/` and `apps/dashboard/server/`, which the `cargo` suite runs as part of `cargo test --workspace`.
+
+Two missions in design need more:
+
+- **016 (desktop host, PR #127)**, pinned at `2af74bf8` on `claude/w2-design-hosts-016`. From its phase 3 it adds
+  the `apps/desktop` TypeScript package (vitest Node project over `apps/desktop/test/**`, a typecheck over `src`,
+  `test` and `e2e`) and turns `studio-desktop` into a Tauri crate that needs a built frontend (`build:minimal`) and
+  the webkit2gtk system packages to compile. Its phase 1 sets the workspace `default-members` without the desktop
+  crate. Its phase 4 has tests compiled only with the crate's `e2e-faults` feature, which run under `xvfb-run`.
+  Task T031 stops 016 before phase 3 until this mission is on `main`, and records how a phase opts in to each leg.
+- **017 (dashboard host, PR #128)**, pinned at `0e4b076d` on `claude/w2-design-hosts-017`. Its phase 1 adds the
+  `apps/dashboard/web` package from nothing (so the package is absent on that phase's base), with unit tests under
+  `test/unit/**` (vitest, Node), a typecheck, Node integration tests under `test/integration/**` that start the real
+  `studio-dashboard` and `studio-stub` binaries (phase 7, with the integration config from phase 6), a dormant
+  Playwright spec under `test/e2e/**`, and six fixtures under `apps/dashboard/fixtures/` that a Rust test and a
+  TypeScript test both read. Task T001 lists the rules (a), (b), (c1)–(c3) this mission must document.
+
+Both pins are drafts whose planners are still applying fixes; this mission re-pins them at tasks time and records the
+commits it was built against.
+
+Also in scope, #152: when vitest `logic` (mission-shell) runs no tests it exits 2 correctly, but the result file
+records no cause, while svelte-check records tool-level failures in a `problems[]` list. The new suites need the same
+diagnostics, so the shape is defined once for every vitest tool.
+
+Out of scope: #69 (browser-mode `unit`, mission 032), #220 (`tdd-check` after a merge of main; own triage), new or
+changed CI jobs, any change to `pnpm test` or to the apps' own vitest configs, the apps' packages themselves (they do
+not exist on `main`; fixtures under `tooling/speckit/test/` stand in for them).
+
+**Sequencing.** Mission 032 (`claude/032-mission-ui-story-suite`, PR #208) edits the same files (`SUITES` gains
+`mission-ui`, `story-test.sh`, `story-config.yml`, the runner and selection tests). Per the operator (2026-12-31,
+relayed by the orchestrator), implementation of this mission starts only after 032 is on `main` and merged into this
+branch with the orchestrator's confirmation; design runs now.
+
+## User Scenarios & Testing *(mandatory)*
+
+The users are the story flow's roles: an implementer recording red and green evidence (`red.sh`, `tdd-check.sh`),
+a reviewer reading that evidence, and the operator deciding gates on it.
+
+### User Story 1 - A desktop TypeScript phase gets real red and green evidence (Priority: P1)
+
+An implementer of 016 phase 3 commits red vitest tests under `apps/desktop/test/` that fail on assertions against a
+scaffold. `red.sh` records the red commit (exit 1), `tdd-check` reports `pass` once the phase is green, and a change
+to `apps/desktop/**` (outside `src-tauri/`) selects the desktop suite, which runs every `apps/desktop/test/**/*.test.ts`
+and the package typecheck.
+
+**Why this priority**: 016 phase 3 cannot start without it (T031); today such a test is `uncovered` and every run is
+exit 2.
+
+**Independent Test**: on fixture repositories under `tooling/speckit/test/` that stand in for an `apps/desktop`
+package, a red test file gives exit 1, the green tree exit 0, and a missing package or module exit 2; selection gives
+the desktop suite for desktop paths only.
+
+**Acceptance Scenarios**:
+
+1. **Given** a phase whose red commit adds `apps/desktop/test/wire.test.ts` failing on an assertion, **When** `red.sh`
+   runs, **Then** the desktop suite is selected and the run exits 1.
+2. **Given** the same phase at HEAD with every test passing and the typecheck clean, **When** the test command runs,
+   **Then** it exits 0.
+3. **Given** a desktop test that imports a package not installed, a type error in a test file, or a vitest run that
+   collects zero tests, **When** the suite runs, **Then** it exits 2 and records the cause.
+4. **Given** a change only under `apps/desktop/src-tauri/`, **When** suites are selected, **Then** the desktop vitest
+   suite is not selected (the crate stays with cargo).
+5. **Given** a non-`*.test.ts` helper under `apps/desktop/test/` (for example a scripted IPC transport), **When** a red
+   commit changes it, **Then** it counts as a test file and the desktop suite covers it.
+
+---
+
+### User Story 2 - A dashboard web phase gets real evidence, including the package's first phase (Priority: P1)
+
+An implementer of 017 commits red unit tests under `apps/dashboard/web/test/unit/`. The dashboard web suite runs
+them and the package typecheck. In 017 phase 1 the whole package is added by the phase (absent on base), and in
+later phases tests import modules the scaffold adds; `tdd-check`'s final-tests-on-base run counts those as red only
+under the same narrow conditions as 014 FR-018.
+
+**Why this priority**: 017 phase 1 cannot start without it (T001).
+
+**Independent Test**: fixture repositories where the web package is absent on base, present with a scaffold, and
+green at HEAD; `tdd-check` reports `pass`, and any other cause of exit 2 on base stays 2.
+
+**Acceptance Scenarios**:
+
+1. **Given** red tests under `test/unit/` failing on assertions, **When** `red.sh` runs, **Then** the run exits 1.
+2. **Given** a phase whose base has no `apps/dashboard/web` package, whose scaffold commit adds it and whose
+   final tests give exit 1 on the scaffold, **When** `tdd-check` runs the final tests on base, **Then** the suite's
+   raw exit 2 is counted as red (1), and the raw exit, counted exit and reason are recorded.
+3. **Given** the same phase without a recorded scaffold, or with a scaffold on which the tests do not give exit 1,
+   **When** `tdd-check` runs the final tests on base, **Then** it stays 2.
+4. **Given** a test importing a relative module that the scaffold adds (absent on base, present at HEAD), **When**
+   the final tests run on base, **Then** it counts as red under the FR-018 conditions, and a bare package specifier
+   or a module absent at HEAD keeps it at 2.
+
+---
+
+### User Story 3 - Dashboard integration tests and the dormant e2e spec are covered, never silently skipped (Priority: P1)
+
+017 phase 7 adds `test/integration/**/*.test.ts`, which need the real `studio-dashboard` and `studio-stub` binaries,
+and the repository keeps a dormant Playwright spec under `test/e2e/**`. The suite runs the integration tests in a
+leg that builds both binaries first in every worktree it runs in; the e2e spec is typechecked only, with a log line
+that its runtime assertions did not run; and a phase whose integration directory holds no test yet (017 phase 6) is
+not unusable for that reason.
+
+**Why this priority**: without it, 017 phase 7 is `uncovered` (exit 2) and phase 6 exits 2 for zero tests.
+
+**Independent Test**: fixture runs with integration tests present and failing, present and passing, absent with
+the integration config present, and absent with no config; and with an e2e spec that has a type error and one that
+is clean.
+
+**Acceptance Scenarios**:
+
+1. **Given** a changed `test/integration/x.test.ts` failing on an assertion, **When** the suite runs, **Then** the
+   integration leg builds the two binaries, runs the test and the suite exits 1.
+2. **Given** the binaries fail to build, **When** the integration leg runs, **Then** the suite exits 2 with the build
+   error recorded.
+3. **Given** no `test/integration/**/*.test.ts` file (with or without the integration config), **When** the suite
+   runs, **Then** the integration leg is skipped with a log line and does not make the run 2, and the binaries are
+   not built.
+4. **Given** the integration config is absent but an integration test file exists, **When** the suite runs, **Then**
+   it exits 2 (the test did not run).
+5. **Given** a changed `test/e2e/x.spec.ts`, **When** the suite runs, **Then** it is not `uncovered`, the typecheck
+   covers it, the log says its runtime assertions did not run, and a type error in it is 1 (a test-located
+   diagnostic) as for mission-shell's typecheck.
+
+---
+
+### User Story 4 - Cargo runs at the workspace's default scope, and a phase opts in to the desktop legs (Priority: P1)
+
+Once 016 phase 1 sets `default-members` without the desktop crate, the cargo suite builds and tests the default
+members only, so a phase that does not touch the desktop does not need webkit2gtk. A 016 phase that needs the Tauri
+crate opts in to the `studio-desktop` leg (frontend `build:minimal` first, then cargo for `studio-desktop`), and
+phase 4 opts in to the `e2e-faults` leg (the crate's `e2e-faults` tests under `xvfb-run`). The opt-in is recorded
+in the phase, so `red.sh` and every `tdd-check` run of the phase honour the same legs.
+
+**Why this priority**: 016 phases 3 to 5 record their Rust evidence through these legs (T031, T063).
+
+**Independent Test**: fixture workspaces with and without `default-members`; a phase with and without the opt-in;
+a machine without webkit2gtk or `xvfb-run` (stubbed).
+
+**Acceptance Scenarios**:
+
+1. **Given** a workspace with no `default-members`, **When** the cargo suite runs, **Then** it behaves as today
+   (every member).
+2. **Given** `default-members` without `studio-desktop`, **When** the cargo suite runs without an opt-in, **Then**
+   it builds and tests the default members only.
+3. **Given** a changed test under `apps/desktop/src-tauri/tests/` and no opt-in to the `studio-desktop` leg, **When**
+   suites are selected, **Then** the file is `uncovered` and the run exits 2, naming the leg that would run it.
+4. **Given** a phase opted in to the `studio-desktop` leg on a machine with webkit2gtk, **When** the run starts,
+   **Then** `build:minimal` runs first and then cargo builds and tests `studio-desktop`; an assertion failure is 1
+   and a build error 2.
+5. **Given** the same opt-in on a machine without webkit2gtk (or with no frontend bundle after `build:minimal`),
+   **When** the leg runs, **Then** it exits 2 with that cause recorded, never 0 or 1.
+6. **Given** a phase opted in to the `e2e-faults` leg, **When** it runs, **Then** the crate's `e2e-faults` tests run
+   under `xvfb-run`; with `xvfb-run` missing the leg is 2 with that cause.
+7. **Given** a Rust test that calls items the phase adds, **When** `tdd-check` runs the final tests on base in either
+   opt-in leg, **Then** 014 FR-016 counts it as red under the same conditions as the default cargo run.
+
+---
+
+### User Story 5 - Every vitest tool that runs no tests records why (#152) (Priority: P3)
+
+A reviewer reading `tdd-check` output or the result file sees the cause when a vitest tool (mission-shell `logic`,
+the desktop suite, the dashboard web unit and integration legs) collected no tests or failed at tool level, in the
+same `problems[]` shape svelte-check uses.
+
+**Why this priority**: diagnostics only; no exit changes. Folded in so the result-file shape changes once.
+
+**Independent Test**: runner fixtures for zero tests, a missing report and a tool crash, asserting the `problems[]`
+entry and an unchanged exit 2.
+
+**Acceptance Scenarios**:
+
+1. **Given** vitest `logic` collects zero tests, **When** mission-shell runs, **Then** it exits 2 and its tool entry
+   carries a `problems[]` entry naming "no tests ran".
+2. **Given** a new suite's vitest run writes no report or exits with a tool error, **When** the suite runs, **Then**
+   it exits 2 and records a `problems[]` entry with that cause.
+3. **Given** an assertion failure or a module error, **When** the suite runs, **Then** no `problems[]` entry is added
+   for it (those keep their own records).
+
+### Edge Cases
+
+- A change under `apps/dashboard/fixtures/` (read by a Rust test and a TypeScript test) selects both the dashboard
+  web suite and the cargo suite. A change under `apps/desktop/ipc-fixtures/` selects the desktop suite and, when the
+  phase opted in, the `studio-desktop` leg; without the opt-in a changed fixture under the desktop crate's tests is
+  handled as in User Story 4 scenario 3.
+- A change to a shared input (root manifests, lockfile, `tooling/speckit/`, …) selects every path-selected suite as
+  today. It never selects an opt-in leg by itself.
+- A suite selected while its package is absent in the worktree (for example on base) is 2, as for any absent suite
+  root, unless the FR-018-style package rule (FR-010) counts it in `tdd-check`'s final-tests-on-base run.
+- An opt-in that names a leg the runner does not know, or that is present for a phase that changes no desktop path,
+  is reported: the first is 2; the second runs the leg and logs that no changed path required it.
+- `STORY_TEST_ONLY` can never drop a leg the phase opted in to (014 FR-009 applies to opt-ins too).
+- The integration leg's binaries are built with the same offline, locked, shared-target settings as the cargo suite
+  so a worktree does not build cold.
+- A hand run (no flow variables) runs every suite whose root is present; it runs an opt-in leg only when asked.
+- A desktop or dashboard test file outside the paths their suites run (for example a `*.test.ts` directly under the
+  package root) stays `uncovered`.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: The test command MUST keep 014's exit contract (0 pass, 1 assertion failure with no unusable suite, 2
+  unusable; the worst suite decides) for every new suite and leg.
+- **FR-002**: There MUST be a `desktop` suite that owns `apps/desktop/**` except `apps/desktop/src-tauri/**`, runs
+  the package's vitest Node project over every `apps/desktop/test/**/*.test.ts`, and runs the package's typecheck. It
+  maps results as mission-shell's `logic` and svelte-check do (014 FR-003, FR-004): 1 only for failed assertions or
+  test-located diagnostics outside the unresolved set, 2 for zero tests, a missing report, a file-level error, a
+  resolution error, an unhandled error, a tool that could not start, an unresolved-set diagnostic, or a diagnostic
+  outside the package's test tree.
+- **FR-003**: There MUST be a `dashboard-web` suite that owns `apps/dashboard/web/**` and runs, as separate tools of
+  one suite, the package's typecheck, a unit leg (vitest, Node environment, `test/unit/**/*.test.ts`) and an
+  integration leg (`test/integration/**/*.test.ts` with the package's integration config). Each tool maps as FR-002.
+- **FR-004**: The integration leg MUST build `studio-dashboard` and `studio-stub` before running, in every worktree
+  it runs in, with the cargo suite's offline, locked and shared-target settings; a build failure is 2 with its
+  errors recorded. When no integration test file exists, the leg MUST be skipped with a log line and MUST NOT make
+  the run 2, whether or not the integration config exists. When an integration test file exists and the config is
+  absent, the leg MUST be 2.
+- **FR-005**: `apps/dashboard/web/test/e2e/**/*.spec.ts` MUST NOT be `uncovered`, MUST NOT be collected by either
+  vitest leg, and MUST NOT run Playwright. It MUST be covered by the typecheck, with a log line that its runtime
+  assertions did not run (as 014 FR-002 for mission-shell's dormant `unit` project).
+- **FR-006**: `test_pathspec` MUST count every file under `apps/desktop/test/**` and `apps/dashboard/web/test/**`
+  as a test file (helpers included, as `packages/mission-shell/test/**`), and the owning suite MUST cover them.
+- **FR-007**: `apps/dashboard/fixtures/**` MUST select both `dashboard-web` and `cargo`. `apps/desktop/ipc-fixtures/**`
+  MUST select `desktop` and, when the phase opted in, the `studio-desktop` leg.
+- **FR-008**: The `cargo` suite MUST build and test the workspace's `default-members` when the root manifest
+  declares them, and every member otherwise (today's behaviour). Every other rule of the cargo suite (offline,
+  locked, shared target directory, build errors from the compiler's JSON, failing binary attribution, overlaid
+  files outside a built package as 2) MUST apply unchanged to the default scope, and an overlaid cargo test file in
+  a member outside the scope that ran MUST be 2 with a log line naming the leg that would run it.
+- **FR-009**: There MUST be two opt-in cargo legs, never selected by paths alone:
+  - `studio-desktop`: runs the desktop package's `build:minimal`, then builds and tests the `studio-desktop`
+    package. It MUST be 2 with the cause recorded when the system packages it needs (webkit2gtk) are absent, when
+    `build:minimal` fails, or when the bundle it must produce is missing.
+  - `e2e-faults`: builds and runs the `studio-desktop` tests compiled with its `e2e-faults` feature under
+    `xvfb-run`; 2 with the cause recorded when `xvfb-run` is absent or the leg's prerequisites (as for
+    `studio-desktop`) are missing.
+  Both legs map build errors and test failures as the cargo suite does, and 014 FR-016 applies to each in
+  `tdd-check`'s final-tests-on-base run.
+- **FR-010**: A phase MUST be able to opt in to each leg through a record committed in the phase, read identically
+  by `red.sh` and every `tdd-check` run of that phase, and recorded in the run result. The mechanism MUST be stated
+  in `story-test.sh`'s header and in `docs/development-workflow.md` in words 016 T031 can quote. An environment
+  override MAY add a leg (014 FR-009) but MUST NOT remove one the phase opted in to.
+- **FR-011**: In `tdd-check`'s final-tests-on-base run only, 014 FR-018 MUST extend to the `desktop` and
+  `dashboard-web` vitest tools and typecheck with the same conditions as for mission-shell (`logic` and TS2307),
+  candidates resolved TypeScript-style.
+- **FR-012**: In `tdd-check`'s final-tests-on-base run only, a `desktop` or `dashboard-web` suite that is 2 because
+  its package root is absent on base MUST count as red (1) when all hold, and MUST stay 2 otherwise: the package
+  root is absent at base and present at the scaffold and at HEAD; `reviews/phase-N/scaffold.sha` exists; in the
+  final-tests-on-scaffold run that suite gives exit 1 with every overlaid test file of the suite red on an
+  assertion or a test-located diagnostic outside the unresolved set, and no other unusable signal; and every other
+  suite in the run gives 0 or 1 or is accepted by its own rule. `tdd-check` records the raw exit, counted exit and
+  reason, as for FR-016 and FR-018. Red commits, the scaffold run and HEAD are not affected.
+- **FR-013**: Every vitest tool (mission-shell `logic`, `desktop`, `dashboard-web` unit and integration) MUST record
+  a `problems[]` entry in svelte-check's shape when it runs no tests, writes no report, cannot start, or fails at
+  tool level other than an assertion or module error (#152). Exits do not change. The result-file schema is
+  documented where 014 keeps it.
+- **FR-014**: Spec 014 MUST be amended (FR-002, FR-005, FR-008, FR-018 and the data model) to name the new suites,
+  legs, ownership, opt-in and counting rules; `story-config.yml`'s prose, `story-test.sh`'s header and
+  `docs/development-workflow.md` MUST describe them.
+- **FR-015**: No required CI job and no workflow file MAY be added or changed, and `pnpm test` and the meaning of
+  any vitest config MUST NOT change. Every change under `tooling/speckit` MUST reach its synced copies (014 FR-013).
+- **FR-016**: No new package dependency MAY be added without an operator gate; the tests use fixtures under
+  `tooling/speckit/test/` that stand in for the apps' packages and stub the system tools the legs need.
+- **FR-017**: The run result and logs MUST contain no absolute path (014 rule); a path outside the worktree is null.
+- **FR-018**: The mission MUST record the 016 and 017 commits it was built against (re-pinned at tasks time) and
+  list, per item of 016 T031 and 017 T001 (a, b, c1–c3), the requirement that meets it.
+
+### Key Entities
+
+- **Suite**: as 014, with two new path-selected ids, `desktop` and `dashboard-web`, each with tools (typecheck, vitest
+  legs) judged and recorded separately.
+- **Opt-in leg**: a cargo run (`studio-desktop`, `e2e-faults`) that runs only when the phase opted in or an
+  override adds it; has prerequisites whose absence is a recorded cause of 2.
+- **Phase opt-in record**: the committed per-phase statement of which legs the phase runs.
+- **Problem entry**: `{tool, cause, detail}`-style record in a tool's `problems[]`, shared by svelte-check and every
+  vitest tool.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: For each new suite and leg, fixture runs give exit 0 for a green tree, 1 for an assertion failure and 2
+  for each listed unusable cause, with no case misclassified (every case in User Stories 1–4 has a test).
+- **SC-002**: A changed test file under `apps/desktop/test/**` or `apps/dashboard/web/test/**` is never `uncovered`
+  when its suite is selected, and a changed file outside the paths a suite runs is still `uncovered`.
+- **SC-003**: On `main` with no apps packages and no `default-members`, every existing suite gives the same exit and
+  the same result file (apart from the new `problems[]` entries) as before the mission.
+- **SC-004**: The per-worktree cost of each new suite and leg is measured and recorded (the plan sets the target);
+  a phase that changes no `apps/` path pays none of it.
+- **SC-005**: The 016 T031 and 017 T001 checks can each be answered from the documented rules alone, item by item.
+- **SC-006**: Zero new required CI jobs, workflow changes or package dependencies.
+
+## Assumptions
+
+- The apps' packages use the scripts 016 and 017 plan (`typecheck`, `test`, `test:integration`, `build:minimal`) and
+  their vitest configs select the paths named above; the plan pins names against the re-pinned commits.
+- The suite ids `desktop` and `dashboard-web` and the leg ids `studio-desktop` and `e2e-faults` are working names; the
+  plan may rename them before 016 and 017 quote them.
+- This sandbox has no webkit2gtk; the `studio-desktop` and `e2e-faults` legs are tested with stubbed prerequisites,
+  and a real run is recorded as not run here.
+- Mission 032 lands first; its `mission-ui` suite and `BROWSER_SUITES` are taken as given when implementation starts.
+- #220 stays out of scope; 016 and 017 never merge main during a run.
