@@ -1,0 +1,52 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 4,
+  "head": "f2141f0eff199e2c83cd77bb86d7ea2057889db8",
+  "input_digest": "sha256:b7e8b376ae39d1b26bed30f2b65fa8d9ca6d0f908c00456b50f35c0d832ab35e",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan Structure Decision and D12. Since receipt 3 (head 1b29e5e1) only spec.md, plan.md, tasks.md, data-model.md, contracts/exit-mapping.md, quickstart.md, checklists, analysis-report.md and review records changed (git diff --stat 1b29e5e1 f2141f0e: 13 files, all under specs/032-mission-ui-story-suite). The ARCH-008 addition stays in the runner layer: the interrupt handling lives in tooling/speckit/bin/story-bound.mjs (T017b), the interrupted status is mapped by story-test.sh's MU_MAP, and the stub-helper tests run a copy of the runner's directory because story-test.sh finds its helpers through $here (story-test.sh L123, as for story-browser.mjs at L1105). No path under packages/, apps/, crates/, contracts/ or vendor/ocelle; the package vitest configs stay untouched (FR-004)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III: no change to contracts/, Rust structs or generated frontend types. The internal runner contracts move together: contracts/exit-mapping.md gains the interrupted bound helper row (2, cause null, log with the signal, report and record not read); data-model.md gives the interrupted and no-status tool record {exit: 2, cause: null, unhandled: [], files: {}, outside: []}; plan D12 the status shape {timed_out: false, interrupted, survivors} and exit 128 plus the signal number; spec FR-019 the requirement; T017b implements it and T037 names the row in spec 014's supersession header. The runner reads the status file, never the helper's exit code (plan D12 Exit mapping), so the new exit codes 129/130/143 do not reach the mapper. Earlier rows (timeout, bound value, no status) are unchanged."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "ARCH-007 (receipt 3, blocking, operator route) is answered by specs/032-mission-ui-story-suite/reviews/execution/architecture-3-decision.md (remediate: reword plan and tasks; 031 gets warm-cache evidence or timeout 2; 031 chooses its route) and by the later gate row in approvals.md of 2026-12-31T01:28:16Z (spec check 6 authorised, route left to 031's own plan). The fix holds in the text: tasks.md phase 3 Checkpoint no longer says '031's needs are met' and states usable evidence only with a warm vite cache, timeout 2 otherwise, no route named; plan.md 'Interface for 031' defines 'stable' as commands, selection, flag, outcomes and record shape, not a usable verdict in every worktree, and adds 'What 031 gets on the real tree: the limit'; Phasing and tasks Dependencies say 031 needs phases 1-3 with that limit; D12 'Not done here' files the warm-up as issue #216, a precondition of nothing. The decision's 'or tdd-exempt' option is left to 031 rather than offered by 032, which is within '031 chooses'. The fix round order is unchanged: T017a (red, now with the helper-level SIGTERM case and the runner-level interrupted, no-status and survivors cases), T017b, T017c. Open with the operator and not repeated here: analysis-report.md I5 (no gate rows for the amended spec, plan and tasks) and I10 (SPEC-5-01/SPEC-6-01); the analysis asks for them before T017a starts."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "node tooling/speckit/bin/route-implementer.mjs N for N=1..4 each exit 0; node tooling/speckit/bin/sync-check.mjs exit 0 at f2141f0e. No new file is planned since receipt 3: story-bound.mjs (tooling/speckit/bin, not mirrored by sync-check, plan D3/D10) and story-bound.test.mjs (added to test:scripts by T017b; package.json test:scripts does not list it yet, as expected before T017b) were already in the inventory. The stub-helper runner tests copy the runner's directory into the test fixture, a test-only artifact."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. ARCH-008 (receipt 3, note) is remediated in the design: plan D12 has the helper, on SIGINT, SIGTERM or SIGHUP, run the same snapshot, SIGTERM, grace and SIGKILL sequence, write an interrupted status and exit 128 plus the signal; a further signal does not restart it; SIGKILL of the helper is stated as not covered. T017a tests it at the helper level (SIGTERM to the helper, exit 143, no stub pid left) and through the runner (a stub vitest signalling its parent, which is the helper because story-test.sh runs the vitest binary directly, L1112-1114). Interrupted, no-status and survivors outcomes are all 2, never 0 or 1. Gap (ARCH-009, note): D12 lists 'a test harness's spawnSync timeout' and an interrupted runner among the cases the handler covers, but the helper only receives a signal sent to its process group (terminal Ctrl-C) or to itself. story-test.sh sets no INT/TERM/HUP trap (only 'trap ... EXIT', L262) and runs the helper as a foreground child, and spawnSync's timeout signals only its direct child. Disposable probe (scratch directory, node v22.24.0): spawnSync('bash', ['-c', 'sleep 37 & echo $! > pid; wait'], {timeout: 500}) returned signal SIGTERM and the sleep was still alive afterwards. So in those two cases the helper is not signalled and the tree ends only at the bound (still bounded, so no unbounded leak).",
+      "finding": "ARCH-009"
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "At candidate f2141f0e on Node v22.24.0: sync-check exit 0; route-implementer.mjs 1..4 exit 0; the spawnSync probe above. No code changed since receipt 3 (phase 1 code at a7804fb0 is covered by reviews/phase-1/architecture-1.json; the bound does not exist yet). Cross-lane effect unchanged from receipt 3: every flow worktree selecting mission-ui on the real tree pays the 300 s default before mission-ui.unit gives 2, now stated as a limit in spec Context, plan D9/D12 and 'Interface for 031', and in quickstart. Not run: pnpm test:scripts and test:story-flow in full, any real-browser or flow worktree run. Pins: no planned change to contracts/spec-kitty/PIN.json or vendor/ocelle/VENDOR.json."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-009",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Plan D12 says the helper's interrupt handling covers an interrupted runner or flow run and a test harness's spawnSync timeout, but a signal sent only to the runner's pid (spawnSync's timeout, or a kill of the runner or flow process) never reaches the helper, so the vitest tree then runs until the bound.",
+      "evidence": "story-test.sh has only an EXIT trap (L262) and no INT/TERM/HUP trap, and runs tools as foreground children; spawnSync's timeout signals only its direct child: the scratch probe left a backgrounded sleep alive after spawnSync returned signal SIGTERM. Terminal Ctrl-C reaches the helper through the foreground process group, so quickstart's Ctrl-C sentence holds.",
+      "remedy": "In T017b either have story-test.sh forward INT, TERM and HUP to the running helper (start it in the background, record its pid, trap and kill it, then wait) and add a runner test that sends SIGTERM to the runner's pid alone and asserts no stub process is left; or narrow D12's wording to signals delivered to the process group and to the helper, and state that a signal to the runner alone leaves the tree to the bound."
+    }
+  ]
+}
