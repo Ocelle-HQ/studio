@@ -7,7 +7,13 @@
 #      tool that could not start, a suite whose root is absent, an uncovered test file, an empty selection), or a
 #      variable combination the runner refuses (below). Unusable outranks failed; the worst suite decides (2 > 1 > 0).
 # Suites (ids as specs/014 data-model.md "Suite"):
-#   node      every tracked *.test.mjs outside scripts/contract/; root: at least one such file
+#   node      every tracked *.test.mjs outside scripts/contract/; root: at least one such file. When selected (specs/032
+#             plan D11) it also runs the gates tool after its files: vitest run --config gates/vitest.config.ts from
+#             the repository root (every gate self-test that config includes), with the common vitest invocation and
+#             classification below, recorded as tools.gates beside the files; the suite is the worst of its files and
+#             that tool. A flow run runs it when STORY_TEST_GATES is 1 (a change under gates/), and otherwise logs
+#             "gate self-tests not selected (no change under gates/)"; a hand run runs it when gates/vitest.config.ts is
+#             there; STORY_TEST_NODE_FILES never runs it ("gate self-tests not run (STORY_TEST_NODE_FILES)").
 #   contract  scripts/contract/*.test.mjs, the contract checker's tests, split out so other phases do not pay for them
 #             (plan D7); root: at least one such file
 #             Both run their files in parallel (up to nproc), each file as its own `node --test` with its own output,
@@ -34,23 +40,27 @@
 #             package; its tests did not run" (operator scope amendment 5). No retry: a studio-core supervisor flake
 #             (#62) shows as 1, and tdd-check as "fail" (FR-010).
 #   mission-shell  packages/mission-shell (the root), as CI's "Gate: mission-shell" (plan D5, FR-002 to FR-004):
-#             svelte-check with the package typecheck script's flags and --output machine-verbose, and vitest run
-#             --project logic --reporter=json (the browser-mode `unit` project stays dormant, #69), each mapped from its
-#             machine output: svelte-check 2 on any unresolved-set code (TS2307, TS2792, TS7016, TS2688, TS6053,
-#             TS2306), a diagnostic outside packages/mission-shell/test/**, no COMPLETED line, a tool exit other than 0
-#             and 1, and (fail closed, operator decision R1-02) a tool exit 1 with no diagnostic, a COMPLETED count that
-#             disagrees with the diagnostics parsed, or a diagnostic line that cannot be parsed, else 1 on any
-#             diagnostic; vitest 2 on a missing report, zero tests, a file-level error (a file failed with a message and
-#             no failed assertion: none ran, all skipped or todo after a failing beforeAll, or a failing afterAll), a
-#             resolution error ("Cannot find package", "Cannot find module", "Failed to load url", "Failed to resolve
-#             import", ERR_MODULE_NOT_FOUND and vitest 4's other import-error wording) in a failed file's message or a
-#             failed assertion's messages (operator decision R1-01; the file gets its D14 signal, never 1), or a
-#             non-zero exit with no failed test and no file-level error (recorded as unhandled), or an unhandled
-#             error the story reporter (story-vitest-reporter.mjs, a second --reporter) recorded, or no record from
-#             it (plan D14), else 1 on a failed test. The suite is the worse of the two. For FR-018, a relative
-#             TS2307 in a test file and a vitest file-level import error record module_errors with the specifier's
-#             TypeScript candidates; svelte-check's tool-level problems are recorded as problems[]. Each
-#             STORY_TEST_SVELTE_ONLY file is logged as covered by svelte-check only: its runtime assertions did not run.
+#             svelte-check with the package typecheck script's flags and --output machine-verbose, vitest run --project
+#             logic --reporter=json, and, when selected (specs/032 plan D2), the browser-mode vitest project `unit`,
+#             started and bounded as mission-ui's tools below; each mapped from its machine output: svelte-check 2 on
+#             any unresolved-set code (TS2307, TS2792, TS7016, TS2688, TS6053, TS2306), a diagnostic outside
+#             packages/mission-shell/test/**, no COMPLETED line, a tool exit other than 0 and 1, and (fail closed,
+#             operator decision R1-02) a tool exit 1 with no diagnostic, a COMPLETED count that disagrees with the
+#             diagnostics parsed, or a diagnostic line that cannot be parsed, else 1 on any diagnostic; vitest 2 on a
+#             missing report, zero tests, a file-level error (a file failed with a message and no failed assertion: none
+#             ran, all skipped or todo after a failing beforeAll, or a failing afterAll), a resolution error ("Cannot
+#             find package", "Cannot find module", "Failed to load url", "Failed to resolve import",
+#             ERR_MODULE_NOT_FOUND and vitest 4's other import-error wording) in a failed file's message or a failed
+#             assertion's messages (operator decision R1-01; the file gets its D14 signal, never 1), or a non-zero exit
+#             with no failed test and no file-level error (recorded as unhandled), or an unhandled error the story
+#             reporter (story-vitest-reporter.mjs, a second --reporter) recorded, or no record from it (plan D14), else
+#             1 on a failed test. Without `unit` the suite is the worse of the two. For FR-018, a relative TS2307 in a
+#             test file and a vitest file-level import error record module_errors with the specifier's TypeScript
+#             candidates; svelte-check's tool-level problems are recorded as problems[]. `unit` runs in a flow run when
+#             STORY_TEST_BROWSER names mission-shell:unit, for a mission-shell the caller adds with STORY_TEST_SUITES,
+#             and in a hand run only when STORY_TEST_ONLY or STORY_TEST_SUITES names mission-shell (otherwise "hand run:
+#             mission-shell unit not run (...)" is logged); the suite is the worst of the three tools and of the browser
+#             start.
 #   mission-ui  packages/mission-ui (root: packages/mission-ui/vitest.config.ts), its browser-mode vitest projects
 #             `unit` then `perf` (specs/032 plan D2), never together. Before the first tool the browser is started
 #             (story-browser.mjs, plan D1): the cache is STORY_BROWSER_CACHE, else PLAYWRIGHT_BROWSERS_PATH; its highest
@@ -84,18 +94,23 @@
 #     required suites plus STORY_TEST_SUITES, and nothing else. An empty selection (STORY_TEST_REQUIRED set and empty:
 #     no suite owns a changed path) is 2, and so is a non-empty STORY_TEST_UNCOVERED, whose files are named;
 #   - a hand run (STORY_TEST_REQUIRED unset) runs every suite whose root is present, and logs each suite it leaves out;
-#     a hand run runs both mission-ui tools;
+#     a hand run runs both mission-ui tools, mission-shell's `unit` only when STORY_TEST_ONLY or STORY_TEST_SUITES names
+#     mission-shell, and the gates tool when gates/vitest.config.ts is there;
 #   - selection never picks a browser project for a shared input alone (story-suites.mjs, specs/032 plan D3): mission-ui
-#     is required when the phase changes packages/mission-ui/test/**, then with both tools (STORY_TEST_BROWSER); a
-#     mission-ui or vendor/ocelle source change alone, or a shared input alone, is logged as "browser projects not
-#     selected: <package> (<reason>)" (STORY_TEST_BROWSER_SKIPPED). A required mission-ui needs both its tools, or a
-#     skipped line, or it is 2; a mission-ui the caller adds with STORY_TEST_SUITES runs both tools and is logged;
+#     is required when the phase changes packages/mission-ui/test/**, then with both tools, and mission-shell gets
+#     `unit` when the phase changes packages/mission-shell/test/** outside test/logic/ (STORY_TEST_BROWSER); a source
+#     change alone, or a shared input alone, is logged as "browser projects not selected: <package> (<reason>)"
+#     (STORY_TEST_BROWSER_SKIPPED). The transition flag BROWSER_SELECTS_SOURCE in story-suites.mjs, false until 031's
+#     phase 1 flips it, widens that to any path of the package (mission-ui and vendor/ocelle select both browser
+#     packages, mission-shell its `unit`); a shared input alone still selects no browser project. A required
+#     mission-ui needs both its tools, or a skipped line, or it is 2; a browser suite the caller adds with
+#     STORY_TEST_SUITES runs all its tools and is logged; one in both STORY_TEST_REQUIRED and STORY_TEST_SUITES runs
+#     the flow's tools, logged; a suite in the run set in which no tool ran is 2;
 #   - a suite in the run set whose root is absent, or that ran zero files, is 2 with a log line naming it; an empty run
 #     set is 2. The run set is logged.
 # Variables (specs/014 data-model.md "Runner environment"):
 #   STORY_TEST_REQUIRED     (flow) comma-separated suites the phase requires; set, even empty, makes this a flow run
 #   STORY_TEST_UNCOVERED    (flow) newline-separated changed test files that no selected suite runs: exit 2
-#   STORY_TEST_SVELTE_ONLY  (flow) newline-separated mission-shell test files outside test/logic/, logged as above
 #   STORY_TEST_OVERLAY      (flow) newline-separated final test files tdd-check overlaid on the run commit
 #   STORY_TEST_SETUP_OVERLAY (flow) manifests and lockfile tdd-check took from HEAD for setup (story-setup.sh restores
 #                           the run commit's before the tests, plan D3)
@@ -116,20 +131,25 @@
 #                           mission-ui adds browser {started, pinned, launched, cause} and tools.unit and tools.perf
 #                           (as logic, plus cause: null, or timeout for a run ended at its bound), each file's signals
 #                           including disconnected and missing-package; tdd-check judges them under the keys
-#                           mission-ui.unit and mission-ui.perf.
+#                           mission-ui.unit and mission-ui.perf. mission-shell adds tools.unit and browser the same way
+#                           when unit ran (key mission-shell.unit), and node adds tools.gates (as logic) when the gates
+#                           tool ran (key node.gates; its files keep the key node).
 #   STORY_TEST_BROWSER      (flow) comma-separated <suite>:<tool> browser tools the selection picked
-#                           (mission-ui:unit, mission-ui:perf); an unknown entry, or one whose suite is in neither
-#                           STORY_TEST_REQUIRED nor STORY_TEST_SUITES, is 2
+#                           (mission-ui:unit, mission-ui:perf, mission-shell:unit); an unknown entry, or one whose suite
+#                           is in neither STORY_TEST_REQUIRED nor STORY_TEST_SUITES, is 2
 #   STORY_TEST_BROWSER_SKIPPED (flow) newline-separated "<package><TAB><reason>" lines (reason source-only or shared
 #                           input only), each logged; a malformed line is 2
+#   STORY_TEST_GATES        (flow) 1 when the phase changed a path under gates/, so the node suite runs the gates tool;
+#                           else empty. Any other value, or 1 without node in STORY_TEST_REQUIRED, is 2
 #   STORY_BROWSER_CACHE     the browser cache (specs/032 data-model.md); set from PLAYWRIGHT_BROWSERS_PATH when unset,
 #                           and the log names which variable it came from. Never written to, never printed.
 #   STORY_BROWSER_TOOL_TIMEOUT the wall-clock bound of each browser tool run, whole seconds from 1 to 3600; unset or
 #                           empty: 300. Any other value is 2 before any suite. Not cleared; the flow passes it through.
 #   STORY_TEST_NODE_FILES   (tests of this runner only) space- or comma-separated files that the node and contract
 #                           suites run instead of all of theirs; needs STORY_TEST_ONLY, and is exit 2 together with
-#                           any flow variable (STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY,
-#                           STORY_TEST_OVERLAY, STORY_TEST_BROWSER, STORY_TEST_BROWSER_SKIPPED)
+#                           any flow variable (STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_OVERLAY,
+#                           STORY_TEST_BROWSER, STORY_TEST_BROWSER_SKIPPED, STORY_TEST_GATES); it never runs the gates
+#                           tool
 # The caller's NODE_OPTIONS and NODE_PATH never reach a suite: the runner sets the hook itself. Nor do the caller's
 # PLAYWRIGHT_*, PW_*, PWTEST_*, VITEST_* and VITE_* variables, PWDEBUG, BROWSER, DEBUG and DEBUG_FILE (plan D5): they
 # are cleared before any suite, after the cache is taken from PLAYWRIGHT_BROWSERS_PATH.
@@ -163,7 +183,7 @@ for var in STORY_TEST_REQUIRED STORY_TEST_SUITES STORY_TEST_ONLY; do
 done
 
 if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then
-  for var in STORY_TEST_REQUIRED STORY_TEST_UNCOVERED STORY_TEST_SVELTE_ONLY STORY_TEST_OVERLAY STORY_TEST_BROWSER STORY_TEST_BROWSER_SKIPPED; do
+  for var in STORY_TEST_REQUIRED STORY_TEST_UNCOVERED STORY_TEST_OVERLAY STORY_TEST_BROWSER STORY_TEST_BROWSER_SKIPPED STORY_TEST_GATES; do
     [[ -z "${!var+x}" ]] || unusable "STORY_TEST_NODE_FILES is test-only and cannot be combined with the flow variable $var"
   done
   [[ -n "${STORY_TEST_ONLY:-}" ]] || unusable "STORY_TEST_NODE_FILES needs STORY_TEST_ONLY"
@@ -222,7 +242,7 @@ runs() { in_list "$1" "${run_set[@]}"; }
 
 # ---- browser projects (specs/032 plan D3, D5; contracts/story-suites.md "Runner variables passed by the flow") ----
 # Checked before any suite runs; each refusal is exit 2 with its cause.
-BROWSER_TOOLS=(mission-ui:unit mission-ui:perf)
+BROWSER_TOOLS=(mission-ui:unit mission-ui:perf mission-shell:unit)
 mapfile -t caller_suites < <(list "${STORY_TEST_SUITES:-}")
 mapfile -t browser_entries < <(list "${STORY_TEST_BROWSER:-}")
 for e in "${browser_entries[@]}"; do
@@ -255,6 +275,44 @@ if runs mission-ui; then
     [[ -n "${STORY_TEST_REQUIRED+x}" ]] && log "mission-ui: added by the caller (STORY_TEST_SUITES); running all its tools"
   fi
 fi
+# mission-shell's browser `unit` (specs/032 plan D2, D5): in a flow run, a required mission-shell runs it when
+# STORY_TEST_BROWSER names mission-shell:unit, and a mission-shell the caller adds with STORY_TEST_SUITES runs it (all
+# its tools); a hand run runs it only when STORY_TEST_ONLY or STORY_TEST_SUITES names mission-shell (fork 2-002 a).
+ms_unit=0
+if runs mission-shell; then
+  if [[ -n "${STORY_TEST_REQUIRED+x}" ]] && in_list mission-shell "${required[@]}"; then
+    in_list mission-shell:unit "${browser_entries[@]}" && ms_unit=1
+    in_list mission-shell "${caller_suites[@]}" && log "mission-shell: in STORY_TEST_REQUIRED and STORY_TEST_SUITES; the caller's entry adds nothing (running the flow's tools)"
+  elif [[ -n "${STORY_TEST_REQUIRED+x}" ]]; then
+    ms_unit=1
+    log "mission-shell: added by the caller (STORY_TEST_SUITES); running all its tools"
+  else
+    mapfile -t only_suites < <(list "${STORY_TEST_ONLY:-}")
+    if in_list mission-shell "${only_suites[@]}" || in_list mission-shell "${caller_suites[@]}"; then
+      ms_unit=1
+    else
+      log "hand run: mission-shell unit not run (name mission-shell in STORY_TEST_ONLY or STORY_TEST_SUITES to run it)"
+    fi
+  fi
+fi
+# The node suite's gates tool (specs/032 plan D11, D5): STORY_TEST_GATES is 1 or empty, and 1 needs node required. A
+# flow run runs the tool when it is 1; a hand run when gates/vitest.config.ts is there; STORY_TEST_NODE_FILES never.
+if [[ -n "${STORY_TEST_GATES:-}" ]]; then
+  [[ "$STORY_TEST_GATES" == 1 ]] || unusable "STORY_TEST_GATES must be 1 or empty (got '$STORY_TEST_GATES')"
+  in_list node "${required[@]}" || unusable "STORY_TEST_GATES set without node required (STORY_TEST_REQUIRED=${STORY_TEST_REQUIRED-unset})"
+fi
+gates_run=0
+if runs node; then
+  if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then
+    log "gate self-tests not run (STORY_TEST_NODE_FILES)"
+  elif [[ -n "${STORY_TEST_REQUIRED+x}" ]]; then
+    if [[ "${STORY_TEST_GATES:-}" == 1 ]]; then gates_run=1; else log "gate self-tests not selected (no change under gates/)"; fi
+  elif [[ -f gates/vitest.config.ts ]]; then
+    gates_run=1
+  else
+    log "hand run: gate self-tests not run (no gates/vitest.config.ts)"
+  fi
+fi
 # The wall-clock bound of each browser tool run (specs/032 plan D12, spec FR-019), checked before any suite.
 bound_seconds=300 bound_source=default
 if [[ -n "${STORY_BROWSER_TOOL_TIMEOUT:-}" ]]; then
@@ -262,7 +320,7 @@ if [[ -n "${STORY_BROWSER_TOOL_TIMEOUT:-}" ]]; then
     || unusable "STORY_BROWSER_TOOL_TIMEOUT must be a whole number of seconds from 1 to 3600 (got '$STORY_BROWSER_TOOL_TIMEOUT')"
   bound_seconds=$STORY_BROWSER_TOOL_TIMEOUT bound_source=STORY_BROWSER_TOOL_TIMEOUT
 fi
-(( ${#mu_tools[@]} == 0 )) || log "browser tool bound: $bound_seconds s ($bound_source)"
+(( ${#mu_tools[@]} == 0 && ms_unit == 0 )) || log "browser tool bound: $bound_seconds s ($bound_source)"
 
 if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then
   mapfile -t wanted < <(list "$STORY_TEST_NODE_FILES")
@@ -453,194 +511,6 @@ node_suite() {
   bump "$sexit"; result_suites+=("$suite")
 }
 
-if runs node; then node_suite node "${node_files[@]}"; fi
-if runs contract; then node_suite contract "${contract_files[@]}"; fi
-
-# ---- cargo (plan D12, contracts/exit-mapping.md cargo row) ----
-# The mapping of cargo's machine output: argv is the worktree, the directory with cargo-build.json (the --no-run
-# build's JSON lines), cargo-build.err, cargo-test.out, cargo-meta.json and cargo-meta.err, the build exit, the test
-# run's exit ("none" when the build failed), the metadata exit, and the file the suite's result-file entry is written
-# to. Reads STORY_TEST_OVERLAY. Prints the output and log lines and exits with the suite's exit.
-read -r -d '' CARGO_MAP <<'JS'
-const fs = require('node:fs');
-const path = require('node:path');
-const [wt, work, buildCodeArg, testCodeArg, metaCodeArg, outFile] = process.argv.slice(1);
-const log = (s) => console.log(`story-test: cargo: ${s}`);
-const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
-const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
-const roots = [...new Set([path.resolve(wt), real(path.resolve(wt))])];
-// A path as worktree-relative, or null when it is outside the worktree (constitution VII, analysis C7).
-const rel = (p) => {
-  if (typeof p !== 'string' || p === '') return null;
-  const abs = path.resolve(wt, p);
-  for (const variant of new Set([abs, real(abs)])) {
-    for (const r of roots) {
-      const x = path.relative(r, variant);
-      if (x && !x.startsWith('..') && !path.isAbsolute(x)) return x.split(path.sep).join('/');
-    }
-  }
-  return null;
-};
-const jsonLines = (text) => text.split('\n').flatMap((l) => { try { return l.trim().startsWith('{') ? [JSON.parse(l)] : []; } catch { return []; } });
-const CARGO_TESTS = [/^crates\/[^/]+\/tests\//, /^apps\/[^/]+\/src-tauri\/tests\//, /^apps\/dashboard\/server\/tests\//];
-const buildCode = Number(buildCodeArg);
-const metaOk = metaCodeArg === '0';
-
-// Workspace members (cargo metadata --no-deps): package names by id, and member directories.
-let meta = null;
-if (metaOk) { try { meta = JSON.parse(read(`${work}/cargo-meta.json`)); } catch { meta = null; } }
-const byId = new Map();
-const memberDirs = [];
-if (meta) {
-  const members = new Set(Array.isArray(meta.workspace_members) ? meta.workspace_members : []);
-  for (const p of Array.isArray(meta.packages) ? meta.packages : []) {
-    byId.set(p.id, p.name);
-    if (members.has(p.id)) { const dir = rel(path.dirname(String(p.manifest_path ?? ''))); if (dir !== null) memberDirs.push(dir); }
-  }
-}
-// The package name of a package id: from the metadata, else from the id itself (`path+file://<dir>#[name@]version`,
-// or the older `name version (source)`).
-const pkgName = (id) => {
-  if (byId.has(id)) return byId.get(id);
-  const s = String(id ?? '');
-  let m = /^(\S+) \S+ \(/.exec(s);
-  if (m) return m[1];
-  m = /#([^@#]+)@[^#@]+$/.exec(s);
-  if (m) return m[1];
-  m = /\/([^/#]+)#[^#]*$/.exec(s);
-  return m ? m[1] : null;
-};
-
-const entry = { exit: 0 };
-let unattributed = 0;
-const problems = [];
-
-// The overlaid cargo test files in no workspace member package (operator scope amendment 5).
-const overlay = String(process.env.STORY_TEST_OVERLAY ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
-const overlaidTests = overlay.filter((f) => CARGO_TESTS.some((re) => re.test(f)));
-const orphans = [];
-if (overlay.length) {
-  if (!meta) {
-    const why = read(`${work}/cargo-meta.err`).split('\n').find((l) => l.trim()) ?? `exit ${metaCodeArg}`;
-    log(`unusable: cargo metadata failed (${why.trim()}), so the overlaid cargo test files cannot be checked against the workspace members`);
-    problems.push('cargo metadata failed');
-    unattributed++;
-  } else {
-    for (const f of overlaidTests) {
-      if (!memberDirs.some((d) => f.startsWith(`${d}/`))) {
-        orphans.push(f);
-        log(`${f}: not in a workspace member package; its tests did not run`);
-      }
-    }
-  }
-}
-
-const records = jsonLines(read(`${work}/cargo-build.json`));
-for (const r of records) {
-  if (r.reason === 'compiler-message' && typeof r.message?.rendered === 'string') process.stdout.write(r.message.rendered.endsWith('\n') ? r.message.rendered : `${r.message.rendered}\n`);
-}
-const buildErr = read(`${work}/cargo-build.err`);
-if (buildErr) process.stdout.write(buildErr.endsWith('\n') ? buildErr : `${buildErr}\n`);
-
-const BIN_EXE = /^environment variable `CARGO_BIN_EXE_([^`]+)` not defined( at compile time)?$/;
-if (buildCode !== 0) {
-  // Build errors (plan D12): one per error-level message, keyed by its code, text and primary spans, so the same error
-  // reported while compiling several test targets (a module under tests/ they share) is one error with every target.
-  const errors = new Map();
-  for (const r of records) {
-    const m = r.reason === 'compiler-message' ? r.message : null;
-    if (!m || m.level !== 'error') continue;
-    const spans = Array.isArray(m.spans) ? m.spans : [];
-    const code = typeof m.code?.code === 'string' ? m.code.code : null;
-    if (code === null && spans.length === 0 && /^aborting due to/.test(String(m.message))) continue;
-    const primary = spans.filter((s) => s.is_primary);
-    const binExe = code === null ? BIN_EXE.exec(String(m.message)) : null;
-    if (!primary.length || (code === null && !binExe)) { unattributed++; continue; }
-    const files = [...new Set(primary.map((s) => rel(s.file_name)))];
-    const key = JSON.stringify([code, String(m.message), primary.map((s) => [s.file_name, s.byte_start, s.byte_end])]);
-    let e = errors.get(key);
-    if (!e) {
-      e = binExe ? { code: null, bin_exe: binExe[1], package: pkgName(r.package_id), files, targets: [] } : { code, files, targets: [] };
-      errors.set(key, e);
-    }
-    const target = rel(r.target?.src_path);
-    if (!e.targets.includes(target)) e.targets.push(target);
-  }
-  // A failed build that no compiler message explains (cargo itself failed: a manifest, the lockfile, the network).
-  if (errors.size === 0 && unattributed === 0) unattributed = 1;
-  for (const e of errors.values()) log(`build error ${e.code ?? `CARGO_BIN_EXE_${e.bin_exe} (no code)`} in ${e.files.map((f) => f ?? '<outside the worktree>').join(', ')} (test targets: ${e.targets.map((t) => t ?? '<outside the worktree>').join(', ')})`);
-  if (unattributed) log(`${unattributed} build error(s) without a code or a primary span, or a failure no compiler message explains`);
-  log('unusable (build error)');
-  entry.exit = 2;
-  entry.build_errors = [...errors.values()];
-} else {
-  // The test binaries (target.kind test) and their executables, from the --no-run build.
-  const targets = [];
-  for (const r of records) {
-    if (r.reason !== 'compiler-artifact' || !Array.isArray(r.target?.kind) || !r.target.kind.includes('test') || !r.executable) continue;
-    const src = rel(r.target.src_path);
-    if (targets.some((t) => t.src === src && t.exe === path.basename(r.executable))) continue;
-    targets.push({ package: pkgName(r.package_id), src, exe: path.basename(r.executable) });
-  }
-  const out = read(`${work}/cargo-test.out`);
-  if (out) process.stdout.write(out.endsWith('\n') ? out : `${out}\n`);
-  // Each `test result: FAILED` belongs to the binary of the `Running <src> (<executable>)` line before it; a failure
-  // after `Doc-tests` (or one the runner cannot place) adds no entry.
-  const failed = [];
-  let current = null;
-  let anyFailed = false;
-  for (const line of out.split('\n')) {
-    const run = /^\s*Running (?:unittests )?(.+?) \((.+)\)\s*$/.exec(line);
-    if (run) { current = targets.find((t) => t.exe === path.basename(run[2].trim())) ?? null; continue; }
-    if (/^\s*Doc-tests /.test(line)) { current = null; continue; }
-    if (/^test result: FAILED\./.test(line)) {
-      anyFailed = true;
-      if (current && !failed.includes(current)) failed.push(current);
-    }
-  }
-  const testCode = Number(testCodeArg);
-  if (testCode === 0) {
-    log('pass');
-  } else if (anyFailed) {
-    for (const t of failed) log(`failed test binary ${t.src ?? '<outside the worktree>'} (${t.package})`);
-    log('assertion failures');
-    entry.exit = 1;
-  } else {
-    log(`unusable (exit ${testCodeArg})`);
-    unattributed++;
-    entry.exit = 2;
-  }
-  entry.test_targets = targets.map(({ package: p, src }) => ({ package: p, src }));
-  entry.failed_binaries = failed.map(({ package: p, src }) => ({ package: p, src }));
-}
-if (orphans.length || problems.length) entry.exit = 2;
-entry.unattributed = unattributed;
-entry.orphan_tests = orphans;
-log(`exit ${entry.exit}`);
-fs.writeFileSync(outFile, JSON.stringify(entry));
-process.exit(entry.exit);
-JS
-
-if runs cargo && [[ ! -f Cargo.toml ]]; then
-  log "cargo: unusable: root absent (no Cargo.toml)"; log "cargo: exit 2"; bump 2; record cargo '{"exit":2}'
-elif runs cargo; then
-  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-  export CARGO_TARGET_DIR=${STORY_CARGO_TARGET_DIR:-${common%/.git}/target}
-  log "cargo: cargo test --workspace --locked --offline --no-run --message-format=json"
-  cargo test --workspace --locked --offline --no-run --message-format=json > "$work/cargo-build.json" 2> "$work/cargo-build.err"; bcode=$?
-  cargo metadata --no-deps --offline --format-version 1 > "$work/cargo-meta.json" 2> "$work/cargo-meta.err"; mcode=$?
-  tcode=none
-  if (( bcode == 0 )); then
-    log "cargo: cargo test --workspace --locked --offline --no-fail-fast"
-    cargo test --workspace --locked --offline --no-fail-fast > "$work/cargo-test.out" 2>&1; tcode=$?
-  fi
-  node -e "$CARGO_MAP" "$PWD" "$work" "$bcode" "$tcode" "$mcode" "$work/result-cargo.json"
-  cexit=$?
-  (( cexit == 0 || cexit == 1 )) || cexit=2
-  [[ -f "$work/result-cargo.json" ]] || { log "cargo: unusable: the mapping wrote no result"; cexit=2; printf '{"exit":2}' > "$work/result-cargo.json"; }
-  bump "$cexit"; result_suites+=(cargo)
-fi
-
 # ---- the vitest classification shared by every vitest tool (specs/014 D5/D14, specs/032 plan D4) ----
 # One function, vitestTool(), maps one vitest run (its JSON report, its exit, the story reporter's record of the run's
 # unhandled errors and, for the browser tools, its output) to the tool record {exit, unhandled, files, outside}:
@@ -653,7 +523,9 @@ fi
 # the report says only "Failed to import test file") and in its dependency scan (`could not be resolved`). Playwright's
 # closed or disconnected wording, vitest's "Failed to run the test <file>" unhandled error and its "Some tests are
 # still running" report warning (the forms a browser killed mid-run gives, phase-1 probe) give the signal
-# `disconnected`; the caller records the browser cause. The mission-shell and mission-ui mappers prepend this.
+# `disconnected`; the caller records the browser cause. browserRun() runs vitestTool() per browser tool after the
+# browser start and the bound helper's status (plan D1, D12). The node gates, mission-shell and mission-ui mappers
+# prepend this.
 read -r -d '' VITEST_LIB <<'JS'
 const fs = require('node:fs');
 const path = require('node:path');
@@ -918,15 +790,372 @@ function vitestTool({ label, log, wt, pkgAbs, json, code: codeArg, unhandledFile
   tool.exit = worst;
   return { tool, disconnected };
 }
+// The browser start's record and each browser tool's verdict (specs/032 plan D1, D4, D12), shared by the mission-ui
+// mapper and mission-shell's `unit`. args holds, per tool, its name, its exit ("none" when vitest is not installed,
+// "no-browser" when the browser did not start, "bound" when it ran under story-bound.mjs), the browser API port and the
+// files of its JSON report, story-reporter record, output and bound status. Prints each tool's output and verdicts with
+// the cache and the per-run directory redacted. Returns {browser, tools, exit}; exit is the worst tool, and 2 when a
+// tool was due and the browser did not start.
+function browserRun({ log, wt, pkgAbs, browserDir, browserJson, boundSeconds, boundSource, args }) {
+  const redact = pathRedactor([[browserDir, '<browser-dir>'], [path.dirname(browserDir), '<runner-temp>'], [process.env.STORY_BROWSER_CACHE, '$STORY_BROWSER_CACHE']]);
+  const clean = (s) => redact(s);
+  let browser = { started: false, pinned: null, launched: null, cause: null };
+  try {
+    const b = JSON.parse(fs.readFileSync(browserJson, 'utf8'));
+    browser = { started: b.started === true, pinned: b.pinned ?? null, launched: b.launched ?? null, cause: b.cause ?? null };
+  } catch {
+    if (args.length) browser.cause = 'launch-failed';
+  }
+  const tools = {};
+  let exit = 0;
+  // A tool whose evidence is not read (plan D12): 2, its report and record left alone.
+  const unread = (cause) => ({ exit: 2, cause, unhandled: [], files: {}, outside: [] });
+  for (let i = 0; i + 7 <= args.length; i += 7) {
+    const [name, code, port, json, unhandledFile, outPath, statusFile] = args.slice(i, i + 7);
+    if (code === 'no-browser') {
+      log(`${name}: not run: the browser did not start (${browser.cause ?? 'no result from the browser start'})`);
+      tools[name] = unread(null);
+      exit = 2;
+      continue;
+    }
+    if (code !== 'none') log(`${name}: vitest run --project ${name} --reporter=json --reporter=story-vitest-reporter.mjs --browser.api.port=${port}`);
+    let out = null;
+    try { out = fs.readFileSync(outPath, 'utf8'); } catch { out = ''; }
+    const shown = clean(out).replace(/\n+$/, '');
+    if (shown) process.stdout.write(`${shown}\n`);
+    // The bound helper's status (story-bound.mjs), read instead of its exit code.
+    let vitestCode = code;
+    let verdict = null;
+    if (code === 'bound') {
+      let st = null;
+      try { st = JSON.parse(fs.readFileSync(statusFile, 'utf8')); } catch { st = null; }
+      const survivors = Number.isInteger(st?.survivors) && st.survivors > 0 ? st.survivors : 0;
+      if (st?.timed_out === true) {
+        log(`${name}: unusable: tool timed out (${boundSeconds} s, ${boundSource})`);
+        verdict = unread('timeout');
+      } else if (st?.timed_out === false && typeof st.interrupted === 'string') {
+        log(`${name}: unusable: the bound helper was interrupted (${st.interrupted})`);
+        verdict = unread(null);
+      } else if (st?.timed_out === false && typeof st.signal === 'string') {
+        log(`${name}: unusable: vitest was ended by ${st.signal}`);
+        verdict = unread(null);
+      } else if (st?.timed_out === false && Number.isInteger(st.code)) {
+        vitestCode = String(st.code);
+      } else {
+        log(`${name}: unusable: the bound helper wrote no status`);
+        verdict = unread(null);
+      }
+      if (survivors) log(`${name}: ${survivors} processes still running after the kill`);
+    }
+    if (verdict === null) {
+      const { tool, disconnected } = vitestTool({ label: name, log, wt, pkgAbs, json, code: vitestCode, unhandledFile, outText: out, clean });
+      if (disconnected) browser.cause = 'disconnected';
+      verdict = { exit: tool.exit, cause: null, unhandled: tool.unhandled, files: tool.files, outside: tool.outside };
+    }
+    tools[name] = verdict;
+    log(`${name}: exit ${verdict.exit}`);
+    exit = Math.max(exit, verdict.exit);
+  }
+  if (args.length && !browser.started) exit = 2;
+  return { browser, tools, exit };
+}
 JS
 
-# ---- mission-shell (plan D5, contracts/exit-mapping.md): svelte-check plus the vitest `logic` project ----
-# The mapping of both tools' machine output: argv is the worktree, the package directory (worktree-relative), the
+# ---- the node suite's gates tool (specs/032 plan D11, D4): the gate self-tests gates/vitest.config.ts includes ----
+# The mapping of the gates run: argv is the worktree, the vitest JSON report and exit ("none" when vitest is not
+# installed, "noconfig" when gates/vitest.config.ts is absent), the story reporter's record, and the node suite's
+# result-file entry, which it rewrites with tools.gates and the suite's exit (the worst of its files and the tool).
+read -r -d '' GATES_MAP <<'JS'
+const [wt, json, code, unhandledFile, nodeResult] = process.argv.slice(1);
+const log = (s) => console.log(`story-test: node: ${s}`);
+let tool;
+if (code === 'noconfig') {
+  log('gates: unusable: root absent (no gates/vitest.config.ts)');
+  tool = { exit: 2, unhandled: [], files: {}, outside: [] };
+} else {
+  ({ tool } = vitestTool({ label: 'gates', log, wt, pkgAbs: path.resolve(wt), json, code, unhandledFile }));
+}
+log(`gates: exit ${tool.exit}`);
+let entry;
+try { entry = JSON.parse(fs.readFileSync(nodeResult, 'utf8')); } catch { entry = { exit: 2 }; }
+const filesExit = [0, 1, 2].includes(entry?.exit) ? entry.exit : 2;
+const exit = Math.max(filesExit, tool.exit);
+fs.writeFileSync(nodeResult, JSON.stringify({ ...entry, exit, tools: { gates: tool } }));
+log(`exit ${exit} (the worst of its files and the gates tool)`);
+process.exit(exit);
+JS
+
+# Runs the gates tool from the repository root after the node suite's files (vitest from the root's node_modules/.bin),
+# maps it (GATES_MAP) and bumps the run's exit.
+gates_tool() {
+  local g_code=none g_bin=node_modules/.bin/vitest gexit
+  if [[ ! -f gates/vitest.config.ts ]]; then
+    g_code=noconfig
+  elif [[ -x "$g_bin" ]]; then
+    log "node: gates: vitest run --config gates/vitest.config.ts --reporter=json --reporter=story-vitest-reporter.mjs"
+    STORY_VITEST_UNHANDLED="$work/gates.unhandled.json" "$PWD/$g_bin" run --config gates/vitest.config.ts --reporter=json "--outputFile=$work/gates.json" "--reporter=$here/story-vitest-reporter.mjs" > "$work/gates.out" 2>&1; g_code=$?
+    cat "$work/gates.out"
+  fi
+  node -e "$VITEST_LIB"$'\n'"$GATES_MAP" "$PWD" "$work/gates.json" "$g_code" "$work/gates.unhandled.json" "$work/result-node.json"
+  gexit=$?
+  (( gexit == 0 || gexit == 1 )) || gexit=2
+  bump "$gexit"
+}
+
+if runs node; then
+  node_suite node "${node_files[@]}"
+  (( gates_run )) && gates_tool
+fi
+if runs contract; then node_suite contract "${contract_files[@]}"; fi
+
+# ---- cargo (plan D12, contracts/exit-mapping.md cargo row) ----
+# The mapping of cargo's machine output: argv is the worktree, the directory with cargo-build.json (the --no-run
+# build's JSON lines), cargo-build.err, cargo-test.out, cargo-meta.json and cargo-meta.err, the build exit, the test
+# run's exit ("none" when the build failed), the metadata exit, and the file the suite's result-file entry is written
+# to. Reads STORY_TEST_OVERLAY. Prints the output and log lines and exits with the suite's exit.
+read -r -d '' CARGO_MAP <<'JS'
+const fs = require('node:fs');
+const path = require('node:path');
+const [wt, work, buildCodeArg, testCodeArg, metaCodeArg, outFile] = process.argv.slice(1);
+const log = (s) => console.log(`story-test: cargo: ${s}`);
+const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+const roots = [...new Set([path.resolve(wt), real(path.resolve(wt))])];
+// A path as worktree-relative, or null when it is outside the worktree (constitution VII, analysis C7).
+const rel = (p) => {
+  if (typeof p !== 'string' || p === '') return null;
+  const abs = path.resolve(wt, p);
+  for (const variant of new Set([abs, real(abs)])) {
+    for (const r of roots) {
+      const x = path.relative(r, variant);
+      if (x && !x.startsWith('..') && !path.isAbsolute(x)) return x.split(path.sep).join('/');
+    }
+  }
+  return null;
+};
+const jsonLines = (text) => text.split('\n').flatMap((l) => { try { return l.trim().startsWith('{') ? [JSON.parse(l)] : []; } catch { return []; } });
+const CARGO_TESTS = [/^crates\/[^/]+\/tests\//, /^apps\/[^/]+\/src-tauri\/tests\//, /^apps\/dashboard\/server\/tests\//];
+const buildCode = Number(buildCodeArg);
+const metaOk = metaCodeArg === '0';
+
+// Workspace members (cargo metadata --no-deps): package names by id, and member directories.
+let meta = null;
+if (metaOk) { try { meta = JSON.parse(read(`${work}/cargo-meta.json`)); } catch { meta = null; } }
+const byId = new Map();
+const memberDirs = [];
+if (meta) {
+  const members = new Set(Array.isArray(meta.workspace_members) ? meta.workspace_members : []);
+  for (const p of Array.isArray(meta.packages) ? meta.packages : []) {
+    byId.set(p.id, p.name);
+    if (members.has(p.id)) { const dir = rel(path.dirname(String(p.manifest_path ?? ''))); if (dir !== null) memberDirs.push(dir); }
+  }
+}
+// The package name of a package id: from the metadata, else from the id itself (`path+file://<dir>#[name@]version`,
+// or the older `name version (source)`).
+const pkgName = (id) => {
+  if (byId.has(id)) return byId.get(id);
+  const s = String(id ?? '');
+  let m = /^(\S+) \S+ \(/.exec(s);
+  if (m) return m[1];
+  m = /#([^@#]+)@[^#@]+$/.exec(s);
+  if (m) return m[1];
+  m = /\/([^/#]+)#[^#]*$/.exec(s);
+  return m ? m[1] : null;
+};
+
+const entry = { exit: 0 };
+let unattributed = 0;
+const problems = [];
+
+// The overlaid cargo test files in no workspace member package (operator scope amendment 5).
+const overlay = String(process.env.STORY_TEST_OVERLAY ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+const overlaidTests = overlay.filter((f) => CARGO_TESTS.some((re) => re.test(f)));
+const orphans = [];
+if (overlay.length) {
+  if (!meta) {
+    const why = read(`${work}/cargo-meta.err`).split('\n').find((l) => l.trim()) ?? `exit ${metaCodeArg}`;
+    log(`unusable: cargo metadata failed (${why.trim()}), so the overlaid cargo test files cannot be checked against the workspace members`);
+    problems.push('cargo metadata failed');
+    unattributed++;
+  } else {
+    for (const f of overlaidTests) {
+      if (!memberDirs.some((d) => f.startsWith(`${d}/`))) {
+        orphans.push(f);
+        log(`${f}: not in a workspace member package; its tests did not run`);
+      }
+    }
+  }
+}
+
+const records = jsonLines(read(`${work}/cargo-build.json`));
+for (const r of records) {
+  if (r.reason === 'compiler-message' && typeof r.message?.rendered === 'string') process.stdout.write(r.message.rendered.endsWith('\n') ? r.message.rendered : `${r.message.rendered}\n`);
+}
+const buildErr = read(`${work}/cargo-build.err`);
+if (buildErr) process.stdout.write(buildErr.endsWith('\n') ? buildErr : `${buildErr}\n`);
+
+const BIN_EXE = /^environment variable `CARGO_BIN_EXE_([^`]+)` not defined( at compile time)?$/;
+if (buildCode !== 0) {
+  // Build errors (plan D12): one per error-level message, keyed by its code, text and primary spans, so the same error
+  // reported while compiling several test targets (a module under tests/ they share) is one error with every target.
+  const errors = new Map();
+  for (const r of records) {
+    const m = r.reason === 'compiler-message' ? r.message : null;
+    if (!m || m.level !== 'error') continue;
+    const spans = Array.isArray(m.spans) ? m.spans : [];
+    const code = typeof m.code?.code === 'string' ? m.code.code : null;
+    if (code === null && spans.length === 0 && /^aborting due to/.test(String(m.message))) continue;
+    const primary = spans.filter((s) => s.is_primary);
+    const binExe = code === null ? BIN_EXE.exec(String(m.message)) : null;
+    if (!primary.length || (code === null && !binExe)) { unattributed++; continue; }
+    const files = [...new Set(primary.map((s) => rel(s.file_name)))];
+    const key = JSON.stringify([code, String(m.message), primary.map((s) => [s.file_name, s.byte_start, s.byte_end])]);
+    let e = errors.get(key);
+    if (!e) {
+      e = binExe ? { code: null, bin_exe: binExe[1], package: pkgName(r.package_id), files, targets: [] } : { code, files, targets: [] };
+      errors.set(key, e);
+    }
+    const target = rel(r.target?.src_path);
+    if (!e.targets.includes(target)) e.targets.push(target);
+  }
+  // A failed build that no compiler message explains (cargo itself failed: a manifest, the lockfile, the network).
+  if (errors.size === 0 && unattributed === 0) unattributed = 1;
+  for (const e of errors.values()) log(`build error ${e.code ?? `CARGO_BIN_EXE_${e.bin_exe} (no code)`} in ${e.files.map((f) => f ?? '<outside the worktree>').join(', ')} (test targets: ${e.targets.map((t) => t ?? '<outside the worktree>').join(', ')})`);
+  if (unattributed) log(`${unattributed} build error(s) without a code or a primary span, or a failure no compiler message explains`);
+  log('unusable (build error)');
+  entry.exit = 2;
+  entry.build_errors = [...errors.values()];
+} else {
+  // The test binaries (target.kind test) and their executables, from the --no-run build.
+  const targets = [];
+  for (const r of records) {
+    if (r.reason !== 'compiler-artifact' || !Array.isArray(r.target?.kind) || !r.target.kind.includes('test') || !r.executable) continue;
+    const src = rel(r.target.src_path);
+    if (targets.some((t) => t.src === src && t.exe === path.basename(r.executable))) continue;
+    targets.push({ package: pkgName(r.package_id), src, exe: path.basename(r.executable) });
+  }
+  const out = read(`${work}/cargo-test.out`);
+  if (out) process.stdout.write(out.endsWith('\n') ? out : `${out}\n`);
+  // Each `test result: FAILED` belongs to the binary of the `Running <src> (<executable>)` line before it; a failure
+  // after `Doc-tests` (or one the runner cannot place) adds no entry.
+  const failed = [];
+  let current = null;
+  let anyFailed = false;
+  for (const line of out.split('\n')) {
+    const run = /^\s*Running (?:unittests )?(.+?) \((.+)\)\s*$/.exec(line);
+    if (run) { current = targets.find((t) => t.exe === path.basename(run[2].trim())) ?? null; continue; }
+    if (/^\s*Doc-tests /.test(line)) { current = null; continue; }
+    if (/^test result: FAILED\./.test(line)) {
+      anyFailed = true;
+      if (current && !failed.includes(current)) failed.push(current);
+    }
+  }
+  const testCode = Number(testCodeArg);
+  if (testCode === 0) {
+    log('pass');
+  } else if (anyFailed) {
+    for (const t of failed) log(`failed test binary ${t.src ?? '<outside the worktree>'} (${t.package})`);
+    log('assertion failures');
+    entry.exit = 1;
+  } else {
+    log(`unusable (exit ${testCodeArg})`);
+    unattributed++;
+    entry.exit = 2;
+  }
+  entry.test_targets = targets.map(({ package: p, src }) => ({ package: p, src }));
+  entry.failed_binaries = failed.map(({ package: p, src }) => ({ package: p, src }));
+}
+if (orphans.length || problems.length) entry.exit = 2;
+entry.unattributed = unattributed;
+entry.orphan_tests = orphans;
+log(`exit ${entry.exit}`);
+fs.writeFileSync(outFile, JSON.stringify(entry));
+process.exit(entry.exit);
+JS
+
+if runs cargo && [[ ! -f Cargo.toml ]]; then
+  log "cargo: unusable: root absent (no Cargo.toml)"; log "cargo: exit 2"; bump 2; record cargo '{"exit":2}'
+elif runs cargo; then
+  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  export CARGO_TARGET_DIR=${STORY_CARGO_TARGET_DIR:-${common%/.git}/target}
+  log "cargo: cargo test --workspace --locked --offline --no-run --message-format=json"
+  cargo test --workspace --locked --offline --no-run --message-format=json > "$work/cargo-build.json" 2> "$work/cargo-build.err"; bcode=$?
+  cargo metadata --no-deps --offline --format-version 1 > "$work/cargo-meta.json" 2> "$work/cargo-meta.err"; mcode=$?
+  tcode=none
+  if (( bcode == 0 )); then
+    log "cargo: cargo test --workspace --locked --offline --no-fail-fast"
+    cargo test --workspace --locked --offline --no-fail-fast > "$work/cargo-test.out" 2>&1; tcode=$?
+  fi
+  node -e "$CARGO_MAP" "$PWD" "$work" "$bcode" "$tcode" "$mcode" "$work/result-cargo.json"
+  cexit=$?
+  (( cexit == 0 || cexit == 1 )) || cexit=2
+  [[ -f "$work/result-cargo.json" ]] || { log "cargo: unusable: the mapping wrote no result"; cexit=2; printf '{"exit":2}' > "$work/result-cargo.json"; }
+  bump "$cexit"; result_suites+=(cargo)
+fi
+
+
+# ---- the browser tools' runner side (specs/032 plan D1, D6, D12), shared by mission-shell `unit` and mission-ui ----
+# A tool of a package: its own node_modules/.bin first, then the workspace root's (as pnpm --filter runs it).
+pkg_tool() {
+  local p
+  for p in "$1/node_modules/.bin/$2" "node_modules/.bin/$2"; do
+    [[ -x "$p" ]] && { printf '%s' "$PWD/$p"; return 0; }
+  done
+  return 1
+}
+# A signal to the runner while a browser tool runs (a harness's timeout, a kill of the runner or the flow; execution
+# receipt 4, ARCH-009) is forwarded to the tool's bound helper, which ends the tool's process tree; the runner waits for
+# it and exits 2. Without this the signal would end only the runner, and the tree would run on until the bound.
+bound_pid=
+bound_signal() {
+  if [[ -n "$bound_pid" ]]; then
+    kill -s "$1" "$bound_pid" 2>/dev/null
+    wait "$bound_pid" 2>/dev/null
+  fi
+  log "unusable: interrupted ($1)"
+  exit 2
+}
+# A free local port for vitest's browser API (bind port 0, read, release; plan D6).
+free_port() { node -e 'const s = require("node:net").createServer(); s.listen(0, "127.0.0.1", () => { process.stdout.write(String(s.address().port)); s.close(); });'; }
+# The browser start of a suite (story-browser.mjs, plan D1): $1 the suite, $2 its package directory, $3 the per-run
+# browser directory, $4 its result file. Returns the start's exit (0: started).
+browser_start() {
+  node "$here/story-browser.mjs" --label "$1" --package "$PWD/$2" --dir "$3" --out "$4" --variable "$story_cache_var" --timeout-ms 30000
+}
+# One browser tool run: $1 the package directory, $2 the tool (vitest project), $3 the prefix of its files (report
+# <prefix>.json, record <prefix>.unhandled.json, output <prefix>.out, status <prefix>.status), $4 the per-run browser
+# directory, $5 the browser start's exit. Sets bt_code (no-browser, none when vitest is not installed, else bound) and
+# bt_port. vitest runs in the package directory under the bound helper (plan D12), in the background so a signal to the
+# runner reaches the helper.
+browser_tool() {
+  local dir=$1 t=$2 pre=$3 bdir=$4 vt
+  bt_code=no-browser bt_port=none
+  (( $5 == 0 )) || return 0
+  bt_code=none
+  vt=$(pkg_tool "$dir" vitest) || return 0
+  bt_port=$(free_port) && [[ "$bt_port" =~ ^[0-9]+$ ]] || bt_port=0
+  trap 'bound_signal SIGINT' INT; trap 'bound_signal SIGTERM' TERM; trap 'bound_signal SIGHUP' HUP
+  (cd "$dir" && PLAYWRIGHT_BROWSERS_PATH="$bdir" PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 STORY_VITEST_UNHANDLED="$pre.unhandled.json" \
+    exec node "$here/story-bound.mjs" --seconds "$bound_seconds" --grace-ms 5000 --status "$pre.status" -- \
+    "$vt" run --project "$t" --reporter=json "--outputFile=$pre.json" "--reporter=$here/story-vitest-reporter.mjs" "--browser.api.port=$bt_port") \
+    > "$pre.out" 2>&1 &
+  bound_pid=$!
+  wait "$bound_pid"
+  bound_pid=
+  trap - INT TERM HUP
+  bt_code=bound
+}
+
+# ---- mission-shell (plan D5, contracts/exit-mapping.md): svelte-check, the vitest `logic` project and, when selected,
+# the browser `unit` project (specs/032 plan D2, D4, D12) ----
+# The mapping of the tools' machine output: argv is the worktree, the package directory (worktree-relative), the
 # svelte-check output file and exit ("none" when not installed), the vitest JSON report and exit ("none"), the story
 # reporter's record of the run's unhandled errors (story-vitest-reporter.mjs, plan D14), and the file the suite's
-# result-file entry is written to. Prints the log lines and exits with the suite's exit.
+# result-file entry is written to; then, when `unit` was due, the per-run browser directory, the browser start's
+# result file, the bound in seconds and its source, and unit's seven browserRun() arguments. Prints the log lines and
+# exits with the suite's exit.
 read -r -d '' MS_MAP <<'JS'
-const [wt, msRel, scOut, scCodeArg, vtJson, vtCodeArg, vtUnhandled, outFile] = process.argv.slice(1);
+const [wt, msRel, scOut, scCodeArg, vtJson, vtCodeArg, vtUnhandled, outFile, ...unitArgs] = process.argv.slice(1);
 const log = (s) => console.log(`story-test: mission-shell: ${s}`);
 const { rel } = worktree(wt);
 const msAbs = path.resolve(wt, msRel);
@@ -1017,28 +1246,27 @@ const sc = svelteCheck();
 log(`svelte-check: exit ${sc.exit}`);
 const { tool: lg } = vitestTool({ label: 'logic', log, wt, pkgAbs: msAbs, json: vtJson, code: vtCodeArg, unhandledFile: vtUnhandled });
 log(`logic: exit ${lg.exit}`);
-const exit = Math.max(sc.exit, lg.exit);
-fs.writeFileSync(outFile, JSON.stringify({ exit, tools: { svelte_check: sc, logic: lg } }));
+let exit = Math.max(sc.exit, lg.exit);
+const entry = { exit, tools: { svelte_check: sc, logic: lg } };
+if (unitArgs.length) {
+  const [browserDir, browserJson, boundSeconds, boundSource, ...args] = unitArgs;
+  const unit = browserRun({ log, wt, pkgAbs: msAbs, browserDir, browserJson, boundSeconds, boundSource, args });
+  entry.tools.unit = unit.tools.unit ?? { exit: 2, cause: null, unhandled: [], files: {}, outside: [] };
+  entry.browser = unit.browser;
+  exit = Math.max(exit, unit.exit, entry.tools.unit.exit);
+}
+entry.exit = exit;
+fs.writeFileSync(outFile, JSON.stringify(entry));
 process.exit(exit);
 JS
 
 ms_dir=packages/mission-shell
 # The package typecheck script's flags; only the output format differs (a test holds them equal).
 SVELTE_CHECK_FLAGS=(--tsconfig ./tsconfig.json --fail-on-warnings)
-# A tool of the package: its own node_modules/.bin first, then the workspace root's (as pnpm --filter runs it).
-ms_tool() {
-  local p
-  for p in "$ms_dir/node_modules/.bin/$1" "node_modules/.bin/$1"; do
-    [[ -x "$p" ]] && { printf '%s' "$PWD/$p"; return 0; }
-  done
-  return 1
-}
+ms_tool() { pkg_tool "$ms_dir" "$1"; }
 if runs mission-shell && [[ ! -d "$ms_dir" ]]; then
   log "mission-shell: unusable: root absent (no $ms_dir)"; log "mission-shell: exit 2"; bump 2; record mission-shell '{"exit":2}'
 elif runs mission-shell; then
-  while IFS= read -r f; do
-    [[ -n "$f" ]] && log "mission-shell: $f: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)"
-  done <<< "${STORY_TEST_SVELTE_ONLY:-}"
   sc_code=none; vt_code=none
   if sc_bin=$(ms_tool svelte-check); then
     log "mission-shell: svelte-check ${SVELTE_CHECK_FLAGS[*]} --output machine-verbose"
@@ -1050,7 +1278,14 @@ elif runs mission-shell; then
     (cd "$ms_dir" && STORY_VITEST_UNHANDLED="$work/vitest-unhandled.json" "$vt_bin" run --project logic --reporter=json "--outputFile=$work/vitest.json" "--reporter=$here/story-vitest-reporter.mjs") > "$work/vitest.out" 2>&1; vt_code=$?
     cat "$work/vitest.out"
   fi
-  node -e "$VITEST_LIB"$'\n'"$MS_MAP" "$PWD" "$ms_dir" "$work/svelte-check.out" "$sc_code" "$work/vitest.json" "$vt_code" "$work/vitest-unhandled.json" "$work/result-mission-shell.json"
+  ms_args=()
+  if (( ms_unit )); then
+    browser_start mission-shell "$ms_dir" "$work/browser-ms" "$work/browser-ms.json"
+    browser_tool "$ms_dir" unit "$work/ms-unit" "$work/browser-ms" "$?"
+    ms_args=("$work/browser-ms" "$work/browser-ms.json" "$bound_seconds" "$bound_source"
+      unit "$bt_code" "$bt_port" "$work/ms-unit.json" "$work/ms-unit.unhandled.json" "$work/ms-unit.out" "$work/ms-unit.status")
+  fi
+  node -e "$VITEST_LIB"$'\n'"$MS_MAP" "$PWD" "$ms_dir" "$work/svelte-check.out" "$sc_code" "$work/vitest.json" "$vt_code" "$work/vitest-unhandled.json" "$work/result-mission-shell.json" "${ms_args[@]}"
   mexit=$?
   (( mexit == 0 || mexit == 1 )) || mexit=2
   [[ -f "$work/result-mission-shell.json" ]] || { log "mission-shell: unusable: the mapping wrote no result"; mexit=2; printf '{"exit":2}' > "$work/result-mission-shell.json"; }
@@ -1061,133 +1296,29 @@ fi
 # ---- mission-ui (specs/032 plan D1, D2, D4, D6; contracts/exit-mapping.md): the browser projects unit, perf ----
 # The mapping of the browser start and each tool's run: argv is the worktree, the package directory (worktree-relative),
 # the per-run browser directory, the browser start's result file, the file the suite's result-file entry is written
-# to, the bound in seconds and its source (plan D12), and per tool its name, its exit ("none" when vitest is not
-# installed, "no-browser" when the browser did not start, "bound" when it ran under story-bound.mjs), the browser API
-# port, and the files of its JSON report, story-reporter record, output and bound status. Prints each tool's output
-# and verdicts, with the cache and the per-run directory redacted, and exits with the suite's exit.
+# to, the bound in seconds and its source (plan D12), and per tool browserRun()'s seven arguments. Prints each tool's
+# output and verdicts, with the cache and the per-run directory redacted, and exits with the suite's exit.
 read -r -d '' MU_MAP <<'JS'
 const [wt, pkgRel, browserDir, browserJson, outFile, boundSeconds, boundSource, ...args] = process.argv.slice(1);
 const log = (s) => console.log(`story-test: mission-ui: ${s}`);
-const pkgAbs = path.resolve(wt, pkgRel);
-const redact = pathRedactor([[browserDir, '<browser-dir>'], [path.dirname(browserDir), '<runner-temp>'], [process.env.STORY_BROWSER_CACHE, '$STORY_BROWSER_CACHE']]);
-const clean = (s) => redact(s);
-let browser = { started: false, pinned: null, launched: null, cause: null };
-try {
-  const b = JSON.parse(fs.readFileSync(browserJson, 'utf8'));
-  browser = { started: b.started === true, pinned: b.pinned ?? null, launched: b.launched ?? null, cause: b.cause ?? null };
-} catch {
-  if (args.length) browser.cause = 'launch-failed';
-}
-const tools = {};
-let exit = 0;
-if (!args.length) {
-  log('no tool ran');
-  exit = 2;
-}
-// A tool whose evidence is not read (plan D12): 2, its report and record left alone.
-const unread = (cause) => ({ exit: 2, cause, unhandled: [], files: {}, outside: [] });
-for (let i = 0; i + 7 <= args.length; i += 7) {
-  const [name, code, port, json, unhandledFile, outPath, statusFile] = args.slice(i, i + 7);
-  if (code === 'no-browser') {
-    log(`${name}: not run: the browser did not start (${browser.cause ?? 'no result from the browser start'})`);
-    tools[name] = unread(null);
-    exit = 2;
-    continue;
-  }
-  if (code !== 'none') log(`${name}: vitest run --project ${name} --reporter=json --reporter=story-vitest-reporter.mjs --browser.api.port=${port}`);
-  let out = null;
-  try { out = fs.readFileSync(outPath, 'utf8'); } catch { out = ''; }
-  const shown = clean(out).replace(/\n+$/, '');
-  if (shown) process.stdout.write(`${shown}\n`);
-  // The bound helper's status (story-bound.mjs), read instead of its exit code.
-  let vitestCode = code;
-  let verdict = null;
-  if (code === 'bound') {
-    let st = null;
-    try { st = JSON.parse(fs.readFileSync(statusFile, 'utf8')); } catch { st = null; }
-    const survivors = Number.isInteger(st?.survivors) && st.survivors > 0 ? st.survivors : 0;
-    if (st?.timed_out === true) {
-      log(`${name}: unusable: tool timed out (${boundSeconds} s, ${boundSource})`);
-      verdict = unread('timeout');
-    } else if (st?.timed_out === false && typeof st.interrupted === 'string') {
-      log(`${name}: unusable: the bound helper was interrupted (${st.interrupted})`);
-      verdict = unread(null);
-    } else if (st?.timed_out === false && typeof st.signal === 'string') {
-      log(`${name}: unusable: vitest was ended by ${st.signal}`);
-      verdict = unread(null);
-    } else if (st?.timed_out === false && Number.isInteger(st.code)) {
-      vitestCode = String(st.code);
-    } else {
-      log(`${name}: unusable: the bound helper wrote no status`);
-      verdict = unread(null);
-    }
-    if (survivors) log(`${name}: ${survivors} processes still running after the kill`);
-  }
-  if (verdict === null) {
-    const { tool, disconnected } = vitestTool({ label: name, log, wt, pkgAbs, json, code: vitestCode, unhandledFile, outText: out, clean });
-    if (disconnected) browser.cause = 'disconnected';
-    verdict = { exit: tool.exit, cause: null, unhandled: tool.unhandled, files: tool.files, outside: tool.outside };
-  }
-  tools[name] = verdict;
-  log(`${name}: exit ${verdict.exit}`);
-  exit = Math.max(exit, verdict.exit);
-}
-if (args.length && !browser.started) exit = 2;
+if (!args.length) log('no tool ran');
+const { browser, tools, exit: worst } = browserRun({ log, wt, pkgAbs: path.resolve(wt, pkgRel), browserDir, browserJson, boundSeconds, boundSource, args });
+const exit = args.length ? worst : 2;
 fs.writeFileSync(outFile, JSON.stringify({ exit, browser, tools }));
 process.exit(exit);
 JS
 
 mu_dir=packages/mission-ui
-# A tool of the package: its own node_modules/.bin first, then the workspace root's.
-mu_tool() {
-  local p
-  for p in "$mu_dir/node_modules/.bin/$1" "node_modules/.bin/$1"; do
-    [[ -x "$p" ]] && { printf '%s' "$PWD/$p"; return 0; }
-  done
-  return 1
-}
-# A signal to the runner while a browser tool runs (a harness's timeout, a kill of the runner or the flow; execution
-# receipt 4, ARCH-009) is forwarded to the tool's bound helper, which ends the tool's process tree; the runner waits for
-# it and exits 2. Without this the signal would end only the runner, and the tree would run on until the bound.
-bound_pid=
-bound_signal() {
-  if [[ -n "$bound_pid" ]]; then
-    kill -s "$1" "$bound_pid" 2>/dev/null
-    wait "$bound_pid" 2>/dev/null
-  fi
-  log "unusable: interrupted ($1)"
-  exit 2
-}
-# A free local port for vitest's browser API (bind port 0, read, release; plan D6).
-free_port() { node -e 'const s = require("node:net").createServer(); s.listen(0, "127.0.0.1", () => { process.stdout.write(String(s.address().port)); s.close(); });'; }
 if runs mission-ui && [[ ! -f "$mu_dir/vitest.config.ts" ]]; then
   log "mission-ui: unusable: root absent (no $mu_dir/vitest.config.ts)"; log "mission-ui: exit 2"; bump 2; record mission-ui '{"exit":2}'
 elif runs mission-ui; then
   mu_args=()
   if (( ${#mu_tools[@]} )); then
-    node "$here/story-browser.mjs" --label mission-ui --package "$PWD/$mu_dir" --dir "$work/browser" --out "$work/browser.json" \
-      --variable "$story_cache_var" --timeout-ms 30000
+    browser_start mission-ui "$mu_dir" "$work/browser" "$work/browser.json"
     bcode=$?
     for t in "${mu_tools[@]}"; do
-      code=no-browser port=none
-      if (( bcode == 0 )); then
-        code=none
-        if vt_bin=$(mu_tool vitest); then
-          port=$(free_port) && [[ "$port" =~ ^[0-9]+$ ]] || port=0
-          # Under the bound helper (plan D12), in the background so a signal to the runner reaches the helper.
-          trap 'bound_signal SIGINT' INT; trap 'bound_signal SIGTERM' TERM; trap 'bound_signal SIGHUP' HUP
-          (cd "$mu_dir" && PLAYWRIGHT_BROWSERS_PATH="$work/browser" PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 STORY_VITEST_UNHANDLED="$work/mu-$t.unhandled.json" \
-            exec node "$here/story-bound.mjs" --seconds "$bound_seconds" --grace-ms 5000 --status "$work/mu-$t.status" -- \
-            "$vt_bin" run --project "$t" --reporter=json "--outputFile=$work/mu-$t.json" "--reporter=$here/story-vitest-reporter.mjs" "--browser.api.port=$port") \
-            > "$work/mu-$t.out" 2>&1 &
-          bound_pid=$!
-          wait "$bound_pid"
-          bound_pid=
-          trap - INT TERM HUP
-          code=bound
-        fi
-      fi
-      mu_args+=("$t" "$code" "$port" "$work/mu-$t.json" "$work/mu-$t.unhandled.json" "$work/mu-$t.out" "$work/mu-$t.status")
+      browser_tool "$mu_dir" "$t" "$work/mu-$t" "$work/browser" "$bcode"
+      mu_args+=("$t" "$bt_code" "$bt_port" "$work/mu-$t.json" "$work/mu-$t.unhandled.json" "$work/mu-$t.out" "$work/mu-$t.status")
     done
   fi
   node -e "$VITEST_LIB"$'\n'"$MU_MAP" "$PWD" "$mu_dir" "$work/browser" "$work/browser.json" "$work/result-mission-ui.json" "$bound_seconds" "$bound_source" "${mu_args[@]}"

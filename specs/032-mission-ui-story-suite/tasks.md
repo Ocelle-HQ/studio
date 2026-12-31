@@ -239,7 +239,7 @@ SC-003 (phase-2 cases); plan D2 (mission-shell, node `gates`), D3 rules 2, 3, 5 
 
 ### Tests (red commit)
 
-- [ ] T018 [P] [US5] In `tooling/speckit/test/story-suites.test.mjs`: US5 scenarios 5-7 and 9-12 with the flag off
+- [X] T018 [P] [US5] In `tooling/speckit/test/story-suites.test.mjs`: US5 scenarios 5-7 and 9-12 with the flag off
   (the constant's default) and on (passed as a parameter; analysis I3): mission-shell test or helper outside `test/logic/` selects mission-shell `unit`;
   flag on, mission-ui source or `vendor/ocelle` selects `mission-ui` (scenario 9 asserts `suites` includes
   `mission-ui`) and mission-shell `unit`; flag on, mission-shell source selects mission-shell `unit`; shared input only
@@ -249,40 +249,40 @@ SC-003 (phase-2 cases); plan D2 (mission-shell, node `gates`), D3 rules 2, 3, 5 
   (analysis U1); a CLI run (`story-suites.mjs --from --to`) gives output that follows the constant, with no CLI option
   or environment variable changing the flag (ARCH-003). Extend the drift test that holds `MISSION_SHELL_DIRS` to the manifests to cover the browser mapping
   and the `gates` mapping (FR-008, analysis E6).
-- [ ] T019 [P] [US2] In `tooling/speckit/test/story-test-exit.test.mjs`: recorded-JSON tests for mission-shell `unit`
+- [X] T019 [P] [US2] In `tooling/speckit/test/story-test-exit.test.mjs`: recorded-JSON tests for mission-shell `unit`
   and the `gates` tool through the shared classification, including a missing story-reporter record; mission-shell
   suite exit is the worst of three tools; no "covered by svelte-check only" line; a mission-shell `unit` stub vitest
   that hangs is ended at `STORY_BROWSER_TOOL_TIMEOUT=1` and recorded as 2 `cause: "timeout"` (plan D12, FR-019; the
   phase-1 bound applied to the tool T029 adds).
-- [ ] T020 [P] [US2] In `tooling/speckit/test/story-test-exit.test.mjs`: runner checks for `STORY_TEST_GATES`;
+- [X] T020 [P] [US2] In `tooling/speckit/test/story-test-exit.test.mjs`: runner checks for `STORY_TEST_GATES`;
   `STORY_TEST_NODE_FILES` refused with flow variables as before and running no `gates` tool, with a log line; a
   caller-added `mission-shell` in a flow run runs `unit`; a caller-added `node` does not run `gates`; a suite in both
   `STORY_TEST_SUITES` and `STORY_TEST_REQUIRED` runs the flow's tools with a log line.
-- [ ] T021 [P] [US2] In `tooling/speckit/test/story-test-fixtures.test.mjs`: a hand run that names neither
+- [X] T021 [P] [US2] In `tooling/speckit/test/story-test-fixtures.test.mjs`: a hand run that names neither
   `mission-shell` in `STORY_TEST_ONLY` nor `STORY_TEST_SUITES` runs no mission-shell `unit` and logs it; the existing
   msCase cases keep their 0 and 1 (fork 2-002 a).
-- [ ] T022 [P] [US2] In `tooling/speckit/test/story-test-worktree.test.mjs`: the existing `STORY_TEST_NODE_FILES` run
+- [X] T022 [P] [US2] In `tooling/speckit/test/story-test-worktree.test.mjs`: the existing `STORY_TEST_NODE_FILES` run
   runs no `gates` tool and logs it.
-- [ ] T023 [P] [US2] Create `tooling/speckit/test/fixtures/browser-shell-pkg/**` and extend `tooling/speckit/test/story-browser-real.test.mjs`:
+- [X] T023 [P] [US2] Create `tooling/speckit/test/fixtures/browser-shell-pkg/**` and extend `tooling/speckit/test/story-browser-real.test.mjs`:
   the fixture has its own vitest config, no svelte plugin and no `.svelte` component; the test file gains a start
   test, then a browser `unit` test red and green through the mission-shell suite, the red/green pair also recorded
   through `red.sh` (exit 1) and passed through `tdd-check` on a fixture phase (SC-001, analysis E4).
-- [ ] T024 [P] [US5] Create `tooling/speckit/test/fixtures/gates-selftest/**` and a fixture run with a red then green
+- [X] T024 [P] [US5] Create `tooling/speckit/test/fixtures/gates-selftest/**` and a fixture run with a red then green
   gate self-test through the node suite's `gates` tool (`test:story-flow`).
-- [ ] T025 [P] [US5] In `tooling/speckit/test/story-test-exit.test.mjs`: the not-run case of the `gates` tool
+- [X] T025 [P] [US5] In `tooling/speckit/test/story-test-exit.test.mjs`: the not-run case of the `gates` tool
   (SPEC-4-03): when no file under `gates/**` is changed, the `gates` tool does not run and the log says so.
-- [ ] T026 [P] [US5] In `tooling/speckit/test/tdd-check.test.mjs`: `countBase` on recorded results for a suite with
+- [X] T026 [P] [US5] In `tooling/speckit/test/tdd-check.test.mjs`: `countBase` on recorded results for a suite with
   both files and tools (the four cases of plan D11: files accepted and no tool 2; a tool 2 with its own reason; a tool
   2 without a reason; files 2 without a reason).
-- [ ] T028 [US2] Commit T018-T026 alone and run `red.sh 2 phase`; it must record exit 1.
+- [X] T028 [US2] Commit T018-T026 alone and run `red.sh 2 phase`; it must record exit 1.
 
 ### Implementation (green)
 
-- [ ] T029 [US2] In `tooling/speckit/bin/story-test.sh`: mission-shell `unit` tool with the common invocation (run
+- [X] T029 [US2] In `tooling/speckit/bin/story-test.sh`: mission-shell `unit` tool with the common invocation (run
   through `story-bound.mjs` under the plan D12 bound, as the mission-ui tools) and the browser start; hand-run rule of fork 2-002 a; node `gates` tool (plan D11: everything `gates/vitest.config.ts`
   includes) run when `STORY_TEST_GATES` is set or in a hand run, never with `STORY_TEST_NODE_FILES`; remove
   `STORY_TEST_SVELTE_ONLY`; the rest of D5's runner checks; header for these.
-- [ ] T030 [US5] In `tooling/speckit/bin/story-suites.mjs`, `tooling/speckit/extensions/story/scripts/common.sh`, `tooling/speckit/extensions/story/story-config.yml` and their copies `.specify/extensions/story/scripts/common.sh` and `.specify/extensions/story/story-config.yml`:
+- [X] T030 [US5] In `tooling/speckit/bin/story-suites.mjs`, `tooling/speckit/extensions/story/scripts/common.sh`, `tooling/speckit/extensions/story/story-config.yml` and their copies `.specify/extensions/story/scripts/common.sh` and `.specify/extensions/story/story-config.yml`:
   in `story-suites.mjs`, D3 rules 2, 3, 5 for mission-shell; flag-on rules under `BROWSER_SELECTS_SOURCE` (left
   `false`, the default of a selection parameter that exists only on the exported `select()` function, for tests;
   `cli()` and `story_select` pass nothing, and no CLI option or environment variable reads it, ARCH-003; 031 phase 1
@@ -292,10 +292,10 @@ SC-003 (phase-2 cases); plan D2 (mission-shell, node `gates`), D3 rules 2, 3, 5 
   environment"). In `story-config.yml`: the `test_pathspec` prose no longer lists `gates/**/*.selftest.ts` as
   uncovered, since the node suite's `gates` tool now runs them (ARCH-004). Sync the `.specify` copies; sync-check
   exits 0.
-- [ ] T027 [US2] Probe (prerequisites: none; done before T031): run the three gate self-tests on `main` and record the result in
+- [X] T027 [US2] Probe (prerequisites: none; done before T031): run the three gate self-tests on `main` and record the result in
   `specs/032-mission-ui-story-suite/reviews/phase-2/measurements.md` (written in T031). Not part of the red commit
   (analysis I1).
-- [ ] T031 [US6] Measure the mission-shell suite with `unit` selected on the fixture (browser start, `unit`, cold and
+- [X] T031 [US6] Measure the mission-shell suite with `unit` selected on the fixture (browser start, `unit`, cold and
   warm), and record the real tree's mission-shell `unit` as "not started (#203)" with the cause (SPEC-4-05), plus the
   T027 probe, in `reviews/phase-2/measurements.md`; any figure above a SC-004 target is listed for the phase gate
   (analysis E8). Adds: `specs/032-mission-ui-story-suite/reviews/phase-2/measurements.md`.

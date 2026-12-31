@@ -1,21 +1,25 @@
 #!/usr/bin/env node
 // Suite selection for the story flow (specs/014 plan D4, contracts/story-suites.md, data-model.md "Selection"; FR-008).
 // The one place the path-to-suite mapping lives. A suite is selected when it owns a changed path; a changed shared
-// input selects every non-browser suite. A browser suite (mission-ui, specs/032 plan D3) is selected only by its own
-// package's test files and helpers (`browser`); for an unselected one `browser_not_selected` says why (source-only, or
-// shared input only). A suite whose tests merely read a changed path it does not own is not selected: the
-// selection covers the phase's own tests, and CI is the regression gate for the rest (PLAN-FRESH-1-004 b).
+// input selects every non-browser suite. The browser projects (specs/032 plan D3: the mission-ui suite's `unit` and
+// `perf`, mission-shell's `unit`) are selected only by their own package's test files and helpers while the transition
+// flag BROWSER_SELECTS_SOURCE is false, and by any path of the package once it is true, never by a shared input alone
+// (`browser`); for an unselected one `browser_not_selected` says why (source-only, or shared input only). A change
+// under gates/ selects node and sets `gates`, so the node suite runs the gate self-tests (plan D11). A suite whose tests
+// merely read a changed path it does not own is not selected: the selection covers the phase's own tests, and CI is
+// the regression gate for the rest (PLAN-FRESH-1-004 b).
 // It also holds FR-016's rule for Rust compile-red on base (compileRed), FR-018's rule for a missing relative module on
 // base (moduleRed: Node, vitest `logic` and svelte-check TS2307) and the combination of the per-suite rules
 // (countBase), which tdd-check.sh applies to the final-tests-on-base run (plan D12, D14, O5 a).
 //
 //   node story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]
 //
-// run in the main checkout, prints {"suites":[...],"uncovered":[...],"svelte_only":[...],"shared":[...],"browser":{...},
-// "browser_not_selected":[...]} and exits 0,
+// run in the main checkout, prints {"suites":[...],"uncovered":[...],"shared":[...],"browser":{"mission-ui":[...],
+// "mission-shell":[...]},"browser_not_selected":[...],"gates":true|false} and exits 0,
 // or 2 on a git or usage error (nothing printed on stdout). The paths are those changed between the two commits
 // (renames as a deletion plus an addition), without the --feature directory's. test_pathspec comes from the story
-// configuration (the installed copy first, then the source copy), as the flow reads it.
+// configuration (the installed copy first, then the source copy), as the flow reads it. The CLI always selects with
+// the committed BROWSER_SELECTS_SOURCE: no option or environment variable changes it (ARCH-003).
 // Every git it runs is the first of route-implementer.mjs's GIT_LOCATIONS that exists, never one found on PATH; a
 // run with none of them refuses with exit 2 (a git error). cli(argv, { gitBin }) takes the git to run, for the tests.
 import { execFileSync } from 'node:child_process';
@@ -29,10 +33,16 @@ export const SUITES = ['node', 'contract', 'cargo', 'mission-shell', 'mission-ui
 // by a shared input alone; `owners()` never yields them.
 export const BROWSER_SUITES = ['mission-ui'];
 
-// The transition flag (specs/032 FR-012, plan D3, operator D-1): the only place it lives. While it is false a browser
-// project is selected only by its package's test files (browser test set); 031's phase 1 flips it to true, after #203
-// is on main, and then package source selects it too. Its flag-on rules come in 032's phase 2.
+// The transition flag (specs/032 FR-012, plan D3, operator D-1): the only place it lives, and the default of select()'s
+// browserSelectsSource parameter (which only the tests pass; cli() and story_select pass nothing). While it is false a
+// browser project is selected only by its package's test files (browser test set); 031's phase 1 flips it to true,
+// after #203 is on main (a precondition the operator holds; flipping early fails closed, plan R-05), and then any path
+// of the package selects it too.
 export const BROWSER_SELECTS_SOURCE = false;
+
+// The gate self-tests the node suite's `gates` tool runs: gates/vitest.config.ts's include list (plan D11; a drift test
+// in tooling/speckit/test/story-suites.test.mjs holds the two equal). A changed file it matches is covered.
+export const GATES_INCLUDE = ['gates/*.selftest.ts'];
 
 // Shared inputs: every root input outside a suite's owned set that a suite's own build or run reads.
 const SHARED_FILES = new Set([
@@ -58,8 +68,13 @@ const MS = 'packages/mission-shell/';
 const MU = 'packages/mission-ui/';
 // mission-ui's paths for the browser rules (plan D3): its own directory and the vendored design library it builds on.
 const MU_PATHS = ['packages/mission-ui', 'vendor/ocelle'];
-// The browser test set of mission-ui: every path under packages/mission-ui/test/ (test files and helpers).
+// The browser test sets (plan D3): mission-ui's every path under packages/mission-ui/test/ (test files and helpers);
+// mission-shell `unit`'s every path under packages/mission-shell/test/ outside test/logic/ (the Node `logic` project's).
 const inMissionUiTests = (path) => path.startsWith(`${MU}test/`);
+const inMissionShellUnitTests = (path) => path.startsWith(`${MS}test/`) && !path.startsWith(`${MS}test/logic/`);
+// A gate self-test that GATES_INCLUDE matches (a `*` matches within one path segment).
+const GATES_RE = GATES_INCLUDE.map((g) => new RegExp(`^${g.split('*').map((x) => x.replace(/[.+^${}()|[\]\\?]/g, '\\$&')).join('[^/]*')}$`));
+const isGateSelftest = (path) => GATES_RE.some((re) => re.test(path));
 
 const under = (path, dir) => path.startsWith(dir.endsWith('/') ? dir : `${dir}/`);
 
@@ -104,7 +119,7 @@ function owners(path) {
   const out = new Set();
   if (path.startsWith('scripts/contract/')) {
     out.add(/^scripts\/contract\/[^/]+\.test\.mjs$/.test(path) || !path.endsWith('.test.mjs') ? 'contract' : 'node');
-  } else if (path.endsWith('.test.mjs') || path.startsWith('scripts/') || path.startsWith('tooling/speckit/test/') || path.startsWith('gates/plants/')) {
+  } else if (path.endsWith('.test.mjs') || path.startsWith('scripts/') || path.startsWith('tooling/speckit/test/') || path.startsWith('gates/')) {
     out.add('node');
   }
   if (CARGO_DIRS.some((re) => re.test(path))) out.add('cargo');
@@ -117,6 +132,7 @@ function runnerOf(path) {
   if (/^scripts\/contract\/[^/]+\.test\.mjs$/.test(path)) return 'contract';
   if (path.endsWith('.test.mjs') || path.startsWith('tooling/speckit/test/')) return 'node';
   if (path.startsWith('gates/plants/') && !path.endsWith('.selftest.ts')) return 'node';
+  if (isGateSelftest(path)) return 'node';
   if (/^(crates\/[^/]+|apps\/[^/]+\/src-tauri|apps\/dashboard\/server)\/tests\//.test(path)) return 'cargo';
   if (path.startsWith(`${MS}test/`)) return 'mission-shell';
   if (inMissionUiTests(path) && !path.endsWith('.spec.ts')) return 'mission-ui';
@@ -126,22 +142,27 @@ function runnerOf(path) {
 /**
  * The selection for a set of changed paths (repository-relative, the feature directory already dropped).
  * @param {string[]} paths every path changed in the range, deletions included
- * @param {{testPathspec: string[], deleted?: string[]}} options test_pathspec of the story configuration; `deleted`
- *   names the paths that no longer exist at the end of the range: they select their owners (and a browser project by
- *   path), but a deleted test file is never uncovered or svelte_only (it cannot run)
- * @returns {{suites: string[], uncovered: string[], svelte_only: string[], shared: string[],
- *   browser: Record<string, string[]>, browser_not_selected: {package: string, reason: string}[]}}
+ * @param {{testPathspec: string[], deleted?: string[], browserSelectsSource?: boolean}} options test_pathspec of the
+ *   story configuration; `deleted` names the paths that no longer exist at the end of the range: they select their
+ *   owners (and a browser project by path), but a deleted test file is never uncovered (it cannot run);
+ *   `browserSelectsSource` is the transition flag, BROWSER_SELECTS_SOURCE unless a test passes it (plan D3 rule 3)
+ * @returns {{suites: string[], uncovered: string[], shared: string[], browser: Record<string, string[]>,
+ *   browser_not_selected: {package: string, reason: string}[], gates: boolean}}
  */
-export function select(paths, { testPathspec = [], deleted = [] } = {}) {
+export function select(paths, { testPathspec = [], deleted = [], browserSelectsSource = BROWSER_SELECTS_SOURCE } = {}) {
   const specs = testPathspec.map(pathspecRegExp).filter(Boolean);
   const isTest = (p) => specs.some((re) => re.test(p));
   const gone = new Set(deleted);
   const chosen = new Set();
   const shared = [];
   const tests = [];
-  const svelteOnly = [];
-  let muTest = false;
-  let muSource = false;
+  // Per browser package (plan D3): whether a path selects its projects (rule 2 with the flag off: its browser test
+  // set; rule 3 with the flag on: any of its paths), and whether one of its paths that is no test file changed (rule 5).
+  const pkgs = [
+    { name: 'mission-ui', tools: ['unit', 'perf'], paths: MU_PATHS, tests: inMissionUiTests, hit: false, source: false },
+    { name: 'mission-shell', tools: ['unit'], paths: MISSION_SHELL_DIRS, tests: inMissionShellUnitTests, hit: false, source: false },
+  ];
+  let gates = false;
   for (const path of [...new Set(paths)].filter(Boolean)) {
     if (IGNORED_DIRS.some((d) => under(path, d))) continue;
     if (SHARED_FILES.has(path) || SHARED_DIRS.some((d) => under(path, d))) {
@@ -150,27 +171,31 @@ export function select(paths, { testPathspec = [], deleted = [] } = {}) {
       for (const s of SUITES) if (!BROWSER_SUITES.includes(s)) chosen.add(s);
     }
     for (const s of owners(path)) chosen.add(s);
-    // mission-ui's browser projects (rules 2 and 5): its test set selects them; any other path of the package that is
-    // not a test file is source.
-    if (inMissionUiTests(path)) muTest = true;
-    else if (MU_PATHS.some((d) => under(path, d)) && !isTest(path)) muSource = true;
+    // The gate self-tests (plan D11): any path under gates/ (owned by node above) sets gates.
+    if (under(path, 'gates')) gates = true;
+    for (const p of pkgs) {
+      const mine = p.paths.some((d) => under(path, d));
+      if (browserSelectsSource ? mine : p.tests(path)) p.hit = true;
+      if (mine && !isTest(path)) p.source = true;
+    }
     if (gone.has(path) || !isTest(path)) continue;
     tests.push(path);
-    if (path.startsWith(`${MS}test/`) && path.endsWith('.test.ts') && !path.startsWith(`${MS}test/logic/`)) svelteOnly.push(path);
   }
-  const browser = { 'mission-ui': muTest ? ['unit', 'perf'] : [] };
-  // mission-ui is in suites exactly when its browser projects are selected (rule 1, after rules 2 and 3).
+  const browser = Object.fromEntries(pkgs.map((p) => [p.name, p.hit ? [...p.tools] : []]));
+  // mission-ui is in suites exactly when its browser projects are selected (rule 1, after rules 2 and 3); mission-shell
+  // is already there (it owns every path of both packages).
   if (browser['mission-ui'].length) chosen.add('mission-ui');
   const notSelected = [];
-  if (!browser['mission-ui'].length) {
-    if (muSource) notSelected.push({ package: 'mission-ui', reason: 'source-only' });
-    else if (shared.length) notSelected.push({ package: 'mission-ui', reason: 'shared input only' });
+  for (const p of pkgs) {
+    if (p.hit) continue;
+    if (p.source) notSelected.push({ package: p.name, reason: 'source-only' });
+    else if (shared.length) notSelected.push({ package: p.name, reason: 'shared input only' });
   }
   const uncovered = tests.filter((p) => {
     const r = runnerOf(p);
     return r === null || !chosen.has(r);
   });
-  return { suites: SUITES.filter((s) => chosen.has(s)), uncovered, svelte_only: svelteOnly, shared, browser, browser_not_selected: notSelected };
+  return { suites: SUITES.filter((s) => chosen.has(s)), uncovered, shared, browser, browser_not_selected: notSelected, gates };
 }
 
 // ---- FR-016: Rust compile-red on base (plan D12, contracts/story-suites.md, exit-mapping.md) ----
@@ -259,8 +284,10 @@ export function compileRed(base, scaffold, overlaid, added) {
 /**
  * The counted exit of the final-tests-on-base run (plan D12 "Combining the rules", O5 a), for a raw exit of 2: 1 when
  * at least one suite gave 2, every suite that gave 2 is accepted by its own rule (`verdicts[<suite>]`; for a suite with
- * `tools`, such as mission-shell, each tool that gave 2 under `verdicts['<suite>.<tool>']`) and every other suite gave
- * 0 or 1; otherwise 2. Any `outside` entry keeps the run at 2 (R1-04), and so do no result file, no scaffold, and a
+ * `tools` only, such as mission-shell, each tool that gave 2 under `verdicts['<suite>.<tool>']`; for a suite with its
+ * own `files` and `tools`, such as node with the gates tool, specs/032 plan D11, its files under `<suite>` when any of
+ * them gave 2 and each tool that gave 2 under `<suite>.<tool>`, every part that gave 2 accepted) and every other suite
+ * gave 0 or 1; otherwise 2. Any `outside` entry keeps the run at 2 (R1-04), and so do no result file, no scaffold, and a
  * result in which no suite gave 2 (the raw 2 then came from outside the suites, for example an uncovered file). Every
  * reason is kept: a refusal for want of a scaffold still lists each rule's own reason (which names the files).
  * @returns {{exit: 1|2, reasons: string[]}} for 1 every accepted reason, for 2 every reason it stays 2
@@ -282,6 +309,18 @@ export function countBase(base, scaffold, verdicts = {}) {
     if (s?.exit === 0 || s?.exit === 1) continue;
     if (s?.exit !== 2) {
       refused.push(`${id}: no usable exit in the result file`);
+    } else if (tools.length && s.files && typeof s.files === 'object') {
+      // Files and tools (plan D11): each part that gave 2 is judged under its own key.
+      const files = Object.values(s.files);
+      const filesTwo = files.some((e) => e?.exit === 2);
+      for (const e of files) if (![0, 1, 2].includes(e?.exit)) { refused.push(`${id}: a file with no usable exit in the result file`); break; }
+      const toolsTwo = tools.some(([, t]) => t?.exit === 2);
+      if (!filesTwo && !toolsTwo) refused.push(`${id}: gave 2 with no file and no tool that gave 2`);
+      if (filesTwo) judge(id, id);
+      for (const [tool, t] of tools) {
+        if (t?.exit === 2) judge(`${id}.${tool}`, `${id} ${tool}`);
+        else if (t?.exit !== 0 && t?.exit !== 1) refused.push(`${id} ${tool}: no usable exit in the result file`);
+      }
     } else if (tools.length) {
       const two = tools.filter(([, t]) => t?.exit === 2);
       if (!two.length) refused.push(`${id}: gave 2 with no tool that gave 2`);
