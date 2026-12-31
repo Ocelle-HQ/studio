@@ -484,3 +484,41 @@ test('flow (SC-001, US2-1): red.sh records a failing mission-shell unit test wit
   assert.equal(rep.head_exit, 0);
   assert.match(phaseLog(d, 'check-head.log'), /mission-shell: unit: packages\/mission-shell\/test\/clamp\.test\.ts exit 0/);
 });
+
+// ---- FR-018 on base for the browser tools through a whole tdd-check (specs/032 FR-018, plan D7; T033) ----
+// The accepted case per browser tool: a scaffold commit adds a module with no behaviour (scaffold.sh records it), the
+// red commit adds a test importing it, the green commit implements it. On base the overlaid test cannot load (its
+// relative module is missing): raw exit 2, which FR-018 counts as 1, so tdd-check passes.
+const NEUTRAL_CLAMP = 'export function clamp(x: number, lo: number, hi: number): number {\n  void lo;\n  void hi;\n  return x;\n}\n';
+const REAL_CLAMP = 'export function clamp(x: number, lo: number, hi: number): number {\n  return Math.min(hi, Math.max(lo, x));\n}\n';
+const D7_FLOW = [
+  ['mission-ui', 'unit', flowRepo, `${MU}/src/clamp.ts`, `${MU}/test/clamp-new.test.ts`, "import { expect, it } from 'vitest';\nimport { clamp } from '../src/clamp';\n\nit('clamps into the range', () => {\n  expect(clamp(5, 0, 3)).toBe(3);\n});\n"],
+  ['mission-ui', 'perf', flowRepo, `${MU}/src/clamp.ts`, `${MU}/test/clamp-new.perf.test.ts`, "import { expect, it } from 'vitest';\nimport { clamp } from '../src/clamp';\n\nit('clamps 10000 values within 2000 ms', () => {\n  const start = performance.now();\n  let inRange = 0;\n  for (let i = 0; i < 10000; i++) if (clamp(i, 0, 3) <= 3) inRange++;\n  expect(inRange).toBe(10000);\n  expect(performance.now() - start).toBeLessThan(2000);\n});\n"],
+  ['mission-shell', 'unit', shellFlowRepo, `${MS}/src/clamp.ts`, `${MS}/test/clamp-new.test.ts`, "import { expect, it } from 'vitest';\nimport { clamp } from '../src/clamp';\n\nit('clamps into the range, in a browser document', () => {\n  const el = document.createElement('output');\n  el.textContent = String(clamp(5, 0, 3));\n  document.body.append(el);\n  expect(el.textContent).toBe('3');\n});\n"],
+];
+for (const [suite, tool, makeRepo, modulePath, testPath, testText] of D7_FLOW) {
+  test(`flow (FR-018, D7): ${suite} ${tool}: a red test importing a module the scaffold adds counts as red on base, and tdd-check passes`, { timeout: 1_800_000 }, () => {
+    const d = makeRepo();
+    commitFiles(d, { [modulePath]: NEUTRAL_CLAMP }, 'chore: scaffold');
+    const sc = spawnSync('bash', ['.specify/extensions/story/scripts/scaffold.sh', '1'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+    assert.equal(lastJson(sc.stdout).recorded, true, quote(sc.stdout + sc.stderr));
+    git(d, 'add', '-A');
+    git(d, 'commit', '-q', '-m', 'docs: scaffold record');
+    commitFiles(d, { [testPath]: testText }, 'test: red');
+    const rr = spawnSync('bash', ['.specify/extensions/story/scripts/red.sh', '1', 'phase'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+    const rec = lastJson(rr.stdout);
+    assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${phaseLog(d, 'red-phase.log').slice(-4000)}`);
+    assert.equal(rec.recorded, true);
+    commitFiles(d, { [modulePath]: REAL_CLAMP }, 'feat: green');
+    const tc = spawnSync('bash', ['.specify/extensions/story/scripts/tdd-check.sh', '1'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+    const rep = lastJson(tc.stdout);
+    const baseLog = phaseLog(d, 'check-final-tests-on-base.log');
+    assert.equal(rep.final_tests_on_base_exit, 2, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+    assert.equal(rep.final_tests_on_base_counted, 1, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+    assert.match(rep.final_tests_on_base_reason ?? '', /missing relative module in overlaid tests/);
+    assert.ok(String(rep.final_tests_on_base_reason).includes(`${suite} ${tool}: ${testPath}`), rep.final_tests_on_base_reason);
+    assert.equal(rep.status, 'pass', `${JSON.stringify(rep)}\n${phaseLog(d, 'check-head.log').slice(-3000)}`);
+    assert.equal(rep.head_exit, 0);
+    assert.equal(JSON.stringify(rep).includes(CACHE), false, 'tdd-check.json holds the cache path');
+  });
+}

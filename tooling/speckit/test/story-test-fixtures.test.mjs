@@ -1157,3 +1157,54 @@ for (const [name, opts, reason] of [
     counted2(r, reason);
   });
 }
+
+// ---- FR-018 on base for the gate self-tests through a whole tdd-check (specs/032 FR-018, plan D7, D11; T034) ----
+// The gates-selftest fixture as a phase: the base has gates/vitest.config.ts and no rule; the scaffold commit adds the
+// fixture's rule module with no behaviour (scaffold.sh records it), the red commit adds its self-test, the green commit
+// implements the rule. On base the overlaid self-test cannot load ./rules/clamp.mjs: raw exit 2 in the node suite's
+// gates tool, which FR-018 counts as 1 under node.gates, so tdd-check passes.
+function gatesFlowRepo() {
+  const layout = gatesLayout();
+  delete layout['gates/rules/clamp.mjs'];
+  delete layout[SELFTEST];
+  const d = repo(layout, 'story-gatesflow-');
+  for (const p of ['.specify/scripts', '.specify/extensions/story', 'tooling/speckit/bin']) cpSync(join(root, p), join(d, p), { recursive: true });
+  cpSync(join(root, 'tooling/speckit/extensions/story/story-config.yml'), join(d, '.specify/extensions/story/story-config.yml'));
+  mkdirSync(join(d, 'ops/001-a'), { recursive: true });
+  writeFileSync(join(d, '.specify/feature.json'), '{"feature_directory": "ops/001-a"}\n');
+  writeFileSync(join(d, 'ops/001-a/tasks.md'), '# Tasks\n');
+  writeFileSync(join(d, 'ops/001-a/plan.md'), '# Plan\n');
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'story extension');
+  const base = git(d, 'rev-parse', 'HEAD').trim();
+  mkdirSync(join(d, 'ops/001-a/reviews/phase-1'), { recursive: true });
+  writeFileSync(join(d, 'ops/001-a/reviews/phase-1/base.sha'), `${base}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: phase 1 base');
+  return d;
+}
+
+test('flow (FR-018, D7): node gates: a red self-test importing a rule module the scaffold adds counts as red on base, and tdd-check passes', () => {
+  const d = gatesFlowRepo();
+  commitFiles(d, { 'gates/rules/clamp.mjs': readFileSync(join(GATES_FIXTURE, 'rules/clamp.mjs'), 'utf8') }, 'chore: scaffold');
+  const sc = spawnSync('bash', ['.specify/extensions/story/scripts/scaffold.sh', '1'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+  assert.equal(lastJson(sc.stdout).recorded, true, defang(sc.stdout + sc.stderr).slice(-2000));
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: scaffold record');
+  commitFiles(d, { [SELFTEST]: readFileSync(join(GATES_FIXTURE, 'clamp.selftest.ts'), 'utf8') }, 'test: red');
+  const rr = redSh(d);
+  const rec = lastJson(rr.stdout);
+  assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${phaseLog(d, 'red-phase.log').slice(-4000)}`);
+  assert.equal(rec.recorded, true);
+  assert.match(phaseLog(d, 'red-phase.log'), /node: gates: gates\/clamp\.selftest\.ts exit 1/);
+  commitFiles(d, GATE_GREEN, 'feat: green');
+  const tc = tddCheck(d);
+  const rep = lastJson(tc.stdout);
+  const baseLog = phaseLog(d, 'check-final-tests-on-base.log');
+  assert.equal(rep.final_tests_on_base_exit, 2, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+  assert.equal(rep.final_tests_on_base_counted, 1, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+  assert.match(rep.final_tests_on_base_reason ?? '', /missing relative module in overlaid tests/);
+  assert.ok(String(rep.final_tests_on_base_reason).includes(`node gates: ${SELFTEST}`), rep.final_tests_on_base_reason);
+  assert.equal(rep.status, 'pass', `${JSON.stringify(rep)}\n${phaseLog(d, 'check-head.log').slice(-3000)}`);
+  assert.equal(rep.head_exit, 0);
+});

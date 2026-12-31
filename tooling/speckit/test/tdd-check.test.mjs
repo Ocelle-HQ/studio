@@ -841,3 +841,175 @@ test('countBase (D11, R1-01): mission-shell, a suite with tools only, is still j
   const base = { suites: { 'mission-shell': { exit: 2, tools: { logic: { exit: 2, files: {} }, svelte_check: { exit: 0 } } } } };
   assert.deepEqual(countBase(base, GATES_SCAFFOLD, { 'mission-shell.logic': accepts('logic accepted') }), { exit: 1, reasons: ['logic accepted'] });
 });
+
+// ---- FR-018 for the browser tools and the gate self-tests (specs/032 FR-018, plan D7, D12; T032) ----
+// moduleRed and countBase on recorded results: the accepted case per tool (mission-ui unit and perf, mission-shell
+// unit, node gates) and every refused case of spec 014 FR-018, each on a result shaped as the runner records it.
+const moduleRed = (...args) => {
+  assert.equal(typeof suitesModule.moduleRed, 'function', 'story-suites.mjs exports no moduleRed(base, scaffold, overlaid, existsAt)');
+  return suitesModule.moduleRed(...args);
+};
+const tsCands = (p) => [p, `${p}.ts`, `${p}.tsx`, `${p}/index.ts`];
+const D7 = {
+  'mission-ui.unit': { suite: 'mission-ui', tool: 'unit', other: 'perf', file: 'packages/mission-ui/test/clamp.test.ts', specifier: '../src/clamp', module: 'packages/mission-ui/src/clamp.ts', candidates: tsCands('packages/mission-ui/src/clamp') },
+  'mission-ui.perf': { suite: 'mission-ui', tool: 'perf', other: 'unit', file: 'packages/mission-ui/test/clamp.perf.test.ts', specifier: '../src/clamp', module: 'packages/mission-ui/src/clamp.ts', candidates: tsCands('packages/mission-ui/src/clamp') },
+  'mission-shell.unit': { suite: 'mission-shell', tool: 'unit', file: 'packages/mission-shell/test/clamp.test.ts', specifier: '../src/clamp', module: 'packages/mission-shell/src/clamp.ts', candidates: tsCands('packages/mission-shell/src/clamp') },
+  'node.gates': { suite: 'node', tool: 'gates', file: 'gates/clamp.selftest.ts', specifier: './rules/clamp.mjs', module: 'gates/rules/clamp.mjs', candidates: ['gates/rules/clamp.mjs', 'gates/rules/clamp.mts'] },
+};
+const STARTED = { started: true, pinned: '1200', launched: '1200', cause: null };
+const vtool = (exit, files, extra = {}) => ({ exit, cause: null, unhandled: [], files, outside: [], ...extra });
+// One suite's entry with the tool under test as `tool` gives it and every other part of the suite at 0.
+function d7Suite(key, tool, { browser = STARTED, exit = 2 } = {}) {
+  const c = D7[key];
+  if (c.suite === 'node') return { exit, files_exit: 0, files: { 'a.test.mjs': { exit: 0, signals: [], module_errors: [] } }, tools: { gates: tool } };
+  const tools = c.suite === 'mission-ui'
+    ? { [c.tool]: tool, [c.other]: vtool(0, { [`packages/mission-ui/test/add${c.other === 'perf' ? '.perf' : ''}.test.ts`]: { exit: 0, signals: [] } }) }
+    : { svelte_check: { exit: 0, files: {}, outside: [] }, logic: vtool(0, {}), unit: tool };
+  if (c.suite === 'mission-shell') delete tools.logic.cause;
+  return { exit, browser, tools };
+}
+// The base run: the tool's test file 2 on a missing relative module (`error` and `entry` override the record).
+function d7Base(key, { error = {}, entry = {}, tool = {}, browser, file } = {}) {
+  const c = D7[key];
+  const f = file ?? c.file;
+  const rec = vtool(2, { [f]: { exit: 2, signals: ['module-not-found'], module_errors: [{ specifier: c.specifier, importer: f, candidates: c.candidates, ...error }], ...entry } }, tool);
+  return { suites: { [c.suite]: d7Suite(key, rec, { browser }) } };
+}
+// The scaffold run: the same file a failed assertion (exit 1) unless `fileExit` says otherwise.
+function d7Scaffold(key, { fileExit = 1, file } = {}) {
+  const c = D7[key];
+  const f = file ?? c.file;
+  return { suites: { [c.suite]: d7Suite(key, vtool(fileExit, { [f]: { exit: fileExit, signals: [] } }), { exit: fileExit }) } };
+}
+// The module the phase adds: at the scaffold and HEAD, not at base (`at` overrides).
+const d7Exists = (key, at = {}) => (commit, p) => {
+  const c = D7[key];
+  const present = { base: false, scaffold: true, head: true, ...at };
+  return p === c.module && present[commit] === true;
+};
+const d7Judge = (key, { base = d7Base(key), scaffold = d7Scaffold(key), overlaid = [D7[key].file], exists = d7Exists(key) } = {}) => moduleRed(base, scaffold, overlaid, exists)[key];
+
+for (const key of Object.keys(D7)) {
+  test(`moduleRed (FR-018, D7): ${key} accepts an overlaid test file's missing relative module the phase adds, red on the scaffold; countBase counts 1`, () => {
+    const base = d7Base(key);
+    const scaffold = d7Scaffold(key);
+    const verdicts = moduleRed(base, scaffold, [D7[key].file], d7Exists(key));
+    assert.equal(verdicts[key]?.accepted, true, JSON.stringify(verdicts));
+    assert.match(verdicts[key].reason, /^missing relative module in overlaid tests/);
+    assert.ok(verdicts[key].reason.includes(D7[key].file), verdicts[key].reason);
+    assert.deepEqual(countBase(base, scaffold, verdicts), { exit: 1, reasons: [verdicts[key].reason] });
+  });
+}
+
+// Every refused case of spec 014 FR-018, with the tool it is checked on, the inputs and the reason it must give.
+const D7_REFUSED = [
+  ['a bare package', 'mission-ui.unit', { base: d7Base('mission-ui.unit', { error: { specifier: 'clamp-lib' } }) }, /bare package/],
+  ['a bare package', 'node.gates', { base: d7Base('node.gates', { error: { specifier: 'clamp-lib' } }) }, /bare package/],
+  ['an import error raised for a source file', 'mission-ui.perf', { base: d7Base('mission-ui.perf', { error: { importer: 'packages/mission-ui/src/index.ts' } }) }, /importer/],
+  ['an import error raised for a source file', 'mission-shell.unit', { base: d7Base('mission-shell.unit', { error: { importer: 'packages/mission-shell/src/index.ts' } }) }, /importer/],
+  ['no candidate at HEAD', 'mission-shell.unit', { exists: d7Exists('mission-shell.unit', { head: false }) }, /no candidate .* exists at HEAD/],
+  ['no candidate at HEAD', 'mission-ui.unit', { exists: d7Exists('mission-ui.unit', { head: false }) }, /no candidate .* exists at HEAD/],
+  ['a candidate at base', 'node.gates', { exists: d7Exists('node.gates', { base: true }) }, /exists at base already/],
+  ['a candidate at base', 'mission-ui.perf', { exists: d7Exists('mission-ui.perf', { base: true }) }, /exists at base already/],
+  ['no scaffold', 'mission-ui.unit', { scaffold: null }, /no scaffold\.sha/],
+  ['no scaffold', 'node.gates', { scaffold: null }, /no scaffold\.sha/],
+  ['not red on the scaffold (passes there)', 'mission-shell.unit', { scaffold: d7Scaffold('mission-shell.unit', { fileExit: 0 }) }, /on the scaffold/],
+  ['not red on the scaffold (a file-level error there)', 'mission-ui.perf', { scaffold: d7Scaffold('mission-ui.perf', { fileExit: 2 }) }, /on the scaffold/],
+  ['not red on the scaffold (passes there)', 'node.gates', { scaffold: d7Scaffold('node.gates', { fileExit: 0 }) }, /on the scaffold/],
+  ['an unhandled error in the run', 'mission-ui.unit', { base: d7Base('mission-ui.unit', { tool: { unhandled: ['Error: boom'] } }) }, /unhandled/],
+  ['an unhandled error in the run', 'node.gates', { base: d7Base('node.gates', { tool: { unhandled: ['Error: boom'] } }) }, /unhandled/],
+  ['an unhandled error in the run', 'mission-shell.unit', { base: d7Base('mission-shell.unit', { tool: { unhandled: ['Error: boom'] } }) }, /unhandled/],
+  ['the browser not started', 'mission-ui.unit', { base: d7Base('mission-ui.unit', { browser: { started: false, pinned: null, launched: null, cause: 'no-browser' } }) }, /browser/],
+  ['the browser not started (no browser record)', 'mission-ui.perf', { base: d7Base('mission-ui.perf', { browser: null }) }, /browser/],
+  ['the browser disconnected', 'mission-shell.unit', { base: d7Base('mission-shell.unit', { browser: { ...STARTED, cause: 'disconnected' } }) }, /browser/],
+  ['a non-array unhandled (a string)', 'mission-ui.unit', { base: d7Base('mission-ui.unit', { tool: { unhandled: 'Error: boom' } }) }, /unhandled/],
+  ['a missing unhandled', 'mission-shell.unit', { base: d7Base('mission-shell.unit', { tool: { unhandled: undefined } }) }, /unhandled/],
+  ['a non-array unhandled (an object)', 'node.gates', { base: d7Base('node.gates', { tool: { unhandled: {} } }) }, /unhandled/],
+  ['a tool record with cause timeout', 'mission-ui.unit', { base: d7Base('mission-ui.unit', { tool: { cause: 'timeout' } }) }, /timeout/],
+  ['a tool record with cause timeout', 'mission-shell.unit', { base: d7Base('mission-shell.unit', { tool: { cause: 'timeout' } }) }, /timeout/],
+  ['another unusable signal in the file', 'mission-ui.unit', { base: d7Base('mission-ui.unit', { entry: { signals: ['module-not-found', 'disconnected'] } }) }, /signals/],
+  ['a file that is not overlaid', 'mission-ui.unit', { overlaid: [] }, /not an overlaid/],
+  ['a mission-ui file that is not a test file', 'mission-ui.unit', { base: d7Base('mission-ui.unit', { file: 'packages/mission-ui/test/helpers/clamp.ts' }), scaffold: d7Scaffold('mission-ui.unit', { file: 'packages/mission-ui/test/helpers/clamp.ts' }), overlaid: ['packages/mission-ui/test/helpers/clamp.ts'] }, /not an overlaid/],
+  ['a mission-shell test/logic/ file under unit', 'mission-shell.unit', { base: d7Base('mission-shell.unit', { file: 'packages/mission-shell/test/logic/clamp.test.ts' }), scaffold: d7Scaffold('mission-shell.unit', { file: 'packages/mission-shell/test/logic/clamp.test.ts' }), overlaid: ['packages/mission-shell/test/logic/clamp.test.ts'] }, /not an overlaid/],
+  ['a gate self-test gates/vitest.config.ts does not include', 'node.gates', { base: d7Base('node.gates', { file: 'gates/sub/clamp.selftest.ts' }), scaffold: d7Scaffold('node.gates', { file: 'gates/sub/clamp.selftest.ts' }), overlaid: ['gates/sub/clamp.selftest.ts'] }, /not an overlaid/],
+];
+for (const [name, key, inputs, why] of D7_REFUSED) {
+  test(`moduleRed (FR-018, D7): ${key} refuses ${name}, with a reason`, () => {
+    const v = d7Judge(key, inputs);
+    assert.equal(v?.accepted, false, JSON.stringify(v));
+    assert.match(v.reason, why, v.reason);
+    assert.ok(v.reason.startsWith(key.replace('.', ' ')), `the reason names the tool: ${v.reason}`);
+  });
+}
+
+test('moduleRed (FR-018, D7): an unhandled error in the other mission-ui tool keeps the run 2 while the file\'s own tool is accepted', () => {
+  const base = d7Base('mission-ui.unit');
+  base.suites['mission-ui'].tools.perf = vtool(2, {}, { unhandled: ['Error: boom'] });
+  const scaffold = d7Scaffold('mission-ui.unit');
+  const verdicts = moduleRed(base, scaffold, [D7['mission-ui.unit'].file], d7Exists('mission-ui.unit'));
+  assert.equal(verdicts['mission-ui.unit']?.accepted, true, JSON.stringify(verdicts));
+  assert.equal(verdicts['mission-ui.perf']?.accepted, false, JSON.stringify(verdicts));
+  assert.match(verdicts['mission-ui.perf'].reason, /unhandled/);
+  assert.equal(countBase(base, scaffold, verdicts).exit, 2);
+});
+
+// The importer: vite writes it relative to the tool's working directory, the package directory for the browser tools
+// and the repository root for gates; it is normalised to a worktree-relative path before the overlay comparison.
+for (const [key, importer] of [
+  ['mission-ui.unit', 'test/clamp.test.ts'],
+  ['mission-ui.unit', './test/clamp.test.ts'],
+  ['mission-ui.perf', 'packages/mission-ui/test/../test/clamp.perf.test.ts'],
+  ['mission-shell.unit', 'test/clamp.test.ts'],
+  ['node.gates', './gates/clamp.selftest.ts'],
+]) {
+  test(`moduleRed (FR-018, D7): ${key} normalises the importer ${importer} to the test file and accepts it`, () => {
+    const v = d7Judge(key, { base: d7Base(key, { error: { importer } }) });
+    assert.equal(v?.accepted, true, JSON.stringify(v));
+  });
+}
+for (const [key, importer] of [
+  ['node.gates', 'clamp.selftest.ts'],
+  ['mission-ui.unit', '../mission-shell/test/clamp.test.ts'],
+  ['mission-ui.unit', '../../../outside/clamp.test.ts'],
+  ['mission-shell.unit', '/abs/packages/mission-shell/test/clamp.test.ts'],
+]) {
+  test(`moduleRed (FR-018, D7): ${key} refuses the importer ${importer}, which does not normalise to the test file`, () => {
+    const v = d7Judge(key, { base: d7Base(key, { error: { importer } }) });
+    assert.equal(v?.accepted, false, JSON.stringify(v));
+    assert.match(v.reason, /importer/);
+    assert.equal(v.reason.includes('/abs/'), false, `no absolute path in the reason: ${v.reason}`);
+  });
+}
+
+test('moduleRed (FR-018, analysis E5): svelte-check\'s TS2307 for a mission-shell unit test file counts under the svelte-check conditions, with the unit assertion red on the scaffold', () => {
+  const c = D7['mission-shell.unit'];
+  const err = { specifier: c.specifier, importer: c.file, candidates: c.candidates };
+  const base = d7Base('mission-shell.unit');
+  base.suites['mission-shell'].tools.svelte_check = { exit: 2, files: { [c.file]: { exit: 2, signals: ['module-not-found'], module_errors: [err] } }, outside: [] };
+  const scaffold = d7Scaffold('mission-shell.unit');
+  const verdicts = moduleRed(base, scaffold, [c.file], d7Exists('mission-shell.unit'));
+  assert.equal(verdicts['mission-shell.svelte_check']?.accepted, true, JSON.stringify(verdicts));
+  assert.equal(verdicts['mission-shell.unit']?.accepted, true, JSON.stringify(verdicts));
+  const counted = countBase(base, scaffold, verdicts);
+  assert.equal(counted.exit, 1, JSON.stringify(counted));
+  assert.equal(counted.reasons.length, 2, JSON.stringify(counted));
+});
+
+test('moduleRed (FR-018, D7): a mission-shell logic record with a non-array unhandled is refused', () => {
+  for (const unhandled of ['Error: boom', undefined, { message: 'boom' }]) {
+    const base = lgBase();
+    base.suites['mission-shell'].tools.logic.unhandled = unhandled;
+    const v = moduleRed(base, LG_SCAFFOLD, [LOGIC_T], (commit, p) => commit !== 'base' && p === `${CORE_NEW}.ts`)['mission-shell.logic'];
+    assert.equal(v?.accepted, false, `unhandled ${JSON.stringify(unhandled)}: ${JSON.stringify(v)}`);
+    assert.match(v.reason, /unhandled/);
+  }
+});
+
+test('countBase (D12): a browser tool record with cause timeout is refused even under an accepting verdict', () => {
+  for (const key of ['mission-ui.unit', 'mission-ui.perf', 'mission-shell.unit']) {
+    const base = d7Base(key, { tool: { cause: 'timeout', files: {} } });
+    const got = countBase(base, d7Scaffold(key), { [key]: accepts(`${key} accepted`) });
+    assert.equal(got.exit, 2, `${key}: ${JSON.stringify(got)}`);
+    assert.ok(got.reasons.some((r) => /timeout/.test(r)), `${key}: ${JSON.stringify(got)}`);
+  }
+});
