@@ -1,0 +1,97 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:236e280c69fa7a18d11f97af9d638c3a0e2d52f127d0d1ce9cdaecbde0cfec23",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 4,
+      "title": "The planned pathFindings guard (raw line must contain `/home/`, `/Users/`, `:\\` or a CI root literal) silently drops user-path and ci-path findings on JSON-escaped paths",
+      "evidence": [
+        "research.md:64 § R2: \"`pathFindings` without `/home/`, `/Users/`, `:\\` or a CI root's literal\"; plan.md:95-99 § D3: the guard is \"read off the regex as a literal\" and also evaluated on the whole file text, so the rule is skipped for every line",
+        "scripts/hygiene/rules.mjs:382 (pathFindings): `let text = stripAllowed(file, lineText).replace(/\\\\\\//g, '/');` turns `\\/` into `/` BEFORE the HOME, USERS and CI_ROOTS regexes run, so the regex is applied to a rewritten line, not to the raw line the guard sees",
+        "Probe: node --input-type=module, scanText('a.json', '{\"p\":\"\\/home\\/alice\\/x\"}') returns [\"user-path\"] at the baseline while the raw line does not include '/home/' (includes: false); scanText('b.js', 'x=\"\\/home\\/runner\\/work\\/x\"', {strictCi:true}) returns [\"ci-path\",\"user-path\"], raw line includes '/home/': false",
+        "plan.md:124-130 § D6: the fixture list has no JSON-escaped path, and D7's guard test (\"every fixture line its rule matches passes the guard\") checks the regex against fixture lines, so neither the fixtures nor the guard tests would catch this"
+      ],
+      "claim": "R2's safety argument (`regex matches line => need(line)`) is only valid when the regex runs on the raw line. pathFindings (and kitty's absolutePath, rules.mjs:94) unescape `\\/` first, so a guard read off the HOME/USERS/CI_ROOTS regexes is not a necessary condition: JSON-escaped absolute user paths and CI runner paths (common in serialized JSON, bundles and built Storybook output scanned by --scan-dir) would no longer be refused. The equivalence check over today's clean tree and plants would not notice, because none of them contains such a line, so the gate would ship weaker than the baseline with a green proof.",
+      "remedies": [
+        "In D3 and R2, state that a guard is derived from the text the rule's regex actually runs on, after every transformation the helper applies (stripAllowed, `\\/` unescaping, CI-root stripping), and fix pathFindings' guard to admit the escaped forms (e.g. the line contains `home`, `Users` or `:\\` as needed, or `/home/` OR `\\/home\\/` ...); require D6 fixtures with JSON-escaped `/home/<name>/`, `/Users/<name>/`, a JSON-escaped CI root under --scan-dir and an escaped kitty record_path, each producing its finding in the expected file; and have line-guards.test.mjs assert the guard against the rule's full helper (scanText output for that rule), not the bare regex."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "The committed expected-output file and fixtures can embed absolute temporary paths and machine-specific text the scanner echoes",
+      "evidence": [
+        "contracts/equivalence-cli.md:12-15 § record: writes `stdout` \"as the exact text (finding lines only; fixture paths relative to the fixture root)\" to scripts/hygiene/fixtures/equivalence-expected.json; plan.md:124-130 § D6 requires symlink fixtures and every CLI mode including missing --scan-dir and missing --record",
+        "scripts/hygiene/rules.mjs:503-512 checkSymlinks: messages echo the link text, e.g. `its target ${target} is absolute` and `its target ${target} resolves outside the repository`",
+        "scripts/check-hygiene.mjs:349 and :373: the unreadable findings print `file: opts.staticDir` and `file: rec` exactly as given in argv, and :356 prints `relative(root, p)`, which is `../..`-style when the scan dir lies outside --root",
+        "plan.md:189-191 § D12 redacts only files in specs/028-hygiene-leg-cpu/evidence/; the expected file under scripts/hygiene/fixtures/ is not covered, and redacting it would break its byte comparison; .specify/memory/constitution.md § VII: no absolute home, user or temporary paths in code, fixtures, logs, evidence or docs"
+      ],
+      "claim": "\"fixture paths relative to the fixture root\" covers the finding's file column only. A symlink fixture with an absolute or escaping target, or a --record / --scan-dir argument passed as a temporary absolute path, makes the scanner print that path in the message or file column, and `record` commits it verbatim. On Linux an `/tmp/...` path passes the repository's own hygiene scan (only the agent scratchpad and sandbox temp prefixes are rules, rules.mjs:37 and :244), so a temporary path would be committed against constitution VII. On macOS `os.tmpdir()` is the per-user macOS temp directory, which the sandbox-path rule refuses, which pushes the implementer toward an allow-list entry that FR-004 forbids. Either way the expected output depends on the machine, so the CI comparison would also fail.",
+      "remedies": [
+        "Add to D6 and the equivalence contract: every scanner spawn runs with cwd and --root at the fixture root and passes only relative arguments to --record, --scan-dir, --storybook-static and --stories-index; symlink targets are fixed literals that hold no machine path (e.g. a relative `../outside` and a fixed absolute such as `/etc/hostname`); and the fixture test asserts that the expected file holds no absolute path (no line matching `^/|[\"' ]/(tmp|home|Users|var|private)/` or a drive letter), so a regression fails red."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 3,
+      "title": "Research R4 records the OS username of the run in the evidence, and the redaction cannot remove it",
+      "evidence": [
+        "research.md:114-116 § R4: the tool runs with \"a fixed scan environment (`HYGIENE_FORBIDDEN_NAMES`, `HYGIENE_PRIVATE_REPOS` set per case, the OS username of the run recorded)\"",
+        "data-model.md:31 § equivalence.json `env`: \"per-case `HYGIENE_*` presence; values withheld\", which conflicts with R4",
+        "tooling/speckit/bin/redact-sandbox-paths.sh:7-10 and its sed program: it rewrites only the checkout root, `/tmp/<x>` and home prefixes, never a bare username; scripts/check-hygiene.mjs:55-62: the os-username rule only knows the account running the scan, so a developer's username committed in evidence passes CI's hygiene run (CI's account is `runner`, a GENERIC_ACCOUNTS entry, rules.mjs:41-43)",
+        ".specify/memory/constitution.md § VII: no \"OS usernames ... in code, fixtures, logs, evidence or docs\""
+      ],
+      "claim": "If the implementer follows R4, equivalence.json (and any machine block) carries the real OS username of the developer or container. D12's redaction step will not remove it, and CI's hygiene gate cannot see it, so it would merge. data-model contradicts R4, so the design is ambiguous at exactly the point where a leak would happen.",
+      "remedies": [
+        "Strike \"the OS username of the run recorded\" from research R4 and say instead that the username is never written to any evidence or expected file: at most a boolean saying whether it was a forbidden name (length >= 4 and not a generic account). Add a validation line to data-model § equivalence.json saying it holds no username, and have the tool's test assert that `os.userInfo().username` does not appear in what `record` and `compare --evidence` write (when the name has at least 4 characters)."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "The fixture equivalence test runs inside the hygiene CI step that exports the HYGIENE_* secrets, and the plan does not pin its scan environment",
+      "evidence": [
+        ".github/workflows/ci.yml:70-73: the `hygiene` step sets HYGIENE_FORBIDDEN_NAMES and HYGIENE_PRIVATE_REPOS from secrets and runs `pnpm test:scripts` in the same step",
+        "plan.md:105-107 § D4: equivalence-fixtures.test.mjs \"runs ... each CLI mode once through the real scanner, and compares with\" the expected file; the fixed environment of plan.md:151-154 § D8 (GIT_CONFIG_NOSYSTEM, empty GIT_CONFIG_GLOBAL, per-case HYGIENE_*) is stated for \"The equivalence tool\" only",
+        "scripts/hygiene/public-repo.test.mjs:269 and hygiene.test.mjs:975, :1045: the existing spawning tests override these variables explicitly (`env: { ...process.env, HYGIENE_PRIVATE_REPOS: extra }`)"
+      ],
+      "claim": "The expected file is recorded on a machine without the secrets. In upstream CI the spawned scanner inherits the secret name lists (and the runner's git config) unless the test overrides them. The byte-exact comparison can then differ only in the repository that holds the secrets, a red that forks and local runs cannot reproduce, and a failure message showing \"the first differing line\" of fixture text would be printed in a job that holds secrets. A gate test that is flaky in this way invites the weakening FR-002 forbids.",
+      "remedies": [
+        "Extend D8 to equivalence-fixtures.test.mjs and `record`: every spawn gets an explicit environment (each HYGIENE_* variable set to the case's fixed fake value or to '', GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL set to an empty file), never only `...process.env`. Add a case to equivalence.test.mjs that sets non-empty HYGIENE_* values in the parent and checks that the output is unchanged."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-005",
+      "severity": 2,
+      "title": "A \"case-folded substring\" guard is not a necessary condition for the env-supplied name rules unless the fold matches the regex engine's canonicalisation",
+      "evidence": [
+        "plan.md:97 § D3 and research.md:61 § R2: guards may be \"a case-folded substring for `i`-flagged regexes\", with no fold specified",
+        "scripts/hygiene/rules.mjs:51-58 and :232-234: os-username and private-repo-ref build `i`-flagged regexes from names taken from HYGIENE_FORBIDDEN_NAMES / HYGIENE_PRIVATE_REPOS (lower-cased with toLowerCase), which may be non-ASCII",
+        "Probe (node 22): for (lit, text) in (µ, μ), (ς, σ), (ϐ, β), (ẛ, ṡ): new RegExp(lit,'i').test(text) is true, text.toLowerCase().includes(lit.toLowerCase()) is false, text.toUpperCase().includes(lit.toUpperCase()) is true"
+      ],
+      "claim": "Non-unicode `i` regexes match characters whose toUpperCase forms are equal (ECMA-262 Canonicalize). A toLowerCase-based guard rejects some of these pairs, so a forbidden name or private repo name containing Greek or other non-ASCII letters would be skipped on lines the baseline refuses. For the static ASCII literals the fold is safe, because non-ASCII to ASCII case mappings are excluded. The env-supplied rules are exactly the ones whose inputs are secrets, so the equivalence check, which uses fake ASCII names, would not show the gap.",
+      "remedies": [
+        "Specify in D3 that `i`-flagged guards compare `toUpperCase()` of both sides (mirroring Canonicalize) or leave the env-supplied name rules (os-username, private-repo-ref name matchers) unguarded. Add a line-guards test with a non-ASCII name pair such as µ/μ that the regex matches and the guard must pass."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-006",
+      "severity": 2,
+      "title": "Only reviewer diligence keeps the CI-side fixture proof from being re-recorded after the scanner change",
+      "evidence": [
+        "plan.md:114-116 § D4: \"After that commit, nothing in the phase may rewrite it; a reviewer checks that it is unchanged from that commit to the phase head\"",
+        "contracts/equivalence-cli.md:12-16: `record` overwrites scripts/hygiene/fixtures/equivalence-expected.json from the working tree's scanner by default",
+        "plan.md:191 § D12: \"Evidence never feeds a gate decision automatically\"; the full baseline compare (plan.md:117-118) is run and recorded by the implementer"
+      ],
+      "claim": "The only check that runs in CI on every change compares the scanner with a file that one command regenerates from the current scanner. A `record` run after D2/D3, whether by accident or to clear a red test, turns the fixture proof into a self-comparison, and the baseline compare that would catch it is evidence the same implementer produces. For a governance-security change to a merge gate, the binding to the baseline should not rest on a reviewer's eye alone.",
+      "remedies": [
+        "Make the binding checkable: have `record` refuse to overwrite an existing expected file unless given `--force`, and make the phase review (tasks) independently re-run `compare --baseline <sha>` (fixtures included) and check that `git log --format=%H -- scripts/hygiene/fixtures/equivalence-expected.json` from the baseline to the phase head lists exactly one commit, the first green commit. Record both in the phase review."
+      ]
+    }
+  ]
+}

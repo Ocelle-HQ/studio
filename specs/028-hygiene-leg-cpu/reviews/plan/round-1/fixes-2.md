@@ -1,0 +1,6 @@
+# Squad round 1: fixes 2
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| PLAN-FRESH-1-003 | fixed | Blobs of the whole D1 module set are recorded per side. plan.md D4 (`--control` disables the rule in the module that emits it, found by D6's rule extraction; control copy differs from HEAD only there), D7 (tool test for a rule in `rules.mjs` and one in another module); research.md R3; contracts/equivalence-cli.md compare step 4 and `--control` (emitting module recorded; no emitter or several emitters is exit 2); data-model.md `equivalence.json` `scanners` (`blobs: [{path, blob}]` over the module set, `control.emitter`) and validation |
+| PLAN-SECURITY-1-001 | fixed | plan.md Summary, D3 (any rewrite, removing text included, can create a match; guards of regexes whose text a helper rewrites (`CI_ROOTS` under `strictCi`, the three `user-path` regexes, the kitty record path) are evaluated on the rewritten text and get no raw-line or whole-file guard; only raw-line regexes get a whole-file guard), D6 (stripped-root join fixture), D7 (stripped-root join guard test); research.md R2 (the false rule removed; join probe recorded, re-checked at 6d8d26ed: no `home` substring, `scanText` returns `user-path`) and its layer list |
