@@ -125,7 +125,7 @@ exact `Gate: rust` command of contracts/ci.md passes; its seven plants fail as d
 - [X] T008 [P] [US7] In `rust-toolchain.toml` add `targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin"]` with
   a comment citing Studio #20 (cross-target `check` only, no linker); confirm
   `scripts/hygiene/rust-toolchain.test.mjs` and `node scripts/hygiene` checks still pass (research R15)
-- [ ] T113 [US7] `crates/studio-core/src/supervisor/process.rs`: remove the `#[cfg(target_os = "linux")]` attribute on
+- [X] T113 [US7] `crates/studio-core/src/supervisor/process.rs`: remove the `#[cfg(target_os = "linux")]` attribute on
   `ChildGuard::pgid()` so the method exists on every target, as its `pgid` field already does; no other line of the file
   changes and Linux behaviour is unchanged. Cause (`reviews/phase-1/cross-target-probe.md`): `Supervisor::probe_owner`
   (`crates/studio-core/src/supervisor/mod.rs`, mission 006) calls `guard.pgid()` on every target, so the `studio-core`
