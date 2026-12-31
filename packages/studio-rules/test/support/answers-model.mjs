@@ -8,6 +8,7 @@
 // and 'paused-given' (R: that yes, and a state that nobody knows).
 // `previews[1] = { order, is }` is the same with 'a' and 'b'. `own` and `other` are the public flags of the rule's project
 // and of another one in the preview.
+// `yes` in `supply` names approved versions that the list shows with a yes for public projects.
 // With `isForAll` each rule is for all projects: then the first flag is that of one more project in the preview.
 
 /** Without content. 'away' is only on the screen: a preview that was there and that the host took away; it is missing. */
@@ -23,6 +24,13 @@ export function answersModel({ isForAll = false } = {}) {
   const answers = {};
   /** By item: the greatest number that was read when it left its list. */
   const left = {};
+  /** By item: the last number that was heard about it. */
+  const heard = {};
+  /** The approvals that were stored, by number, and whether their message is short: once it is, it stays so. */
+  const approvals = {};
+  /** The stored yeses for public projects by version, and the approved versions that the list shows with one. */
+  const gave = {};
+  const listedYes = new Set();
   /** `{ is: 'item' | 'public', kind, id, step, isByLoss }`; `isByLoss`: a lost approval was stored, and the question followed. */
   let modal = null;
   /** What is on the screen, and what the person goes on with: `{ detail, preview, own, other }`. */
@@ -85,7 +93,8 @@ export function answersModel({ isForAll = false } = {}) {
     if (is === 'stored' && answer().action !== 'give-to-public') return [8];
     if (detail?.is === 'gone' || (key() in left && (detail?.order ?? 0) <= left[key()])) return [8];
     // What was read before the end of the answer is not what counts now.
-    if (is === 'stored' || (answer()?.isOver && (detail?.order ?? 0) <= answer().order)) return [9];
+    // A read that began after it can fail, and that is said.
+    if ((is === 'stored' || answer()?.isOver) && (detail?.order ?? 0) <= answer().order) return [9];
     if (detail === null && modal.is !== 'public') return [9];
     if (detail?.is === 'reading') return [9];
     if (detail?.is === 'unread') return [10, 'read-again'];
@@ -145,8 +154,11 @@ export function answersModel({ isForAll = false } = {}) {
       delete answers[item];
       // A loss in the question about public projects counts as done when the details show the yes and the version counts.
       if (each.is === 'lost' && detail.is === 'given' && modal?.is === 'public' && key() === item) shut();
+      if (each.is !== 'lost' || each.action !== 'approve' || detail.is !== 'approved') continue;
+      const isAsked = modal !== null && key() === item;
+      approvals[each.order] = { id: Number(item.split(':')[1]), order: each.order, needsYes: true, isShort: isAsked };
       // A lost approval that was stored: the question takes the place of the open modal.
-      if (each.is === 'lost' && each.action === 'approve' && detail.is === 'approved' && modal !== null && key() === item) {
+      if (isAsked) {
         const { id } = modal;
         shut();
         modal = { is: 'public', kind: 'rule', id, step: 'read', isByLoss: true };
@@ -154,8 +166,30 @@ export function answersModel({ isForAll = false } = {}) {
     }
   }
 
-  function hear({ kind, id, is, order, next, needsPublic }) {
+  /** What was read last of an approved version. That it does not wait any more says nothing of it. */
+  function newestOf(id) {
+    const [approved, waiting] = [world.details[`rule:${id}`], world.details[`proposal:${id}`]];
+    const all = [...(isThere(approved) ? [approved] : []), ...(has(waiting) ? [{ ...waiting, isWaiting: true }] : [])];
+    return all.sort((a, b) => b.order - a.order)[0];
+  }
+
+  /** A message about an approval becomes short as soon as anything else is known of the rule. */
+  function shorten() {
+    for (const each of Object.values(approvals)) {
+      const { id, order, needsYes } = each;
+      const item = `rule:${id}`;
+      const newest = newestOf(id);
+      const isNew = newest?.order > order;
+      const counts = newest?.isWaiting ? ['approved', 'approved-given'] : ['a', 'b', 'missing', 'given', 'none'];
+      each.isShort ||=
+        isOnItsWay(answers[item]) || item in heard || heard[`proposal:${id}`] > order || (item in left && (isThere(world.details[item]) ? world.details[item].order : 0) <= left[item]) || (isNew && !counts.includes(newest.is)) ||
+        (needsYes && ((isNew && ['given', 'none', 'approved-given'].includes(newest.is)) || (world.lists[item] && listedYes.has(item)) || (!isForAll && world.own !== true)));
+    }
+  }
+
+  function hear({ kind, id, action, is, order, next, needsPublic }) {
     const item = `${kind}:${id}`;
+    heard[item] = order;
     const isOpen = modal !== null && key() === item;
     const each = { ...answers[item], is, order };
     if (is === 'sent' || is === 'proof') {
@@ -173,8 +207,10 @@ export function answersModel({ isForAll = false } = {}) {
       return;
     }
     answers[item] = each;
+    if (is === 'stored' && action === 'give-to-public') gave[id] = order;
+    const isAsking = isOpen && modal.kind === 'proposal' && each.action === 'approve' && needsPublic;
+    if (is === 'stored' && action === 'approve') approvals[order] = { id, order, needsYes: needsPublic, isShort: isAsking };
     if (is !== 'stored' || !isOpen) return;
-    const isAsking = modal.kind === 'proposal' && each.action === 'approve' && needsPublic;
     shut();
     if (isAsking) modal = { is: 'public', kind: 'rule', id, step: 'read' };
   }
@@ -191,8 +227,26 @@ export function answersModel({ isForAll = false } = {}) {
       return Object.entries(answers).flatMap(([item, each]) => (isOnItsWay(each) ? [{ item, action: each.action }] : []));
     },
     offer,
+    /** Whether the message about the approval with this number says no more than "Approved."; undefined: there was none. */
+    isShort: (order) => approvals[order]?.isShort,
+    /**
+     * Whether the tile of an approved version, or its modal with this content, may say who does not get it yet. A refusal
+     * that names a newer version counts for both.
+     */
+    saysYet(id, is = 'a') {
+      const item = `rule:${id}`;
+      if (answers[item] !== undefined) return false;
+      if (Object.values(answers).some((each) => each.is === 'newer-version' && !each.isOver && each.old === item)) return false;
+      const detail = newestOf(id);
+      if (['given', 'none', 'paused', 'paused-given'].includes(is) || ['given', 'paused-given', 'approved-given'].includes(detail?.is) || (world.lists[item] && listedYes.has(item))) return false;
+      return gave[id] === undefined || (has(detail) && detail.order > gave[id]);
+    },
+    /** The content of the approved rule in the open modal; null without one. */
+    get readRule() {
+      return modal?.is === 'item' && modal.kind === 'rule' && has(eyes.detail) ? eyes.detail.is : null;
+    },
     /** The host supplies something, and results after it. */
-    supply({ results = [], details = {}, previews = {}, leaves = [], enters = [], ...more }) {
+    supply({ results = [], details = {}, previews = {}, leaves = [], enters = [], yes = [], ...more }) {
       Object.assign(world, more);
       Object.assign(world.details, details);
       Object.assign(world.previews, previews);
@@ -206,12 +260,14 @@ export function answersModel({ isForAll = false } = {}) {
         const isSeen = modal !== null && key() === item ? (eyes?.detail?.order ?? 0) : 0;
         left[item] = Math.max(isSeen, world.details[item]?.order ?? 0);
       }
+      for (const item of yes) listedYes.add(item);
       results.forEach(hear);
       end();
       for (const each of Object.values(answers)) {
         if (world.status === 'signed-out') each.wasOut = true;
         if (world.status === 'ready' && each.wasOut) each.isIn = true;
       }
+      shorten();
       look();
       settle();
     },
@@ -278,6 +334,7 @@ export function answersModel({ isForAll = false } = {}) {
         mind = { detail: eyes.detail, ...(has(eyes.preview) ? { preview: eyes.preview, own: eyes.own, other: eyes.other } : keeps ? { preview: mind.preview, own: mind.own, other: mind.other } : { preview: null }) };
         if ([...NEW_STATE, 'replaced-not-in-force', 'reach', 'separate-yes'].includes(word())) delete answers[key()];
       }
+      shorten();
       settle();
       return intent;
     },

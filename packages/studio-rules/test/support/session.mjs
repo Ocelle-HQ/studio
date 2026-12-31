@@ -1,6 +1,16 @@
 // A screen without a browser, for the logic tests: it holds the session and the data as the element does.
+import assert from 'node:assert/strict';
 import { createSession, offers, step } from '../../src/logic/session.ts';
 import { view } from './data.mjs';
+
+// The base of phase 4 does not have this module, and a test must reach its assertion there too.
+const tocome = await import('../../src/logic/tocome.ts').catch(() => ({}));
+
+/** Whether the tile or the modal of this approved version may say who does not get it yet. */
+export function saysYet(version, session, data) {
+  assert.equal(typeof tocome.saysYet, 'function', 'src/logic/tocome.ts decides whether the tile and the modal of an approved rule say who does not get it yet: saysYet(version, session, view)');
+  return tocome.saysYet(version, session, data);
+}
 
 function frozen(value) {
   if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
