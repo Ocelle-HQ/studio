@@ -9,7 +9,9 @@ in_scope: [213]
 out_of_scope: [187, 189, 190, 191, 210, 211, 212, 214, 107, 61]
 semver: none
 spec_prompt: "Add to the binding decision record specs/029-constitution-kiblet-boundary/spec.md which new Kiblet actions the desktop app may use, exactly as the operator allowed them in the table of #213: for each action the act of the person, what the screen shows before, and the refusal for the dashboard; say that the one item is one entry on the screen, that private text stays out of logs, diagnostic events and files, and which risk is accepted; keep the answers of #188, leave principle II alone unless its words do not fit, and bring the guard test and the derived guidance in step; no product code (#213; triage 034)"
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-31T01:28:23Z
 ---
 # Triage 034: Decide which new Kiblet actions the desktop app may use
 
