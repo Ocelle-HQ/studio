@@ -232,9 +232,11 @@ A message is known by the `order` of its result. Closing a short message removes
   An item that left its list counts as gone, as in row 8. Data that are missing, being read or unread cut nothing. The
   comparison is by the version, never by the text. A message that is cut later is not announced again.
 - The message about a yes for public projects says only "Approved for public projects.", for one project and for all.
-- The messages of US3-8 say what happened. What the person can do is added until newer details show the item `gone` or
-  answered, or it left its list; then that part goes for good. Details from before the result, or of the same version as
-  a waiting rule when it is an approved one now, do not count.
+- The messages of US3-8 say what happened. What the person can do is added until newer details show the item `gone`,
+  answered, or with a state that is not one that waits (P) or not in force (R, U), or it left its list; after a yes for
+  public projects also until its own flag in `view.projects` is `false` or `null`. Then that part goes for good.
+- Details from before the result do not count for any message. After an approval the same version can still have details
+  as a waiting rule: newer ones with content count, but `gone` does not, because it only stopped waiting.
 - A lost approval whose modal is closed: if newer details show that the rule was approved and that public projects still
   need a yes (row 7), a short message takes the place of the one about the loss. It says who approved it and when, that
   public projects do not get it yet, and that it can be given to them in the tab "Approved". It is announced and counts
@@ -453,8 +455,11 @@ answer". The label of the button that closes stays as the table of rows says. In
 no longer, its tile and R leave out everything in the form of "yet": the tags "Private projects only" and "No project
 gets it yet", the sentence that the project does not get it yet, and the value "Do not get it yet". What public
 projects have already stays. This is so for a yes for public projects and for a stop, on its way, stored, lost or
-refused. After a stored yes the tile also leaves them out for as long as the newest details show that yes, whatever an
-older list says; and after the list shows it, whatever older details say. A refusal after which the answer did not
+refused. After a stored yes for public projects they stay away, whatever an older list or a new read without content
+says. Only details with content that were read after it and show no such yes bring them back. If the details or the list
+show the yes of somebody else, the tile and R leave them out too. After `newer-version` this also holds for the version
+that the refusal names, while the refusal decides. Row 7 of P follows the same rule for what it says about public
+projects. A refusal after which the answer did not
 count (`no-proof`, `wait`, `something-else`) brings them back when it no longer decides. Tests, by the words, for one
 project and for all: the tile and R after each result, before and after new data, with the list first and with the
 details first.
