@@ -66,7 +66,11 @@ async fn change_relay_latency() {
     }));
 
     let client = ContractClient::new(
-        studio_core::endpoint::ServiceEndpoint::loopback(port),
+        studio_core::endpoint::ServiceEndpoint::try_from(std::net::SocketAddr::from((
+            [127, 0, 0, 1],
+            port,
+        )))
+        .expect("a non-zero port"),
         &test_timings(),
     );
     let scope = StreamScope::Mission {

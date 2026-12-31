@@ -1,7 +1,7 @@
 {
   "feature": "specs/030-tool-vocabulary",
   "followed_up": [],
-  "head": null,
+  "head": "ed542c054fddcdd4717fdf864b2fa248d256df31",
   "landing": {
     "commits": [
       "ecf2bef2812e2853272cd3a31dc9bd3e4869cbc0",
@@ -86,5 +86,5 @@
     }
   },
   "pr": 199,
-  "squash": null
+  "squash": "650f6fc8a14ddf4d0241255f8a35c1b4977e75a1"
 }

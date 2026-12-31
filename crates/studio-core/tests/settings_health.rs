@@ -46,7 +46,7 @@ fn states() -> Vec<(&'static str, SupervisionState)> {
         (
             "Ready",
             SupervisionState::Ready {
-                endpoint: ServiceEndpoint::loopback(4001),
+                endpoint: ServiceEndpoint::loopback(4001).expect("a non-zero port"),
             },
         ),
         ("Crashed", SupervisionState::Crashed),
@@ -71,6 +71,7 @@ fn reasons() -> Vec<(&'static str, DegradedReason)> {
         ),
         ("ServiceMissing(Crashing)", missing(MissingReason::Crashing)),
         ("ContractMismatch", mismatch()),
+        ("SupervisorPanicked", DegradedReason::SupervisorPanicked),
     ]
 }
 
@@ -89,6 +90,8 @@ fn expected(state: &SupervisionState, degraded: &DegradedReason) -> (Availabilit
         DegradedReason::ContractMismatch(_) => {
             (Availability::Incompatible, Some(Reason::ContractMismatch))
         }
+        // FR-019 (phase 4 OP-05, option A): a dedicated reason is the follow-up, Studio #217.
+        DegradedReason::SupervisorPanicked => (Availability::Unavailable, Some(Reason::Crashing)),
         DegradedReason::None => match state {
             SupervisionState::Ready { .. } => (Availability::Available, None),
             SupervisionState::Starting
@@ -145,9 +148,18 @@ fn contract_mismatch_is_incompatible_contract_mismatch_in_any_state() {
 }
 
 #[test]
+fn supervisor_panicked_is_unavailable_crashing_in_any_state() {
+    assert_row(
+        DegradedReason::SupervisorPanicked,
+        (Availability::Unavailable, Some(Reason::Crashing)),
+        "SupervisorPanicked",
+    );
+}
+
+#[test]
 fn ready_without_a_reason_is_available_with_no_reason() {
     let ready = SupervisionState::Ready {
-        endpoint: ServiceEndpoint::loopback(4002),
+        endpoint: ServiceEndpoint::loopback(4002).expect("a non-zero port"),
     };
     assert_eq!(
         mission_status_health(&status(ready, DegradedReason::None)),
@@ -194,7 +206,7 @@ fn every_combination_of_todays_variants_maps_as_the_table_says() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 25, "5 states times 5 reasons");
+    assert_eq!(checked, 30, "5 states times 6 reasons");
 }
 
 #[test]

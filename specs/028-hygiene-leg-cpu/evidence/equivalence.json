@@ -1,0 +1,3122 @@
+{
+  "baseline": "31f51699861dfdfaaf269ee103414b3b691c3a03",
+  "head": "8d2d75b78034c54476e1ae9d1cba53320a55243f",
+  "scanners": {
+    "baseline": {
+      "dir_label": "baseline revision, git archive",
+      "blobs": [
+        {
+          "path": "scripts/check-hygiene.mjs",
+          "blob": "b24dc6808bf6c001da1cc6af128832d9c0bca894"
+        },
+        {
+          "path": "scripts/hygiene/cargo-pins.mjs",
+          "blob": "6634d698ceaca7fe2841abe863c751eb699545e0"
+        },
+        {
+          "path": "scripts/hygiene/crate-names.mjs",
+          "blob": "c2e8382ee67549132b148ee6fbeb927273d36d3c"
+        },
+        {
+          "path": "scripts/hygiene/licence.mjs",
+          "blob": "275339beab92e6388d983bd39e9604b669005fd5"
+        },
+        {
+          "path": "scripts/hygiene/rules.mjs",
+          "blob": "f06eebb55d52eef3c518d6f065ced0f6912ac2df"
+        },
+        {
+          "path": "scripts/hygiene/rust-toolchain.mjs",
+          "blob": "8b0ca30395a790fca9c2de77da0eacaa03276631"
+        },
+        {
+          "path": "scripts/supply-chain/exceptions.mjs",
+          "blob": "16ed1e1f0a4b86859e4bb903673d1ae2124c65fa"
+        },
+        {
+          "path": "scripts/supply-chain/workspace.mjs",
+          "blob": "2256a90e60ea54b955a920900cb47a61040743aa"
+        },
+        {
+          "path": "scripts/vendor/integrity.mjs",
+          "blob": "f62b4751b1300a523b4bcc32d98106c7b8d868d2"
+        }
+      ]
+    },
+    "new": {
+      "dir_label": "working tree scripts/",
+      "blobs": [
+        {
+          "path": "scripts/check-hygiene.mjs",
+          "blob": "b24dc6808bf6c001da1cc6af128832d9c0bca894"
+        },
+        {
+          "path": "scripts/hygiene/cargo-pins.mjs",
+          "blob": "6634d698ceaca7fe2841abe863c751eb699545e0"
+        },
+        {
+          "path": "scripts/hygiene/crate-names.mjs",
+          "blob": "c2e8382ee67549132b148ee6fbeb927273d36d3c"
+        },
+        {
+          "path": "scripts/hygiene/licence.mjs",
+          "blob": "275339beab92e6388d983bd39e9604b669005fd5"
+        },
+        {
+          "path": "scripts/hygiene/rules.mjs",
+          "blob": "640ecd3cab47db6aec0e524c62f217246e56f68d"
+        },
+        {
+          "path": "scripts/hygiene/rust-toolchain.mjs",
+          "blob": "8b0ca30395a790fca9c2de77da0eacaa03276631"
+        },
+        {
+          "path": "scripts/supply-chain/exceptions.mjs",
+          "blob": "16ed1e1f0a4b86859e4bb903673d1ae2124c65fa"
+        },
+        {
+          "path": "scripts/supply-chain/workspace.mjs",
+          "blob": "2256a90e60ea54b955a920900cb47a61040743aa"
+        },
+        {
+          "path": "scripts/vendor/integrity.mjs",
+          "blob": "f62b4751b1300a523b4bcc32d98106c7b8d868d2"
+        }
+      ]
+    },
+    "control": {
+      "dir_label": "control copy of the new scanner",
+      "blobs": [
+        {
+          "path": "scripts/check-hygiene.mjs",
+          "blob": "b24dc6808bf6c001da1cc6af128832d9c0bca894"
+        },
+        {
+          "path": "scripts/hygiene/cargo-pins.mjs",
+          "blob": "6634d698ceaca7fe2841abe863c751eb699545e0"
+        },
+        {
+          "path": "scripts/hygiene/crate-names.mjs",
+          "blob": "c2e8382ee67549132b148ee6fbeb927273d36d3c"
+        },
+        {
+          "path": "scripts/hygiene/licence.mjs",
+          "blob": "275339beab92e6388d983bd39e9604b669005fd5"
+        },
+        {
+          "path": "scripts/hygiene/rules.mjs",
+          "blob": "73f0036cd65b9e353261c94fd15e007a989dbf27"
+        },
+        {
+          "path": "scripts/hygiene/rust-toolchain.mjs",
+          "blob": "8b0ca30395a790fca9c2de77da0eacaa03276631"
+        },
+        {
+          "path": "scripts/supply-chain/exceptions.mjs",
+          "blob": "16ed1e1f0a4b86859e4bb903673d1ae2124c65fa"
+        },
+        {
+          "path": "scripts/supply-chain/workspace.mjs",
+          "blob": "2256a90e60ea54b955a920900cb47a61040743aa"
+        },
+        {
+          "path": "scripts/vendor/integrity.mjs",
+          "blob": "f62b4751b1300a523b4bcc32d98106c7b8d868d2"
+        }
+      ],
+      "emitter": "scripts/hygiene/rules.mjs"
+    }
+  },
+  "env": {
+    "PATH": "inherited",
+    "HOME": "inherited, the same for both sides",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_CONFIG_GLOBAL": "an empty file",
+    "HYGIENE_FORBIDDEN_NAMES": "empty unless a case sets a fake value (values withheld)",
+    "HYGIENE_PRIVATE_REPOS": "empty unless a case sets a fake value (values withheld)",
+    "cases_with_hygiene_values": [
+      {
+        "tree": "fixture:main",
+        "mode": "default-scan-environment",
+        "HYGIENE_FORBIDDEN_NAMES": true,
+        "HYGIENE_PRIVATE_REPOS": true
+      },
+      {
+        "tree": "fixture:main",
+        "mode": "storybook-static-dir",
+        "HYGIENE_FORBIDDEN_NAMES": true,
+        "HYGIENE_PRIVATE_REPOS": true
+      },
+      {
+        "tree": "fixture:main",
+        "mode": "scan-dir-records",
+        "HYGIENE_FORBIDDEN_NAMES": true,
+        "HYGIENE_PRIVATE_REPOS": true
+      }
+    ],
+    "username_forbidden": false
+  },
+  "cases": [
+    {
+      "tree": "clean",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<clean tree>"
+      ],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:ce12502b021676bd4332d8b92514a5a4c1f5bc4c1452fa8698cffb4df886b636",
+        "count_line": "hygiene: 0 finding(s)",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:ce12502b021676bd4332d8b92514a5a4c1f5bc4c1452fa8698cffb4df886b636",
+        "count_line": "hygiene: 0 finding(s)",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:0:plant-hygiene-token",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:d2b37ac793cc4d4ca7b0fae0dc2f42213649607f329037442fb0abf6ad9be7e0",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:d2b37ac793cc4d4ca7b0fae0dc2f42213649607f329037442fb0abf6ad9be7e0",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:1:email-address",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:510b8c48480ff82e9231a4600e78d5a4ddce7292e27bb52b4c403c1a2f947ee4",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:510b8c48480ff82e9231a4600e78d5a4ddce7292e27bb52b4c403c1a2f947ee4",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:2:plant-hygiene-node-test",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:ce12502b021676bd4332d8b92514a5a4c1f5bc4c1452fa8698cffb4df886b636",
+        "count_line": "hygiene: 0 finding(s)",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:ce12502b021676bd4332d8b92514a5a4c1f5bc4c1452fa8698cffb4df886b636",
+        "count_line": "hygiene: 0 finding(s)",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:3:plant-caret-pin",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:78ac0dc2c7a96640cd87c3febfab45b902baf43c352c42d9b55379c342d510da",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:78ac0dc2c7a96640cd87c3febfab45b902baf43c352c42d9b55379c342d510da",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:4:is not pinned to a 40-hex SHA",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:8783ab766d40d1fe69c5fe7e5d2893cdd2c76bde67eb85cbec8e2be0500852ba",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:8783ab766d40d1fe69c5fe7e5d2893cdd2c76bde67eb85cbec8e2be0500852ba",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:5:[rust-toolchain-pin]",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:a690e395bbd4818e57fad8c939bd2f147e88b4429fb1ee1c77c46e5984ad800c",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:a690e395bbd4818e57fad8c939bd2f147e88b4429fb1ee1c77c46e5984ad800c",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:6:a legacy rust-toolchain file overrides",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:28bf4424a44da9a876a86b93347cc204869eed4b321215c1a905eb1583f5aa75",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:28bf4424a44da9a876a86b93347cc204869eed4b321215c1a905eb1583f5aa75",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:7:[legacy-issue-ref] kitty-specs/plant-hygiene-legacy-ref.md",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:f7b4950fb33692caa5d569160d57efa5f7e75f7ad9d1a5f986d62c988642438d",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:f7b4950fb33692caa5d569160d57efa5f7e75f7ad9d1a5f986d62c988642438d",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:8:[private-repo-ref] plant-hygiene-private-repo.txt",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:b9e5d1551b6e0ecc287bb593ecdd9ceecf1d6f30524c0ab40883eb0375714bb3",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:b9e5d1551b6e0ecc287bb593ecdd9ceecf1d6f30524c0ab40883eb0375714bb3",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:9:[sandbox-path] plant-hygiene-sandbox.txt",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:6ba77f68143909f25ad27e92b0f518b65d0b7d841a2a9f2dbe0d4c7027c2fc0b",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:6ba77f68143909f25ad27e92b0f518b65d0b7d841a2a9f2dbe0d4c7027c2fc0b",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:10:[private-host] plant-hygiene-host.txt",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:5faa55d4d42794865418b6f4af94a68c68c0607d14f8b1ab61b0ba563e951021",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:5faa55d4d42794865418b6f4af94a68c68c0607d14f8b1ab61b0ba563e951021",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:11:[credential-shape] plant-hygiene-key.txt",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:c5004b0bc4f352a655057e4ed974291bc2d98532dbe7e618be2c4aae70c0ee8f",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:c5004b0bc4f352a655057e4ed974291bc2d98532dbe7e618be2c4aae70c0ee8f",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:12:[email-address] .kittify/plant-hygiene-record.md",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:553a684f4922557911b3484cb6ed97928bd89531ffae7ef4ed8e1db96c539648",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:553a684f4922557911b3484cb6ed97928bd89531ffae7ef4ed8e1db96c539648",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:13:[email-address] apps/storybook/plant-hygiene.stories.mdx",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:6201882a2db88597fc95ca478638529539cb4913af63a1abcde12fe1665bbd2d",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:6201882a2db88597fc95ca478638529539cb4913af63a1abcde12fe1665bbd2d",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:14:sha256 differs from VENDOR.json",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:3e01834c31f07812af04c1e9a347d58c5eec6a64ba4fa2db59937152334f5de1",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:3e01834c31f07812af04c1e9a347d58c5eec6a64ba4fa2db59937152334f5de1",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:15:not recorded in VENDOR.json (extra file)",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:c53f045d73b647b7d86e18016475f7ed11ad483bb08a4e6bd9cfb5dd4b356887",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:c53f045d73b647b7d86e18016475f7ed11ad483bb08a4e6bd9cfb5dd4b356887",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:16:a committed .npmrc is not allowed",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:16d6ea8d156cdf2ce0b5055b4dc63832a59f6fa80f7b8f25df312b3cee9e5cf5",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:16d6ea8d156cdf2ce0b5055b4dc63832a59f6fa80f7b8f25df312b3cee9e5cf5",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:17:extension story: scripts/verdict.sh differs",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:ce12502b021676bd4332d8b92514a5a4c1f5bc4c1452fa8698cffb4df886b636",
+        "count_line": "hygiene: 0 finding(s)",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:ce12502b021676bd4332d8b92514a5a4c1f5bc4c1452fa8698cffb4df886b636",
+        "count_line": "hygiene: 0 finding(s)",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:18:[private-repo-ref] plant-hygiene-operator-id.txt",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:9599c9147c38142c008cb3e733a29ee02944752f5d24e2aa8f52cb897fe24159",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:9599c9147c38142c008cb3e733a29ee02944752f5d24e2aa8f52cb897fe24159",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:19:[private-repo-ref] ops/999-plant-hygiene/approvals.md",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:7f1a722ca81ef7f46aba6db9380d7309ae6c2d78d6c374ee23b3382a6fa8b65f",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:7f1a722ca81ef7f46aba6db9380d7309ae6c2d78d6c374ee23b3382a6fa8b65f",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:20:[private-repo-ref] ops/999-plant-hygiene/contracts/x.md",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:987510ea8b08f7ea8afea76bdd341f6302739a001188442290564ebfae5e6e01",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:987510ea8b08f7ea8afea76bdd341f6302739a001188442290564ebfae5e6e01",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:21:[security-age-exception] package.json: age override",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:e7b9fb36213ce459f11a4ac99f02d287f049d13a203f54170e1012fb8e1467e4",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:e7b9fb36213ce459f11a4ac99f02d287f049d13a203f54170e1012fb8e1467e4",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:22:[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:4701a9ea4d7a339fb31c918e6254bb80c67e011b02ee305412982f5a69cd1101",
+        "count_line": "hygiene: 3 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:4701a9ea4d7a339fb31c918e6254bb80c67e011b02ee305412982f5a69cd1101",
+        "count_line": "hygiene: 3 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:23:[security-age-exception] .pnpmfile.cjs: age override: a pnpmfile hook",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:87d394afd118d7b2f2fd043a65c7467e1fafa07d941238e4caa14cd013da48a6",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:87d394afd118d7b2f2fd043a65c7467e1fafa07d941238e4caa14cd013da48a6",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:24:[security-age-exception] pnpm-workspace.yaml: age override: pnpmfile hook route: key 'configDependencies'",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:77b0b0b8aae11d9cb9f43a44eea1729924d161d603bcd24000d9bcd885d3b6e3",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:77b0b0b8aae11d9cb9f43a44eea1729924d161d603bcd24000d9bcd885d3b6e3",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:25:[security-age-exception] package.json: age override: pnpmfile hook route: '--pnpmfile'",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:c9bb7f525024caa6b0466c65f3df2a14df91fa21e4eac8d4e076aedb5f930ddd",
+        "count_line": "hygiene: 2 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:c9bb7f525024caa6b0466c65f3df2a14df91fa21e4eac8d4e076aedb5f930ddd",
+        "count_line": "hygiene: 2 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:26:age override: pnpmfile hook route: 'npm_config_pnpmfile'",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:3fe362c2155006d93de159ec49c63c934b8426d58a89e623b5f0ddb3b5366607",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:3fe362c2155006d93de159ec49c63c934b8426d58a89e623b5f0ddb3b5366607",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:27:[licence-field] packages/mission-shell/package.json",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:2a0e83f5a8e820904581671d46b009d2703f87a52c27d2a22c9ab7c4d8e2a9c2",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:2a0e83f5a8e820904581671d46b009d2703f87a52c27d2a22c9ab7c4d8e2a9c2",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:28:[email-address] SECURITY.md",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:f0dc4a3359c1680c711cc1a010e3f23204bfc5caed8c0ff06f42051f985e6ec5",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:f0dc4a3359c1680c711cc1a010e3f23204bfc5caed8c0ff06f42051f985e6ec5",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "plant:29:[old-crate-name] plant-hygiene-crate-name.txt",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "<plant tree>"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:6a2cc4c4f1297b146eba3d89eb1ac4a364ff31189ccbf6fdb42da6bc3aee8f77",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:6a2cc4c4f1297b146eba3d89eb1ac4a364ff31189ccbf6fdb42da6bc3aee8f77",
+        "count_line": "hygiene: 1 finding(s)",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "."
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:2511a0b8e03773567b089495800f22025641a3078b64c5ebf41b61ac53502cb2",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:2511a0b8e03773567b089495800f22025641a3078b64c5ebf41b61ac53502cb2",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "default-scan-environment",
+      "argv": [
+        "--root",
+        "."
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:be76c9d24c6425755dc6a08024571b8ad196521b22230add24bc122d8f66a539",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:be76c9d24c6425755dc6a08024571b8ad196521b22230add24bc122d8f66a539",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "list-allowed",
+      "argv": [
+        "--root",
+        ".",
+        "--list-allowed"
+      ],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d421f5ecf83fcce09819fcd517584363f47f1fb050690f21d417c0ba9fc45e67",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d421f5ecf83fcce09819fcd517584363f47f1fb050690f21d417c0ba9fc45e67",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "storybook-static",
+      "argv": [
+        "--root",
+        ".",
+        "--storybook-static"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:f9f667062c4599a4d2e99e5c1a8303f48bed1f63aea0a2cfd0e6c4682077010b",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:f9f667062c4599a4d2e99e5c1a8303f48bed1f63aea0a2cfd0e6c4682077010b",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "storybook-static-dir",
+      "argv": [
+        "--root",
+        ".",
+        "--storybook-static",
+        "out"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:86280a454e5550341f415eacf6d550aceec369f1cd46f5941489ca5adec1526a",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:86280a454e5550341f415eacf6d550aceec369f1cd46f5941489ca5adec1526a",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "scan-dir",
+      "argv": [
+        "--root",
+        ".",
+        "--scan-dir",
+        "out"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:86280a454e5550341f415eacf6d550aceec369f1cd46f5941489ca5adec1526a",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:86280a454e5550341f415eacf6d550aceec369f1cd46f5941489ca5adec1526a",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "scan-dir-missing",
+      "argv": [
+        "--root",
+        ".",
+        "--scan-dir",
+        "no-such-dir"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:c9f792b0c7001ea842d1872bebbf4b7061c9b9a27ee09a357abef1c3f0a36d5f",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:c9f792b0c7001ea842d1872bebbf4b7061c9b9a27ee09a357abef1c3f0a36d5f",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "record",
+      "argv": [
+        "--root",
+        ".",
+        "--record",
+        "rec/record.md",
+        "--record",
+        "rec/missing.md"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:79b1cc2e392d405cbee1bead346e4bd9082ccc37a8eda46c93b6f6daf28c0b71",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:79b1cc2e392d405cbee1bead346e4bd9082ccc37a8eda46c93b6f6daf28c0b71",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "scan-dir-records",
+      "argv": [
+        "--root",
+        ".",
+        "--scan-dir",
+        "out",
+        "--record",
+        "rec/record.md",
+        "--record",
+        "rec/second.md"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:c05efd5cf72aa2429dfc62a25bfeb2eedf2684a6f9320477167207985392a6d5",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:c05efd5cf72aa2429dfc62a25bfeb2eedf2684a6f9320477167207985392a6d5",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "stories-index",
+      "argv": [
+        "--root",
+        ".",
+        "--stories-index",
+        "stories-index.json"
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:8dd53aa267e7b20bab1856880ba6157d1e5584aa30b1e232fbd9da5196464a4a",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:8dd53aa267e7b20bab1856880ba6157d1e5584aa30b1e232fbd9da5196464a4a",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main",
+      "mode": "unknown-argument",
+      "argv": [
+        "--root",
+        ".",
+        "--no-such-option"
+      ],
+      "expected_exit": 2,
+      "baseline": {
+        "stdout": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": 2
+      },
+      "new": {
+        "stdout": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": 2
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:bare",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "."
+      ],
+      "expected_exit": 1,
+      "baseline": {
+        "stdout": "sha256:50089ff51aba06f8a0937f9411c5a347b53afe6178a519c9ca412fed38a03add",
+        "exit": 1
+      },
+      "new": {
+        "stdout": "sha256:50089ff51aba06f8a0937f9411c5a347b53afe6178a519c9ca412fed38a03add",
+        "exit": 1
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/lines.txt",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:71efbbdd86446f8bfeb392d9b11ec198c1469c7112d00edd070d312e9098f3cf",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:71efbbdd86446f8bfeb392d9b11ec198c1469c7112d00edd070d312e9098f3cf",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/lines.txt",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:9d24ff1f45b463b1f7562dfcc06dd7c68523827e8496fe0089ba324c03a85297",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:9d24ff1f45b463b1f7562dfcc06dd7c68523827e8496fe0089ba324c03a85297",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/lines.txt",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e09b15b15d6bf46e3545813605b9a6255ce3041125abb6e5ca303190423f6ae7",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e09b15b15d6bf46e3545813605b9a6255ce3041125abb6e5ca303190423f6ae7",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/lines.txt",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:71efbbdd86446f8bfeb392d9b11ec198c1469c7112d00edd070d312e9098f3cf",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:71efbbdd86446f8bfeb392d9b11ec198c1469c7112d00edd070d312e9098f3cf",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/lines.txt",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:71efbbdd86446f8bfeb392d9b11ec198c1469c7112d00edd070d312e9098f3cf",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:71efbbdd86446f8bfeb392d9b11ec198c1469c7112d00edd070d312e9098f3cf",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/lines.txt",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:6673eb5b30067e9f42d2ba5402c5a5602698860d4adb1453ce66412ece7b1920",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:6673eb5b30067e9f42d2ba5402c5a5602698860d4adb1453ce66412ece7b1920",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/crlf.txt",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/crlf.txt",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/crlf.txt",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/crlf.txt",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/crlf.txt",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/crlf.txt",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:33e9a484ceb6eb4b9def649ecaa463c84072a4db3bc30e594c3f0da741daedac",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/cr-only.txt",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/cr-only.txt",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/cr-only.txt",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/cr-only.txt",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/cr-only.txt",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/cr-only.txt",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7a562605ee23537781eb2b9ecba03bcc00acc5c2994cf02969b9932bb87549ec",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/no-final-newline.txt",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/no-final-newline.txt",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/no-final-newline.txt",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/no-final-newline.txt",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/no-final-newline.txt",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/no-final-newline.txt",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d6e87fcf485be73d7396eeaafc5301fb467f464badb5482d92965b85924e30b0",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/empty.txt",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/empty.txt",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/empty.txt",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/empty.txt",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/empty.txt",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/empty.txt",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/long-line.txt",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/long-line.txt",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/long-line.txt",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/long-line.txt",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/long-line.txt",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/long-line.txt",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:d4d0ebeef365f15b23e914586ffa9d49bda4b81ceb8212a803d7e76814397988",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/latin1.bin",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/latin1.bin",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/latin1.bin",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/latin1.bin",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/latin1.bin",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/latin1.bin",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0a8c5e205db82e479c4aee3800a178593d88eb7f3e58c748207dc13aa94b64f3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/Dockerfile",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/Dockerfile",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/Dockerfile",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/Dockerfile",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/Dockerfile",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/Dockerfile",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:f7dd205151eef2a76b9652252ff9256b861dda9963d048c5d9030abc39c0ad4f",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/docs/UPPER.MD",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/docs/UPPER.MD",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/docs/UPPER.MD",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/docs/UPPER.MD",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/docs/UPPER.MD",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/docs/UPPER.MD",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:7fcee318ae8e03fcc4268d4bef8a3af5562b23e8a0813ceef7f49de35d62a46c",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/a.test.mjs.snap",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/a.test.mjs.snap",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/a.test.mjs.snap",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/a.test.mjs.snap",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/a.test.mjs.snap",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/a.test.mjs.snap",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:0dba12f864786e07d05b94468882f0b779b85953ccd81d49dd8c35ecf489a333",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/yarn.json",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/yarn.json",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/yarn.json",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/yarn.json",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/yarn.json",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/notes/yarn.json",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:a76aa0aecd324f6ce72deaff020192fc58234715acedfa9f6e2b4f3efccc5e85",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.npmrc",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.npmrc",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.npmrc",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.npmrc",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.npmrc",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.npmrc",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5eb6a4a63c844c8d312119f0e44d6056b64787a81dbbbb868f37a9e11e02a4b3",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/sub/.npmrc",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/sub/.npmrc",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/sub/.npmrc",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/sub/.npmrc",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/sub/.npmrc",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/sub/.npmrc",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:6ebdddc941cf75563d041f755ad76351b94df9ae10ab7eb46bd3979b05c609ba",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/contracts/c.yaml",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/contracts/c.yaml",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/contracts/c.yaml",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/contracts/c.yaml",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/contracts/c.yaml",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/contracts/c.yaml",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:50e642d34f2d71ff58cecad0f342d65c4ba9a66cc902149c44304045385f3352",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/meta.json",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/meta.json",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/meta.json",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/meta.json",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/meta.json",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/meta.json",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e5827e4e1b1f6a2e80c978cc0ab00c92fbae5b19514b4f069f758e266088f3ae",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/status.events.jsonl",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/status.events.jsonl",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/status.events.jsonl",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/status.events.jsonl",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/status.events.jsonl",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/status.events.jsonl",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:879f029591a4979a64740f7f770ba4f1e7486dd0ec774ea646761ad375c78e3b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/spec.md",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/spec.md",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/spec.md",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/spec.md",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/spec.md",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/kitty-specs/m1/spec.md",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:8a161c547df04bab9692e0765602abdcdbae9fc078a7496dac4b2fd0aeaafde9",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.kittify/r.md",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.kittify/r.md",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.kittify/r.md",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.kittify/r.md",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.kittify/r.md",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/.kittify/r.md",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e085c510d50ba8cadf4bf60001002ab5754020e036ff288582266effed239e68",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/CONTRIBUTING.md",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/CONTRIBUTING.md",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/CONTRIBUTING.md",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/CONTRIBUTING.md",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/CONTRIBUTING.md",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/CONTRIBUTING.md",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:793feacf17694bdf5afd046749126a60e946c0afe2e61c0a1390ada1bf88f137",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/apps/storybook/x.stories.mdx",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/apps/storybook/x.stories.mdx",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/apps/storybook/x.stories.mdx",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/apps/storybook/x.stories.mdx",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/apps/storybook/x.stories.mdx",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/apps/storybook/x.stories.mdx",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:9f074a1aee13ae669f9c1b41565b0020a76c5b9d1a3ab0fd289aece60ac0445b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/specs/001-demo/notes.md",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/specs/001-demo/notes.md",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/specs/001-demo/notes.md",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/specs/001-demo/notes.md",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/specs/001-demo/notes.md",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:e88f0f664cfa5a865e81ebd0edd77473e59295a7584bb13bf943d69931780c6f",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:e88f0f664cfa5a865e81ebd0edd77473e59295a7584bb13bf943d69931780c6f",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/specs/001-demo/notes.md",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:5ee293a3711718b7206aa09662eb67dc2fca6978aae95cfe5b46c35bf96387dc",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/vendor/ocelle/elements/README.md",
+      "mode": "in-process {}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/vendor/ocelle/elements/README.md",
+      "mode": "in-process {\"strictCi\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/vendor/ocelle/elements/README.md",
+      "mode": "in-process {\"names\":[\"zorblaxian\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/vendor/ocelle/elements/README.md",
+      "mode": "in-process {\"privateRepos\":[\"acme-hidden-repo\"]}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/vendor/ocelle/elements/README.md",
+      "mode": "in-process {\"operatorRecords\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:4b3925de3a862c90c6a9483f8d737691b937fa8c019a1da9dbf5b6251e289f9b",
+        "exit": 0
+      },
+      "same": true
+    },
+    {
+      "tree": "fixture:main/vendor/ocelle/elements/README.md",
+      "mode": "in-process {\"skipPaths\":true}",
+      "argv": [],
+      "expected_exit": 0,
+      "baseline": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "new": {
+        "stdout": "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "exit": 0
+      },
+      "same": true
+    }
+  ],
+  "scanner_refused": 28,
+  "differences": 0,
+  "control": {
+    "rule": "private-host",
+    "exit": 1,
+    "first_difference": {
+      "tree": "plant:10:[private-host] plant-hygiene-host.txt",
+      "mode": "default"
+    }
+  },
+  "diff_check": {
+    "base": "31f51699861dfdfaaf269ee103414b3b691c3a03",
+    "head": "8d2d75b78034c54476e1ae9d1cba53320a55243f",
+    "checks": [
+      {
+        "item": "D8 functions unchanged (listFiles, git(), walkDir, readText, symlinkFindings, parseArgs, print: scripts/check-hygiene.mjs has no change)",
+        "paths": [
+          "scripts/check-hygiene.mjs"
+        ],
+        "command": "git diff --stat 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- scripts/check-hygiene.mjs",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "no change under gates/",
+        "paths": [
+          "gates/"
+        ],
+        "command": "git diff --stat 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- gates/",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "no change under .github/",
+        "paths": [
+          ".github/"
+        ],
+        "command": "git diff --stat 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- .github/",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "no change to pnpm-lock.yaml",
+        "paths": [
+          "pnpm-lock.yaml"
+        ],
+        "command": "git diff --stat 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- pnpm-lock.yaml",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "package.json: only the test:scripts entry for scripts/test-inventory.test.mjs",
+        "paths": [
+          "package.json"
+        ],
+        "command": "git diff 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- package.json",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "no change under scripts/contract/",
+        "paths": [
+          "scripts/contract/"
+        ],
+        "command": "git diff --stat 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- scripts/contract/",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "allow list unchanged (the ALLOW_LIST array text of rules.mjs, comments and linePattern lines included)",
+        "paths": [
+          "scripts/hygiene/rules.mjs"
+        ],
+        "command": "git show 31f51699861dfdfaaf269ee103414b3b691c3a03:scripts/hygiene/rules.mjs and git show 8d2d75b78034c54476e1ae9d1cba53320a55243f:scripts/hygiene/rules.mjs, the ALLOW_LIST array compared as text",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "rule exceptions unchanged (RULE_EXCEPTIONS text of rules.mjs; no change to scripts/supply-chain/ or scripts/vendor/)",
+        "paths": [
+          "scripts/hygiene/rules.mjs",
+          "scripts/supply-chain/",
+          "scripts/vendor/"
+        ],
+        "command": "git show <rev>:scripts/hygiene/rules.mjs compared for RULE_EXCEPTIONS; git diff --stat 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- scripts/supply-chain scripts/vendor",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "finding texts unchanged (45 finding(rule, …, message) calls of rules.mjs, same rule and message text; the other D1 modules unchanged)",
+        "paths": [
+          "scripts/hygiene/rules.mjs",
+          "scripts/hygiene/cargo-pins.mjs",
+          "scripts/hygiene/crate-names.mjs",
+          "scripts/hygiene/licence.mjs",
+          "scripts/hygiene/rust-toolchain.mjs"
+        ],
+        "command": "git show <rev>:scripts/hygiene/rules.mjs, finding calls compared; git diff --stat 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- scripts/hygiene/cargo-pins.mjs scripts/hygiene/crate-names.mjs scripts/hygiene/licence.mjs scripts/hygiene/rust-toolchain.mjs",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "existing tests unchanged: the only modified test file is tooling/speckit/test/story-test-lists.test.mjs, with additions only (one import and one new test); no line removed",
+        "paths": [
+          "*.test.mjs",
+          "*.test.ts"
+        ],
+        "command": "git diff --name-status 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- '*.test.mjs' '*.test.ts'",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "the expected file is written by exactly one commit",
+        "paths": [
+          "scripts/hygiene/fixtures/equivalence-expected.json"
+        ],
+        "command": "git log --oneline 31f51699861dfdfaaf269ee103414b3b691c3a03..8d2d75b78034c54476e1ae9d1cba53320a55243f -- scripts/hygiene/fixtures/equivalence-expected.json",
+        "result": "pass",
+        "notes": ""
+      }
+    ],
+    "expected_file_commits": 1,
+    "ok": true
+  }
+}
