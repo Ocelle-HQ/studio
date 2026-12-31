@@ -23,6 +23,9 @@ pub fn mission_status_health(status: &CoreStatus) -> (Availability, Option<Reaso
         DegradedReason::ContractMismatch(_) => {
             (Availability::Incompatible, Some(Reason::ContractMismatch))
         }
+        DegradedReason::SupervisorPanicked => {
+            unimplemented!("OP-05: the FR-019 row for a supervisor panic")
+        }
         DegradedReason::None => match &status.state {
             SupervisionState::Ready { .. } => (Availability::Available, None),
             // The supervisor is still retrying and has not declared the service missing.
