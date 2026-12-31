@@ -327,6 +327,13 @@ back, if the rows below allow it. When a draft is dropped, the results of its fo
 sent (`signedOut`). What came between does not matter: `signed-out`, `offline`, `ready` ends it too. If the result is
 there when the screen appears for the first time, `ready` alone is enough.
 
+*A loss that ends without an answer.* If details end a loss and show that the item can still be answered as before (P and
+Q still wait, R is still in force, U still needs its yes), the answer was not stored. From then on the loss decides like
+`not-stored`: the modal says so, it is announced, and the actions are back, until the next answer is sent or the modal is
+closed. If the details differ from `agreed`, row 11 has this sentence too. After closing, the message about the loss says the
+same and what the person can do. A form has `not-stored` from its check. Tests, for P, R, U and Q: the words, the
+announcement, with the modal open and closed; and none of it if the details show an answer, an end or a yes.
+
 Tests that reach row 15 again: `signed-out` with `status` going `signed-out`, `ready`; the same with `offline` in
 between; the same when the result arrives only after the new sign-in; `newer-version` and `record-changed`, each with
 details that have a lower `order` than the refusal, and with details that were read after it. Each of these runs with
@@ -524,7 +531,17 @@ an answer to it. If two reads cross, a yes or an end that comes under a lower nu
 until the next list. If a restored backup of Kiblet brings back what had ended, the tile says "yet" again only after the
 rule was opened and read. While P is on its way, lost or being read, it keeps what it said about public projects, also if
 the last one became private. "Your agents get it from now on" stays until the new list or details are there (host duty
-10). Details from before a result that already show an end do not cut its message; the next list does.
+10). Details from before a result that already show an end do not cut its message; the next list does. If the open
+question about public projects ended because no public project was there, and one is public again, row 10a keeps its
+sentence until the details are read again.
+
+*Questions and forms.* The same place holds for a question whether it can still be answered. It cannot any more after a
+stored answer, `question-answered`, details that are `gone`, or when it left its list. Q asks it in rows 1 to 5, 9 and 10:
+if the question is over, the title does not say that it waits, and what a yes means for the agents is left out. The text of
+the record and why Kiblet asks stay. A form asks it for the version that it was opened with, in the same rows: if that version
+is over, the form leaves out what saving would end or take away. What the person wrote always stays. A save that is
+stored counts like an approval: the version that it returns, the message in its three forms ("Messages"), and the question
+about public projects. So a saved rule that still needs that yes never says that the agents get it.
 
 A version that does not count any more gets no "yet" either. P and R ask this place in rows 1 to 5, 9 and 10, where the
 details do not decide. If the version is over, they leave out what the table below names, P also "waits" in its title, and
@@ -588,6 +605,11 @@ in force; no lost approval; a loss that was there before the screen. For a save:
 | U after a loss | also that Studio cannot tell if this answer arrived |
 
 Tests: each case, compared by its words.
+
+**Words that depend on the item.** In row 11 a question says "This question has changed", not "This rule has changed". After
+"Check if it was saved" the form says that Studio is checking it, and this is announced; until a result with a greater
+`order` for this form is there, the action is not offered again. A link kind that Studio does not know is shown as it is.
+A message about a question opens the question.
 
 **Row 14.** The three states have words of their own:
 
