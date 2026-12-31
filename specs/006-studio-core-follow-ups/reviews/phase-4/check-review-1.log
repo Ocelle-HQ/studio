@@ -1,0 +1,159 @@
+# Phase 4 review round 1: checks run by the reviewer on candidate ba4268d29c6eb024bbc04ca25cbe800538d6d887
+# fresh CARGO_TARGET_DIR under the session scratch directory (<tmp>), deleted afterwards
+
+## summary (command exit codes)
+head ba4268d29c6eb024bbc04ca25cbe800538d6d887
+fmt 0
+clippy 0
+test 0
+hygiene 0
+done
+
+## cargo fmt --all --check
+(no output)
+
+## cargo clippy --workspace --all-targets --frozen -- -D warnings (tail)
+    Checking studio-stub v0.0.0 (<repo>/crates/studio-stub)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.78s
+
+## cargo test --workspace --frozen (per-binary results)
+     Running unittests src/lib.rs (<target>/debug/deps/studio_core-dd7d5d8eb03efb1d)
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+     Running tests/config_defaults.rs (<target>/debug/deps/config_defaults-f6f6f3350994dc53)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/contract_check.rs (<target>/debug/deps/contract_check-c6ce94e8a8896582)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+     Running tests/discovery.rs (<target>/debug/deps/discovery-859ecf0458be926a)
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/endpoint_port_zero.rs (<target>/debug/deps/endpoint_port_zero-a348bc5f6891074e)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/host_exit.rs (<target>/debug/deps/host_exit-6a60f042c2d26c11)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+     Running tests/latency.rs (<target>/debug/deps/latency-e14c1a739a890579)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/owner_scan_blocking.rs (<target>/debug/deps/owner_scan_blocking-f605d51d06d26f7b)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+     Running tests/packaging.rs (<target>/debug/deps/packaging-8a38b7bf0d56b827)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests/panic_isolation.rs (<target>/debug/deps/panic_isolation-2e19b7634abfbc7f)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/panic_probe.rs (<target>/debug/deps/panic_probe-181f3f420667a341)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/panic_status.rs (<target>/debug/deps/panic_status-aecc7f93513c586e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/parse_bound.rs (<target>/debug/deps/parse_bound-5cdb592468454905)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.39s
+     Running tests/pin_unreadable.rs (<target>/debug/deps/pin_unreadable-b8c19e1b7c0a5e42)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+     Running tests/readiness_race.rs (<target>/debug/deps/readiness_race-60959ad1b7321fad)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+     Running tests/reads.rs (<target>/debug/deps/reads-028885193e9783cc)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s
+     Running tests/retry_drain.rs (<target>/debug/deps/retry_drain-249566438ed43f06)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/routes_classify.rs (<target>/debug/deps/routes_classify-e1c9d7f728bab10b)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/spawn_transient.rs (<target>/debug/deps/spawn_transient-2ed6c47ce57ec2e4)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests/status_mapping.rs (<target>/debug/deps/status_mapping-501189b9ecaa1bd5)
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+     Running tests/stream.rs (<target>/debug/deps/stream-84f1a74f4da5d867)
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+     Running tests/stream_generation.rs (<target>/debug/deps/stream_generation-fc116700f9fcb4a6)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+     Running tests/supervision.rs (<target>/debug/deps/supervision-937e1cb0f8234ab8)
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
+     Running tests/test_dirs.rs (<target>/debug/deps/test_dirs-f47b7ae3b543a4a8)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/workspace.rs (<target>/debug/deps/workspace-fd5442d2d6330809)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running unittests src/main.rs (<target>/debug/deps/studio_dashboard-6fcf059c3d225767)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/main.rs (<target>/debug/deps/studio_desktop-eeea98b7d6dcdd4b)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (<target>/debug/deps/studio_stub-2ae458051adc54c3)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/main.rs (<target>/debug/deps/studio_stub-c34a037705eca2a1)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/binary.rs (<target>/debug/deps/binary-844bb2a7dcad92b1)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.30s
+     Running tests/events.rs (<target>/debug/deps/events-d30ba3d542f02278)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.78s
+     Running tests/guard.rs (<target>/debug/deps/guard-6c9e9d33d24d966a)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests/openapi.rs (<target>/debug/deps/openapi-f9854eac04e45259)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+     Running tests/routes.rs (<target>/debug/deps/routes-ec073e422ceb57ac)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.89s
+     Running tests/select.rs (<target>/debug/deps/select-d18fc7737cb88a19)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+     Running tests/supervised.rs (<target>/debug/deps/supervised-40220f6b14351def)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+     Running tests/upstream_flags.rs (<target>/debug/deps/upstream_flags-6447527e5b62fcd5)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+total: passed 305 failed 0 ignored 1
+
+## npm run hygiene (tail)
+
+sync-check: tooling/speckit and the installed .specify/ and .claude/skills copies are in sync
+hygiene: 0 finding(s)
+
+## readiness_race, 100 runs of the test binary while tdd-check.sh 4 was building and running (4 CPUs, load average 3.43 at the end)
+pass=100 fail=0
+run time ms (min, median, max): 389 429 588
+
+## quickstart packaging evidence, fresh CARGO_TARGET_DIR (t)
+candidate ba4268d2
+    Finished `release` profile [optimized] target(s) in 43.47s
+exit 0
+$ find release -maxdepth 1 -type f -perm -u+x
+$t/release/studio-dashboard
+$t/release/studio-stub
+$t/release/studio-desktop
+$ find release -name "*fake*"
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.52s
+$ ls debug/examples
+leftover_parse
+leftover_parse-fa54fb8013fb63cd
+leftover_parse-fa54fb8013fb63cd.d
+leftover_parse.d
+studio-fake-service
+studio-fake-service.d
+studio_fake_service-8b474e2e272507f1
+studio_fake_service-8b474e2e272507f1.d
+$ grep -rn tests/ crates/studio-core/examples
+grep exit 1
+done
+
+## tdd-check.sh 4 (STORY_CARGO_TARGET_DIR fresh)
+{"phase":"4","status":"pass","class":"feature","tooling_tree":"fd4f8b9a4539103f4fef53efc1822916dbb67f98","base":"f22923a036f44dd20b7cad41740f68922dadda10","head":"ba4268d29c6eb024bbc04ca25cbe800538d6d887","red_commits":[{"label":"phase","sha":"73a50b5a84ff46dd2053c943145f5424bc7d9cb2","exit_code":1}],"final_tests_on_base_exit":1,"final_tests_on_base_counted":1,"final_tests_on_base_reason":null,"final_tests_on_scaffold_exit":1,"head_exit":0,"problems":[]}
+
+## R1-01 probe: disposable worktree of ba4268d2, shared reviewer target dir, edits never committed, worktree removed
+$ cargo build -p studio-core --examples --frozen; cargo test -p studio-core --frozen --test packaging   -> 6 passed
+$ echo '// probe edit' >> crates/studio-core/examples/leftover_parse.rs
+$ cargo build -p studio-core --examples --frozen
+   Compiling studio-core v0.0.0 (<tmp>/006-p4r1-probe/crates/studio-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.31s
+$ stat -c '%y %n' <target>/debug/examples/studio-fake-service crates/studio-core/examples/leftover_parse.rs
+2026-12-30 19:49:27.818224597 +0000 <target>/debug/examples/studio-fake-service
+2026-12-30 19:49:30.070224680 +0000 crates/studio-core/examples/leftover_parse.rs
+(the fake is not relinked: its mtime is unchanged)
+$ cargo test -p studio-core --frozen --test packaging
+the fake service <target>/debug/examples/studio-fake-service is older than <tmp>/006-p4r1-probe/crates/studio-core/examples/leftover_parse.rs; run `cargo build -p studio-core --examples` at this revision first
+test result: FAILED. 4 passed; 2 failed
+$ cargo test -p studio-core --frozen   (the full run, which builds the examples itself)
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+error: test failed, to rerun pass `-p studio-core --test host_exit`
+$ git checkout -- crates/studio-core/examples/leftover_parse.rs; cargo build -p studio-core --examples --frozen; cargo test -p studio-core --frozen --test packaging
+test result: FAILED. 4 passed; 2 failed   (reverting the edit gives the file a new mtime; the fake stays refused)
+$ echo '// probe' >> crates/studio-core/src/lib.rs; cargo build -p studio-core --examples --frozen; cargo test ... --test packaging
+test result: ok. 6 passed   (a library source change relinks the fake: the refusal clears)
+$ mkdir crates/studio-core/src/notes; echo x > crates/studio-core/src/notes/README.txt; cargo build -p studio-core --examples --frozen; cargo test ... --test packaging
+test result: FAILED. 4 passed; 2 failed   (a file under src/ that no target compiles also wedges the locator)

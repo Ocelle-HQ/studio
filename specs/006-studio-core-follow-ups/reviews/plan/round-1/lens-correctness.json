@@ -1,0 +1,132 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:1a7e6faf520551e6077bc751387acdacece30282fdeb045cfaf77e00cd863fe0",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "A parse cut off by the start budget becomes a final 'unparseable' contract mismatch, which changes what Unparseable means",
+      "evidence": [
+        "research.md § R6: \"a parse that outlives it is `Actual::Unparseable { detail: \\\"parsing the contract document took longer than the remaining start budget\\\" }`\"",
+        "data-model.md § Actual: \"`Unparseable` keeps its meaning: the served document could not be parsed (or its parse ran past the budget, R6)\"",
+        "spec.md:245-246 (FR heading): \"API (additive: nothing existing is removed or changes meaning, except the loopback endpoint constructor\"",
+        "crates/kitty-core/src/supervisor/mod.rs:574-591: any CheckOutcome::Mismatch other than Transport(ConnectRefused|Io|Timeout) or Status 503 returns Attempt::Mismatch; mod.rs:337-339 publishes Stopped + ContractMismatch and waits in stopped() (module doc mod.rs:10: \"A contract mismatch is final\")",
+        "crates/kitty-core/src/supervisor/mod.rs:545-549: read_timeout is min(remaining budget, read_timeout), so under R6 the parse of a valid document that arrives late (e.g. after 503s near the end of the budget) is cut and reported as Unparseable"
+      ],
+      "claim": "Today a valid document that answers late still parses and the start succeeds, and a budget that runs out is a crash, so the restart policy applies. Under R6, running out of budget during the parse becomes Actual::Unparseable. The supervisor treats that as a final contract mismatch: it publishes 'degraded: contract-mismatch' and never restarts. A slow start of a compatible service would then be shown to the host as an incompatible service, which is the wrong-remedy problem US3 exists to fix. The data model admits it widens Unparseable's meaning, against the spec's additive-only rule.",
+      "remedies": [
+        "Report a parse that runs past the deadline as a budget outcome, not as Unparseable. Either return Actual::Transport(TransportFailure::Timeout), which await_ready already treats as 'keep polling' and which ends as BudgetSpent at the deadline, or add an Attempt::BudgetSpent path. Record that, with the restart policy, at most one leftover parse remains per start. Keep Unparseable for documents that failed to parse.",
+        "Keep the final mismatch, but give the timeout its own detail and mark it in the spec as a deliberate change to Unparseable's meaning (operator decision). Say in the README that a parse cut off by the budget is reported as a contract mismatch."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 2,
+      "title": "The port-claim directory is one per machine on Linux, not 'one stable location per user' as FR-012 requires",
+      "evidence": [
+        "spec.md:290-293 FR-012: \"it keeps one stable location per user instead\"; spec.md:207 US6 scenario 6: \"the port-claim location that every test process of the same user shares\"",
+        "research.md § R10: \"stays `<tmp>/studio-core-test-ports`, one per user\" and, in the same bullet, \"a refused claim directory makes the second user's tests fail loudly rather than share\"",
+        "plan.md § Risks: \"two users on one machine do not share claims\"",
+        "crates/kitty-core/tests/common/claims.rs:37: `std::env::temp_dir().join(\"kitty-core-test-ports\")`. On Linux with TMPDIR unset this is /tmp, which every user shares",
+        "reviews/spec/check-3.md SPEC-3-02 asked the plan to settle this. The plan's answer contradicts itself."
+      ],
+      "claim": "A fixed name under a shared /tmp is one location per machine. The first user to create it owns it. Every other user's tests are refused by the ownership check and claim no port, so they cannot run at all; any local user can do this on purpose by creating the directory first. R10 calls this 'one per user' and in the next breath says the second user fails. That does not meet FR-012's 'one stable location per user', and the plan's Risks line describes a situation the design does not produce.",
+      "remedies": [
+        "Make the location per user: for example `<tmp>/studio-core-test-ports-<euid>`, keeping the symlink, owner and mode checks. Note in the README that two users can then collide on a port (SPEC-3-02).",
+        "Keep one location per machine and amend FR-012 and US6 scenario 6 to say a second user's tests are refused (operator decision), so that the spec, research R10 and the Risks line agree."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "Readiness-race test (c) cannot reach a tie between exit and answer: the supervisor reaps the child before the test sees a zombie",
+      "evidence": [
+        "research.md § R10, Readiness race (c): \"the test's own server on the picked port answers the matching contract only after `/proc/<pid>/stat` shows the child as a zombie\"",
+        "spec.md:203-205 US6 scenario 5: \"a child that has exited wins over a matching answer received at the same moment\"",
+        "crates/kitty-core/src/supervisor/mod.rs:210-212: race() polls `guard.wait()` first (biased) during every contract poll and every pause (mod.rs:551-558, 596-600)",
+        "crates/kitty-core/src/supervisor/process.rs:239-243: `wait()` is tokio's `Child::wait()`, which reaps the child when SIGCHLD wakes it",
+        "crates/kitty-core/src/supervisor/mod.rs:663-692: the existing unit tests see a zombie only because nothing waits for that child, which is not true under Core::start"
+      ],
+      "claim": "Through Core::start, a child that exits at once is reaped by the supervisor's guard.wait() almost as soon as SIGCHLD arrives. The test then either never sees state Z (the /proc entry is gone, so the test hangs or times out) or sees it after the exit has already been decided as Attempt::Exited. Because the answer is held back until after the exit, the match never competes with the exit. The test would pass with exit_beats_match removed, so it does not cover what US6 scenario 5 and FR-016 ask.",
+      "remedies": [
+        "Redesign (c) so the matching answer is already being served when the child exits. For example, the test's server answers on the picked port from the start, and the fake exits only when the test sees the first contract request arrive (or hold that request until the child has exited). Then show the outcome is the exit. State which part is deterministic and how the test proves the exit guard ran, or else limit FR-016's claim to the before-budget and after-budget cases and leave the tie to op 004's unit test."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "The hidden SupervisorConfig hooks break existing struct literals and have no default mechanism; the API delta and semver line leave them out",
+      "evidence": [
+        "data-model.md § SupervisorConfig: \"`#[doc(hidden)]` fields with production defaults: `ownership_probe` ..., `spawn` ..., `panic_on`\"; plan.md § Risks: \"default to the production behaviour\"",
+        "crates/kitty-core/src/supervisor/mod.rs:61-73: `pub struct SupervisorConfig` with all fields pub, no #[non_exhaustive], no Default and no constructor",
+        "Struct literals without `..`: crates/kitty-core/src/facade.rs:236, crates/kitty-core/tests/supervision.rs:464 and :1576",
+        "plan.md § Technical Context, Semver: \"All other items are additive (minor)\"; contracts/rust-api.md does not list SupervisorConfig"
+      ],
+      "claim": "Adding three pub fields to an exhaustive pub struct is a source-breaking change. Every existing literal stops compiling, including two in existing tests, which FR-017 allows to be edited but not weakened, and the plan does not list them. Nothing in the design supplies the 'production default' the plan relies on, so each literal must spell out the default hooks. The semver and API record are incomplete.",
+      "remedies": [
+        "Add a `#[doc(hidden)]` hooks type with a Default (production functions) and one `hooks` field, or a SupervisorConfig constructor. List the change and the updated literals (facade.rs, tests/supervision.rs x2) in contracts/rust-api.md. State that the change is breaking but exempt as doc(hidden), or count it in the semver line."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "Making the ownership check async conflicts with the sync match_verdict seam, and the plan leaves out the readiness-race unit tests that the spec says stay as they are",
+      "evidence": [
+        "research.md § R7: \"`owner_check`/`foreign_listener` become `async` and run `group_owns_listener` in `spawn_blocking`\"",
+        "crates/kitty-core/src/supervisor/mod.rs:621-629: `fn match_verdict(guard, owner_check: impl FnOnce(&mut ChildGuard) -> Option<Attempt>)` is sync and called at mod.rs:564 with `|g| owner_check(g, port)`",
+        "crates/kitty-core/src/supervisor/mod.rs:713-720: the existing unit test `the_exit_guard_alone_refuses_a_match_from_an_exited_child` calls `match_verdict(&mut guard, |_| None)` synchronously",
+        "spec.md:346-347 Assumptions: \"The existing unit tests of the readiness race and op 004's deterministic exit-race test stay as they are\""
+      ],
+      "claim": "An async owner_check cannot be passed to the current sync match_verdict. match_verdict has to become async or be split, and the existing readiness-race unit tests that call it have to change, against the spec's assumption. The plan does not say which. The research also read the tree before op 004, which edits this same code.",
+      "remedies": [
+        "Say in R7 how the exit-first-then-ownership order is kept without changing match_verdict's callers. For example, keep match_verdict sync for the exit guard, run the async probe after it only when the exit guard passed, and re-check the exit after the probe as foreign_listener does now. Or record the mechanical `.await` edit to the unit tests as allowed, and re-check R7 against the tree after op 004."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "The retry-drain design and its test do not make SC-006 ('exactly 1 discovery in 100% of 100 runs') deterministic",
+      "evidence": [
+        "research.md § R5: \"`Machine::publish_stopped` first drains the command queue with `try_recv` ... Retries sent after the publish land in `rx` and are honoured\"; test: \"with a discovery that fails (fast `Stopped`): send two retries back to back after observing `Stopped`\"",
+        "spec.md:271-274 FR-006: a retry sent after a stopped state was published \"MUST always be honoured\"; spec.md:336 SC-006",
+        "crates/kitty-core/src/supervisor/mod.rs:437-441: a failing discovery returns before any `Starting` is published, so the status stays Stopped and the facade's gate (facade.rs:274-281) lets both retries through",
+        "crates/kitty-core/src/supervisor/mod.rs:328-330 and 371-386: the drain and the publish are two steps, with no lock shared with the sender"
+      ],
+      "claim": "When discovery fails fast, the machine can take the first retry, fail discovery, drain and publish Stopped before the test thread sends the second retry. That retry then arrives after a published Stopped, FR-006 requires it to be honoured, and the result is 2 discoveries. A retry that slips in between the try_recv drain and sink.publish is also honoured although no host could have seen that Stopped. Neither case is excluded, so SC-006's 100% claim rests on timing.",
+      "remedies": [
+        "Make the test deterministic: use a Discovery whose locate() blocks on a gate the test opens only after both retries are queued, or a current-thread runtime with no await between the two sends. Write down in R5 that the drain runs before the publish, and that the window between them is accepted.",
+        "Close the window in the design: tag each retry with the stopped-status sequence the host observed (Core::retry reads it under the hub lock), and drop retries whose tag is older than the machine's current stopped sequence."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 1,
+      "title": "R2 rejects a new SupervisionState variant because that enum is not #[non_exhaustive], but it is",
+      "evidence": [
+        "research.md § R2 Alternatives: \"a new `SupervisionState::Panicked` (breaks exhaustive matches on a non-`#[non_exhaustive]` enum, rejected)\"",
+        "crates/kitty-core/src/status.rs:12-13: `#[non_exhaustive] pub enum SupervisionState`"
+      ],
+      "claim": "The stated reason contradicts the repository. Reusing Stopped is still right, because the spec asks for 'a terminal stopped state', but a reviewer or a host author reading R2 gets a false fact about the API.",
+      "remedies": [
+        "Replace the rationale: the spec requires a stopped state (US2, FR-005), and `Core::retry`, the gate and `connection_state_hint` already treat Stopped as the end state."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 1,
+      "title": "The loopback call-site count and location are wrong: 11 calls, none in the stub, one in the crate's own source",
+      "evidence": [
+        "research.md § R9: \"13 call sites in the workspace (tests and the stub's tests)\"; plan.md § Technical Context: \"13 `loopback` call sites\"",
+        "Probe: `grep -rn '::loopback\\b' --include=*.rs .` -> 13 lines, of which 2 are doc comments (endpoint.rs:29, status.rs:36). The 11 calls are tests/reads.rs:486,664; tests/latency.rs:69; tests/common/mod.rs:166,346; tests/status_mapping.rs:56; tests/contract_check.rs:161; tests/stream.rs:782,853; src/endpoint.rs:82 (TryFrom<SocketAddr>); src/endpoint.rs:126 (unit test). No match under crates/kitty-stub"
+      ],
+      "claim": "The task list will be derived from this count and location. It names the stub's tests, which need no change, and leaves out the production caller in `TryFrom<SocketAddr>` (endpoint.rs:82), which must change from `Ok(Self::loopback(port))` to reuse the new Result or a private constructor.",
+      "remedies": [
+        "Correct R9 and the Technical Context: 9 integration-test calls in studio-core, 1 unit test, and 1 source call in `TryFrom<SocketAddr>` (use a private infallible constructor there, because port 0 is already refused); none in studio-stub."
+      ]
+    }
+  ]
+}
