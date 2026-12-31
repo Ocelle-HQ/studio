@@ -41,12 +41,13 @@ import {
 } from '../../src/settings/host-settings';
 import { createSettingsSession } from '../../src/settings/session';
 import { createFakeScheduler, flushMicrotasks, type FakeScheduler } from '../support/fake-scheduler';
-import { ALL_SECTIONS } from '../support/fake-settings-port';
 
 const [, , TOOLS_OBSERVE] = CAPABILITIES;
 const [GIT, SPEC_KITTY, MISSION_STATUS] = TOOL_IDS;
 const PUSH = { replace: false } as const;
 const REPLACE = { replace: true } as const;
+/** Every section, in sidebar order: the offer when every capability is granted in development with a project open. */
+const ALL_SECTIONS: readonly SettingsSection[] = ['general', 'appearance', 'tools', 'diagnostics', 'project', 'dashboard-layout'];
 const settings = (section: SettingsSection, tool?: string): Destination =>
   (tool === undefined ? { screen: 'settings', section } : { screen: 'settings', section, tool }) as Destination;
 
