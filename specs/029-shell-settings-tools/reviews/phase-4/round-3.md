@@ -32,3 +32,5 @@ new helper), not a red commit.
 | OP-03 | blocking | CI run 53048957861 on 24e39d7e, Gate: hygiene and Gate: proof (hygiene) | scripts/manifest-rules.mjs imports `typescript`, which the hygiene job does not install (ERR_MODULE_NOT_FOUND from the test:scripts run). | Make the script tests run in the hygiene job's install, or move the test to a job that has typescript. Test-first where a test can show it. |
 
 The SonarCloud gate on #230 must report OK, with new duplicated-lines density at or below 3%.
+
+Note: OP-01 and OP-02 are the operator's choice. OP-03 is a CI failure the orchestrator found on the same run; it is listed here so one fix round covers it, and is not an operator decision.
