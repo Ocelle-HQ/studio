@@ -461,7 +461,7 @@ The frame tests of the settings flyout toggle and `focusContent()` are not writt
   Prerequisites: T022.
   Adds: `packages/mission-shell/src/stories/settings.stories.ts`, `scripts/settings-story-catalogue.test.mjs`.
   Modifies: `package.json`.
-- [ ] T025 Verify and record: the quickstart CI-gated checks green; the supplementary run of quickstart's
+- [X] T025 Verify and record: the quickstart CI-gated checks green; the supplementary run of quickstart's
   mission-shell `unit` command (T023 files) and its output; the "not run" list with its reason (frame tiers, one
   sidebar region and no horizontal scroll at 1280, 900 and 390 CSS pixels for SC-007; flyout toggle and drawer
   Escape for US1 AS5 and US6 AS2–AS3; focus restore through the mounted shell for US1 AS1 and AS6; the PropsHost
