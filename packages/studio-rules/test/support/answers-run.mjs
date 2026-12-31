@@ -123,7 +123,7 @@ export function runAnswers(seed, kinds, turns, counts) {
     const which = `${model.item.is === 'public' ? 'U' : model.item.kind === 'rule' ? 'R' : 'P'}${row ?? ' confirm'}`;
     counts[which] = (counts[which] ?? 0) + 1;
     const isByLoss = model.item.isByLoss === true;
-    assert.equal(it.session.modal.approved != null, isByLoss, `whether it is said who approved it, ${where()}`);
+    assert.equal(it.session.modal.answer != null, isByLoss, `whether it is said who approved it, ${where()}`);
     if (isByLoss) counts['U by a loss'] = (counts['U by a loss'] ?? 0) + 1;
     const others = ACTIONS.filter((action) => !actions.includes(action));
     const { session } = it;
