@@ -592,15 +592,18 @@ installer job.*
 - Mission 005 (PR #95) is on `main` before this mission's first code commit, so the crate and variable names above
   exist. If it is not, the plan uses the names on `main` at that time.
 - Mission 006 (PR #91) lands before implementation: `SupervisorPanicked`, the stream generation and the retry drain
-  are used as it specifies them. Mission 009 (PR #68) is used if on `main` (explicit `ShellOptions`, `MountedShell`,
-  `routeChanged` with `replace`); otherwise FR-010 relies on the synchronous-call rule alone.
+  are used as it specifies them. Mission 009 (PR #68) is on `main` (explicit `ShellOptions`, `MountedShell`, and
+  `ShellHost.routeChanged(route, change?: { replace })` in `packages/mission-shell/src/core/host.ts`): the host
+  follows the `replace` flag, and FR-010's synchronous-call rule is kept only as the fallback for a call that carries
+  no `change`.
 - Mission 014 (`specs/014-story-test-ts-suites`: story-runner suites selected by changed paths, with its red-on-base
   rules for a missing new Rust item or a missing new relative module) is on `main` and in this branch before phase 1.
-  The follow-up op to 014 that adds the `apps/*` vitest suites (desktop TypeScript, dashboard web) and a desktop cargo
-  leg (default-members scope plus an opt-in `studio-desktop` and `e2e-faults` leg) is on `main` and in this branch
-  before phase 3: without it the red and green evidence of phases 3 to 5 cannot be recorded (constitution VIII), so
-  the run stops at phase 3 until it lands (decision of 2026-12-22, relayed by orchestrator
-  session_01PdRUzLLMTUsYhrGHpfXHck).
+  Op 034 (#225), the follow-up op to 014 that adds the `apps/*` vitest suites (desktop TypeScript, dashboard web) and
+  a desktop cargo leg (default-members scope plus an opt-in `studio-desktop` and `e2e-faults` leg), is on `main` and
+  in this branch before phase 3: without it the red and green evidence of phases 3 to 5 cannot be recorded
+  (constitution VIII), so the run stops at phase 3 until it lands (decision of 2026-12-22, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck; confirmed at the drift-main gate, operator decision G1: phases 1 and 2 run while
+  op 034 is not yet on `main`).
 - Getting the real read service onto the user's machine (fetch, verify, bundle, `java -jar` on macOS after rc.5,
   install convention, a path setting) is #22 and #79, not this mission. Discovery stays as `studio-core` has it
   (override variable, then `PATH`); the pin stays `service-v0.1.0-rc.5`
@@ -616,6 +619,10 @@ installer job.*
   needs to load its own assets.
 - The third-party notices are produced by #3 (triage 010, PR #74); this mission displays them if present.
 - Settings, trusted tool paths and first-launch flows (#70, #79, #85) build on this host later.
+- Out of scope (drift-main gate, operator decision G4): the `ShellHost` settings members of mission 030
+  (`specs/030-tool-vocabulary`) and `studio_core::settings` are not implemented by this host; they land with #79 and
+  #80. Vocabulary difference, pending #217: this mission's degraded cause `supervisor-panicked` (FR-011,
+  contracts/ipc.md) is its own cause, while 030 maps a supervisor panic to `crashing`.
 - Landing order with mission 017 (#21, dashboard host): this mission lands first; its gate and `default-members`
   decision is the one 017 inherits. With no `ShellHost` change (FR-012), 017 inherits no new shell member.
 - The implementer profile is not named here; phases keep Rust (`apps/desktop/src-tauri`, `crates/*`) and TypeScript

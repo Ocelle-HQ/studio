@@ -23,8 +23,8 @@ pnpm-free, no apt, timeout 5 min. The three existing plants change their `ciComm
 
 | Plant | Fails at | `expectFailPattern` |
 |---|---|---|
-| a workspace member missing from the expected list | `cargo test` (`workspace-check`) | `plant_member_rust` |
-| a `[[bin]]` added to a default member | `cargo test` (`workspace-check` release-outputs test, R14) | `plant_release_bin_rust` |
+| a workspace member missing from the expected list of `crates/studio-workspace-check/tests/members.rs` (the overlay edits that list; `Cargo.toml` and `Cargo.lock` stay valid under `--frozen`) | `cargo test` (`studio-workspace-check`) | `plant_member_rust` |
+| a `[[bin]]` added to a default member | `cargo test` (`studio-workspace-check` release-outputs test, R14) | `plant_release_bin_rust` |
 | a Windows-only warning in `studio-core` | cross-target check (Windows) | `plant_windows_rust` |
 | a `studio-core` test file using `std::os::unix` without its `cfg` gate | cross-target check (`--all-targets`) | `plant_unix_test_rust` |
 
@@ -45,11 +45,29 @@ matrix entry and (its apt part) the installer workflow's Linux job:
 - apt packages, one list checked against both `ubuntu-24.04` (gate, leg) and `ubuntu-22.04` (installer) names:
   `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `xvfb`; with input `e2e: 'true'` also
   `webkit2gtk-driver` and `cargo install --locked tauri-driver --version 2.2.0` (dormant e2e gate only);
-- `cargo fetch --locked` and a frozen pnpm install through `./.github/actions/node`.
+- `cargo fetch --locked` and a frozen pnpm install through `./.github/actions/node`, unless its input `node` is
+  `'false'` (default `'true'`; the proof leg sets `'false'`, because the leg's own `./.github/actions/node` step
+  already installs from the matrix entry).
 
-`ci.yml`'s proof-leg job gains the `desktop` entry; its "Install the pinned Rust toolchain" and "Fetch locked crates"
-conditions become `matrix.gate == 'rust' || matrix.gate == 'desktop'`, and a step `uses: ./.github/actions/desktop-env`
-runs `if: matrix.gate == 'desktop'`. `all` needs `desktop`.
+`ci.yml`'s proof-leg job gains `desktop` in its `matrix.gate` list and this `include` entry (since mission 028 every
+entry sets `jobs` and `deadline_ms`; `scripts/gate-proof/gate-proof.test.mjs` requires `jobs: 1` and `deadline_ms: ''`
+for every gate but `hygiene`):
+
+```yaml
+- gate: desktop
+  timeout: 60        # initial; re-sized from measured numbers (Budgets)
+  pnpm: 'true'
+  fetch: ''
+  install: 'true'
+  jobs: 1
+  deadline_ms: ''
+```
+
+The desktop leg stays serial (`jobs: 1`, no worktree pool): the clean run and the planted runs follow one another over
+the one shared `desktop` cache, which is the cost the operator accepted (F2 option A, Budgets). Its "Install the pinned
+Rust toolchain" and "Fetch locked crates" conditions become `matrix.gate == 'rust' || matrix.gate == 'desktop'`, and a
+step `uses: ./.github/actions/desktop-env` with `node: 'false'` runs `if: matrix.gate == 'desktop'`. `all` needs
+`desktop`.
 
 `ciCommand` (gate step and every plant in `gates/plants/desktop/plant.json` agree exactly; set in full in phase 3):
 

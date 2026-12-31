@@ -77,8 +77,9 @@ production wraps `@tauri-apps/api`, R11).
   its own open's answer. Never calls `destroy()` on a switch.
 - Copy key `(cause, os, arch, detail)`: `setCopy(degradedCopy(...))` runs before forwarding a state whenever the key
   changed.
-- `history.ts`: routes as `#<route>`; start route from `location.hash`; replace inside mount/`setRoute`/`setClient`
-  or on `replace: true`, else push; equal route not pushed; `popstate` → `setRoute`.
+- `history.ts`: routes as `#<route>`; start route from `location.hash`; replace on `change.replace` true, push on
+  false; a call without `change` falls back to replace inside mount/`setRoute`/`setClient`, else push (R11); equal
+  route not pushed; `popstate` → `setRoute`.
 - `refocus.ts`: `visibilitychange` (visible) and window `focus`, one call per return from a loss, none after
   unsubscribe.
 

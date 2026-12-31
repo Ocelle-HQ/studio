@@ -7,7 +7,7 @@ helpers.
 ## 1. Workspace and `Gate: rust` (phase 1)
 
 ```bash
-cargo test -p workspace-check --frozen                     # members, default-members, release outputs (R14)
+cargo test -p studio-workspace-check --frozen              # members, default-members, release outputs (R14)
 cargo build --release --frozen && ls target/release        # manual cross-check of the release-outputs test
 # then the exact Gate: rust command from contracts/ci.md
 ```

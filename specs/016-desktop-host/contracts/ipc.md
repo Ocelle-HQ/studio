@@ -107,8 +107,9 @@ FolderEntryWire    { "name": string, "location": string, "kind": "parent" | "fol
 - `studio_list_folders` (R13): `""` resolves to the user's home directory (never logged); the answered `location` is
   the canonical form of the requested one; the first entry is `kind: "parent"` (`name: ".."`, `valid: false`) except
   at a filesystem root; the rest are sub-directories sorted by name, unreadable ones left out; `valid` is true when the
-  folder contains both `.kittify/` and `kitty-specs/` directories. A location that cannot be read answers
-  `{ ok: false }`.
+  folder contains both `.kittify/` and `kitty-specs/` directories. `valid` is an existence-only test: it checks that
+  the two directories exist and opens, reads or lists nothing under them (constitution II; spec 021 D3 (ii)). A
+  location that cannot be read answers `{ ok: false }`.
   `location` strings are opaque to the webview.
 
 ## `ReadResultWire`
@@ -130,10 +131,9 @@ Mapping from `studio-core`'s `ReadOutcome` (`client.rs`), one Rust test per row:
 | `Answer` with a declared problem status, body not JSON | `transport` |
 | `Answer` with any other status (default problem, undeclared) | `transport` |
 | `Transport(_)` (timeout, connect, body over the cap, …) | `transport` |
-| `NotReady(Degraded(ServiceMissing(_)))`, including `SupervisorPanicked` | `service-missing` |
-| `NotReady(Degraded(ContractMismatch(_)))` | `contract-mismatch` |
-| `ContractMismatch` | `contract-mismatch` |
-| any other `NotReady(_)` (`Starting`, `Reconnecting`, …) | `transport` |
+| `NotReady(CoreStatus { degraded: ServiceMissing(_) \| SupervisorPanicked, .. })` | `service-missing` |
+| `ContractMismatch(_)` (`Core::gate` answers it for `Stopped` with a contract mismatch; a mismatch never reaches `NotReady`) | `contract-mismatch` |
+| any other `NotReady(_)` (`SupervisionState` `Starting`, `Crashed`, `Backoff` or `Stopped` without those causes; there is no reconnecting state) | `transport` |
 | the command body panicked | `transport` |
 | the session is not current | `stale` |
 
@@ -203,6 +203,6 @@ an event example of `contracts/fixtures/mission-status.examples.json` (a test ch
 runs the per-kind decoder over every event example in that file and expects acceptance, so a contract bump that
 changes the events fails here instead of turning real events into resets.
 
-Each fixture file is read by `src-tauri/tests/ipc_fixtures.rs` and `test/ipc-fixtures.test.ts`, except
-`invalid/request/` (Rust only) and `invalid/result/` (TypeScript only); a file not covered by the side(s) named here
-fails that side's test, and a directory with no case fails both.
+Each fixture file is read in place by `apps/desktop/src-tauri/tests/ipc_fixtures.rs` and
+`apps/desktop/test/ipc-fixtures.test.ts`, except `invalid/request/` (Rust only) and `invalid/result/` (TypeScript
+only); a file not covered by the side(s) named here fails that side's test, and a directory with no case fails both.

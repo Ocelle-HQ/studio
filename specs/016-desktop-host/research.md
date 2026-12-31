@@ -10,23 +10,28 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
 
 - **Decision**: 005 (rename) and 006 (`SupervisorPanicked`, stream generation, retry drain, fake service as an
   example) are on `main` before phase 1. 009 (`ShellOptions`, `MountedShell`, `routeChanged(route, { replace })`) is
-  used when on `main`; the history rule (R11) works with or without its `replace` flag. 016 lands before 017.
+  on `main` (`packages/mission-shell/src/core/host.ts`: `routeChanged?(route, change?: { readonly replace: boolean })`):
+  the history rule (R11) follows the `replace` flag and keeps the synchronous-call rule only as the fallback for a
+  call without `change`. 016 lands before 017.
 - **Story runner** (decision of 2026-12-22, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): mission 014
   (`specs/014-story-test-ts-suites`) is on `main` and in this branch before phase 1. It rewrites
   `tooling/speckit/bin/story-test.sh` with suites selected by the paths a phase changes (`node`, `contract`, `cargo`,
   `mission-shell`; contracts/story-suites.md of 014), makes a changed test file that no selected suite runs exit 2,
   and in `tdd-check`'s final-tests-on-base run counts as red a build failure on new Rust items (its FR-016) and a
   missing new relative module after a scaffold (its FR-018); red commits are not affected by either rule. The
-  follow-up op to 014 (a governance-security op of the 014 lane, after 014 lands) adds the `apps/*` vitest suites
+  follow-up op to 014, op 034 (#225, a governance-security op of the 014 lane, after 014 lands), adds the `apps/*`
+  vitest suites
   (desktop TypeScript, dashboard web) and a desktop cargo leg: default-members scope, plus an opt-in `studio-desktop`
   leg and an opt-in `e2e-faults` leg. It is on `main` and in this branch before phase 3: phases 3 to 5 record their
   TypeScript and `studio-desktop` red and green evidence through it, and phase 4's `exit_paths` through the
   `e2e-faults` leg. Phases 1 and 2 need 014 only; phases 6 and 7 add Node tests (`*.test.mjs`, 014's `node`
-  suite) and need the follow-up op only for the `apps/desktop` paths they also change. Neither is merged into this
-  branch during a run: a missing one stops the run at its phase (tasks T001, T031).
+  suite) and need op 034 only for the `apps/desktop` paths they also change. Neither is merged into this branch during
+  a run: a missing one stops the run at its phase (tasks T001, T031). At the drift-main gate (operator decision G1,
+  recorded at 2af74bf) op 034 is not yet on `main`: phases 1 and 2 run now, and T031 keeps phase 3 from starting
+  until op 034 is on `main` and in this branch.
 - **Rationale**: phase 1 edits `default-members` and the test tree that 005 renames and 006 restructures; the stream
-  lifecycle (R9) relies on 006's generation; the Retry item relies on `SupervisorPanicked`; without 014 and its
-  follow-up op the story runner runs no `apps/desktop` test, so `red.sh` and `tdd-check.sh` could not judge phases
+  lifecycle (R9) relies on 006's generation; the Retry item relies on `SupervisorPanicked`; without 014 and op 034
+  the story runner runs no `apps/desktop` test, so `red.sh` and `tdd-check.sh` could not judge phases
   3 to 5 (constitution VIII).
 - **Alternatives**: planning against `kitty-*` names (rejected: double edits, triage 016).
 
@@ -178,7 +183,7 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   `studio-stub`; the gate command builds the stub first (contracts/ci.md).
   - **Stub scenarios**: the core launches the service with only the project root and port after `env_clear()`, so
     the stub's command-line selection is unreachable. Each fixture project carries its scenario in the stub's
-    per-project fixtures directory (`<project-root>/.kitty-stub/fixtures` today, renamed by 005), with per-request
+    per-project fixtures directory (`<project-root>/.studio-stub/fixtures`, the name since 005), with per-request
     sequencing where a scenario needs it (for example a malformed body on the first read, a valid one on the next);
     phase 2 adds what is missing and a stub test proves each scenario is selected this way.
   - **Requests observed two ways**: from the first script, under `e2e-faults` only, a Tauri initialization script
@@ -207,7 +212,7 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
     idle timings are injected (`StreamTimings`), so native integration tests over the stub do not wait for the core's
     production 30 s/90 s timings.
   - **"Open ok"** is `ChangeStream::is_live()` (contracts/rust-api.md): the reopen succeeded when the returned stream is
-    live, whether or not an item has arrived; an `ended` stream is a failed attempt.
+    live, whether or not an item has arrived; a stream that ended at open (`is_live()` false) is a failed attempt.
   - **States**: `Open` → (stream ends without refusal / generation gone / reset / task panic) → `Reopening` → `Open`
     (one `resync` sent first) or `Ended` (refused). The task waits for the core's `Ready` before each reopen attempt;
     while `Ready`, it retries with backoff 250 ms, 500 ms, 1 s, 2 s, then 5 s steady, with no attempt cap (the core's
@@ -292,10 +297,14 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   `destroy`, the close command after `setClient(null)`).
 - **History** (`host/history.ts`, over an injected `History`/`Location` pair): routes are stored as `#<route>`, the
   form `routeHref` produces; the start route comes from `location.hash` (`/projects` when empty). A `routeChanged`
-  received while the host is inside `mountShell`, `setRoute` or `setClient` (a synchronous flag the host sets around
-  each call), or with 009's `replace: true`, calls `history.replaceState`; others `pushState`; a route equal to the
-  current one is not pushed. On `popstate` the host calls `setRoute(route from hash)`; the shell's synchronous
-  canonicalisation inside it is therefore a replace. Vitest round-trips Back and Forward over a fake History.
+  with 009's `change.replace` true calls `history.replaceState`, and one with `replace` false `pushState` (009 is on
+  `main`, so the shell passes the flag on every call); only a call that carries no `change` falls back to the
+  synchronous-call rule, replacing when received while the host is inside `mountShell`, `setRoute` or `setClient` (a
+  synchronous flag the host sets around each call) and pushing otherwise; a route equal to the current one is not
+  pushed. Under 009 the shell fires `routeChanged` for a host-set route only to canonicalise it, with
+  `replace: true`, so a call inside those methods is still a replace and FR-010 holds either way. On `popstate` the
+  host calls `setRoute(route from hash)`; the shell's canonicalisation inside it is therefore a replace. Vitest
+  round-trips Back and Forward over a fake History.
 - **Refocus** (`host/refocus.ts`): `onWindowRefocus` listens to the DOM `visibilitychange` (to visible) and the window
   `focus` event (no Tauri window permission); one return from a loss (blur or hidden) calls the listener once even
   when both events fire; no call without a prior loss; none after the unsubscribe. Vitest over a fake event target.
@@ -365,7 +374,8 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   listed without `project`. If the folder disappears between listing and opening, the open answers `folder-missing` (R12).
 - **Folders**: `studio_list_folders("")` resolves to the user's home directory (never logged); a leading `parent`
   entry except at a filesystem root; sub-directories only, sorted by name, unreadable ones skipped; `valid` when the
-  folder holds `.kittify/` and `kitty-specs/` (the shell's own hint text); the answered `location` is the canonical
+  folder holds `.kittify/` and `kitty-specs/` (the shell's own hint text), an existence-only test that opens, reads
+  or lists nothing under them (constitution II, spec 021 D3 (ii)); the answered `location` is the canonical
   form; an unreadable location fails (contracts/ipc.md). `src-tauri/tests/folders.rs` has one test per rule over a
   scratch tree.
 - **Open Folder…** (operator decision D1, option a): the native menu item calls `NativeUi::pick_folder`; a chosen
@@ -374,13 +384,15 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
 
 ## R14. Workspace check and `default-members` (#27, FR-018, FR-019)
 
-- **Decision**: `crates/workspace-check` (`publish = false`, no library code) holds `tests/members.rs`, moved from
-  `studio-core/tests/workspace.rs` with the expected members updated (`studio-core`, `studio-stub`, `studio-desktop`,
-  `studio-dashboard`, `workspace-check`). It runs in `Gate: rust` through `cargo test --workspace --exclude
-  studio-desktop`; a rust-gate plant removes a member and must fail. `default-members = ["crates/studio-core",
+- **Decision**: `crates/studio-workspace-check` (`publish = false`, no library code; the `studio-` prefix that
+  constitution VI requires of every crate, operator decision G2 at the drift-main gate) holds `tests/members.rs`,
+  moved from `studio-core/tests/workspace.rs` with the expected members updated (`studio-core`, `studio-stub`,
+  `studio-desktop`, `studio-dashboard`, `studio-workspace-check`). It runs in `Gate: rust` through `cargo test
+  --workspace --exclude studio-desktop`; a rust-gate plant drops a member from `members.rs`'s expected list and must
+  fail (contracts/ci.md). `default-members = ["crates/studio-core",
   "apps/dashboard/server"]`, which agrees with R3 (FR-019, FR-020): the desktop binary is built only by the `desktop`
   gate and `tauri build`; the stub and the workspace check are not default; 006 moves the fake service to an example.
-- **Release outputs** (SC-007): `tests/release_outputs.rs` in `workspace-check` reads `cargo metadata --frozen
+- **Release outputs** (SC-007): `tests/release_outputs.rs` in `studio-workspace-check` reads `cargo metadata --frozen
   --no-deps` and asserts `default-members` equals that list, that `studio-desktop` is not among them, and that the
   `bin` targets of the default members are exactly the product binaries (`studio-dashboard`'s server). `cargo build`
   without target flags builds only the library and `bin` targets of the default members, so this is the set of
@@ -402,8 +414,18 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   - phase 1 re-runs the probe for both targets with `--keep-going` after 005 and 006 land, records the list of files
     that become Linux-only and those that stay portable (redacted evidence), and gates only the former;
   - phase 1 records the failing cross-target checks with that probe before the cfg gates fix them; its red commit
-    is the workspace-check tests (`members.rs`, `release_outputs.rs`), because neither `ci.yml` nor a cross-target
-    check is a test file the story runner can record (tasks.md Notes, "Red commits and `test_pathspec`").
+    is the `studio-workspace-check` tests (`members.rs`, `release_outputs.rs`), because neither `ci.yml` nor a
+    cross-target check is a test file the story runner can record (tasks.md Notes, "Red commits and
+    `test_pathspec`").
+- **Since 006 (drift check against `main` 36397b6)**: `claims.rs` exists twice, byte for byte, as
+  `crates/studio-core/tests/common/claims.rs` (included by `tests/common/mod.rs`) and
+  `crates/studio-core/examples/support/claims.rs` (included by the `studio-fake-service` example through
+  `#[path = "../support/claims.rs"] mod claims;`), and `crates/studio-core/tests/packaging.rs` fails when the two
+  differ. `--all-targets` also builds the examples `studio-fake-service` and `leftover_parse`, and some test files are
+  already gated (`tests/supervision.rs` `#![cfg(unix)]`, `tests/host_exit.rs` `#![cfg(target_os = "linux")]`). So
+  the probe covers the examples as well as the test files, and a gate inside `claims.rs` is made in both copies
+  identically, or the gate goes on the `mod claims;` sites (`tests/common/mod.rs` and the example's `main.rs`)
+  instead; either way the packaging parity test stays green (tasks T002, T009).
 - **Timing**: re-estimated at +60–90 s cold for both targets (std plus the dependency tree checked twice), replacing
   the earlier +40 s; measured in phase 1 (contracts/ci.md).
 - **Rationale**: compile proof for FR-016 and the Q4 answer.

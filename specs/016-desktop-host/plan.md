@@ -16,8 +16,8 @@ connection-state messages), and a web entry that registers the `mission-ui` elem
 mode and implements `MissionStatusClient` over that IPC. OS-facing behaviour (About, licence files, link confirmation,
 Open Folder…, folder-missing message, zoom, opener, clipboard) is native and reached through seams the Linux tests
 replace. `studio-core` gains the Windows Job Object, `PATHEXT` handling and `ChangeStream::is_live`. The workspace gets
-`default-members` without the desktop, a workspace-check crate (#27) and cross-target checks in `Gate: rust`; the
-desktop crate gets its own required `desktop` gate (the only gate that compiles, lints and tests it, including its
+`default-members` without the desktop, a `studio-workspace-check` crate (#27) and cross-target checks in `Gate: rust`;
+the desktop crate gets its own required `desktop` gate (the only gate that compiles, lints and tests it, including its
 macOS and Windows cross-target checks). The real-webview end-to-end run and the installer bundle step are written in
 this mission and registered as dormant gates until the Ocelle migration (#9–#14) lets `mission-ui` build; the
 installer workflow itself lands with the bundle gate's re-activation (O1).
@@ -122,6 +122,20 @@ SC-005.
   gate, its plants, `apps/desktop/scripts/check-release-binary.mjs` and the workflow's contract (contracts/ci.md), and
   SC-005 is recorded as not run (R16, R22).
 
+## Decisions at the drift-main gate
+
+Operator decisions of the drift-main gate, recorded at 2af74bf (relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck), after this branch took in `main` 36397b6:
+
+- **G1: option a.** The follow-up op to 014 that adds the `apps/*` suites is op 034 (#225), not yet on `main`.
+  Phases 1 and 2 run now; T031 keeps phase 3 from starting until op 034 is on `main` and in this branch (R1).
+- **G2: option a.** The new crate is `studio-workspace-check`, the `studio-` prefix that constitution VI requires of
+  every crate (R14; Constitution Check row VI).
+- **G4: option a.** Out of scope: mission 030's `ShellHost` settings members and `studio_core::settings` are not
+  implemented by this host; they land with #79 and #80 (spec Assumptions). Vocabulary difference, pending #217: this
+  mission's degraded cause `supervisor-panicked` stays its own cause (FR-011, contracts/ipc.md), while 030 maps a
+  supervisor panic to `crashing`.
+
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design (below the table).*
@@ -129,11 +143,11 @@ SC-005.
 | Principle | Status | How |
 |---|---|---|
 | I. Screens perform no I/O | pass | All I/O is in `apps/desktop` (web adapter) and `apps/desktop/src-tauri`, `crates/studio-core`. `packages/*` unchanged (FR-023); the no-io gate is unaffected. |
-| II. Host and app boundaries | pass | The webview reaches the service only through native commands and Channels; CSP `connect-src` allows only Tauri's IPC origins, with `form-action`, `base-uri` and `object-src` `'none'`, pinned by a test (R6); an `on_navigation` predicate keeps the window on the app's origins and new windows are denied (R6); capabilities grant only the 13 app commands to the main window and app origin, pinned exactly (R7); no credential reaches the webview. No responsibility moves across a boundary. |
+| II. Host and app boundaries | pass | The webview reaches the service only through native commands and Channels; CSP `connect-src` allows only Tauri's IPC origins, with `form-action`, `base-uri` and `object-src` `'none'`, pinned by a test (R6); an `on_navigation` predicate keeps the window on the app's origins and new windows are denied (R6); capabilities grant only the 13 app commands to the main window and app origin, pinned exactly (R7); no credential reaches the webview. The folder listing's `valid` is an existence-only test of `.kittify/` and `kitty-specs/` that opens, reads or lists nothing under them (spec 021 D3 (ii); R13, contracts/ipc.md), so the host reads no Spec Kitty project data itself. No responsibility moves across a boundary. |
 | III. Contracts stay compatible | pass, with a recorded gap | The IPC payloads are a new cross-runtime contract (contracts/ipc.md) pinned in both directions by one hand-written fixture directory read by a Rust test and a TypeScript test (FR-006, R5), with change data tied to the service contract's examples. The port (`MissionStatusClient`) and `contracts/` are unchanged. Gap: later changes to `apps/desktop/ipc-fixtures/**` and `apps/desktop/src/client/**` are not routed to the contract area until #125 (D3, R21). |
 | IV. Accessibility, keyboard, visual | pass (with recorded limits) | No new Studio UI element, story or baseline: About, the link confirmation and the folder-missing message are OS dialogs (spec gate, FR-013, FR-014). The native menu is defined per OS with submenus, mnemonics and accelerators, asserted by `tests/menu.rs` (R18); Zoom In, Zoom Out and Actual Size enlarge every screen (D5). One mounted shell with `setClient` keeps the shell's focus handling across switches (R11). `index.html` has `lang="en"` and a `<title>` (vitest). Recorded not run in CI: keyboard runs on the OS dialogs and keyboard operation of the native menu itself (FR-013, FR-014, FR-022, quickstart §7). |
 | V. Ocelle design-system conventions | pass | No Studio CSS or element is added, and no stand-in for `@spec-kitty/*` (F1 option A, no exception). |
-| VI. Naming | pass | Crate `studio-desktop`, package `@ocelle/studio-desktop` (new code uses the new scope), commands prefixed `studio_`. |
+| VI. Naming | pass | Crates `studio-desktop` and `studio-workspace-check` (every crate carries the `studio-` prefix; G2), package `@ocelle/studio-desktop` (new code uses the new scope), commands prefixed `studio_`. |
 | VII. Public-repository hygiene | pass | Fixture projects and stub scenarios use relative scratch roots; IPC fixtures use opaque relative locations; copy texts never echo variables other than the core's safe candidate path; evidence (cross-target probes, the `Cargo.lock` age list) is redacted with the existing tool; no signing secret added, and signing can run only on `main` in a protected environment (R16). |
 | VIII. Test-first, evidence | pass | Every behaviour starts with a red test in `tests/` (Rust) or a vitest file, committed alone; the IPC fixtures are committed before either side's types. Behaviour that cannot run on Linux CI (Job Object, macOS exit hook, OS dialog and native-menu keyboard) is stated as not run, with its compile and unit evidence (FR-016, quickstart §7). The dormant gates never count as coverage, and the criteria of R22 are recorded as not run until #9–#14. |
 | IX. Independent review | pass | Class `cross-runtime-contract`: review lenses contract, frontend, rust-host, security, ci-perf, a11y, docs-hygiene. Rust and TypeScript work sit in separate phases where practical so #52 path routing can pick an implementer; phase 3 holds both sides of the IPC contract because a contract change and its both-side tests belong in one phase. No profile is named. |
@@ -177,7 +191,7 @@ crates/
 │                                            # reap_actions.rs new; workspace.rs removed
 ├── studio-stub/                             # per-project scenarios (malformed frame/data/body, unknown event,
 │                                            # sequencing, pid-and-child)
-└── workspace-check/                         # NEW, publish = false: tests/members.rs (#27), tests/release_outputs.rs
+└── studio-workspace-check/                  # NEW, publish = false: tests/members.rs (#27), tests/release_outputs.rs
 apps/desktop/
 ├── package.json                             # @ocelle/studio-desktop: build, build:minimal, typecheck(:full), test, e2e
 ├── index.html                               # lang="en", <title>; module script src/entry.ts
@@ -193,7 +207,7 @@ apps/desktop/
 │   ├── host/history.ts                      # hash routes, push/replace, popstate (FR-010)
 │   ├── host/refocus.ts                      # onWindowRefocus over visibilitychange/focus
 │   └── copy/degraded-copy.ts                # one function (cause, os, arch, detail) → ShellCopyOverrides
-├── test/                                    # vitest Node project (reads ../ipc-fixtures)
+├── test/                                    # vitest Node project (reads apps/desktop/ipc-fixtures)
 ├── e2e/                                     # WebDriver run of the built app; expected.json
 ├── scripts/check-release-binary.mjs         # fails on STUDIO_DESKTOP_E2E_ in a release binary
 ├── ipc-fixtures/                            # shared hand-written JSON fixtures (Rust and TS read them, no copy)
@@ -235,12 +249,15 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
 
 1. **Workspace and `Gate: rust` (#27, FR-017–FR-019; Rust + CI). Needs 005, 006 and 014 on `main` and in this
    branch (R1).** First the recorded `--keep-going` probe for both targets, which records the failing cross-target
-   checks (R15). Red commit: the workspace-check tests (`tests/members.rs`, `tests/release_outputs.rs`) after a
-   scaffold commit that adds the empty `crates/workspace-check` crate (neither `ci.yml` nor a cross-target check is a
-   test the story runner can record). The phase delivers: Unix-only helpers in `crates/studio-core/tests/common/`
-   and the Linux-only test files gated; `crates/workspace-check` (`tests/members.rs` moved from
-   `studio-core/tests/workspace.rs`; `tests/release_outputs.rs`);
-   `default-members = ["crates/studio-core", "apps/dashboard/server"]`; `rust-toolchain.toml` targets; the three
+   checks (R15). Red commit: the `studio-workspace-check` tests (`tests/members.rs`, `tests/release_outputs.rs`)
+   after a scaffold commit that adds the empty `crates/studio-workspace-check` crate (neither `ci.yml` nor a
+   cross-target check is a test the story runner can record). The phase delivers: Unix-only helpers in
+   `crates/studio-core/tests/common/` (`claims.rs` gated identically in its byte-for-byte copy
+   `crates/studio-core/examples/support/claims.rs`, which `tests/packaging.rs` compares, or gated at both
+   `mod claims;` sites instead) and the Linux-only test files and examples gated (R15);
+   `crates/studio-workspace-check` (`tests/members.rs` moved from `studio-core/tests/workspace.rs`;
+   `tests/release_outputs.rs`); `default-members = ["crates/studio-core", "apps/dashboard/server"]`;
+   `rust-toolchain.toml` targets; the three
    existing rust plants' `ciCommand` updated and four new plants; README `Gate: unit-tests` note; `docs/ci.md` rust
    timing, leg timeout and the "Rust caching" re-evaluation from measured numbers.
 2. **`studio-core` on Windows, `is_live`, stub scenarios (FR-016, FR-024; Rust core and stub). Needs 1.** Red tests
@@ -250,9 +267,9 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    (malformed frame, data and read body, unknown event, per-request sequencing, pid-and-child). Compile proof in the
    rust gate's cross-target checks; `crates/studio-core/README.md` host guidance.
 3. **Desktop crate, `desktop` gate and the IPC contract (FR-002–FR-007 wire, FR-020; Rust + TypeScript + CI). Needs
-   1, and the follow-up op to 014 (the `apps/desktop` vitest suite and the desktop cargo leg) on `main` and in this
-   branch (R1).** First the hand-written `apps/desktop/ipc-fixtures/` (contracts/ipc.md), committed alone before
-   either side's types; then a scaffold commit (the skeleton and both sides' wire types without their wire
+   1, and op 034 (#225, the follow-up op to 014: the `apps/desktop` vitest suite and the desktop cargo leg) on `main`
+   and in this branch (R1, G1).** First the hand-written `apps/desktop/ipc-fixtures/` (contracts/ipc.md), committed
+   alone before either side's types; then a scaffold commit (the skeleton and both sides' wire types without their wire
    attributes); red commit: both sides' fixture tests (`src-tauri/tests/ipc_fixtures.rs`,
    `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test). The phase delivers: the
    `studio-desktop` skeleton (`build_app`, the 13-command manifest, empty `e2e-faults` feature, release
@@ -304,7 +321,7 @@ re-activation pull request, O1).
 | A new gate (`desktop`) instead of extending `Gate: rust` | Tauri needs webkit2gtk and a built frontend; `Gate: rust` must stay pnpm-free and under 5 min (FR-020) | A `build.rs` placeholder `dist` in `Gate: rust` still compiles Tauri and webkit2gtk (cold ~4–6 min) and needs apt packages, breaking the budget (R3) |
 | A target cache for the `desktop` job and its leg only | Cold Tauri builds dominate the job and every plant re-runs it | `docs/ci.md` sets "revisit if the rust job passes 2 minutes"; this job does; size and quota share recorded |
 | A shared composite action `desktop-env` | The gate, its proof leg and (from the `desktop-bundle` re-activation, O1) the installer's Linux job need the same toolchain, apt list and install | Copies in three places drift; the proof leg would fail its clean run without the packages |
-| A new crate `crates/workspace-check` | The membership check must leave `studio-core` (#27) and keep running with Cargo | A Node script would need Cargo in a pnpm gate or a second toolchain install |
+| A new crate `crates/studio-workspace-check` | The membership check must leave `studio-core` (#27) and keep running with Cargo | A Node script would need Cargo in a pnpm gate or a second toolchain install |
 | Two Vite modes (`minimal`, default) | The active gate needs a `frontendDist` without `mission-ui` until #9–#14 (F1) | One entry would make the active gate depend on the dormant bundle |
 | Two dormant gates (`desktop-e2e`, `desktop-bundle`) | The operator's F1 decision: written now, active when `mission-ui` builds | A non-gate job would not be proven by a plant; an active one would fail until #9–#14 |
 | `e2e-faults` hooks (fault, open, action) | SC-003 and SC-004 need the panicked state, an open project and menu Quit/window close in a launched binary | Driving GTK menus or window close from outside needs tools CI lacks; the hooks are compiled out of release builds by a guard |
