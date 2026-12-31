@@ -191,7 +191,11 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
   recorded `tsc --pretty false` outputs (clean, test-located TS2322, TS2307 in a test, a diagnostic in `src/`, one in
   `e2e/`, the `@spec-kitty/*` diagnostic in `packages/mission-ui/`, the same specifier in `apps/desktop/src/`,
   another code in `packages/mission-ui/`, unparsable lines) and `tsc --showConfig` outputs (covering, missing a test
-  file).
+  file). The committed fixture meets the repository gates that read every tracked file (ARCH-002): its `package.json`
+  declares `"license": "Apache-2.0"`, has no `dependencies` or `devDependencies` (so no range and no vitest version
+  differing from the workspace), and no script text holding a changed-files mode (`--changed`, `git diff`,
+  `lint-staged`); its `.ts` files pass `pnpm lint` (type errors the cases need live in the recorded `tsc` outputs,
+  not in lint-failing source).
 - [ ] T015 [P] [US1] Extend `story-ts-map.test.mjs`: `mapTypecheck("tsc", …)` on T014's outputs per
   contracts/exit-mapping.md (desktop rows), the suppression recorded in `suppressed` (data-model.md `T.suppressed`),
   the `tsc` vocabulary strings, and `mapVitest(…, rule: "034")` making any exit other than 0/1 a 2. Pin plan D3's
@@ -243,7 +247,8 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
 - [ ] T022 [US1] `common.sh`, `red.sh`, `tdd-check.sh` (sources under `tooling/speckit/extensions/story/scripts/`):
   pass `STORY_TEST_SHARED_ONLY` (data-model.md "Runner environment" `STORY_TEST_SHARED_ONLY`, newline-separated) and
   compute `STORY_TEST_DESKTOP_TYPECHECK` from the phase HEAD (red commit for
-  `red.sh`); clear both from the caller (014 D1). Sync; timing note.
+  `red.sh`); clear both from the caller (014 D1). Sync; `pnpm hygiene` and `pnpm lint` exit 0 with T014's fixture
+  committed (ARCH-002); timing note.
 
 ---
 
@@ -264,7 +269,9 @@ dashboard, D10 neutral skipped.
 
 - [ ] T023 [P] [US3] Add `tooling/speckit/test/fixtures/apps-dashboard-web/` (stand-in package with 017's scripts per
   the re-pin record, inside a fixture workspace whose `pnpm-workspace.yaml` lists it as a member, `vitest.config.ts` collecting `test/unit/**`, `vitest.integration.config.ts`,
-  `test/integration/launcher.ts`, `test/e2e/x.spec.ts`) and recorded svelte-check and vitest outputs.
+  `test/integration/launcher.ts`, `test/e2e/x.spec.ts`) and recorded svelte-check and vitest outputs. As T014
+  (ARCH-002): every committed `package.json` of the fixture declares `"license": "Apache-2.0"`, has no dependency
+  fields, and no script holding a changed-files mode; its `.ts` files pass `pnpm lint`.
 - [ ] T024 [P] [US3] In `story-suites.test.mjs`: `apps/dashboard/web/**` owned by `dashboard-web`;
   `apps/dashboard/fixtures/a.json` selects `dashboard-web` and `cargo` and is never uncovered (FR-007);
   `test_pathspec` matches `apps/dashboard/web/test/integration/launcher.ts` (FR-006); `test/e2e/x.spec.ts` runner
@@ -299,7 +306,8 @@ dashboard, D10 neutral skipped.
   integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`, with the script, coverage and membership causes in the suite-level `problems`, plan D3's order, and the integration
   entry's `build_errors` with the fixed problem string after a failed binary build, data-model.md "Run result file"
   integration `build_errors`); header.
-- [ ] T030 [US3] Sync; `sync-check.mjs` green; `test:scripts` timing note in `reviews/phase-4/notes.md`. (The
+- [ ] T030 [US3] Sync; `sync-check.mjs` green; `pnpm hygiene` and `pnpm lint` exit 0 with T023's fixture committed
+  (ARCH-002); `test:scripts` timing note in `reviews/phase-4/notes.md`. (The
   integration-build measurement is T048's, once, in phase 6; analysis D1.)
 
 ---
@@ -321,7 +329,11 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
 - [ ] T031 [P] [US4] Add `tooling/speckit/test/fixtures/studio-desktop-crate/` (a two-member workspace: a core crate
   and an `apps/desktop/src-tauri` crate with and without a `tauri` key, an `e2e-faults` feature, a feature-gated test
   and source module) and stub `cargo`, `pkg-config`, `xvfb-run` and an option-checking `pnpm` under
-  `tooling/speckit/test/fixtures/stubs/`.
+  `tooling/speckit/test/fixtures/stubs/`. Gate fit (ARCH-002): every committed `Cargo.toml` of the fixture (the
+  fixture root and both crates) declares `license = "Apache-2.0"` directly (not `license.workspace`, which the
+  licence rule resolves against the repository root) and has no dependencies, or only exact `=x.y.z` requirements;
+  any fixture `package.json` follows T014's rules; the stubs hold no `--changed`, `git diff` or `lint-staged` text;
+  no symbolic link is committed (T035 creates its links at run time).
 - [ ] T032 [P] [US4] Add `tooling/speckit/test/story-legs.test.mjs` (contracts/legs-record.md): `legs.sh N` reads the
   phase's `**Legs**:` line from HEAD's `tasks.md` (none → `{"legs": []}`; both, any order → sorted; malformed, second
   line, duplicate leg, unknown leg → exit 2; a committed `legs.json` that is not valid JSON, has an unknown key or
@@ -341,8 +353,20 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   ignored; hand run judges its own tree; reverse case logs the fixed line and fails closed; not-built log line;
   `leg_inputs` for `studio-desktop` with no leg run → 2, with the `e2e-faults` leg run → covered; `e2e-faults` inputs
   without that leg → 2 (also when not leg-only, SPEC-3-02); leg prerequisites missing one at a time (webkit2gtk,
-  `build:minimal` script, `frontendDist` outside `apps/desktop`, pnpm non-zero, bundle, stub build, `xvfb-run`) → 2
-  with the cause; not leg-only in this tree → skip line and cargo alone; leg-only nowhere but opted in → full
+  `build:minimal` script, `frontendDist` refused, pnpm non-zero, bundle, stub build, `xvfb-run`) → 2
+  with the cause; the `frontendDist` clear (plan D7, ARCH-001) refuses, each case giving 2 with the directory and
+  every file in and around it still present afterwards, pnpm never called, and the cause in the suite's `problems`:
+  a path outside `apps/desktop` (`../../dist` from `src-tauri` resolving to `apps/dist`) →
+  `could not start: frontendDist refused: outside apps/desktop`; a path with a symlinked component (a directory
+  under `apps/desktop` that is a symbolic link to a directory outside the worktree, and a `frontendDist` that is
+  itself a symbolic link; the test creates both links in its temporary copy at run time, never committed, since
+  `pnpm hygiene` refuses committed links) → `could not start: frontendDist refused: symlinked path component`;
+  `frontendDist` resolving to `apps/desktop` itself (`..` from `src-tauri`) →
+  `could not start: frontendDist refused: is apps/desktop itself`; a directory holding a tracked file (`../src`,
+  with `apps/desktop/src/main.ts` committed in the fixture's git tree) →
+  `could not start: frontendDist refused: holds tracked files`; and a green case where `frontendDist` names an
+  untracked `dist` strictly below `apps/desktop` that the clear removes. No refusal string or log line holds the
+  configured value or the resolved target (FR-017); not leg-only in this tree → skip line and cargo alone; leg-only nowhere but opted in → full
   prerequisites; opted in, nothing required → the fixed log line; `--features` refused → 2; `STORY_TEST_ONLY` dropping
   an opted-in leg → 2; unknown leg → 2; with both legs opted in and every prerequisite present, the stub tools'
   call log shows `pnpm … build:minimal`, then the `studio-stub` build, then the leg's cargo run, in that order
@@ -350,8 +374,8 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   path (FR-017). `prerequisites` (data-model.md "Run result file" `suites["studio-desktop"].prerequisites`): the
   runner checks in plan D7's order `xvfb_run`, `webkit2gtk`, `build_minimal`, `bundle`, `stub_build`; per case the
   failing key holds its value, those checked before it `"ok"`, those after it `"skipped"`. Values: `xvfb-run` or
-  webkit2gtk absent → `"missing"`; no `build:minimal` script → `build_minimal: "missing"`; `frontendDist` outside
-  `apps/desktop` or pnpm non-zero → `build_minimal: "failed"`; no `index.html` → `bundle: "failed"`; stub build
+  webkit2gtk absent → `"missing"`; no `build:minimal` script → `build_minimal: "missing"`; `frontendDist` refused
+  (any of the four causes above) or pnpm non-zero → `build_minimal: "failed"`; no `index.html` → `bundle: "failed"`; stub build
   failure → `stub_build: "failed"`; green → all `"ok"`; not leg-only in this tree but leg-only at the phase HEAD →
   `webkit2gtk`, `build_minimal`, `bundle` `"skipped"`, `xvfb_run` and `stub_build` `"ok"`. The same for
   `suites["e2e-faults"].prerequisites`.
@@ -369,6 +393,16 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   each `"ok" | "missing" | "failed" | "skipped"`, where `"skipped"` means either not checked because an earlier
   prerequisite failed or skipped under the 2-01c rule (not leg-only in this tree); the log line tells which, and
   the header and T046's docs say so; top-level `legs`, `leg_only`, `leg_only_source`); `studio-desktop` and `e2e-faults` in `KNOWN` (never `SUITES`); header with the quotable wording.
+  The `frontendDist` clear (plan D7 "resolved inside `apps/desktop`", made exact here; ARCH-001), shared by both legs
+  and run before anything is removed or pnpm is called: resolve the configured value lexically against
+  `apps/desktop/src-tauri`; require the result to be strictly below `apps/desktop` (not `apps/desktop` itself, not
+  outside it); `lstat` every existing component from the worktree root down to the directory itself and refuse any
+  symbolic link, then require the `realpath` of the deepest existing component to equal its lexical path inside the
+  worktree; refuse when `git ls-files -- <dir>` in the judged worktree lists any file. Any refusal is 2 with the
+  matching `could not start: frontendDist refused: <cause>` string of T035 in the suite's `problems` and
+  `build_minimal: "failed"` in `prerequisites`, the later keys `"skipped"`; the strings and log lines never carry the
+  configured value or the resolved path (FR-017). Only then is the directory removed (`rm -rf` on the checked
+  relative path, from the worktree root).
 - [ ] T039 [US4] Add `tooling/speckit/extensions/story/scripts/legs.sh` and the `story-legs` command (both
   `extension.yml` copies, the registry), the `legs` step in both `workflow.yml` copies, `legs_record` in
   `tooling/speckit/bin/scope-check.sh`; `common.sh`, `red.sh`, `tdd-check.sh` pass `STORY_TEST_LEGS`,
@@ -377,7 +411,8 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   empty, `STORY_TEST_LEG_INPUTS` JSON) and write `legs`, `legs_differ_at` (data-model.md "tdd-check.json").
 - [ ] T040 [US4] `.claude/skills/ocelle-run/SKILL.md`: the `legs.sh N` step after `route.sh` in "Implement, by phase".
 - [ ] T041 [US4] Record in `reviews/phase-5/notes.md` that the real legs were not run (no webkit2gtk-4.1 in the Linux
-  cloud session, probed on the phase date). Sync; timing note.
+  cloud session, probed on the phase date). Sync; `pnpm hygiene` and `pnpm lint` exit 0 with T031's fixture and stubs
+  committed (ARCH-002); timing note.
 
 ---
 
@@ -424,7 +459,13 @@ FR-018 mapping.
 - [ ] T049 Write `reviews/phase-6/fr-018-mapping.md`: the commits built against (016, 017 at this phase's date), and
   per item of 016 T031 and 017 T001 (a, b, c1–c3) the requirement and the test that meets it (research R11), plus
   the desktop typecheck precondition (the re-pin record's pairs, `tsconfig.json` and `tsconfig.full.json`) as an item
-  016's T031 must check. Sync;
+  016's T031 must check. List separately, as items the other lane must change in its own `tasks.md` and that 016 T031
+  or 017 T001 checks (ARCH-003; each fails closed with exit 2 until done): for 016 T031, a `**Legs**:` line in every
+  phase section from phase 3 on (plan D6), phase 6 opting in to both `studio-desktop` and `e2e-faults` (SPEC-3-01),
+  every later phase that changes `src/lib.rs` or the crate's `Cargo.toml` opting in to `e2e-faults` (D8 rule 1), the
+  "default-members scope" wording replaced by FR-008's leg-only scope (D5), and the desktop typecheck precondition
+  above; for 017 T001, `apps/dashboard/web` added to `pnpm-workspace.yaml` (D2). For each, record its state on the
+  other lane's latest commit at this phase's date (done or still open). Sync;
   timing note; `test:scripts` total within the CI budget.
 
 ---
