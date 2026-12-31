@@ -9,8 +9,9 @@
 // merely read a changed path it does not own is not selected: the selection covers the phase's own tests, and CI is
 // the regression gate for the rest (PLAN-FRESH-1-004 b).
 // It also holds FR-016's rule for Rust compile-red on base (compileRed), FR-018's rule for a missing relative module on
-// base (moduleRed: Node, vitest `logic` and svelte-check TS2307) and the combination of the per-suite rules
-// (countBase), which tdd-check.sh applies to the final-tests-on-base run (plan D12, D14, O5 a).
+// base (moduleRed: Node, vitest `logic`, svelte-check TS2307 and, since specs/032 FR-018 and plan D7, the browser tools
+// mission-ui `unit` and `perf`, mission-shell `unit` and the node suite's `gates` tool) and the combination of the
+// per-suite rules (countBase), which tdd-check.sh applies to the final-tests-on-base run (plan D12, D14, O5 a).
 //
 //   node story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]
 //
@@ -24,7 +25,7 @@
 // run with none of them refuses with exit 2 (a git error). cli(argv, { gitBin }) takes the git to run, for the tests.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GIT_LOCATIONS } from './route-implementer.mjs';
 
@@ -296,6 +297,12 @@ export function compileRed(base, scaffold, overlaid, added) {
 // The suites whose result has tools only, no files part of their own (mission-shell, mission-ui). Any other suite with
 // tools, such as node with the gates tool, has a files part that is judged on its own (plan D11, review R1-01).
 const TOOLS_ONLY = new Set(['mission-shell', 'mission-ui']);
+// A browser tool record's `cause` (specs/032 plan D12): null when the run's report was read; `timeout` when the run
+// reached its bound and was ended, its report and record not read. countBase and moduleRed refuse any tool record with
+// a cause, so a timed-out tool is never red evidence, whatever a verdict says.
+const causeWhy = (t) => (t?.cause === undefined || t?.cause === null ? null
+  : t.cause === 'timeout' ? 'the run ended at its bound (cause timeout), so its report was not read'
+    : `the tool record has cause ${JSON.stringify(t.cause)}`);
 export function countBase(base, scaffold, verdicts = {}) {
   const suites = base?.suites;
   if (!suites || typeof suites !== 'object' || !Object.keys(suites).length) return { exit: 2, reasons: ['no run result file with suites for the base run'] };
@@ -331,14 +338,16 @@ export function countBase(base, scaffold, verdicts = {}) {
       if (filesTwo && !fileTwo) refused.push(`${id}: the files part gave 2 with no file that gave 2 (${files.length ? 'no file entry at 2' : 'no file entries in the result file'}); a tool verdict does not cover it`);
       else if (filesTwo) judge(id, id);
       for (const [tool, t] of tools) {
-        if (t?.exit === 2) judge(`${id}.${tool}`, `${id} ${tool}`);
+        if (t?.exit === 2 && causeWhy(t)) refused.push(`${id} ${tool}: ${causeWhy(t)}`);
+        else if (t?.exit === 2) judge(`${id}.${tool}`, `${id} ${tool}`);
         else if (t?.exit !== 0 && t?.exit !== 1) refused.push(`${id} ${tool}: no usable exit in the result file`);
       }
     } else if (tools.length) {
       const two = tools.filter(([, t]) => t?.exit === 2);
       if (!two.length) refused.push(`${id}: gave 2 with no tool that gave 2`);
       for (const [tool, t] of tools) {
-        if (t?.exit === 2) judge(`${id}.${tool}`, `${id} ${tool}`);
+        if (t?.exit === 2 && causeWhy(t)) refused.push(`${id} ${tool}: ${causeWhy(t)}`);
+        else if (t?.exit === 2) judge(`${id}.${tool}`, `${id} ${tool}`);
         else if (t?.exit !== 0 && t?.exit !== 1) refused.push(`${id} ${tool}: no usable exit in the result file`);
       }
     } else {
@@ -392,6 +401,34 @@ function judgeModuleFiles(label, entry, { pre = [], check, scaffold, scaffoldOk 
   return { accepted: true, reason: `${MODULE_REASON} (${label}: ${counted.join('; ')})` };
 }
 
+// A vitest tool's `unhandled` (FR-018 condition 4): an array, and empty. A missing or non-array value fails closed.
+function unhandledWhy(tool, rec) {
+  if (!Array.isArray(rec?.unhandled)) return `${tool}.unhandled is missing or not an array in the result file (the run's unhandled errors are unknown)`;
+  return rec.unhandled.length ? `${rec.unhandled.length} unhandled error(s) in the vitest run (${tool}.unhandled[])` : null;
+}
+
+// The vitest tools specs/032 FR-018 adds (plan D7), keyed as countBase keys them. `dir` is the tool's working
+// directory, worktree-relative: the package directory for the browser tools, the repository root ('') for gates,
+// which gates/vitest.config.ts also sets as vite's root.
+const MU_TEST = /^packages\/mission-ui\/test\/.+\.test\.ts$/;
+const MS_UNIT_TEST = /^packages\/mission-shell\/test\/(?!logic\/).+\.test\.ts$/;
+const VITEST_TOOLS = [
+  { key: 'mission-ui.unit', suite: 'mission-ui', tool: 'unit', dir: 'packages/mission-ui', browser: true, isTest: (f) => MU_TEST.test(f), kind: 'packages/mission-ui/test/**/*.test.ts' },
+  { key: 'mission-ui.perf', suite: 'mission-ui', tool: 'perf', dir: 'packages/mission-ui', browser: true, isTest: (f) => MU_TEST.test(f), kind: 'packages/mission-ui/test/**/*.test.ts' },
+  { key: 'mission-shell.unit', suite: 'mission-shell', tool: 'unit', dir: 'packages/mission-shell', browser: true, isTest: (f) => MS_UNIT_TEST.test(f), kind: 'packages/mission-shell/test/**/*.test.ts (outside test/logic/)' },
+  { key: 'node.gates', suite: 'node', tool: 'gates', dir: '', browser: false, isTest: isGateSelftest, kind: GATES_INCLUDE.join(', ') },
+];
+// An import error's importer as a worktree-relative path (plan D7): vite writes it relative to the tool's working
+// directory, and the runner may already have made it worktree-relative. A path inside `dir` is taken as
+// worktree-relative; any other relative path is joined to `dir`. Either is normalised (`./`, `a/../`). An absolute
+// path, a `file:` URL or a path that leaves the worktree is null, so it never matches a test file.
+function importerAt(importer, dir) {
+  if (typeof importer !== 'string' || importer === '' || /^(\/|file:|[A-Za-z]:[\\/])/.test(importer)) return null;
+  const n = posix.normalize(importer);
+  const joined = !dir || n === dir || n.startsWith(`${dir}/`) ? n : posix.normalize(`${dir}/${n}`);
+  return joined !== '.' && isRel(joined) ? joined : null;
+}
+
 // FR-018 condition 2 for vitest and svelte-check: the TypeScript candidates of a specifier, none at base, one at HEAD.
 function candidatesWhy(f, m, exists) {
   const cands = list(m.candidates).filter(isRel);
@@ -410,7 +447,8 @@ function candidatesWhy(f, m, exists) {
  * @param {(commit: 'base'|'head'|'scaffold', path: string) => boolean} existsAt whether a worktree-relative file exists
  *   in that commit's tree (tdd-check.sh backs it with git cat-file on the base, HEAD and scaffold commits)
  * @returns {Record<string, {accepted: boolean, reason: string}>} one verdict per suite or tool that gave 2, under
- *   countBase's keys: `node`, `contract`, `mission-shell.logic`, `mission-shell.svelte_check`
+ *   countBase's keys: `node`, `contract`, `mission-shell.logic`, `mission-shell.svelte_check` and (specs/032 FR-018,
+ *   plan D7) `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`, `node.gates`
  */
 export function moduleRed(base, scaffold, overlaid, existsAt) {
   const over = new Set(list(overlaid));
@@ -445,12 +483,11 @@ export function moduleRed(base, scaffold, overlaid, existsAt) {
   const tools = ms?.tools && typeof ms.tools === 'object' ? ms.tools : {};
   const sms = scaffold?.suites?.['mission-shell'];
   // vitest `logic`: an overlaid test/logic/**/*.test.ts whose import error names it as importer; a candidate at HEAD
-  // and none at base; no unhandled error in the run; the file a failed assertion and no file-level error on the
-  // scaffold (its entry exit 1).
+  // and none at base; no unhandled error in the run (a missing or non-array `unhandled` is refused, specs/032 D7); the
+  // file a failed assertion and no file-level error on the scaffold (its entry exit 1).
   if (ms?.exit === 2 && tools.logic?.exit === 2) {
-    const unhandled = list(tools.logic.unhandled);
     out['mission-shell.logic'] = judgeModuleFiles('mission-shell logic', tools.logic, {
-      pre: [unhandled.length ? `${unhandled.length} unhandled error(s) in the vitest run (logic.unhandled[])` : null],
+      pre: [unhandledWhy('logic', tools.logic)],
       check: (f, m) => {
         if (!MS_LOGIC.test(f) || !over.has(f)) return `${f}: not an overlaid test/logic/**/*.test.ts file`;
         if (m.importer !== f) return `${f}: the import error names ${shown(m.importer)} as importer, not the test file`;
@@ -465,7 +502,7 @@ export function moduleRed(base, scaffold, overlaid, existsAt) {
   }
   // svelte-check TS2307 (O3 a): an overlaid file under mission-shell test/**; a candidate at HEAD and none at base; no
   // tool-level problem; on the scaffold the mission-shell suite 1 and the file red (a failed vitest assertion in it,
-  // or a svelte-check entry of exit 1 for it).
+  // `logic` or, for a `unit` test file, `unit` (specs/032 FR-018), or a svelte-check entry of exit 1 for it).
   if (ms?.exit === 2 && tools.svelte_check?.exit === 2) {
     const problems = list(tools.svelte_check.problems);
     out['mission-shell.svelte_check'] = judgeModuleFiles('mission-shell svelte_check', tools.svelte_check, {
@@ -478,8 +515,40 @@ export function moduleRed(base, scaffold, overlaid, existsAt) {
       scaffold,
       scaffoldOk: (f) => {
         if (sms?.exit !== 1) return `the scaffold run's mission-shell suite gave ${sms ? sms.exit : 'no result'}, not 1`;
-        const red = sms.tools?.logic?.files?.[f]?.exit === 1 || sms.tools?.svelte_check?.files?.[f]?.exit === 1;
+        const red = ['logic', 'unit', 'svelte_check'].some((t) => sms.tools?.[t]?.files?.[f]?.exit === 1);
         return red ? null : `${f} is not red on the scaffold (no failed assertion and no test-located diagnostic in it)`;
+      },
+    });
+  }
+  // The browser tools and the gate self-tests (specs/032 FR-018, plan D7): the same conditions as `logic`, per tool.
+  // The file is an overlaid test file of that tool; the import error's importer, normalised to the worktree from the
+  // tool's working directory, is the file; a candidate at HEAD and none at base; the tool record has no cause (a
+  // timed-out run is never evidence), an `unhandled` array that is empty and a `files` object; for a browser tool the
+  // browser started with no cause; on the scaffold the file a failed assertion with no file-level error (exit 1).
+  for (const t of VITEST_TOOLS) {
+    const s = suites[t.suite];
+    const rec = s?.tools && typeof s.tools === 'object' ? s.tools[t.tool] : undefined;
+    if (s?.exit !== 2 || rec?.exit !== 2) continue;
+    const label = `${t.suite} ${t.tool}`;
+    const browser = s.browser;
+    out[t.key] = judgeModuleFiles(label, rec, {
+      pre: [
+        causeWhy(rec),
+        t.browser && browser?.started !== true ? 'the browser did not start (browser.started is not true)' : null,
+        t.browser && browser?.started === true && browser.cause !== null && browser.cause !== undefined ? `the browser cause is ${JSON.stringify(browser.cause)}` : null,
+        unhandledWhy(t.tool, rec),
+        rec.files === null || typeof rec.files !== 'object' || Array.isArray(rec.files) ? `${t.tool}.files is not an object in the result file` : null,
+      ],
+      check: (f, m) => {
+        if (!t.isTest(f) || !over.has(f)) return `${f}: not an overlaid ${t.kind} file`;
+        const importer = importerAt(m.importer, t.dir);
+        if (importer !== f) return `${f}: the import error names ${shown(importer)} as importer, not the test file`;
+        return candidatesWhy(f, m, exists);
+      },
+      scaffold,
+      scaffoldOk: (f) => {
+        const e = scaffold?.suites?.[t.suite]?.tools?.[t.tool]?.files?.[f];
+        return e?.exit === 1 ? null : `${f} has no failed assertion without a file-level error on the scaffold (${t.tool} gives ${e ? e.exit : 'no result'})`;
       },
     });
   }

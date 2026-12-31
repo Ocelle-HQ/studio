@@ -133,7 +133,10 @@
 #                           including disconnected and missing-package; tdd-check judges them under the keys
 #                           mission-ui.unit and mission-ui.perf. mission-shell adds tools.unit and browser the same way
 #                           when unit ran (key mission-shell.unit), and node adds tools.gates (as logic) when the gates
-#                           tool ran (key node.gates; its files keep the key node).
+#                           tool ran (key node.gates; its files keep the key node) and files_exit, the exit of its
+#                           files part alone (2 when no file ran or the node mapping wrote no result). countBase judges
+#                           that files part under node when files_exit is 2 and refuses it when no file entry gave 2;
+#                           a browser tool record with a cause (timeout) is refused under its key whatever the verdict.
 #   STORY_TEST_BROWSER      (flow) comma-separated <suite>:<tool> browser tools the selection picked
 #                           (mission-ui:unit, mission-ui:perf, mission-shell:unit); an unknown entry, or one whose suite
 #                           is in neither STORY_TEST_REQUIRED nor STORY_TEST_SUITES, is 2

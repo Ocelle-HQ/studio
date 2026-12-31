@@ -16,7 +16,13 @@
 #                (packages/mission-ui/test/**; packages/mission-shell/test/** outside test/logic/ for mission-shell
 #                `unit`), never for package source or a shared input alone, until the transition flag
 #                BROWSER_SELECTS_SOURCE in story-suites.mjs is turned on (031's phase 1); the runner logs "browser
-#                projects not selected" with the reason otherwise. The selection covers the phase's own tests; CI is
+#                projects not selected" with the reason otherwise. Each browser tool run is bounded by
+#                STORY_BROWSER_TOOL_TIMEOUT (whole seconds from 1 to 3600, default 300): a run that reaches it is 2
+#                with the tool cause timeout. Every flow run that selects the node suite needs STORY_BROWSER_CACHE or
+#                PLAYWRIGHT_BROWSERS_PATH, as the node suite runs the real-browser fixture tests. In tdd-check's run of
+#                the final tests on base, a test file that cannot load a relative module the phase adds counts as red
+#                under the scaffold conditions of specs/014 FR-018, for the browser tools and the gates tool too
+#                (specs/032 FR-018). The selection covers the phase's own tests; CI is
 #                the regression gate. The runner comes from the main checkout's committed
 #                tooling: the flow sets STORY_TOOLING to its tooling/speckit/bin, and a hand run with the variable unset
 #                uses the worktree's own copy.

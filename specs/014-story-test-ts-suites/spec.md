@@ -381,6 +381,10 @@ and the reason.
   counts as covered by svelte-check only, and the log MUST state that its runtime assertions did not run. Turning
   `unit` on is a follow-up, together with #9-#14 (#69). *Operator decision 2026-12-21
   (SPEC-1-02, answer A).*
+  *Superseded in part by spec 032 (FR-003, FR-008, FR-012): the `mission-shell` suite runs the browser `unit` project
+  next to svelte-check and `logic` when the phase changes a mission-shell test file or helper outside `test/logic/`,
+  and a changed `unit` test file is no longer "covered by svelte-check only". The CI `unit-tests` gate and
+  `gates/dormant.json` are unchanged (032 FR-016); #69 stays open for that bullet.*
 - **FR-003**: A vitest run MUST map to 1 only when tests ran and at least one failed on an expectation. A
   collection, import or transform error MUST map to 2, including an import of a package or relative module that
   does not resolve.
@@ -394,6 +398,8 @@ and the reason.
   mapping is unchanged by FR-018, which only `tdd-check` applies to its final-tests-on-base run.
 - **FR-005**: `packages/mission-ui` and `apps/storybook` tests MUST NOT join now. They are out of scope, as covered
   by FR-008. *Recommendation, open question 1.*
+  *Superseded in part by spec 032 (FR-002, FR-008): `packages/mission-ui` tests join as the `mission-ui` suite (vitest
+  `unit`, then `perf`, in headless Chromium from the shared browser cache). `apps/storybook` stays out.*
 - **FR-006**: `setup_command` MUST install Node dependencies offline, frozen to the worktree's lockfile, from the
   shared pnpm store, and MUST keep the Rust fetch. A failed install MUST fail setup (exit 2), and the log MUST name
   the missing package. It MUST NOT fall back to the network, and MUST NOT fetch, switch to or run a pnpm version
@@ -433,6 +439,14 @@ and the reason.
     suite, which owns it: `scripts/gate-proof/gate-proof.test.mjs` and `scripts/hygiene/hygiene.test.mjs` read it;
     *operator scope amendment 2 (i), 2026-12-21, relayed by the orchestrator, from mission 005*). Not covered, so
     exit 2: any other `*.test.ts`, `*.spec.ts` (for example `apps/storybook`) and `gates/**/*.selftest.ts`.
+    *Superseded in part by spec 032 (FR-008, FR-012): covered also are `packages/mission-ui/test/**` (the
+    `mission-ui` suite's `unit` and `perf`), mission-shell `*.test.ts` outside `test/logic/` (svelte-check and the
+    browser `unit` project, no longer svelte-check only) and the `gates/*.selftest.ts` files `gates/vitest.config.ts`
+    includes (the node suite's `gates` tool; any path under `gates/` is owned by the node suite). Mission-ui
+    `*.test.ts` and those gate self-tests leave the "Not covered" list; `apps/storybook` `*.spec.ts`, any other
+    `*.test.ts` and a gate self-test that config does not include stay on it. A shared input selects every
+    non-browser suite; a browser project is selected only by its own package's tests until the transition flag
+    `BROWSER_SELECTS_SOURCE` is flipped (032 contracts/story-suites.md).*
   - An empty selection (no owned path and no test file changed) is exit 2.
   - Each suite's owned path set is defined in the plan. The mission-shell suite owns `packages/mission-shell/**` and
     the workspace packages it depends on, so a change to one of their sources (for example `packages/mission-ui`)
@@ -597,6 +611,9 @@ and the reason.
    exit 2, never a pass (FR-008). *Why*: their browser-mode `unit` and serial `perf` projects cost more than the
    60 s budget allows, and the pinned browser build is missing from the shared cache today. A follow-up issue adds
    them, with the browser cache fixed (see the Appendix for mission-shell's `unit` project).
+   *Answered by spec 032: mission-ui joins as its own suite, started offline from the shared browser cache, and
+   mission-shell's `unit` project joins the `mission-shell` suite; storybook stays out. Its cost is measured in
+   032's `reviews/phase-*/measurements.md` (032 FR-013, SC-004).*
 2. **Type errors as red**: a svelte-check diagnostic located only under mission-shell `test/**` (test files and
    their helpers) is exit 1, unless it is in the unresolved set. Anywhere else it is exit 2, and an unresolved module
    or package is exit 2 even in a test file (FR-004). *Why*: a type test is an assertion about the contract, and
@@ -628,6 +645,10 @@ and the reason.
 - The red/green worktree remains a detached `git worktree` with the main checkout's git common dir.
 
 ## Appendix: Follow-up issue (filed as #69)
+
+*Superseded in part by spec 032: the story `mission-shell` suite now runs the browser `unit` project with a browser
+started offline from the shared cache (032 FR-003, FR-004), and mission-ui has its own suite (032 FR-002). #69 stays
+open for its bullet 1, the CI `unit-tests` gate, which 032 leaves dormant (032 FR-016).*
 
 **Title**: Story test suites: turn on mission-shell's browser-mode vitest `unit` project with #9-#14
 

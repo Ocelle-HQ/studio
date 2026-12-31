@@ -129,9 +129,15 @@ still imports `@spec-kitty/*` and stays as it is until each screen moves to Ocel
 The four script suites that need workspace packages stay in `test:scripts:dormant` (`manifest-screen`,
 `stylelint-exceptions`, `bundle-budget`, `typings`) until a gate runs them.
 
-`test:story-flow` holds the story tooling's own tests that need the pnpm store, cargo or the real svelte-check and
-vitest (the worktree reproduction and the real-tool fixtures). No CI job runs it: the story flow and the quickstart of
-specs/014 run it. The story tooling's other tests are in `test:scripts`, which the hygiene gate runs.
+`test:story-flow` holds the story tooling's own tests that need the pnpm store, cargo, the real svelte-check and
+vitest or a real browser: `story-test-worktree.test.mjs` (the worktree reproduction), `story-test-fixtures.test.mjs`
+(the real-tool fixtures, the node suite's `gates` tool and their `red.sh` and `tdd-check` flows) and
+`story-browser-real.test.mjs` (specs/032: the mission-ui and mission-shell browser projects in headless Chromium and
+their flows). The real-browser tests need `STORY_BROWSER_CACHE` or `PLAYWRIGHT_BROWSERS_PATH`; without one they fail,
+they never skip. No CI job runs it: the story flow and the quickstarts of specs/014 and specs/032 run it. The story
+tooling's other tests are in `test:scripts`, which the hygiene gate runs; specs/032 added `story-browser.test.mjs`
+(the browser start and the vitest mapping on recorded output) and `story-bound.test.mjs` (the browser tool bound on
+stub processes) there.
 
 Rules, enforced by coverage and by the hygiene scan:
 

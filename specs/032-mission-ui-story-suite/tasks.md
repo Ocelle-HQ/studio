@@ -320,7 +320,7 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
 
 ### Tests (red commit)
 
-- [ ] T032 [P] [US8] In `tooling/speckit/test/tdd-check.test.mjs`: `moduleRed`/`countBase` on recorded results for
+- [X] T032 [P] [US8] In `tooling/speckit/test/tdd-check.test.mjs`: `moduleRed`/`countBase` on recorded results for
   the accepted case per browser tool (`mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`) and for
   `node.gates`, and every refused case of spec 014 FR-018 (bare package, source-file importer, no candidate at HEAD,
   candidate at base, no scaffold, not red on the scaffold, unhandled error elsewhere, browser not started), the
@@ -328,21 +328,21 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
   conditions (FR-018, analysis E5), the
   importer normalisation from the package directory and from the repository root, a non-array `unhandled` refused,
   and a browser tool record with `cause: "timeout"` refused (plan D7, D12).
-- [ ] T033 [P] [US8] In `tooling/speckit/test/story-browser-real.test.mjs`: a whole `tdd-check` fixture run for the
+- [X] T033 [P] [US8] In `tooling/speckit/test/story-browser-real.test.mjs`: a whole `tdd-check` fixture run for the
   accepted case per browser tool (`test:story-flow`).
-- [ ] T034 [P] [US8] In `tooling/speckit/test/story-test-fixtures.test.mjs` with
+- [X] T034 [P] [US8] In `tooling/speckit/test/story-test-fixtures.test.mjs` with
   `tooling/speckit/test/fixtures/gates-selftest/**`: one whole `tdd-check` fixture run for the `node.gates` accepted
   case (a self-test that imports a rule module the scaffold adds).
-- [ ] T035 [US8] Commit T032-T034 alone and run `red.sh 3 phase`; it must record exit 1.
+- [X] T035 [US8] Commit T032-T034 alone and run `red.sh 3 phase`; it must record exit 1.
 
 ### Implementation (green)
 
-- [ ] T036 [US8] In `tooling/speckit/bin/story-suites.mjs` (plan D7): `moduleRed` accepts the three browser tools and
+- [X] T036 [US8] In `tooling/speckit/bin/story-suites.mjs` (plan D7): `moduleRed` accepts the three browser tools and
   `node.gates`, condition 4 requiring `browser.started` and no tool `cause` for browser tools (D12: a tool record with
   `cause: "timeout"` is refused, as T032 tests); svelte-check TS2307 in a mission-shell `unit` test file counted as
   for `logic` files; importer normalised to the worktree root; `unhandled` must be an array. If `tdd-check.sh` needs more
   than `common.sh` gives, also `tooling/speckit/extensions/story/scripts/tdd-check.sh` and its synced copy.
-- [ ] T037 [US6] Docs in `specs/014-story-test-ts-suites/spec.md`, `specs/014-story-test-ts-suites/contracts/exit-mapping.md`, `specs/014-story-test-ts-suites/contracts/story-suites.md`, `specs/014-story-test-ts-suites/data-model.md`, `docs/development-workflow.md`, `docs/ci.md`, `tooling/speckit/extensions/story/story-config.yml` and its copy `.specify/extensions/story/story-config.yml` (plan D9, FR-014):
+- [X] T037 [US6] Docs in `specs/014-story-test-ts-suites/spec.md`, `specs/014-story-test-ts-suites/contracts/exit-mapping.md`, `specs/014-story-test-ts-suites/contracts/story-suites.md`, `specs/014-story-test-ts-suites/data-model.md`, `docs/development-workflow.md`, `docs/ci.md`, `tooling/speckit/extensions/story/story-config.yml` and its copy `.specify/extensions/story/story-config.yml` (plan D9, FR-014):
   spec 014 notes on FR-002, FR-005, FR-008's covered and "Not covered" lists,
   open question 1 and the appendix; "superseded in part by 032" headers on 014's `contracts/exit-mapping.md`,
   `contracts/story-suites.md` and `data-model.md`, the `contracts/exit-mapping.md` header naming the rows 032 adds

@@ -50,7 +50,11 @@
 # itself, no unhandled error in the run, the file a failed assertion on the scaffold) and svelte-check's TS2307 in an
 # overlaid file under packages/mission-shell/test/ (no tool-level problem, the mission-shell suite 1 on the scaffold
 # and the file red there, at runtime or by a test-located diagnostic), each when one of the specifier's TypeScript
-# candidates is a file in HEAD and none is in base. Which files exist comes from git cat-file -t (a blob) on the base,
+# candidates is a file in HEAD and none is in base. Since specs/032 (FR-018, plan D7) the same rule covers the browser
+# tools mission-ui unit and perf and mission-shell unit and the node suite's gates tool: an overlaid test file of the
+# tool whose import error's importer, joined to the tool's working directory (the package, or the root for gates), is
+# the file, the browser started with no cause, the tool not timed out, an unhandled array that is empty, and the file
+# a failed assertion in that tool on the scaffold. Which files exist comes from git cat-file -t (a blob) on the base,
 # HEAD and scaffold commits. A bare package, an error in a source file or a child process, a module missing at HEAD,
 # no scaffold or any other signal stays 2; each unusable suite is accepted by its own rule (FR-016 or FR-018), and the
 # reason records each accepted rule.
