@@ -1,6 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["crates/studio-core", "crates/studio-stub", "apps/desktop/src-tauri", "apps/dashboard/server"]
+members = [
+  "crates/studio-core",
+  "crates/studio-stub",
+  "crates/studio-workspace-check",
+  "apps/desktop/src-tauri",
+  "apps/dashboard/server",
+]
 
 [workspace.package]
 edition = "2021"
