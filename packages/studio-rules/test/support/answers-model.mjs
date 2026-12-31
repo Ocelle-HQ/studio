@@ -3,8 +3,12 @@
 //
 // It knows contents only by their name. `details['proposal:1'] = { id, order, is }`, where `is` is 'reading', 'unread',
 // 'gone' or a content: 'a' and 'b' (two texts), 'missing' (a text that the answer touches is missing), 'paused' (a state
-// that nobody knows), 'answered' (P) and 'given' (R: with a yes for public projects). `previews[1] = { order, is }` is
-// the same with 'a' and 'b'. `own` and `other` are the public flags of the rule's project and of another one in the preview.
+// that nobody knows), 'answered', 'approved' and 'approved-given' (P: a no, a yes that public projects still need one of their
+// own for, and one with that), 'given' and 'none' (R: with a yes for public projects, and one that applies to none of them),
+// and 'paused-given' (R: that yes, and a state that nobody knows).
+// `previews[1] = { order, is }` is the same with 'a' and 'b'. `own` and `other` are the public flags of the rule's project
+// and of another one in the preview.
+// With `isForAll` each rule is for all projects: then the first flag is that of one more project in the preview.
 
 const NONE = ['reading', 'unread', 'gone'];
 const has = (part) => part !== null && part !== undefined && !NONE.includes(part.is);
@@ -12,13 +16,13 @@ const isThere = (part) => has(part) || part?.is === 'gone';
 const NEW_STATE = ['newer-version', 'record-changed'];
 const FOR_NOW = ['no-proof', 'not-stored', 'wait', 'something-else'];
 
-export function answersModel() {
+export function answersModel({ isForAll = false } = {}) {
   const world = { status: 'ready', details: {}, previews: {}, own: true, other: false, lists: {} };
   /** By item: `{ action, is, order, mind, wasOut, isIn, wasShown, isOver, old }`; `is` null: nothing was heard. */
   const answers = {};
   /** By item: the greatest number that was read when it left its list. */
   const left = {};
-  /** `{ is: 'item' | 'public', kind, id, step }` */
+  /** `{ is: 'item' | 'public', kind, id, step, isByLoss }`; `isByLoss`: a lost approval was stored, and the question followed. */
   let modal = null;
   /** What is on the screen, and what the person goes on with: `{ detail, preview, own, other }`. */
   let eyes = null;
@@ -33,13 +37,15 @@ export function answersModel() {
   function look() {
     if (modal === null || (isOnItsWay(answer()) && eyes !== null)) return;
     const newest = (supplied, before, again) => {
+      // What the person asked for is being read until something with a greater number is there.
+      if (before?.isAsked && !(supplied?.order > before.order)) return before;
       // A part that is missing for a moment lets no older one in; without details they are being read, without a preview it is missing.
       if (supplied === undefined) return before ? { ...before, is: again } : null;
       return before && supplied.order < before.order ? before : supplied;
     };
     const detail = newest(world.details[key()], eyes?.detail, 'reading');
     // A waiting rule for a project that the details call public needs the preview, and so does the question about public projects.
-    const needs = modal.is === 'public' || (modal.kind === 'proposal' && (has(detail) || eyes?.preview != null));
+    const needs = modal.is === 'public' || (modal.kind === 'proposal' && !isForAll && (has(detail) || eyes?.preview != null));
     const preview = needs ? newest(world.previews[modal.id], eyes?.preview, 'unread') : null;
     eyes = { detail, preview, own: has(preview) ? world.own : undefined, other: has(preview) ? world.other : undefined };
     mind ??= { detail: null, preview: null };
@@ -49,8 +55,8 @@ export function answersModel() {
   }
 
   /** The own flag: of the preview on the screen, else of the one the person went on with; undefined: the details count. */
-  const ownFlag = () => (has(eyes.preview) ? eyes.own : has(mind.preview) ? mind.own : undefined);
-  const wantsPreview = () => modal.is === 'public' || (modal.kind === 'proposal' && [true, undefined].includes(ownFlag()));
+  const ownFlag = () => (isForAll ? undefined : has(eyes.preview) ? eyes.own : has(mind.preview) ? mind.own : undefined);
+  const wantsPreview = () => modal.is === 'public' || (modal.kind === 'proposal' && !isForAll && [true, undefined].includes(ownFlag()));
 
   function isChanged() {
     if (has(eyes.detail) && (has(mind.detail) ? eyes.detail.is !== mind.detail.is || eyes.detail.id !== mind.detail.id : NEW_STATE.includes(word()))) return true;
@@ -73,7 +79,7 @@ export function answersModel() {
     if (is === 'lost') return [4, ...again];
     if (NEW_STATE.includes(is) && !answersIt()) return [5, ...again];
     if (is === 'rule-ended') return [6, 'write-new'];
-    if (is === 'answered' || (modal.kind === 'proposal' && detail?.is === 'answered')) return [7];
+    if (is === 'answered' || (modal.kind === 'proposal' && ['answered', 'approved', 'approved-given'].includes(detail?.is))) return [7];
     if (is === 'stored' && answer().action !== 'give-to-public') return [8];
     if (detail?.is === 'gone' || (key() in left && (detail?.order ?? 0) <= left[key()])) return [8];
     // What was read before the end of the answer is not what counts now.
@@ -81,9 +87,11 @@ export function answersModel() {
     if (detail === null && modal.is !== 'public') return [9];
     if (detail?.is === 'reading') return [9];
     if (detail?.is === 'unread') return [10, 'read-again'];
+    if (modal.is === 'public' && (['given', 'none'].includes(detail?.is) || ownFlag() === false)) return ['10a'];
     if (isChanged()) return [11, 'go-on'];
-    if (detail?.is === 'paused' && modal.is !== 'public') return [12];
-    const give = modal.kind === 'rule' && detail?.is !== 'given' ? ['ask-public'] : [];
+    if (modal.is === 'public' && ownFlag() === null) return ['11a'];
+    if (['paused', 'paused-given'].includes(detail?.is)) return [12];
+    const give = modal.kind === 'rule' && !['given', 'none'].includes(detail?.is) ? ['ask-public'] : [];
     if (detail?.is === 'missing' && modal.is !== 'public') return modal.kind === 'rule' ? [13, ...give] : [13, 'reject'];
     if (wantsPreview() && !has(preview)) {
       const more = preview?.is === 'reading' ? [] : ['read-again'];
@@ -126,7 +134,13 @@ export function answersModel() {
       if (!isEnd) continue;
       delete answers[item];
       // A loss in the question about public projects counts as done when the details show the yes.
-      if (each.is === 'lost' && detail.is === 'given' && modal?.is === 'public' && key() === item) shut();
+      if (each.is === 'lost' && ['given', 'paused-given'].includes(detail.is) && modal?.is === 'public' && key() === item) shut();
+      // A lost approval that was stored: the question takes the place of the open modal.
+      if (each.is === 'lost' && each.action === 'approve' && detail.is === 'approved' && modal !== null && key() === item) {
+        const { id } = modal;
+        shut();
+        modal = { is: 'public', kind: 'rule', id, step: 'read', isByLoss: true };
+      }
     }
   }
 
@@ -241,11 +255,12 @@ export function answersModel() {
       } else if (action === 'ask-public') {
         modal = { is: 'public', kind, id, step: 'read' };
         look();
+        if (!has(eyes.preview)) eyes = { ...eyes, preview: { order: eyes.preview?.order ?? 0, is: 'reading', isAsked: true } };
         intent = { is: 'read-preview', id };
       } else if (action === 'read-again') {
         const isPreview = row === 14;
-        if (isPreview) eyes = { ...eyes, preview: { order: eyes.preview?.order ?? 0, is: 'reading' }, own: undefined, other: undefined };
-        else eyes = { ...eyes, detail: { order: eyes.detail?.order ?? 0, is: 'reading' } };
+        if (isPreview) eyes = { ...eyes, preview: { order: eyes.preview?.order ?? 0, is: 'reading', isAsked: true }, own: undefined, other: undefined };
+        else eyes = { ...eyes, detail: { order: eyes.detail?.order ?? 0, is: 'reading', isAsked: true } };
         intent = isPreview && modal.is === 'public' ? { is: 'read-preview', id } : { is: 'open', kind, id };
       } else if (action === 'go-on') {
         const keeps = !has(eyes.preview) && has(mind.preview) && mind.detail?.id === eyes.detail?.id;
