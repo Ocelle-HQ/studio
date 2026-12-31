@@ -25,7 +25,7 @@ const COUNTS_THERE = ['approved', 'approved-given', 'approved-none'];
 const NEW_STATE = ['newer-version', 'record-changed'];
 const FOR_NOW = ['no-proof', 'not-stored', 'wait', 'something-else'];
 
-export function answersModel({ isForAll = false } = {}) {
+export function answersModel({ isForAll = false, saysNotStored = false } = {}) {
   const world = { status: 'ready', details: {}, previews: {}, own: true, other: false, lists: {} };
   /** By item: `{ action, is, order, mind, wasOut, isIn, wasShown, isOver, old }`; `is` null: nothing was heard. */
   const answers = {};
@@ -170,6 +170,11 @@ export function answersModel({ isForAll = false } = {}) {
     for (const [item, each] of Object.entries(answers)) {
       const detail = world.details[item];
       if (!isThere(detail) || !(detail.order > each.order)) continue;
+      // The item can still be answered as before, so the lost answer was not stored. From now on the result says that.
+      if (saysNotStored && each.is === 'lost' && ['a', 'b', 'missing', ...(each.action === 'stop' ? ['given', 'none'] : [])].includes(detail.is)) {
+        Object.assign(each, { is: 'not-stored', wasShown: false });
+        continue;
+      }
       const isEnd = ['lost', 'answered'].includes(each.is) || each.isOver || (NEW_STATE.includes(each.is) && detail.is === 'gone') || (each.is === 'stored' && has(detail));
       if (!isEnd) continue;
       delete answers[item];

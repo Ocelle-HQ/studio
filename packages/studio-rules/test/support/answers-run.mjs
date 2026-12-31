@@ -61,13 +61,13 @@ function outcomeOf({ is, next, needsPublic, isWithout, action, kind }, id, more)
 }
 
 /** One sequence. `kinds`: what waits or is approved at the start. `isClosing`: mostly, the modal is closed while an answer is out, and the messages stay for longer. It counts the rows that came up and the intents. */
-export function runAnswers(seed, kinds, turns, counts, { isClosing = false } = {}) {
+export function runAnswers(seed, kinds, turns, counts, { isClosing = false, saysNotStored = false } = {}) {
   const roll = dice(seed);
   const one = (list) => list[roll(list.length)];
   // In a third of the sequences the rules are for all projects: then a yes needs no preview.
   const isForAll = roll(3) === 0;
   const more = isForAll ? { project: null } : {};
-  const model = answersModel({ isForAll });
+  const model = answersModel({ isForAll, saysNotStored });
   const it = screen(view());
   const lists = { proposal: new Set(), rule: new Set() };
   const [details, previews, results] = [new Map(), new Map(), new Map()];
