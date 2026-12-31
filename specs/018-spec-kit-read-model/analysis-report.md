@@ -1,62 +1,78 @@
 ---
-analyzed_at: 2026-12-22T01:43:37Z
-input_digest: sha256:21ed52a5c04922586c6dab366a50986650610eec4a873aea0f4c607e3de1ce21
+analyzed_at: 2026-12-31T23:53:48Z
+input_digest: sha256:ca2714852b8b7e6e44c8587046cca01cd8f317ed08a19cbb70633a6d130361dc
 critical: 0
-high: 0
-medium: 3
-low: 2
+high: 1
+medium: 5
+low: 3
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature: `specs/018-spec-kit-read-model`, analysis 3, at `b8ab412`. Since analysis 2, `b8ab412` revised tasks.md,
-data-model.md, research.md, plan.md and contracts/client-port.md. Loaded: spec.md, plan.md, tasks.md (T001-T051),
-data-model.md, contracts/client-port.md, contracts/stage-derivation.md, contracts/no-copy.md, research.md,
-quickstart.md, ADR 0001, approvals.md and the constitution. For U6, the story extension on this branch
-(`.specify/extensions/story/scripts/tdd-check.sh`) and mission 014's runner on its unmerged branch
-(`claude/tooling-story-test-suites`, `tooling/speckit/bin/story-test.sh`) were read again. No `before_analyze` or
-`after_analyze` hook is registered in `.specify/extensions.yml`.
+Feature: `specs/018-spec-kit-read-model`, analysis 4, at `5f97aed`. Changes since analysis 3 (`52634aa`):
 
-**Analysis 2 findings, checked against the current artifacts:**
+- main was merged (`ab9a9b1`);
+- drift edits landed (`58dc211`): relative CI budgets, the resolved `studio-core` name, the phase-2 routing note,
+  T043 and T049;
+- phase 1 was implemented (`50ab52e`..`33eb42f`), with T001 to T015 checked;
+- `5f97aed` added the C-009 terminology exception: research R18, plan rows and paths, and the new task T015a.
 
-- **Resolved:** U6, I9, I10, D1, U7 and U8.
-  - U6: T002, T025 and T026 also import their scripts directly (tasks.md:L97-98, L296, L301-302), and the
-    preconditions require 014's FR-016 and FR-018 (L41-44). At the phase base, a missing script then fails in the
-    test's own process, not in a child. The other script tests (T003-T006, T019, T027) start no child for a new
-    script.
-  - U8: there is a precondition (tasks.md:L41-44) and a Risks row (plan.md:L316-317).
-  - I9: R13 (research.md:L424-426), R15 (L459), the plan's Risks (plan.md:L314-315) and client-port.md (L68, L244)
-    now agree with the tasks.
-  - I10: T007, tasks.md:L126-129.
-  - D1: T048, tasks.md:L461-464.
-  - U7: data-model.md:L106-108.
-- **Partly resolved:** C12. The model fixture and the client-port.md test row now exist (tasks.md:L341-343,
-  client-port.md:L228), but nothing defines the raw document they mirror. See C12 below.
-- **Still open:** I8 is left for the tasks gate, and approvals.md has no new row. I5 stays LOW.
-- **New:** U9 and U10. Analyses 1 and 2 did not raise either.
+spec.md, data-model.md, contracts/, quickstart.md and the ADR have not changed since `b8ab412`. All of them were
+loaded again, along with plan.md, tasks.md (T001 to T051 and T015a), research.md, approvals.md and the
+constitution. The following were also read: `scripts/terminology.mjs`, `scripts/terminology.test.mjs`, the
+`hygiene` job in `.github/workflows/ci.yml`, `package.json`'s `hygiene`, `test:scripts` and `test:terminology`,
+`README.md:530`, `.specify/extensions/story/scripts/red.sh` and `tdd-check.sh`, and
+`reviews/phase-1/measurements.md`. No `before_analyze` or `after_analyze` hook is registered in
+`.specify/extensions.yml`.
+
+**Analysis 3 findings, checked against the current artifacts:**
+
+- **Resolved:** I8. approvals.md:L9-11 holds the spec and plan re-approvals (SC-003 amended, I8) and the tasks
+  approval, each with the operator id.
+- **Still open, deferred by the operator:** C12 and U9. T031, T032 and R11 are unchanged. The tasks-gate note
+  (approvals.md:L11) says "C12/U9 fixed first in phase 3", so they stay MEDIUM until phase 3 starts.
+- **Still open:** I5 and U10 (LOW). Neither file changed.
+- **New:** CA1, C13, U11, I11 and I12. All of them come from the C-009 exception (`5f97aed`).
+
+**C-009 facts checked against the repository:**
+
+- R18's facts hold:
+  - `node scripts/terminology.mjs` at HEAD reports 304 files and 44 findings, all in the two generated phase-1
+    files.
+  - `scannedFiles` covers `packages/*/src`, `.rs` files under `crates/*/{src,tests}` and the quickstart. It covers
+    neither `packages/*/test`, `contracts/` nor `scripts/`.
+- The rule is not in the constitution. It comes from the Spec Kitty-era mission constraint (`kitty-specs/…`, "C-009").
+  The rule is enforced through the CI `hygiene` gate (ci.yml:L78:
+  `… && pnpm test:scripts && pnpm test:terminology`), which constitution VII requires to pass on every commit that
+  lands.
+- That gate currently fails on this branch (`reviews/phase-1/measurements.md` § "Open, escalated").
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| C12 | Coverage | MEDIUM | tasks.md:L338-343 (T032), L328-337 (T031), L413-417 (T041); research.md:L152-153 (R7), L374-384 (R11 record); spec.md:L266-277 (FR-015, FR-015a); contracts/client-port.md:L228 | Partly resolved. T032 now hand-authors a `DocumentContent` with `truncated: true`, `text` cut at `DOCUMENT_TEXT_CAP` and "the original `size`". Each model document "mirrors its raw tree" (T032, FR-015a), and PROVENANCE.md maps it to the raw files it mirrors. So the truncated document needs a raw file over 262144 bytes. No task creates one. T031 does not mention it, stock 1.4.8 output does not produce a file that size, and FR-015 allows hand edits only where stock output cannot produce a required situation. The tasks also name no situation or path for the document. As written, an implementer either authors a truncated document that mirrors no raw file, which breaks FR-015a and PROVENANCE.md's mapping, or makes an unrecorded raw edit. Analysis 1 (C6) and analysis 2 (C12) both asked for the hand edit to be recorded. | In T031, name the situation and the raw file. Add the hand edit that grows that file past the cap, for example appended task lines in a `tasks.md`, which PROVENANCE.md records under FR-015. In T032, name the same file as the truncated document's source in the mapping table. Note in R7 or R11 that the hand edit exists only to produce the truncated situation R7 requires. |
-| I8 | Inconsistency | MEDIUM | spec.md:L329-330 (SC-003, changed in `0c86e2b`); approvals.md:L7-8 (spec approved at `57e7cf2`, plan at `24ac917`); plan.md:L314-315; `spec-status.sh` reports `"fresh":false` for check-3 | Unchanged since analysis 2. SC-003 changed after the spec and plan gates. The operator's choice appears only in a commit message relayed by the orchestrator. It has no operator id and no approvals.md row, and the spec check (check-3) is stale. plan.md's Risks now says that the operator re-approves at the tasks gate. The content is consistent: SC-003, R15, T040 and client-port.md:L230 all say 2 of 2. | At the tasks gate, record spec and plan re-approvals with `record-gate.sh`. The note should name the SC-003 edit and accept the stale check-3 on the record (constitution VIII: operator decisions with the operator's id). |
-| U9 | Underspecification | MEDIUM | tasks.md:L328-337 (T031: "the fixed arguments R11 lists", "Apply only the hand edits R11 allows"); research.md:L339-341, L374-384 (R11); spec.md:L266-273 (FR-015), L333-335 (SC-005); quickstart.md:L82, L90-92 | T031 limits the corpus run to "the fixed arguments R11 lists" and to "the hand edits R11 allows". R11 lists neither. It names the six situations and what PROVENANCE.md must record, but gives no argument for any command, no closed list of permitted hand edits, and does not say how a "recorded workflow run" (`with-workflow-run`) comes about: a stock command or a hand edit. FR-015 limits hand edits to situations stock output cannot produce, but nothing before T031 states which those are: checked tasks, an unknown task line and document, possibly the workflow run, and the truncated document of C12. The phase-3 review and the manual SC-005 check therefore have no fixed list to check PROVENANCE.md against. | Add to R11 (or to T031) a per-situation table: the commands with their fixed arguments, and each permitted hand edit with its file and the FR-015 reason why stock output cannot produce it. Include the workflow run and the truncated document. Then T031's references resolve, and the reviewer compares PROVENANCE.md with that table. |
-| I5 | Inconsistency | LOW | spec.md:L301-305 (Key Entities); data-model.md:L95; contracts/stage-derivation.md:L13-18 | Open from analysis 1. The spec's Document kinds omit `quickstart`, and its Evidence kinds omit `section-present`. The contract has both. | Align the spec's Key Entities lists the next time the spec is edited. |
-| U10 | Underspecification | LOW | data-model.md:L91-109 (`DocumentRef.size`, `DocumentContent.size`), L216-229 (Coherence rules 1-6); tasks.md:L338-343 (T032) | No coherence rule says that a document's `DocumentRef.size` in `listDocuments`/`getFeature` equals `DocumentContent.size` of its `getDocumentContent` read. Both are "the size" of one file. For the new truncated fixture, where `size` is not derivable from `text`, a mismatch between the listing and the content would pass every check. | Add a rule (for example rule 3a, size agreement for each listed document) to data-model.md § Coherence, with a red case in T005, or state that the sizes may differ and why. |
+| CA1 | Constitution | HIGH | plan.md:L88-89, L110 (row VII), L125-128; research.md:L530-569 (R18, L536 "Operator decision, option A, typed in session …"); tasks.md:L203-234 (T015a); approvals.md:L5-12; constitution.md § Governance (L125-127), VIII, IX | The plan calls the C-009 change "one recorded exception" under row VII. The constitution's Governance section says exceptions "are recorded in the pull request with scope, rationale and sunset criteria, and need operator approval". R18 gives a scope and a rationale but no **sunset criteria**. Under IX, relaxing a quality standard needs explicit operator approval, and VIII requires operator decisions to be recorded "with the operator's id". The approval exists only as a session id in R18 and in the `5f97aed` commit message, which an agent wrote. approvals.md has no row for it, although the drift-main decision of the same phase has one (L12). This is HIGH, not CRITICAL, for three reasons: C-009 itself is not a constitution principle; the narrowed rule still keeps the hygiene gate green; and both missing records can be added before the pull request lands without changing the design. If the PR lands without them, the exception conflicts with § Governance and VIII. | The operator records the decision with `record-gate.sh` (for example gate `c009-exception`, choice `option-a`), with a note that names R18. R18 gains a **Sunset** bullet, for example "removed when Spec Kit renames its unit, or when C-009 is retired or rescoped". The PR description repeats the scope, rationale and sunset. Do not change the six-path list. |
+| C13 | Coverage | MEDIUM | tasks.md:L300-302 (T023), L404-415 (T038), L511-524 (T051); L235-248 (T016); package.json:L20 (`hygiene`), L35, L38; ci.yml:L78; measurements.md ("`pnpm hygiene`: 0 findings" while `test:terminology` fails) | The phase checks run `pnpm hygiene`, which is only `sync-check.mjs && check-hygiene.mjs`. The CI `hygiene` gate also runs `pnpm test:scripts && pnpm test:terminology`. Only T016 adds `test:terminology`, and no phase runs `test:scripts`. Phases 2 and 4 add the files R18 exempts, and they also edit `crates/studio-core/src/lib.rs`, `packages/mission-shell/src/index.ts` and `src/testing.ts`. R18 (L548-550) says these three files "must stay clean". No phase check would catch "feature" in one of them, for example a re-exported `FeatureSummary` type. Phase 1 has already shown that a local "`pnpm hygiene`: 0" can sit beside a red CI hygiene gate. | Add `pnpm test:scripts && pnpm test:terminology` (the CI gate's full command) to T023, T038 and T051. Alternatively, have each phase check run the CI hygiene command exactly as `ci.yml` gives it. |
+| U11 | Underspecification | MEDIUM | tasks.md:L206-216, L230-231 (T015a); L126-129 (T007, analysis I10); scripts/terminology.test.mjs:L9; .specify/extensions/story/scripts/red.sh:L19-20; tdd-check.sh:L132-137; reviews/phase-1/red-commits | T015a's red evidence is undefined in two ways. (1) It asks for a test-first commit but names no `red.sh` call. `red.sh` accepts only the labels `phase` and `fix-<round>`, and `red.sh 1 phase` would replace the recorded phase-1 red commit (`742c3cf`). The T015a red therefore leaves no recorded evidence, against VIII's "evidence recorded in the repository". (2) The test file imports the rule by name (L9: `import { findForbidden, QUICKSTART, scan, scannedFiles } from './terminology.mjs'`). Adding `SPEC_KIT_UPSTREAM_TERM_PATHS` to that line makes the whole file fail to link before the export exists. Every existing terminology case would then fail on a load error, not an assertion. T007 forbids that for this phase ("failures come from assertions, never from syntax errors or missing modules", I10), and no scaffold step adds the export first. | In T015a, either first commit a scaffold that exports an empty `SPEC_KIT_UPSTREAM_TERM_PATHS`, or have the test read it through a namespace import (`import * as terminology`). Also name how the red is recorded: a labelled exception agreed with the orchestrator, or a note for `tdd-check.sh 1`'s final-tests-on-scaffold run, which covers the file. |
+| I11 | Inconsistency | MEDIUM | README.md:L530 ("the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart"); plan.md:L253-254 (phase 1 "Docs made untrue here"); tasks.md:L203-234 (T015a), L193-195 (T014) | After T015a, the root README's hygiene-gate row is untrue: "feature" will appear in four `packages/*/src` paths of R18. The row also omits the `crates/*` scope that the rule already has. Neither plan.md's phase-1 "Docs made untrue here" nor T015a or T014 lists this row, so the docs-hygiene lens has no task to check against. | Add README.md:L530 to plan.md's phase-1 "Docs made untrue here" list and to T015a's paths. The row should name the R18 exception (or point to `SPEC_KIT_UPSTREAM_TERM_PATHS`) and the crate scope. |
+| C12 | Coverage | MEDIUM | tasks.md:L376-383 (T032), L366-375 (T031), L456 (T041); research.md:L323ff. (R11), R7; spec.md FR-015, FR-015a; contracts/client-port.md:L228; approvals.md:L11 | Unchanged since analysis 3; the operator deferred it to the start of phase 3. Each model document must mirror its raw tree (FR-015a), so the truncated `DocumentContent` needs a raw file larger than 262144 bytes. No task creates that file, and FR-015 allows hand edits only for situations that stock output cannot produce. | As in analysis 3. Before T031, name the situation, the raw file and the recorded hand edit that grows it past the cap. Name the same file in T032's PROVENANCE.md mapping. |
+| U9 | Underspecification | MEDIUM | tasks.md:L366-375 (T031: "the fixed arguments R11 lists", "the hand edits R11 allows"); research.md:L323ff. (R11); spec.md FR-015, SC-005; quickstart.md § 4; approvals.md:L11 | Unchanged since analysis 3; deferred to the start of phase 3. R11 lists neither the fixed arguments nor a closed list of permitted hand edits (workflow run, checked tasks, unknown lines, the truncated document). The phase-3 review and the manual SC-005 check therefore have no reference to compare against. | As in analysis 3: a per-situation table in R11 or T031, written before T031 runs. |
+| I12 | Inconsistency | LOW | tasks.md:L233-234 (T015a "Serves FR-007 and FR-009 (the gate stays green)"), L576 (traceability); spec.md:L240-244 (FR-007, FR-009) | FR-007 and FR-009 are about the Spec Kit contract gate: it covers the schema, and it fails when not run or at zero. T015a changes the terminology scan in the hygiene gate. The mapping stretches both requirements. The task really serves the plan-level decision R18 and constitution VII's hygiene gate. | Map T015a to R18 and constitution VII only, or call it a plan-level task with no FR. Coverage does not change. |
+| I5 | Inconsistency | LOW | spec.md:L301-305 (Key Entities); data-model.md:L95; contracts/stage-derivation.md:L13-18 | Open since analysis 1. The spec's Document kinds omit `quickstart`, and its Evidence kinds omit `section-present`. | Align them at the next spec edit. |
+| U10 | Underspecification | LOW | data-model.md:L91-109, L216-229; tasks.md:L376-383 (T032) | Open since analysis 3. No coherence rule ties `DocumentRef.size` to `DocumentContent.size` for the same file. | Add a coherence rule with a red case, or state why the sizes may differ. |
 
 **Coverage Summary Table:**
 
 | Requirement Key | Has Task? | Task IDs | Notes |
 |-----------------|-----------|----------|-------|
-| FR-001 versioned-schema | Yes | T002, T008, T010 | |
-| FR-002 seven-resources-and-stream | Yes | T008, T002 | |
+| FR-001 versioned-schema | Yes | T002, T008, T010 | phase 1 done |
+| FR-002 seven-resources-and-stream | Yes | T008, T002 | phase 1 done |
 | FR-003 derived-stage-with-evidence | Yes | T004, T008, T011 | |
 | FR-003a derivation-table-normative | Yes | T004, T009, T011, T015, T027, T035 | |
 | FR-004 unknown-representable | Yes | T004, T008 | |
 | FR-005 rust-expressible-constructs | Yes | T003, T011, T015 | |
-| FR-005a rust-structs-round-trip | Yes | T017, T018, T021, T022, T029 | base run relies on 014 FR-016 (precondition) |
+| FR-005a rust-structs-round-trip | Yes | T017, T018, T021, T022, T029 | relies on T015a (R18) |
 | FR-006 version-rules | Yes | T002, T008, T009, T042 | |
-| FR-007 gates-cover-schema | Yes | T002, T010, T012, T013, T015 | |
+| FR-007 gates-cover-schema | Yes | T002, T010, T012, T013, T015 | T015a's mapping here: I12 |
 | FR-008 separate-from-vendored-checks | Yes | T006, T013, T016 | |
 | FR-009 fail-on-not-run-or-zero | Yes | T002, T006, T012, T028 | |
 | FR-010 client-port-decision | Yes | T046 | ADR 0001 accepted |
@@ -64,9 +80,9 @@ quickstart.md, ADR 0001, approvals.md and the constitution. For U6, the story ex
 | FR-012 stub-serves-and-scripts | Yes | T041, T047, T032 | truncated fixture's raw source: C12 |
 | FR-012a typed-failures-hold-break | Yes | T041, T042, T047 | |
 | FR-013 no-io | Yes | T046, T047, T051 | |
-| FR-014 existing-consumers-unchanged | Yes | T043, T048, T051 | |
-| FR-015 generated-corpus-provenance | Yes | T031, T033, T038 | allowed arguments and hand edits undefined: U9 |
-| FR-015a hand-authored-json | Yes | T028, T032, T033 | truncated document's mapping: C12 |
+| FR-014 existing-consumers-unchanged | Yes | T043, T048, T051 | T043 now lists the four `./testing` exports |
+| FR-015 generated-corpus-provenance | Yes | T031, T033, T038 | U9 |
+| FR-015a hand-authored-json | Yes | T028, T032, T033 | C12 |
 | FR-016 scrub-and-hygiene | Yes | T031, T038 | |
 | FR-017 no-copy-check | Yes | T025, T034, T037 | |
 | FR-018 corpus-situations | Yes | T028, T031, T032 | |
@@ -74,59 +90,57 @@ quickstart.md, ADR 0001, approvals.md and the constitution. For U6, the story ex
 | FR-020 out-of-scope | Yes | T019, T021, phase reviews | |
 | SC-001 one-schema-all-validated | Yes | T002, T008, T012 | |
 | SC-002 stub-exercises-all | Yes | T041, T042 | |
-| SC-003 seeded-mutation-caught | Yes | T040 | 2 of 2; gate record: I8 |
+| SC-003 seeded-mutation-caught | Yes | T040 | 2 of 2; re-approved (approvals.md:L9-10) |
 | SC-004 stages-have-evidence | Yes | T004, T011, T027, T035 | |
-| SC-005 provenance-reproduces | Yes | T033, T038 | manual by design (R11); no reference list: U9 |
-| SC-006 hygiene-no-io-every-commit | Yes | T016, T023, T038, T051 | |
+| SC-005 provenance-reproduces | Yes | T033, T038 | manual by design (R11); U9 |
+| SC-006 hygiene-no-io-every-commit | Yes | T016, T023, T038, T051 | phase checks omit the CI hygiene gate's terminology and script suites: C13 |
 | SC-007 rust-round-trip-all | Yes | T018, T029 | |
 
 **Constrained-Field Coverage:**
 
+data-model.md has not changed since analysis 3, and the field-citing tasks have not changed either: T002, T005,
+T008, T021, T025, T028, T032 and T042 (the drift edits touched T016, T019, T043, T049 and T051, and none of them
+states a field constraint). Analysis 3's table therefore stands:
+
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
 | `Project.kind`, `.specKitVersion`, `.integration`, `.constitution`, `.featureDirectory`, `.featureCount` | data-model.md:L31-38 | T008, T021 | Cited. |
-| `KnownString.value`, `UnknownValue.reason` | data-model.md:L40-50 | T008 (with the per-field sets) | Cited. T005 restates the reason sets consistently. |
+| `KnownString.value`, `UnknownValue.reason` | data-model.md:L40-50 | T008 | Cited; T005 consistent. |
 | `FeatureSummary.id`, `.title`, `.path`, `.stage`, `.documentCount`, `.taskCount` | data-model.md:L56-63 | T008, T021 | Cited. |
 | `Stage.state`, `.value`, `.evidence`; `Evidence` | data-model.md:L78-87; contracts/stage-derivation.md § Inputs | T008, T021 | Cited. |
-| `DocumentRef.kind`, `.path`, `.size` | data-model.md:L91-97 | T008, T021 | Cited. No coherence rule ties `.size` to `DocumentContent.size`: U10. |
-| `DocumentContent.encoding`, `.path`, `.size`, `.truncated`, `.text` | data-model.md:L102-109 | T008, T032 (`.truncated`, `.size`) | Cited. T002's byte cap and size rule now match data-model.md:L106-108. |
+| `DocumentRef.kind`, `.path`, `.size` | data-model.md:L91-97 | T008, T021 | Cited; U10. |
+| `DocumentContent.encoding`, `.path`, `.size`, `.truncated`, `.text` | data-model.md:L102-109 | T008, T032 | Cited; T002's cap and size rule match. |
 | `Tasks.state`, `.path`, `.groups`, `.unknown` | data-model.md:L113-120 | T008 | Cited. |
-| `TaskGroup.title`, `.line`, `.tasks`; `Task.line`, `.checked`, `.text`, `.id`, `.parallel`, `.story` | data-model.md:L122-127 | T008 | Cited. |
+| `TaskGroup.*`, `Task.*` | data-model.md:L122-127 | T008 | Cited. |
 | `UnknownEntry.path`, `.rawKind`, `.line` | data-model.md:L131 | T008, T021 | Cited. |
 | `ChecklistSummary.path`, `.total`, `.checked` | data-model.md:L138 | T008 | Cited. |
-| `WorkflowRun.id`, `.workflow`, `.state`, `.featureId`, `.startedAt`, `.endedAt`, `.steps` | data-model.md:L146-154 | T008, T021 | Cited. |
-| `ChangeEvent.seq`, `.kind`, `.reason`, `.resource` | data-model.md:L158-168 | T008, T021, T032 | Cited. T028's "+1 within the subscription, opening with `reset` `opened` at 1" matches R5. |
+| `WorkflowRun.*` | data-model.md:L146-154 | T008, T021 | Cited. |
+| `ChangeEvent.seq`, `.kind`, `.reason`, `.resource` | data-model.md:L158-168 | T008, T021, T032 | Cited; T028 matches R5. |
 | `ResourceRef.type`, `.featureId`, `.path` | data-model.md:L170-178 | T008, T021, T032 | Cited. |
 | `NotFound.type`, `.title`, `.resource` | data-model.md:L196-203 | T008 | Cited. |
-| `schemaVersion` (all carriers) | data-model.md:L17-27 | T008 (§ Version field) | Cited by section. T002 and T042 restate `^0\.[0-9]+$` and the exact `major.minor` rule consistently. |
+| `schemaVersion` (all carriers) | data-model.md:L17-27 | T008 | Cited; T002 and T042 consistent. |
 
-No task-stated constraint contradicts data-model.md. These agree with their sources:
+No task-stated constraint contradicts data-model.md.
 
-- T002's `DOCUMENT_TEXT_CAP` (262144 UTF-8 bytes) and size rule;
-- T021's `u32`/`u64` sizing;
-- T025's 250- and 199-character cases (no-copy.md);
-- T032's truncated document;
-- T042's rejection of `"1.0"` and `"0.2"`.
+**Constitution Alignment Issues:**
 
-**Constitution Alignment Issues:** none at MUST level.
+- **CA1 (HIGH):** the C-009 exception has no sunset criteria, and the operator's decision has no record with the
+  operator's id (§ Governance, VIII, IX). This is not CRITICAL, because no MUST principle is contradicted by the
+  narrowed rule itself. It must be closed before the pull request lands.
+- I: unchanged. The port and the stub have no timers, and the no-I/O gate covers them (T046, T047, T051).
+- II: unchanged. Nothing parses Spec Kit files (T026, FR-019).
+- III: one PR (tasks.md:L52-53), with the wire test (T018, T029).
+- VII: the scrub and the hygiene scan cover the corpus (T031, T038). The CI hygiene gate fails on the branch until
+  T015a lands (measurements.md). C13 is the phase-check gap.
+- VIII: each phase has a scaffold, a red commit and `tdd-check.sh`. T015a's red is unrecorded (U11).
+- IX, X: lenses come from `review-plan.mjs`; commits are signed off and conventional.
 
-- I: the port and the stub use JSON imports and explicit stepping, with no timers (T046, T047), and run under the
-  no-I/O gate.
-- II: nothing parses Spec Kit files. T026 keeps no-parse out of the raw trees, and no host code is added.
-- III: both sides land in one pull request (tasks.md:L52-53), with a wire test (T018, T029).
-- VII: the scrub step and the hygiene gate run over the corpus (T031, T038).
-- VIII: every phase has a scaffold, a tests-only red commit and `tdd-check.sh`, and the base-run evidence now holds
-  under 014's FR-016 and FR-018, which are a precondition. The operator's re-approval of SC-003 (I8) is pending at
-  the tasks gate. It has not been refused.
-- IX, X: review lenses, signed-off conventional commits, and operator gates are present.
-
-**Unmapped Tasks:** none. T001, T007, T016, T017, T020, T023, T024, T030, T038, T039, T044 and T051 are the
-scaffold, commit, check and gate steps of mapped phases.
+**Unmapped Tasks:** none. T015a maps to R18 and constitution VII; its FR mapping is weak (I12).
 
 **Metrics:**
 
 - Total Requirements: 31 (24 FR, 7 SC)
-- Total Tasks: 51
+- Total Tasks: 52 (T001-T051 and T015a; 15 done)
 - Coverage % (requirements with >=1 task): 100
 - Ambiguity Count: 0
 - Duplication Count: 0
@@ -134,15 +148,18 @@ scaffold, commit, check and gate steps of mapped phases.
 
 ## Next Actions
 
-- There is no CRITICAL or HIGH finding, so `/speckit-implement` may proceed after the tasks gate. Fix these first:
-  - **C12 and U9:** edit research.md R11 (or tasks.md T031) to give a per-situation table of commands, fixed
-    arguments and permitted hand edits. Include the oversized raw file behind the truncated fixture, and name that
-    file in T032's mapping.
-  - **I8:** the operator records spec and plan re-approvals at the tasks gate with `record-gate.sh`.
-- LOW:
-  - U10 adds one coherence rule (data-model.md) with a red case in T005.
-  - I5 waits for the next spec edit (`/speckit-specify` with refinement).
+- There is no CRITICAL finding. **CA1 (HIGH) needs the operator** before the pull request lands:
+  - record the C-009 option-A decision with `record-gate.sh`, with the operator's id;
+  - add sunset criteria to R18;
+  - restate the scope, rationale and sunset in the PR description.
+- Before or with T015a (phase 1, still open):
+  - **U11:** add a scaffold or a namespace import, and say how T015a's red is recorded;
+  - **I11:** add README.md:L530 to the phase-1 docs and to T015a's paths.
+- Before phase 2:
+  - **C13:** add the CI hygiene gate's `test:scripts && test:terminology` to T023, T038 and T051.
+- Before T031 (the start of phase 3, as the operator ruled): **C12 and U9**.
+- LOW: I12 (traceability wording), I5 (next spec edit) and U10 (one coherence rule).
 - Suggested commands:
-  - edit research.md (R11) and tasks.md (T031, T032, T005) by hand for C12, U9 and U10;
-  - edit data-model.md § Coherence by hand for U10;
-  - the operator records I8 at the tasks gate.
+  - the operator runs `tooling/speckit/bin/record-gate.sh` for CA1;
+  - edit research.md (R18 sunset; R11 table for C12 and U9) by hand;
+  - edit tasks.md (T015a, T023, T038, T051, traceability) and plan.md (phase-1 docs list) by hand.
