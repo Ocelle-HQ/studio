@@ -285,7 +285,7 @@ either case.
 
 | Where | Announced |
 |---|---|
-| In the open modal or form | on its way, proof needed, proof not given, each refusal, lost, not saved, could not check, "it changed", it no longer waits, details could not be read, Kiblet does not answer, sign-in ended |
+| In the open modal or form | on its way, proof needed, proof not given, each refusal, lost, not saved, could not check, "it changed", it no longer waits, details could not be read, it is being read again, the public preview is being read, could not be read or is not here yet, public projects have the rule already or none needs this yes (row 10a), Studio does not know the project any more (row 11a), Kiblet does not answer, sign-in ended |
 | Above the tabs | the short message after success, the messages of US3-7 to US3-9, "may be out of date" |
 | The whole screen | reading, offline, reading failed, sign-in ended |
 
@@ -367,13 +367,16 @@ packages/studio-rules/
 │   ├── index.ts
 │   ├── types.ts                  # view types and intents
 │   ├── defaults/words.ts
-│   ├── logic/                    # hidden, dates, differences, publicreach, session, form, count
+│   ├── logic/                    # hidden, dates, count, differences, publicreach, form; the step function: session
+│   │                             # (actions), state, offers, messages, results, modal, arrival (new data)
 │   └── elements/studio-rules-screen/
 │       ├── studio-rules-screen.ts    # the element (@screen), the only place that sends events
 │       ├── exact-text.ts             # literal text, marks, copying; the one style exception
 │       ├── mosaic-layout.ts          # the grid of the mosaic
 │       ├── mosaic-parts.ts, proposal-parts.ts, rule-parts.ts, public-parts.ts,
 │       │   question-parts.ts, form-parts.ts, state-parts.ts
+│       ├── content-parts.ts          # what the modals show of a rule or a preview, with the warnings
+│       ├── answer-parts.ts           # the state of the item and of the last answer, and the actions
 │       ├── fixtures.ts
 │       └── *.stories.ts
 └── test/

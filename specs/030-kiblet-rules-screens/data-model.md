@@ -197,7 +197,8 @@ interface Snapshot {
 }
 type Modal =
   | { is: 'item'; kind; id; rule: string | null; step: 'read' | 'confirm-reject' | 'confirm-stop' }
-  | { is: 'public'; version: string; after: 'approve' | 'save' | null; takenAway: boolean }   // FR-040
+  | { is: 'public'; version: string; after: 'approve' | 'save' | null; takenAway: boolean;   // FR-040
+      approved: Answer | null }                // only after a loss that was stored after all: by whom, when
   | { is: 'form'; rule: string | null; step: 'write' | 'check-characters' };
 ```
 
@@ -211,12 +212,24 @@ are on the screen without a modal. New data is no action.
 The messages of US3-8 and US3-9 are never replaced in this way. They stay until what these scenarios name happens.
 A message is known by the `order` of its result. Closing a short message removes only that one.
 
+- A result that the open modal could not show, because row 1, 2 or 3 was there, gets its message when the modal closes.
+- If the item is opened by its tile and not by its message, the message stays for as long as the result decides.
+- A message about an approval says that public projects do not get the rule yet (US3-7). It no longer says so when
+  another message says that this version was given to them. The two are compared by the version, never by the text.
+- A lost approval whose modal is closed: if newer details show that the rule was approved and that public projects still
+  need a yes (row 7), a short message takes the place of the one about the loss. It says who approved it and when, that
+  public projects do not get it yet, and that it can be given to them in the tab "Approved". It is announced and counts
+  as a new message, so its number is not in `there`.
+
 Known limit: the library needs about 0.3 seconds before it announces a new message. If the person acts within that time
 after a short message appeared, the next message can replace it before it was announced.
 
 Tests: two results without an action between them (both messages stay, each is announced once), and with one (the second
 replaces the first); two results while a modal is open, then closing it; closing the first of two; a message of US3-8
-stays when a short message comes after an action.
+stays when a short message comes after an action. Also: a result that arrives in row 1, 2 or 3 and is not shown before
+the modal closes, and one that was shown (no message); a message whose item is opened by its tile and closed again; two
+rules with the same text, of which one was approved and the other given to public projects; a lost approval that is
+settled after closing, with and without a missing yes for public projects.
 
 ### What is compared
 
@@ -270,7 +283,8 @@ a new version always goes through row 11 first.
 | `signed-out`, in row 2 | the new sign-in (below) |
 | `newer-version`, `record-changed` | the person goes on with the new state, the next answer or save is sent, or a detail `gone` with a greater `order` is there |
 | `answered`, `question-answered` | a detail with a greater `order` is there |
-| `rule-ended` | the person writes it as a new rule or closes the modal |
+| `stored` | a detail with content and a greater `order` is there. Until then row 8 applies, or row 9 after "Give it to public projects", because that rule stays |
+| `rule-ended` | the person writes it as a new rule or closes the modal. After closing the item counts as being read (row 9) until a detail with a greater `order` is there |
 | `replaced-not-in-force`, `reach`, `separate-yes` | the person goes on with a changed state, or the next answer or save is sent |
 | `no-proof`, `wait`, `something-else`, `not-stored`, and the sentence of `signed-out` after row 2 | the next answer or save is sent, or the modal that showed it is closed |
 | `fields` | for each field, until it is edited; the rest until the next save |
@@ -285,7 +299,8 @@ there when the screen appears for the first time, `ready` alone is enough.
 Tests that reach row 15 again: `signed-out` with `status` going `signed-out`, `ready`; the same with `offline` in
 between; the same when the result arrives only after the new sign-in; `newer-version` and `record-changed`, each with
 details that have a lower `order` than the refusal, and with details that were read after it. Each of these runs with
-the modal open and with the result arriving after closing.
+the modal open and with the result arriving after closing. Also: the item is opened again after `stored` and after a
+closed `rule-ended`, each before and after newer details: no yes is offered before them.
 
 ### An item that gets a newer version
 
@@ -316,36 +331,150 @@ waiting rule, R an approved rule, Q a question, U the public-projects modal, F a
 | 1 | all | An answer is on its way or needs a proof | "on its way", or "Studio asks for your password in its own window" | closing |
 | 2 | all | `status` is `signed-out`, or that result still decides here | "Your sign-in to Kiblet has ended"; after an answer: nothing was stored | "Sign in again", closing |
 | 3 | all | `status` is `offline` | Kiblet does not answer | closing |
-| 4 | all | A loss still decides | Studio does not know if it arrived; after `not-checked` also that it could not check | "Read it again", closing (F: "Check if it was saved") |
-| 5 | all | `newer-version` or `record-changed` still decides, and no details that answer it are there (below) | the sentence for it | "Read it again", closing |
+| 4 | all | A loss still decides | Studio does not know if it arrived; after `not-checked` also that it could not check | "Read it again", but not while it is being read; closing (F: "Check if it was saved") |
+| 5 | all | `newer-version` or `record-changed` still decides, and no details that answer it are there (below) | the sentence for it | "Read it again", but not while it is being read; closing |
 | 6 | P R U F | `rule-ended` still decides | the sentence for it | "Write it as a new rule", closing |
-| 7 | P Q R U | P: the details show an answer. All: `answered` or `question-answered` still decides | who, when, how | closing |
-| 8 | P R Q U | The item no longer waits ("Details") | that; after a loss also that Studio cannot tell how it was answered | closing |
+| 7 | P Q R U | P: the details show an answer. All: `answered` or `question-answered` still decides | who, when, how; P: also if public projects still need a yes (below) | closing |
+| 8 | P R Q U | The item no longer waits or counts ("Details") | that, in words for the case (below) | closing |
 | 9 | all | Details are being read | what the tile holds; the rest is being read | closing |
 | 10 | all | Details could not be read | that | "Read it again", closing |
-| 11 | all | `shown` differs from `agreed` | the new state, and that it changed; with the refusal if one still decides | "Go on with the new state", closing |
-| 12 | P R | Unknown `state` of the version | the state as it is | closing |
+| 10a | U | The question is over (below) | that public projects have the rule already, or that no public project needs this yes | closing |
+| 11 | all | `shown` differs from `agreed` | the new state, and "This rule has changed"; with the refusal if one still decides | "Go on with the new state", closing |
+| 11a | U | The own flag is `null` | Studio does not know this project any more, so it cannot give it the rule | closing |
+| 12 | P R U | Unknown `state` of the version; U only with details | the state as it is | closing |
 | 13 | P R F | A text that an action touches is missing | that it cannot be shown | the actions that do not touch it: P "Reject"; R "Give it to public projects"; closing |
-| 14 | P U | The yes needs a preview that is missing, being read or unread | that | "Read it again", but not while it is being read; P "Reject"; closing |
+| 14 | P U | The yes needs a preview that is missing, being read or unread | which of the three (below) | "Read it again", but not while it is being read; P "Reject"; closing |
 | 15 | all | Otherwise | the item | all actions |
 
 - Row 5: details answer the refusal if they are there and have a greater `order` than it, or have content that differs
   from `agreed`: another version, or another `seen` of a question. `gone` counts only with a greater `order`.
 - Row 14: for P "Read it again" sends `studio-rules-open-item`, which also asks for the preview. For U it sends
-  `studio-rule-read-public-preview`. In all other rows "Read it again" sends `studio-rules-open-item`. While the preview
-  is being read the action is not offered (US4-3); it is offered when the preview is missing or `unread`.
+  `studio-rule-read-public-preview`. In all other rows "Read it again" sends `studio-rules-open-item`.
 - An approved rule has an `answer` in its details. That is not row 7: a test with such a rule reaches row 15.
 - U has no details of its own after an approval; rows 9 and 10 then do not apply. For a new rule in F they do not
   either.
-- For U, "closing" is "Private projects only" or "Not now".
+- For U, "closing" is "Private projects only" or "Not now" in rows 9, 10, 11, 14 and 15. In all other rows there is
+  nothing to say yes to, or the yes is out already. Then only the close button is there.
 - After a loss in U, "Read it again" asks for the approved rule. If its new details show the approval for public
   projects, it counts as done.
+- The screen sends no intent by itself for a preview that is missing after an approval. The host supplies it with the
+  result (contracts/intents.md, host duty 9).
+
+**When the public question is over (rows 10a and 11a).** Row 10a is read before row 11, so it also applies to details
+that come first after an approval and to a change that the person has not confirmed. The row itself does not change
+`agreed`.
+
+- *(a)* The details show the approval for public projects, and the version is in force: they get the rule already. The
+  modal says by whom it was approved for them and when.
+- *(b)* The version applies to no public project, or the own flag is `false`. For a version for one project: the project
+  is private and has the rule without this yes. For all projects: no public project needs this yes.
+
+If the data goes back to what was agreed, the question comes back. If it goes to something else, row 11 follows. An own
+flag that changes to `null` leads to row 11 first, then to row 11a. If it was `null` from the start, row 11a is there at
+once. A stopped rule or a replaced version is row 8; a state that is not in force is row 12, also with an approval for
+public projects. In rows 10a and 11a the modal shows the text of the rule, but not what public projects would get.
+
+Tests: the approval in first details, in details that come later, and after "Go on with the new state"; the version
+applies to none, for one project and for all; the own flag `false` and `null`, from the start and later, each back to
+`true`; a stopped rule with and without a list entry, and one with an approval for public projects. In each no yes is
+offered or sent.
+
+**The first line and the title of U.** They say only what the screen knows in that row.
+
+| Row | First line | Title |
+|---|---|---|
+| 9, 10, 11, 14, 15 | for all projects: the private projects follow it already; for one: no project gets it yet | the question |
+| 10a | what row 10a says, in short | names public projects, asks nothing |
+| 1 to 8, 11a, 12 | names the rule, not who has it | names public projects, asks nothing |
+
+In row 9 after "Give it to public projects", and in row 11 when the own flag is `null`, the line for rows 1 to 8 is
+used. "You approved it" stays true in every row after an approval, except after a loss that turned out to be stored:
+there the line says who approved it and when. Tests: the first line and the title in each row, for one project and for
+all; after a loss, after a stop, and with each own flag.
+
+**Row 7.** For P the details decide. If they show an answer, the modal says who, when and how from them, whatever result
+still stands, and does not show the sentence of that result. The refusal gives these facts only if the details have no
+answer. If the details show an approval, and the version applies to a public project and has no approval for those, row
+7 also says that public projects do not get it yet and that it can be given to them in the tab "Approved" (FR-037). A
+lost approval of the open modal does not come to row 7 in this case (next paragraph). Tests: each result that can stand
+there, then details with an answer of somebody else; a yes and a no; with and without the missing yes for public
+projects.
+
+**A lost approval that was stored (US3-4, FR-037).** It counts as done, so U takes the place of the open modal, as after
+`stored` (US4-3), if all of these hold when details end the loss:
+
+- the approval was sent on this screen, and the modal of this item is open;
+- the details show that this version was approved and is in force;
+- it applies to a public project and has no approval for those.
+
+U then has the version of these details, and its start line gets the focus. Somebody else can have approved the rule, so
+the first line says who approved it and when, from the details (`approved`), and not "You approved it". `takenAway` is
+as it was when the approval was sent. The short message that waits until U closes has the words of a loss that is
+settled after closing ("Messages"). In every other case row 7 applies.
+
+For a save the same holds when the check says `stored`: the version and its `answer` come from that result.
+
+Tests: approve, lost, "Read it again", then such details: U opens, no yes was sent by itself, the first line names the
+person of the details, the focus is on it, and the rest is announced as after `stored`; `takenAway` with and without a
+loss of public projects; closing U shows the short message. The same after closing and opening the item again before the
+details come. Row 7 instead: a no; a version with that approval; one that applies to no public project; one that is not
+in force; no lost approval; a loss that was there before the screen. For a save: lost, "Check if it was saved",
+`stored`.
+
+**Row 8.** The words depend on the case:
+
+| Case | Said |
+|---|---|
+| P, Q | it no longer waits; after a loss also that Studio cannot tell how it was answered |
+| R, U; `view.rules` has another version of the same `rule` | a newer version of this rule counts now; it is in the tab "Approved" |
+| R, U; `view.rules` was read and has none | this rule does not count any more |
+| R, U; `view.rules` has no items to look at | this version does not count any more |
+| R after a lost stop, if no newer version counts | also that Studio cannot tell if it was this answer that stopped it |
+| U after a loss | also that Studio cannot tell if this answer arrived |
+
+Tests: each case, compared by its words.
+
+**Row 14.** The three states have words of their own:
+
+| The preview | Said | "Read it again" |
+|---|---|---|
+| is being read | that | no |
+| is `unread` | it could not be read | yes |
+| is missing | it is not here yet, without a word about a failure | yes |
+
+After "Give it to public projects" and after "Read it again" a preview without content counts as being read until the
+host supplies one with a greater `order`. An old `unread` does not end this. Content that is there already is shown at
+once. Tests, for P and U where it can happen: each state; one press on "Give it to public projects" before the host
+reacts sends one event and shows no failure; the same with an old `unread`; after an approval without a preview.
+
+**"Read it again".** In every row the modal says after it that the item, or the preview, is being read. This is
+announced, also in rows 4 and 5, where the sentence of the result stays. Row 10 becomes row 9. If this read fails too,
+the action comes back. Tests: rows 4, 5, 10 and 14, with the words, the announcement and a second press.
 
 ### What a refusal adds
 
 A result that still decides and is not in a row above adds its sentence to rows 9 to 15 and can only take actions away.
 What is offered is what the row offers **and** this table allows. So a refusal never brings back "Approve" when a text
 or the preview is missing.
+
+The sentence has two parts. *What happened* may be shown in rows 9 to 15. *What the person can do* is shown only where
+the row offers exactly that. Rows 7 and 8 show neither; what row 8 says after a loss is in its own table. The words for
+`no-proof` must be true also if new data came and if no password was asked for (host duty 4): the answer did not count,
+and nothing was sent to the agents.
+
+| Result | What happened | What the person can do |
+|---|---|---|
+| `no-proof` | the answer did not count; nothing was sent to the agents | answer again |
+| `signed-out`, `something-else`, `not-stored` | nothing was stored | answer again (F: save again) |
+| `wait` | nothing was stored; Kiblet needs a break | answer again after this time |
+| `newer-version`, `record-changed` | there is a newer version, or the record changed; the answer to the old one was not stored | go on with the new state |
+| `replaced-not-in-force` | a rule that this one replaces does not count any more | reject it; write it as a new rule |
+| `reach` | it counts in fewer places than the rule it replaces | reject it; change where it counts |
+| `separate-yes` | public projects need a yes of their own | approve or save it without the public project |
+
+While `separate-yes` decides, the modal describes only the yes without the public project: no public statement, what
+public projects lose by this yes, and that Studio asks about them next. In row 14 it then does not say that the rule
+cannot be approved.
 
 | Result | Allowed of the row's actions | Offered in addition, in rows 13 to 15 |
 |---|---|---|
@@ -359,7 +488,8 @@ or the preview is missing.
 | `fields` (F) | all | none; the sentence is at the field |
 
 Tests: each row; each result of this table with rows 11 to 15; `newer-version` and `rule-ended` with the old item gone
-from its list; a late detail from before a loss.
+from its list; a late detail from before a loss. For each result also the words: in rows 9 to 15 nothing that is not
+offered there, in rows 7 and 8 nothing of the result; `no-proof` with new data in the same update.
 
 ### The public statement
 
@@ -390,24 +520,35 @@ project. It looks at the version in force and at each ending version. Public pro
 | The yes | What the screen says beside the lost versions |
 |---|---|
 | carries the statement | the project of this rule gets the new version; the other public projects lose the old one |
-| does not, and the new version applies to a public project | public projects lose it, and get the new one only after a separate yes (D14) |
+| does not, and the new version is for all projects and applies to a public one | public projects lose it, and get the new one only after a separate yes (D14) |
+| does not, and the new version is for one public project | only this project gets the new one, after a separate yes. If a lost version is not only for this project: the other public projects lose the old one |
 | does not, and it applies to none, or the own flag is `false` or `null` | public projects lose it |
 
 Saving (F) uses the same function and the same sentences, with "by saving". Saving with the statement needs a rule
 without links and a version in force for the same project, so usually nothing is lost then. After `separate-yes`,
-`carries` is false for the yes without the public project, and the list is made again (FR-015).
+`carries` is false for the yes without the public project, and the list is made again (FR-015). In row 14 the list and
+the sentence are those of the yes when its preview is there, except while `separate-yes` decides.
 
 `takenAway` of the public-projects modal is true if this list was not empty for the approval or save just before, as it
-was when that was sent. A flag that changes later does not change it. The sentence there, that public projects stay
-without what they lost, fits in each case (US4-4). A yes that carried the statement is not followed by this modal, so
-what the other projects lost is said only before that yes.
+was when that was sent. A flag that changes later does not change it. The modal then has a sentence at "Private projects
+only" or "Not now" (US4-4):
+
+- For all projects: without this yes public projects stay without the rule they lost.
+- For one project: this yes gives the rule only to this project; without it the project stays without it. Other public
+  projects that lost a rule stay without it either way.
+
+In rows 10a and 11a the sentence says only that public projects stay without what they lost. In row 10a (a) it speaks
+only of the other public projects, and is left out if the version is for all projects. A yes that carried the statement
+is not followed by this modal, so what the other projects lost is said only before that yes.
 
 Tests, each for "Approve" and for saving where it can happen: with the statement, an ending rule for all projects, one
 for another public project and one for the same project (only the last is not lost), and the version in force for the
 same project (not lost); without it, all of them. The own flag `false` and `null`, each with a version only for the own
 project and with one for all projects. The sentence of each row of the table. `separate-yes` adds what was not lost
 before. For U: `takenAway` after an approval and after a save, with and without a loss, and a flag that changes
-afterwards.
+afterwards. A new version for one public project without the statement: the lost version is for all projects, for
+another project, and only for this one. The sentence of `takenAway` for one project and for all, and in rows 10a and
+11a. Row 14 with the preview being read and unread names the same losses as row 15, and others after `separate-yes`.
 
 ### Where the focus goes when a modal closes
 
@@ -486,6 +627,12 @@ version, its named fields still give the warning (FR-010).
 A mixed row of three or more ordinary spaces and tabs gives one `spaces` or `tabs` piece per kind. A hidden character
 without a name of its own is named by its number, "character U+2063". The warning for a field appears if `pieces` finds
 a hidden one or Kiblet names the field; if only Kiblet does, the words say that Studio could not mark the place (US2-6).
+
+Some places show only a part of a version, such as the text of a rule that a yes ends, or of the version that waits in
+"Stop this rule?". If `pieces` finds a hidden character in a field that is not shown there, the warning names the field
+and says that the character is in a part that is not shown here. It does not say that a mark shows where. Tests: such a
+character in the reason of an ending rule, of a rule that clashes, of one replaced in part, and of the waiting version;
+the same in the text, with its mark.
 
 The sentence "… is public now" or "… is private now" (row 11) shows the name of a project, so a hidden character in that
 name gives the warning before it, also when the preview itself is not shown (FR-009). Tests, each for P and U: a changed

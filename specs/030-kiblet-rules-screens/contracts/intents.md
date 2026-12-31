@@ -61,3 +61,7 @@ The host answers by setting `view` and `status` again. There is no reply through
 7. With a result `signed-out`, set `status` to `signed-out` too, and to `ready` after the new sign-in. Other values may
    come in between, such as `offline`.
 8. Keep the element in the page while a form is open or an answer is on its way; drafts live in the element.
+9. With the result `stored` of an approval or a save, if its version applies to a public project and has no approval for
+   those, supply the public preview of this version in the same `view`, or `reading` until it is there. The screen asks
+   about public projects then and sends no intent for it (data-model.md, row 14). Do the same with the details that show
+   after a loss that such an approval was stored.
