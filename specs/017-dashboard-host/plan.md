@@ -249,7 +249,9 @@ both sides' fixture tests in one phase. Every phase starts with its red tests.
    `apps/dashboard/web/test/unit/fixtures.test.ts`; modifies the root `Cargo.toml` (`http`, `bytes` workspace pins),
    `Cargo.lock` (the `studio-dashboard` dependency list only), `apps/dashboard/server/Cargo.toml` (dependencies,
    `test-seams` feature, self dev-dependency), `apps/dashboard/server/src/main.rs` (only if needed to compile),
-   `.gitignore` and `eslint.config.mjs` (`apps/dashboard/web/dist/`), `pnpm-lock.yaml`. A scaffold adds the manifests,
+   `.gitignore` and `eslint.config.mjs` (`apps/dashboard/web/dist/`), `pnpm-workspace.yaml` (the entry
+   `apps/dashboard/web`: `apps/*` does not match it, and op 034's dashboard web suite runs only a listed workspace
+   member), `pnpm-lock.yaml`. A scaffold adds the manifests,
    configs and the six fixture files as empty arrays first. Red: both fixture readers' shape tests, one per fixture
    file (parses as an array, unique names, the fields of D-13, the required cases by name), failing on the scaffold's
    empty files and green in this phase. The behaviour each fixture pins is asserted against it in the phase that

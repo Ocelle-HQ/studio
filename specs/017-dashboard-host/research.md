@@ -263,7 +263,9 @@ routes:
   since the Unix epoch) at which its first frame was written to the body.
 - **Query recording** (I1 of the drift analysis): `/__stub/last-request` records only the path today, so the query
   half of `tests/forwarding.rs` (FR-006: the server forwards the path and query unchanged) has nothing to read.
-  `Additions.record_query` (off by default, no command-line option: only the in-process server tests set it) adds
+  `Additions.record_query` (off by default, no command-line option: only in-process tests opt in to it, through
+  `Additions` passed to `app_with`: the stub's own `tests/last_request_query.rs`, T083, and the dashboard server's
+  `tests/common/mod.rs`, T016) adds
   `"query"` to the entry, the raw query as received (no leading `?`, not decoded) or `null`. Off, the entry stays
   exactly `{ method, path, headers }`, the shape `crates/studio-stub/tests/guard.rs` pins, so no existing test
   changes. It echoes a request value as the existing entry already does for the path and the headers (F-28); it is a
@@ -370,7 +372,10 @@ host, and `setCopy` takes one text per degraded kind).
   one chunk, comments, CRLF and CR line ends, `id` reset per frame, a data-less frame, an id containing NUL, an empty
   `id:`, a frame over 1 MiB), plus cases for `FrameReader`'s other rules: a leading UTF-8 BOM skipped (also split
   across chunks) and a later BOM kept in its line, a line that is not valid UTF-8, and good frames followed in the same
-  chunk by an error (the earlier frames are kept);
+  chunk by an error (the earlier frames are kept). A case's `chunks` follow the chunk encoding of
+  contracts/proxy-adapter.md §7 (a chunk is a string or an array of parts, each part a string, a `repeat` or a `hex`
+  descriptor, joined into one byte chunk), so a same-chunk error case stays one chunk and both readers expand it the
+  same way;
 - `join-rule.json`: shared-stream state (start cursor, resume cursor, delivered flag) + joining cursor → delivered
   items, including "before the first event" and "after `log-truncated`".
 

@@ -116,9 +116,11 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
   run must then come out exit 1 (T082's `node` red; the integration tests 0 or 1; the e2e spec covered by the
   typecheck). These are requirements on op 034 that this task verifies. Stop and report to the operator if any is
   missing, or if a rule makes a run that `tdd-check.sh` needs as an assertion red (exit 1) or as a pass (exit 0) come
-  out unusable (exit 2); do not work around it in this mission. Prerequisites: none (op 034 on `main`). No repository
+  out unusable (exit 2); do not work around it in this mission. Op 034 also requires `apps/dashboard/web` to be listed
+  in `pnpm-workspace.yaml` (034 plan D2, D9); that entry is this mission's change and T002 adds it, so its absence on
+  the phase base is expected and is not a stop. Prerequisites: none (op 034 on `main`). No repository
   file changes besides the merge (plan § Dependencies and landing order)
-- [ ] T002 [US1] [US2] [US3] [US4] Scaffold commit (no test file): in `apps/dashboard/server/Cargo.toml` add the
+- [ ] T002 [US1] [US2] [US3] [US4] Scaffold commit (no test file), `pnpm-workspace.yaml` entry included: in `apps/dashboard/server/Cargo.toml` add the
   dependencies of plan § Technical Context (`studio-core` by path; `tokio`, `hyper`, `hyper-util`, `axum`, `http`,
   `http-body-util`, `bytes`, `serde`, `serde_json` as `workspace = true`), the non-default feature
   `test-seams`, and the dev-dependencies (`studio-dashboard = { path = ".", features = ["test-seams"] }`,
@@ -145,16 +147,20 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
   `apps/dashboard/web/tsconfig.json` (strict, `resolveJsonModule`,
   including `src/**`, `test/**` (so the typecheck covers the unit, integration and dormant e2e test files, T001
   (c3)), `../fixtures/*.json` and `../../../contracts/fixtures/mission-status.routes.json`),
-  `apps/dashboard/web/vitest.config.ts` (Node environment, `test/unit/**/*.test.ts`); add `apps/dashboard/web/dist/`
+  `apps/dashboard/web/vitest.config.ts` (Node environment, `test/unit/**/*.test.ts`); add the entry
+  `apps/dashboard/web` to the `packages` list of `pnpm-workspace.yaml` (its `apps/*` glob does not match the nested
+  package, and op 034's dashboard web suite exits 2, `could not start: not a pnpm workspace package`, for a package
+  root the workspace does not list: 034 plan D2, D9, its T049 hand-off; the entry goes in with the package's manifest,
+  so the scaffold and HEAD runs find a member and the base run finds no package at all); add `apps/dashboard/web/dist/`
   to `.gitignore` and the ignore list of `eslint.config.mjs`; update `pnpm-lock.yaml` with
-  `pnpm install --lockfile-only` (only the new importer entry changes); add the six fixture files
+  `pnpm install --lockfile-only` after the workspace entry (only the new importer entry changes); add the six fixture files
   `apps/dashboard/fixtures/{local-answers,status-messages,read-outcomes,stream-outcomes,sse-frames,join-rule}.json`
   each holding an empty array `[]`, so T004's JSON imports resolve and both readers' red is an assertion failure
   (exit 1), not a missing module (exit 2 under 014; the manifest and lockfile change sits before the red commit as
   014 US2-10 requires). Run `cargo build -p studio-dashboard` and `cargo build -p studio-dashboard --features
   test-seams`; record `scaffold.sh 1` (research D-01, D-08, D-13, D-14, D-16). Paths: modifies `Cargo.toml`,
   `Cargo.lock`, `apps/dashboard/server/Cargo.toml`, `apps/dashboard/server/src/main.rs` (if needed to compile),
-  `.gitignore`, `eslint.config.mjs`, `pnpm-lock.yaml`; adds `apps/dashboard/server/src/lib.rs`,
+  `.gitignore`, `eslint.config.mjs`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`; adds `apps/dashboard/server/src/lib.rs`,
   `apps/dashboard/web/package.json`, `apps/dashboard/web/tsconfig.json`, `apps/dashboard/web/vitest.config.ts` and the
   six fixture files
 
@@ -189,14 +195,18 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
     UTF-8 BOM (skipped, also split across chunks), a BOM not at the start of the stream (kept as part of its line), a
     line that is not valid UTF-8, and good frames followed in the same chunk by a frame over 1 MiB and by a line that
     is not valid UTF-8 (the earlier frames delivered, then the error)), with the
-    ones the relay also runs marked `"relay": true`; each expected result has the frame-level fields (frames with
-    `event`, `id`, `data`, and the reader error if any) and the `Change` sequence and stream action;
+    ones the relay also runs marked `"relay": true`; every chunk of every case matches the chunk encoding of
+    contracts/proxy-adapter.md §7 (a string, or a non-empty array of parts, each a string, a `repeat` descriptor or a
+    `hex` descriptor with exactly its keys), and each same-chunk error case puts the good frames and the error in one
+    chunk; each expected result has the frame-level fields (frames with `event`, `id`, `data`, and the reader error if
+    any) and the `Change` sequence and stream action;
   - `join-rule.json`: the join rule of data-model.md `SharedStream` (cases cite `SharedStream.startCursor`,
     `SharedStream.resumeCursor`, `SharedStream.delivered`): absent cursor, "before the first event" with the start
     cursor and with another cursor, at the resume cursor, a stale cursor, "after `log-truncated`" (`resumeCursor:
     null`)
 - [ ] T004 [P] [US1] [US2] [US3] [US4] Write `apps/dashboard/web/test/unit/fixtures.test.ts` with one `describe` per
-  fixture file making the same shape assertions as T003 (unique names, required fields, required case names), importing
+  fixture file making the same shape assertions as T003 (unique names, required fields, required case names, and
+  every `sse-frames.json` chunk matching the chunk encoding of contracts/proxy-adapter.md §7), importing
   each file as JSON (FR-016, research D-13). Against T002's empty arrays the required case names are missing, so the
   file fails on assertions
 
@@ -205,11 +215,12 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
 - [ ] T005 [US1] [US2] [US3] [US4] Fill the six files `apps/dashboard/fixtures/{local-answers,status-messages,
   read-outcomes,stream-outcomes,sse-frames,join-rule}.json` with every case T003 requires, values taken from
   contracts/proxy-adapter.md §2–§6, contracts/status-stream.md and data-model.md (`Local answer`, `StatusMessage`,
-  `SharedStream`); byte chunks in `sse-frames.json` as arrays of strings with an explicit `\r`/`\n` (encoded as
-  UTF-8), the over-1 MiB frame as a generator descriptor (`{"repeat": "a", "count": 1048577}`), and bytes a JSON string
-  cannot carry (a BOM split across chunks, a line that is not valid UTF-8) as a byte descriptor (`{"hex": "efbb"}`),
-  both descriptors expanded by both readers. Both T003 and T004 pass
-  (FR-016)
+  `SharedStream`); the chunks of `sse-frames.json` in the chunk encoding of contracts/proxy-adapter.md §7 (the one
+  definition, which this task implements in the data): a chunk is a string (UTF-8, explicit `\r`/`\n`) or an array of
+  parts joined into one chunk, the over-1 MiB frame as a repeat descriptor (`{"repeat": "a", "count": 1048577}`), and
+  bytes a JSON string cannot carry (a BOM split across chunks, a line that is not valid UTF-8) as a byte descriptor
+  (`{"hex": "efbb"}`); good frames followed in the same chunk by an error are one chunk of parts. Both T003 and T004
+  pass (FR-016)
 - [ ] T006 [US1] Add `apps/dashboard/fixtures/README.md`: one paragraph per file naming the readers (T003, T004 and the
   later phases' behaviour tests), and the rule that a field changed on one side only fails one of them (research D-13)
 
@@ -238,7 +249,8 @@ fails on the phase base; the stub's existing tests are unchanged and pass.
 - [ ] T008 [US2] [US3] Scaffold commit (no test file): in `crates/studio-stub/src/lib.rs` leave `Options` and
       `app(fixtures, options)` unchanged and add a separate `pub struct Additions { pub stream_capacity: Option<usize>,
       pub send_log: bool, pub record_query: bool }` deriving `Default` (no capacity, no send log, no query recording;
-      `record_query` has no command-line option, only the in-process tests of T016 set it), a `pub fn app_with(fixtures:
+      `record_query` has no command-line option; only in-process tests opt in to it, by passing `Additions` to
+      `app_with`: the stub's own T083 and the dashboard server's T016), a `pub fn app_with(fixtures:
       Fixtures, options: Options, additions: Additions) -> Router`, with `app` delegating to it with
       `Additions::default()`, and the routes `GET /__stub/stats` and `GET /__stub/sent` answering
       `{"requests":0,"openStreams":0}` and `{"streams":[]}`; in `crates/studio-stub/src/main.rs` parse
@@ -461,7 +473,8 @@ passes; each new test fails on the phase base.
 - [ ] T033 [P] [US3] Write `apps/dashboard/server/tests/events.rs` (FR-008, US3-6, US3-7, research D-05): response
   headers (`text/event-stream`, `Cache-Control: no-cache`, `X-Accel-Buffering: no`, `X-Studio-Generation`, no
   compression); a whole-frame and a split-frame upstream with a pause longer than 500 ms relay the upstream bytes plus
-  keep-alives only at boundaries; every `sse-frames.json` case marked `relay` through the relay; more than 1 MiB without
+  keep-alives only at boundaries; every `sse-frames.json` case marked `relay` through the relay (chunks expanded by
+  contracts/proxy-adapter.md §7); more than 1 MiB without
   a boundary ends the response; dropping the client drops the upstream within 2 s (the stub's open-stream gauge, stub
   run with `--heartbeat-ms 100`); `relay_ends_on_generation_change` (the scripted generation moves) and the core leaving
   ready ends the response; upstream non-`200` answers (`400`, `404`, `409`, `503 stream_capacity_reached`) are relayed
@@ -478,7 +491,7 @@ passes; each new test fails on the phase base.
 - [ ] T035 [US3] [US4] Add to `apps/dashboard/server/tests/fixtures.rs` the tests `status_messages_produced` (every
   `status-messages.json` case through `map_status`, data-model.md `StatusMessage.state`, `StatusMessage.cause`) and
   `sse_frames_framing` (every `sse-frames.json` case through one `studio_core::sse::FrameReader` per case, each chunk
-  in order through `FrameReader::feed_partial` into one frame list, stopping at the first error; asserting
+  expanded by the chunk encoding of contracts/proxy-adapter.md §7, in order through `FrameReader::feed_partial` into one frame list, stopping at the first error; asserting
   frame-level fields only: the frames' `event`, `id` (`IdField`) and `data`, and `FrameError::TooLarge` or
   `FrameError::Malformed` where the case expects the stream to end). `feed_partial`, not `feed`: on an error `feed`
   drops the frames completed earlier in the same chunk, while the adapter delivers them before it ends the stream
@@ -564,7 +577,8 @@ on the phase base.
   `refused` does not touch it (FR-014)
 - [ ] T048 [US1] [US3] [US4] Add to `apps/dashboard/web/test/unit/fixtures.test.ts` the behaviour cases: every
   `read-outcomes.json` case through `reads.ts`, every `stream-outcomes.json` case through `streams.ts`, every
-  `sse-frames.json` case through `sse.ts`, every `join-rule.json` case through the join rule, every
+  `sse-frames.json` case through `sse.ts` (each chunk expanded by contracts/proxy-adapter.md §7 into one
+  byte chunk, fed in order), every `join-rule.json` case through the join rule, every
   `status-messages.json` message through `status.ts` and `connection.ts` (FR-016)
 
 ### Green

@@ -125,3 +125,18 @@ side of the first two, and every `sse-frames.json` case through `FrameReader`, f
 side), `apps/dashboard/server/tests/events.rs`
 (the `relay` cases of `sse-frames.json`). TypeScript: `apps/dashboard/web/test/unit/fixtures.test.ts` (adapter side of
 all six).
+
+**Chunk encoding of `sse-frames.json`** (the one definition; every reader cites it). A case's `chunks` is a non-empty
+JSON array; each element is one byte chunk, fed to the reader in order as one call. A chunk is either:
+
+- a JSON string: its UTF-8 bytes, line ends written explicitly as `\r` and `\n`; or
+- a non-empty array of parts, concatenated in order into that one chunk. A part is a JSON string (its UTF-8 bytes),
+  a repeat descriptor `{"repeat": "<string>", "count": <n>}` (the string's UTF-8 bytes `n` times; the string
+  non-empty, `n` an integer of at least 1) or a byte descriptor `{"hex": "<hex>"}` (the bytes of a non-empty,
+  even-length, lower-case hex string, for bytes a JSON string cannot carry: a BOM split across chunks, a line that is
+  not valid UTF-8). A descriptor has exactly those keys; a descriptor alone is written as a one-part array.
+
+So good frames followed in the same chunk by a frame over 1 MiB are one chunk `["data: 1\n\n", {"repeat": "a",
+"count": 1048577}]`, not two chunks. Both shape tests (`fixtures.rs`, `fixtures.test.ts`) check that every chunk of
+every case matches this encoding, and every reader that feeds the cases (the Rust framing and relay tests, the
+TypeScript fixture test) expands chunks by it and nothing else.
