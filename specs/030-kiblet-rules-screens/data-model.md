@@ -198,7 +198,7 @@ interface Snapshot {
 type Modal =
   | { is: 'item'; kind; id; rule: string | null; step: 'read' | 'confirm-reject' | 'confirm-stop' }
   | { is: 'public'; version: string; after: 'approve' | 'save' | null; takenAway: boolean;   // FR-040
-      approved: Answer | null }                // only after a loss that was stored after all: by whom, when
+      answer: Answer | null }                  // only after a loss that was stored after all: by whom, when
   | { is: 'form'; rule: string | null; step: 'write' | 'check-characters' };
 ```
 
@@ -366,8 +366,9 @@ that come first after an approval and to a change that the person has not confir
 
 - *(a)* The details show the approval for public projects, and the version is in force: they get the rule already. The
   modal says by whom it was approved for them and when.
-- *(b)* The version applies to no public project, or the own flag is `false`. For a version for one project: the project
-  is private and has the rule without this yes. For all projects: no public project needs this yes.
+- *(b)* The version applies to no public project, or the own flag is `false`. For a version for one project that is in
+  force: the project is private and has the rule without this yes. In every other case only: no public project needs
+  this yes. A version that is not in force gets no sentence that a project has it.
 
 If the data goes back to what was agreed, the question comes back. If it goes to something else, row 11 follows. An own
 flag that changes to `null` leads to row 11 first, then to row 11a. If it was `null` from the start, row 11a is there at
@@ -375,9 +376,12 @@ once. A stopped rule or a replaced version is row 8; a state that is not in forc
 public projects. In rows 10a and 11a the modal shows the text of the rule, but not what public projects would get.
 
 Tests: the approval in first details, in details that come later, and after "Go on with the new state"; the version
-applies to none, for one project and for all; the own flag `false` and `null`, from the start and later, each back to
-`true`; a stopped rule with and without a list entry, and one with an approval for public projects. In each no yes is
+applies to none, for one project and for all, in force and not; the own flag `false` and `null`, from the start and
+later, each back to `true`; a stopped rule with and without a list entry, and one with an approval for public projects. In each no yes is
 offered or sent.
+
+A result that has ended does not count for row 11 of U. The warning about hidden characters names only what the modal
+shows, so not a refusal that row 7 replaced. A loss that was there before the screen gets row 7 and no message.
 
 **The first line and the title of U.** They say only what the screen knows in that row.
 
@@ -400,8 +404,10 @@ lost approval of the open modal does not come to row 7 in this case (next paragr
 there, then details with an answer of somebody else; a yes and a no; with and without the missing yes for public
 projects; an approved version that is not in force any more: nothing about public projects or the tab "Approved".
 
-In rows 7 and 8 no yes can come any more. So the modal does not say there which rules a yes would end, what
-it would take away from public projects, or that Studio asks about them next. Tests: a yes and a no in the details of a version that ends other rules.
+In rows 7 and 8 no yes can come any more. So the modal does not say there which rules a yes would end or leave, what it
+would take away from public projects, or that Studio asks about them next, and no heading speaks of the time after the
+yes. Tests: a yes and a no in the details of a version that ends other rules, and of one that contradicts a rule that
+stays; row 8 with the same content.
 
 **A lost approval that was stored (US3-4, FR-037).** It counts as done, so U takes the place of the open modal, as after
 `stored` (US4-3), if all of these hold when details end the loss:
@@ -411,7 +417,7 @@ it would take away from public projects, or that Studio asks about them next. Te
 - it applies to a public project and has no approval for those.
 
 U then has the version of these details, and its start line gets the focus. Somebody else can have approved the rule, so
-the first line says who approved it and when, from the details (`approved`), and not "You approved it". `takenAway` is
+the first line says who approved it and when, from the details (`answer`), and not "You approved it". `takenAway` is
 as it was when the approval was sent. The short message that waits until U closes has the words of a loss that is
 settled after closing ("Messages"). In every other case row 7 applies.
 
@@ -431,7 +437,7 @@ in force; no lost approval; a loss that was there before the screen. For a save:
 | P, Q | it no longer waits; after a loss also that Studio cannot tell how it was answered |
 | R, U; `view.rules` has another version of the same `rule` | a newer version of this rule counts now; it is in the tab "Approved" |
 | R, U; `view.rules` was read and has none | this rule does not count any more |
-| R, U; `view.rules` has no items to look at | this version does not count any more |
+| R, U; `view.rules` has no items to look at, or was read before the details that say it is gone | this version does not count any more |
 | R after a lost stop, if no newer version counts | also that Studio cannot tell if it was this answer that stopped it |
 | U after a loss | also that Studio cannot tell if this answer arrived |
 
