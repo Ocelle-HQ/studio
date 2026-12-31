@@ -37,6 +37,15 @@ is defined). The failures are assertion failures (no rows, no controls, no event
   `studio-external-tools-screen.a11y.test.ts` (the button names were read from the inner control's text, a `<slot>`,
   always empty; `buttonName` now asserts the inner control has no `aria-label` and holds the default slot, then reads
   the slotted text).
+- `packages/mission-shell/test/shell/intents.test.ts` (pre-existing, amended in review round 1 fix `ffdca1f5`,
+  FR-004 kind 1, ARCH-001): its non-vacuity counts (40 to 45 pairs, 23 to 28 distinct events, 9 to 10 hosting tags,
+  40 to 45 counted entries) and one EXPECTATIONS entry per `studio-external-tools-screen` pair (mounted at
+  `/settings/tools` over the recorded settings fixture host: the four forwarded intents each send exactly one
+  settings request through `settingsIntent`; `studio-open-diagnostics` sends none and navigates to
+  `/settings/diagnostics/git` through `openDiagnostics`). `test/shell/helpers.ts` `mountAt` now forwards the
+  `settings` and `projectId` options. The sweep runs only in the dormant `unit` project: here it is type-checked by
+  svelte-check (0 errors); a run with a local-only configuration stops at the absent `@spec-kitty/elements` that
+  `sk-mission-shell` imports. It is named in `handoff-14.md` re-run item 17.
 
 ## Deviation: the scaffold's `status` property
 
