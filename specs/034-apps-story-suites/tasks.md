@@ -54,7 +54,7 @@ the texts live here and T020/T029 encode them in the runner.
   `apps/desktop/tsconfig.full.json` extends it and adds `src/main.ts`; the wrapper runs exactly the argv above for the
   variant (`--full` selects the second) and filters nothing but the `@spec-kitty/*` suppression of plan D3. If 016
   lands other texts, the desktop suite exits 2 with `could not start: typecheck script differs from the runner's
-  fixed command` until one side changes; 016's T031 check names this pair.
+  fixed command` until one side changes. The orchestrator sends this precondition to the 016 lane at the tasks gate (016's T031 at `46a422ba` does not yet name it); T049 records it in the mapping.
 - **dashboard-web.** 017 T002: `typecheck` = `svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output
   human-verbose`; the runner runs `svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output
   machine-verbose` (the same apart from the output flag, D3).
@@ -94,7 +94,9 @@ the mission-shell result entries for every existing fixture are byte-equal befor
 
 ### Tests (red commit)
 
-- [ ] T002 [P] [US5] Add `tooling/speckit/test/story-ts-map.test.mjs`: `mapVitest(report, code, unhandled, {pkgDir,
+- [ ] T002 [P] [US5] Add `tooling/speckit/test/story-ts-map.test.mjs`, which loads `../bin/story-ts-map.mjs` with a
+  dynamic `import()` inside each test (an absent module is an assertion failure, exit 1, not a module-not-found 2 on
+  the red run; the repository's pattern for a module a phase adds): `mapVitest(report, code, unhandled, {pkgDir,
   testRoots, rule: "014"})` and `mapTypecheck("svelte-check", …)` on recorded output copied from the existing
   mission-shell fixtures, asserting the same `{exit, files, outside, unhandled}` and svelte-check entries as today;
   the vitest problem strings `no tests ran`, `no report`, `could not start`, `tool exit <code>`, `report could not be
@@ -152,7 +154,7 @@ output of any range equals today's plus `"shared_only":[]` and empty `leg_inputs
   globs with and without a `!` negation (plan D2).
 - [ ] T011 [US4] Pin the invariants: `LEG_SUITES` never in `suites`; `shared_only ⊆ suites ∩ PACKAGE_SUITES`; on the
   repository's own history range `HEAD~1..HEAD` the output keys and today's keys agree. Commit T008–T011 alone;
-  `red.sh 2 phase` must report `"red":true`.
+  `red.sh 2 phase` must report `"red":true` and `"tests_only":true`.
 
 ### Implementation
 
@@ -183,14 +185,19 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
 ### Tests (red commit)
 
 - [ ] T014 [P] [US1] Add `tooling/speckit/test/fixtures/apps-desktop/` (a stand-in package: `package.json` with the
-  re-pin record's scripts, `tsconfig.json`, `src/`, `test/` with a passing, a failing and a helper file, `e2e/`), and
+  re-pin record's scripts, `tsconfig.json` without `src/main.ts`, `tsconfig.full.json` extending it and adding
+  `src/main.ts`, a recorded wrapper stand-in `scripts/typecheck.mjs` that runs exactly the re-pin record's argv for
+  its variant, a variant without `src/main.ts` and one with it, `src/`, `test/` with a passing, a failing and a helper file, `e2e/`), and
   recorded `tsc --pretty false` outputs (clean, test-located TS2322, TS2307 in a test, a diagnostic in `src/`, one in
   `e2e/`, the `@spec-kitty/*` diagnostic in `packages/mission-ui/`, the same specifier in `apps/desktop/src/`,
   another code in `packages/mission-ui/`, unparsable lines) and `tsc --showConfig` outputs (covering, missing a test
   file).
 - [ ] T015 [P] [US1] Extend `story-ts-map.test.mjs`: `mapTypecheck("tsc", …)` on T014's outputs per
   contracts/exit-mapping.md (desktop rows), the suppression recorded in `suppressed` (data-model.md `T.suppressed`),
-  the `tsc` vocabulary strings, and `mapVitest(…, rule: "034")` making any exit other than 0/1 a 2.
+  the `tsc` vocabulary strings, and `mapVitest(…, rule: "034")` making any exit other than 0/1 a 2. Pin plan D3's
+  pair test: for each pair of the re-pin record (desktop both variants, dashboard-web), the runner's argv equals the
+  expected script apart from the machine-output flag; for the desktop wrapper, equals the argv the fixture's wrapper
+  stand-in runs for that variant.
 - [ ] T016 [P] [US1] In `story-suites.test.mjs`, pin the desktop ownership rows and runner (contracts/selection.md):
   `apps/desktop/test/x.test.ts` → `desktop`; `apps/desktop/e2e/a.test.mjs` → `node` and owned by `desktop`;
   `apps/desktop/x.test.ts` uncovered; `apps/desktop/ipc-fixtures/a.json` selects `desktop` and `cargo`;
@@ -201,14 +208,19 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
   missing a test file → 2; the coverage check and every `desktop` result entry and log line hold worktree-relative
   paths only, with the stub `tsc --showConfig` printing absolute paths (FR-017); `typecheck:full` chosen only by `STORY_TEST_DESKTOP_TYPECHECK` (and, in a hand run, by
   `src/main.ts` existing); package not a workspace member → 2; `STORY_TEST_SHARED_ONLY=desktop` with the manifest
-  absent → `{"not_run":"package absent"}`, exit from the other suites; every suite not run → 2; selected by an owned
+  absent → `{"not_run":"package absent"}`, exit from the other suites; `STORY_TEST_SHARED_ONLY` holding two
+  suites (newline-separated) with one manifest absent → only that one not run; a test importing a package that is
+  not installed → 2 (SC-001); every suite not run → 2; selected by an owned
   path with the manifest absent → 2.
 - [ ] T018 [US1] In `tdd-check-counted-exit.test.mjs`, a base result file holding a not-run `desktop` entry and a
   cargo 2 accepted by `compileRed` counts as 1 (`countBase` neutral, plan D10). In `tdd-check.test.mjs`, pin that
   `red.sh` and `tdd-check.sh` compute `STORY_TEST_DESKTOP_TYPECHECK` once from the phase HEAD (red commit for
   `red.sh`; data-model.md "Runner environment" `STORY_TEST_DESKTOP_TYPECHECK`) and pass the same value to the base,
   scaffold and HEAD worktree runs, with a base tree lacking `src/main.ts` and a HEAD tree holding it (FR-008, analysis
-  C3); a stub runner on `PATH` records the environment it receives. Commit T014–T018 alone; `red.sh 3 phase` must
+  C3), and the same for `STORY_TEST_LEG_ONLY` (data-model.md "Runner environment" `STORY_TEST_LEG_ONLY`): a base tree
+  without a `tauri` key and a HEAD tree with one give `studio-desktop` in every run (FR-008's fixture phase); the
+  fixture's `story-config.yml` `test_command` names a stub runner that records the environment it receives (the flow
+  runs the runner through `test_command`, as `tdd-check.test.mjs` already does). Commit T014–T018 alone; `red.sh 3 phase` must
   report `"red":true` and `"tests_only":true`.
 
 ### Implementation
@@ -256,7 +268,10 @@ dashboard, D10 neutral skipped.
   `test_pathspec` matches `apps/dashboard/web/test/integration/launcher.ts` (FR-006); `test/e2e/x.spec.ts` runner
   `dashboard-web`.
 - [ ] T025 [P] [US3] In `story-test-exit.test.mjs`, runner cases with stub `svelte-check`, `vitest`, `cargo`: unit
-  green/red; integration: no file with and without the config → skipped, no build, not 2, no problem; file present
+  green/red; typecheck: script absent, differing from the re-pin record's text, or holding `--noCheck`/`&&` → 2 with
+  the `tsc`-style `could not start` string, the runner running only its fixed svelte-check argv; coverage check
+  (plan D3, svelte-check's `--tsconfig`) missing a test file → 2 with `could not start: typecheck does not cover
+  <relative path>`; integration: no file with and without the config → skipped, no build, not 2, no problem; file present
   and config absent → 2; build failure → 2 with errors; file collecting zero tests → 2 `no tests ran`; the build
   command is `cargo build --locked --offline --workspace --bins --message-format=json` with the cargo suite's
   `CARGO_TARGET_DIR`; e2e spec logged with the fixed line and never collected, and a type error located in the e2e
@@ -273,7 +288,8 @@ dashboard, D10 neutral skipped.
 
 - [ ] T028 [US3] Add phase 4's new test files to the `package.json` lists. `story-suites.mjs`: `dashboard-web` joins `SUITES` and `PACKAGE_SUITES`; ownership rows (fixtures
   with `cargo`); `countBase` treats a skipped tool as neutral. `story-config.yml`: add `:(glob)apps/dashboard/web/test/**`.
-- [ ] T029 [US3] `story-test.sh`: `dashboard-web` in `KNOWN` and the hand-run list; typecheck (fixed argv), unit tool,
+- [ ] T029 [US3] `story-test.sh`: `dashboard-web` in `KNOWN` and the hand-run list; typecheck (the re-pin record's fixed argv, the
+  script check against its expected text, the coverage check of plan D3), unit tool,
   integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`); header.
 - [ ] T030 [US3] Sync; `sync-check.mjs` green; `test:scripts` timing note in `reviews/phase-4/notes.md`. (The
   integration-build measurement is T048's, once, in phase 6; analysis D1.)
@@ -319,16 +335,18 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   an opted-in leg → 2; unknown leg → 2; with both legs opted in and every prerequisite present, the stub tools'
   call log shows `pnpm … build:minimal`, then the `studio-stub` build, then the leg's cargo run, in that order
   (SC-001); the run result's top-level `legs` equals `STORY_TEST_LEGS`; the leg entries and log lines hold no absolute
-  path (FR-017).
-- [ ] T036 [US4] Add `tooling/speckit/test/story-legs-pnpm.test.mjs` (listed in `test:story-flow` at T038), a real-pnpm case: pnpm 11.18 with the leg's exact `build:minimal` arguments
+  path (FR-017); per prerequisite case the leg entry's `prerequisites` (data-model.md "Run result file"
+  `suites["studio-desktop"].prerequisites`) holds `"missing"` or `"failed"` for the failing key, `"ok"` for those
+  checked before it and `"skipped"` for those after it, and all `"ok"` on the green case.
+- [ ] T036 [US4] In `tooling/speckit/test/story-test-fixtures.test.mjs` (already in `test:story-flow`; plan
+  structure), add a real-pnpm case: pnpm 11.18 with the leg's exact `build:minimal` arguments
   against a fixture workspace (matching package with the script, no matching package, package without the script),
   pinning the exits (research R7).
 - [ ] T037 [US4] Commit T031–T036 alone; `red.sh 5 phase` must report `"red":true` and `"tests_only":true`.
 
 ### Implementation
 
-- [ ] T038 [US4] Add phase 5's new test files to the `package.json` lists (`story-legs-pnpm.test.mjs` to
-  `test:story-flow`). `story-test.sh`: cargo scope (D5), reverse case, not-built log, never-silent rules (D7), the two
+- [ ] T038 [US4] Add phase 5's new test files to the `package.json` lists. `story-test.sh`: cargo scope (D5), reverse case, not-built log, never-silent rules (D7), the two
   legs with prerequisites and result entries (data-model.md "Run result file" `suites["studio-desktop"]` and
   `suites["e2e-faults"]` with `prerequisites` keys `webkit2gtk`, `build_minimal`, `bundle`, `stub_build`, `xvfb_run`,
   each `"ok" | "missing" | "failed" | "skipped"`; top-level `legs`, `leg_only`, `leg_only_source`); `studio-desktop` and `e2e-faults` in `KNOWN` (never `SUITES`); header with the quotable wording.
@@ -376,14 +394,18 @@ FR-018 mapping.
   wiring; `tdd-check.sh` passes the leg entries to the judge.
 - [ ] T046 [P] Docs: `docs/development-workflow.md` "The red/green check: suites, selection and dependencies"
   (rewrite "four suites", "runs all four", "`cargo test --workspace`"; add the suites, legs, opt-in wording, reverse
-  case, CI regression scope, FR-016 limits); `story-config.yml` prose; the runner header complete.
+  case, CI regression scope, FR-016 limits, the desktop typecheck pairs of the re-pin record with the two tsconfig
+  names; the dashboard's typecheck, unit and integration runs are "tools", "leg" only an opt-in cargo run);
+  `story-config.yml` prose; the runner header complete.
 - [ ] T047 [P] Amend `specs/014-story-test-ts-suites/spec.md` (FR-002, FR-005, FR-008, FR-018, US3-10) and its
   `data-model.md` and contracts with dated amendment notes citing 034.
 - [ ] T048 Measure per quickstart step 6 on the stand-in packages with the workspace's real `tsc`, `svelte-check`
   and vitest (installed offline), and the integration build; write `reviews/phase-6/notes.md` against plan D12's
   targets; an overrun goes to the operator at the phase accept gate.
 - [ ] T049 Write `reviews/phase-6/fr-018-mapping.md`: the commits built against (016, 017 at this phase's date), and
-  per item of 016 T031 and 017 T001 (a, b, c1–c3) the requirement and the test that meets it (research R11). Sync;
+  per item of 016 T031 and 017 T001 (a, b, c1–c3) the requirement and the test that meets it (research R11), plus
+  the desktop typecheck precondition (the re-pin record's pairs, `tsconfig.json` and `tsconfig.full.json`) as an item
+  016's T031 must check. Sync;
   timing note; `test:scripts` total within the CI budget.
 
 ---
