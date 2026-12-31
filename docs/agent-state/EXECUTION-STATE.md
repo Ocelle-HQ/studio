@@ -726,3 +726,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: Operator merged #199 (030) as 650f6fc8. Squash record approved (operator). 029 resumes (T000 main merge confirmed). 028 and 006 told to merge main before final candidate. Posted 028 LAND comment 8238443439.
 - 2026-12-30: 030 squash record PR #209 (gate 9670d2af, landing.json 28ba531b); operator merges. 030 lane done.
 - 2026-12-31: 029 phase 1 blocked (mission-ui test files uncovered in story-suites). Operator: wait for 032 to land; 029 paused after T000 merge 7576bd92/base 16b7e0dc. Note: duplicate triage 029 (kiblet #188 vs shell-settings).
+- 2026-12-31: 029: waiting needs 031 too (mission-ui suite can't load @spec-kitty), so operator switched to (b): frame tests T048/T049 to #14 as text, T046 into mission-shell/test/shell; planner amend, re-gate plan+tasks.
