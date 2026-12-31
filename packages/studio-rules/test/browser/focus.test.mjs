@@ -1,19 +1,27 @@
-// Where the focus goes (plan D16, FR-034): each row of the two tables in data-model.md, without the forms. The rows of a
+// Where the focus goes (plan D16, FR-034): each row of the two tables in data-model.md. The rows of a
 // modal that closes run with and without reduced motion. The focus is never on `body` at the end.
 /* global document */
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { startGallery, supply } from '../support/gallery.mjs';
 import * as dataHelpers from '../support/data.mjs';
 import { approved, detail, five, preview, proposal, publicVersion, read, result, version, view } from '../support/data.mjs';
 import * as screenHelpers from '../support/screen.mjs';
-import { atRest, focusTab, focused, openScreen, openTile, press, selectedTab, theOne } from '../support/screen.mjs';
+import { atRest, focusTab, focused, modal, openScreen, openTile, press, selectedTab, theOne } from '../support/screen.mjs';
 
 // The base of this phase does not have all helpers. So the new ones are looked up when a test uses them, not while the file
 // loads: there each test runs, and fails for what the screen does not do.
 const refused = (...of) => dataHelpers.refused(...of);
 const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
 const openRule = (...of) => screenHelpers.openRule(...of);
+const load = async (name) => (existsSync(new URL(name, import.meta.url)) ? import(new URL(name, import.meta.url).href) : {});
+const later = { ...(await load('../support/forms.mjs')), ...(await load('../support/questions.mjs')) };
+const the = (name) => (...of) => {
+  assert.equal(typeof later[name], 'function', `test/support has ${name}()`);
+  return later[name](...of);
+};
+const [write, toggle, openMore, focusedField, saveResult, question, summary, questionDetail, questionResult] = ['write', 'toggle', 'openMore', 'focusedField', 'saveResult', 'question', 'summary', 'questionDetail', 'questionResult'].map(the);
 
 let gallery;
 before(async () => {
@@ -339,7 +347,7 @@ test('newer data settles a message while its button has the focus: the selected 
     const lost = { ...data, results: [result(second, 'approve', 9, { is: 'lost' })] };
     await supply(page, { view: lost });
     await (await theOne(page, 'button', 'Open this rule')).focus();
-    await supply(page, { view: { ...lost, details: [detail(second, 12)] } });
+    await supply(page, { view: { ...lost, details: [detail(second, 12, 'gone')] } });
     await assertTab(page, 'Waiting for you');
   });
 });
@@ -392,5 +400,154 @@ test('the question from an approved rule: its start line; "Not now": the tile of
     await assertStart(page, 'modal', 'No project gets the rule yet.');
     await press(page, 'Not now');
     await assertTile(page, mine);
+  });
+});
+
+// ---- the form and questions (phase 5) ----
+
+const assertField = async (page, name) => assert.equal(await focusedField(page), name);
+const assertAdd = async (page) => {
+  const { tag, name } = await focused(page);
+  assert.deepEqual([tag, name], ['ocelle-button', 'Add a rule']);
+};
+const WRITTEN = { 'The rule': 'Run the tests before you ask for a review.', Why: 'It saves time.' };
+/** The form for a new rule, with a text and a reason. */
+const adding = (use, options = {}, values = WRITTEN) => {
+  const data = view({ proposals: read([first, second, third]) });
+  return openScreen(gallery, { view: data }, async (page) => {
+    await press(page, 'Add a rule');
+    await write(page, values);
+    return use(page, data);
+  }, options);
+};
+
+for (const reducedMotion of ['reduce', 'no-preference']) {
+  test(`the form for a new rule: its text field; Cancel and Escape: "Add a rule", ${reducedMotion}`, async () => {
+    for (const leave of [(page) => press(page, 'Cancel'), (page) => page.keyboard.press('Escape')]) {
+      await adding(async (page) => {
+        await assertField(page, 'The rule');
+        await leave(page);
+        await atRest(page);
+        await assertAdd(page);
+      }, { reducedMotion }, {});
+    }
+  });
+
+  test(`a new rule is saved: "Add a rule", ${reducedMotion}`, async () => {
+    await adding(async (page, data) => {
+      await press(page, 'Save and approve');
+      await assertStart(page, 'modal', 'You write it');
+      await supply(page, { view: { ...data, results: [saveResult(null, 9, { is: 'stored', version: approved() })] } });
+      await assertAdd(page);
+    }, { reducedMotion });
+  });
+}
+
+test('a waiting rule is changed: its text field; saved: the tile that took its place', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Change the text');
+    await assertField(page, 'The rule');
+    await press(page, 'Save and approve');
+    const after = approved({ rule: second.rule });
+    await supply(page, { view: { ...data, proposals: read([first, third]), results: [saveResult(second.rule, 9, { is: 'stored', version: after })] } });
+    await assertTile(page, third);
+  });
+});
+
+test('a form that changes a rule is closed: the tile of the rule', async () => {
+  await openSecond(async (page) => {
+    await press(page, 'Change the text');
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await assertTile(page, second);
+  });
+});
+
+test('a problem with a field: that field; the check for hidden characters: its start line, and Back: the text again', async () => {
+  await adding(async (page) => {
+    await press(page, 'Save and approve');
+    await assertField(page, 'Why');
+    await write(page, { Why: 'It saves\u200B time.' });
+    await press(page, 'Save and approve');
+    const now = await focused(page);
+    assert.deepEqual([now.start, now.inDialog], [true, true]);
+    await press(page, 'Back');
+    const { inDialog, body } = await focused(page);
+    assert.deepEqual([inDialog, body], [true, false], 'the focus stays in the form');
+  }, {}, { 'The rule': WRITTEN['The rule'] });
+});
+
+test('a kind that does not fit is switched off: the next one, else the one before, else the project', async () => {
+  const of = version({ kinds: ['dance', 'music'] });
+  const none = view({ proposals: read([proposal(of)]), details: [detail(of, 5)] });
+  const data = { ...none, projects: none.projects.map((each) => ({ ...each, kinds: [] })) };
+  await openScreen(gallery, { view: data }, async (page) => {
+    await openTile(page, of.text);
+    await press(page, 'Change the text');
+    await openMore(page);
+    await toggle(page, 'dance');
+    await assertField(page, 'music');
+    await toggle(page, 'music');
+    await assertField(page, 'Project');
+  });
+});
+
+test('the state of the form changes while a button has the focus: the start line; "Go on with the new state": the start line', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Change the text');
+    await (await theOne(page, 'button', 'Save and approve')).focus();
+    await supply(page, { view: { ...data, details: [detail(second, 9, { inForce: approved({ id: 'v-now', rule: second.rule }) })] } });
+    await assertStart(page, 'modal', 'Your version is saved and approved');
+    await press(page, 'Go on with the new state');
+    await assertStart(page, 'modal', 'Your version is saved and approved');
+  });
+});
+
+test('the version of the form is gone while a button has the focus: the start line; "Write it as a new rule": the text field', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Change the text');
+    await (await theOne(page, 'button', 'Save and approve')).focus();
+    await supply(page, { view: { ...data, details: [detail(second, 9, 'gone')] } });
+    await assertStart(page, 'modal', '');
+    await press(page, 'Write it as a new rule');
+    await assertField(page, 'The rule');
+  });
+});
+
+test('the fields are locked while one has the focus: the focus stays in the form', async () => {
+  for (const [label, role] of [['The rule', 'textbox'], ['Project', 'combobox']]) {
+    await adding(async (page) => {
+      await page.locator('studio-rules-screen ocelle-dialog').getByRole(role, { name: label, exact: true }).focus();
+      await supply(page, { status: 'offline' });
+      const { inDialog, body } = await focused(page);
+      assert.deepEqual([inDialog, body], [true, false], label);
+      await page.keyboard.press('Tab');
+      assert.equal((await focused(page)).inDialog, true, `${label}: and Tab goes on from there`);
+    });
+  }
+});
+
+test('Escape while the hidden characters are shown closes the form: "Add a rule"', async () => {
+  await adding(async (page) => {
+    await press(page, 'Save and approve');
+    assert.ok((await theOne(page, 'button', 'Save it anyway')) !== null);
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    assert.equal(await modal(page), null);
+    await assertAdd(page);
+  }, {}, { ...WRITTEN, Why: 'It saves\u200B time.' });
+});
+
+test('a question: the start line, which names the record; answered: the tile that took its place', async () => {
+  const [own, next] = [question(), question({ id: 'q-13', number: 13, title: 'Search without a server' })];
+  const data = view({ questions: read([summary(own), summary(next)]), details: [questionDetail(own, 5)] });
+  await openScreen(gallery, { view: data }, async (page) => {
+    await page.locator('studio-rules-screen ocelle-tab[value="questions"]').click();
+    await openTile(page, own.title);
+    await assertStart(page, 'modal', 'Decision record 12');
+    await press(page, 'Yes, it is decided');
+    await assertStart(page, 'modal', 'Decision record 12');
+    await supply(page, { view: { ...data, questions: read([summary(next)]), results: [questionResult(own, 9, { is: 'stored', version: null })] } });
+    await assertTile(page, { text: next.title });
   });
 });

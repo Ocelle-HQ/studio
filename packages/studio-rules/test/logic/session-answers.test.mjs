@@ -571,7 +571,7 @@ test('the screen appears later, and an answer was stored: no message, and the ti
 
 test('in random sequences the screen offers and sends exactly what data-model.md says', () => {
   const counts = {};
-  for (let seed = 1; seed <= 1000; seed += 1) runAnswers(seed, ['proposal'], 40, counts);
+  for (let seed = 1; seed <= 1000; seed += 1) runAnswers(seed, ['proposal'], 40, counts, { saysNotStored: true });
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) assert.ok(counts[`P${row}`] > 100, `row ${row} came up: ${JSON.stringify(counts)}`);
   assert.ok(counts.approve > 500 && counts.reject > 300 && counts['U by a loss'] > 50, JSON.stringify(counts));
 });

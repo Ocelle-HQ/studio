@@ -2,6 +2,7 @@
 // on: what must be reported is reported.
 /* global window, document */
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { axeProblems, launchBrowser, sentEvents, startGallery, supply, tooWide, visibleWords } from '../support/gallery.mjs';
 
@@ -11,6 +12,9 @@ const NO_YES = /\bApprove\b/;
 const HIDDEN = 'This rule has a character you cannot see';
 const WARNING = new RegExp(HIDDEN);
 const CHANGED = /This rule has changed/;
+const NO_SAVE = /Save and approve/;
+/** What the stories of the form write; it must still be there in every state (US5-14). */
+const WRITTEN = ['Run the full test suite before you open a pull request.', 'A pull request that fails its own tests costs a reviewer time.'];
 /**
  * One row for each story: its id, the words that must be visible, and what must not be; the number of its tiles, and how
  * often a mark is in its modal, where that counts. Each phase adds its rows.
@@ -169,9 +173,60 @@ const CATALOGUE = [
     words: ['Rule for docs-site', 'Studio does not know this project any more', 'So it cannot give it the rule.'],
     not: [/Give it to public projects/, /What (the )?public projects? gets?/, /gets? it already/, /Not now/, CHANGED],
   },
+  // Phase 5: questions about decision records (US6, RUL-10).
+  { id: 'mosaic-questions', words: ['Questions 2', 'Not clear', '12', 'docs/decisions/0012-libraries.md'], not: [/No questions/], tiles: 2 },
+  { id: 'mosaic-no-questions', words: ['Questions 0', 'No questions', 'Kiblet asks here when it cannot tell if a decision record counts.'], tiles: 0 },
+  {
+    id: 'question',
+    words: ['Is this decided?', 'Decision record 12', 'docs/decisions/0012-libraries.md', 'Why Kiblet asks', 'The record', 'It does not become a rule.', 'You cannot change your answer here afterwards.', 'Yes, it is decided', 'No, leave it out'],
+    not: [NO_YES, CHANGED, /agents get this earlier text/],
+  },
+  { id: 'question-details-reading', words: ['docs/decisions/0012-libraries.md', 'The rest is being read'], not: [/Yes, it is decided/, /No, leave it out/, /Read it again/] },
+  { id: 'question-details-unread', words: ['The details could not be read', 'Read it again'], not: [/Yes, it is decided/, /No, leave it out/] },
+  { id: 'question-earlier-text', words: ['If you say yes, agents get this earlier text', 'The record', 'Yes, it is decided'] },
+  {
+    id: 'question-characters',
+    words: ['This record has a character you cannot see', 'Look at: the title, the record, the earlier text, why Kiblet asks, the file.', 'zero-width space'],
+  },
+  { id: 'question-changed', words: ['This question has changed', 'Go on with the new state'], not: [/Yes, it is decided/, CHANGED] },
+  { id: 'question-record-changed', words: ['The decision record changed', 'Your answer was not stored.', 'Go on with the new state'], not: [/Yes, it is decided/, CHANGED] },
+  { id: 'question-answered', words: ['This question was already answered', 'Answered with yes by Ada'], not: [/Yes, it is decided/, /No, leave it out/] },
+  { id: 'question-lost-gone', words: ['This question no longer waits for you', 'Studio cannot tell how it was answered.'], not: [/Yes, it is decided/, /Read it again/] },
+  // The form (US5, RUL-09).
+  {
+    id: 'form-new',
+    words: ['Add a rule', 'You write it, so it counts as soon as you save it.', 'The rule', 'Why', 'Counts for', 'One project', 'All projects', 'Project', 'Priority', 'Only for some work or files', 'Save and approve', 'Cancel'],
+    not: [/goes away/, /Comes from/, CHANGED],
+  },
+  { id: 'form-change-waiting', words: ['Change the text', 'Your version is saved and approved. The proposal goes away.', 'Save and approve'], not: [/The current version counts/] },
+  { id: 'form-change-approved', words: ['Change the rule', 'The current version counts until you save this one.', 'Save and approve'], not: [/goes away/] },
+  { id: 'form-change-approved-waiting', words: ['The current version counts until you save this one.', 'A newer version waits. It goes away too.', 'also in files and logs.', 'Save and approve'] },
+  { id: 'form-ends-others', words: ['Saving ends these rules', 'This version waits there. It goes away too', 'Save and approve'], not: [/Your yes ends/] },
+  { id: 'form-source-and-links', words: ['Comes from', 'Review of pull request 41', 'Links', 'Save and approve'] },
+  { id: 'form-empty-fields', words: ['Write the rule.', 'Write why.', 'Save and approve'] },
+  { id: 'form-field-problem', words: ['This is too long.', ...WRITTEN, 'Save and approve'] },
+  { id: 'form-kinds-not-fitting', words: ['Kinds of work', 'This project does not have this kind of work:', 'docs-site (public)', 'Save and approve'] },
+  { id: 'form-free-kinds', words: ['Kinds of work', 'One on each line', 'Files or folders', 'Save and approve'] },
+  { id: 'form-carriage-return', words: ['has a carriage return', 'Save and approve'], not: [WARNING] },
+  { id: 'form-check-characters', words: [HIDDEN, 'Look at: the rule.', 'zero-width space', 'Save it anyway', 'Back'], not: [NO_SAVE] },
+  { id: 'form-public-statement', words: ['docs-site (public)', 'The project is public, so everyone can read the rule there.', 'Save and approve'], not: [/Studio asks you about/] },
+  { id: 'form-public-later', words: ['Studio asks you about public projects after you save.', 'Save and approve'], not: [/everyone can read/] },
+  { id: 'form-takes-away', words: ['Public projects lose a rule by saving', 'Save and approve'], not: [/with your yes/] },
+  { id: 'form-changed', words: ['This rule has changed', 'Go on with the new state', ...WRITTEN], not: [NO_SAVE] },
+  { id: 'form-project-became-public', words: ['webshop is public now.', 'Go on with the new state', ...WRITTEN], not: [NO_SAVE] },
+  { id: 'form-on-its-way', words: ['Your rule is on its way', ...WRITTEN], not: [NO_SAVE] },
+  { id: 'form-proof', words: ['Studio asks for your password in its own window', ...WRITTEN], not: [NO_SAVE, /on its way/] },
+  { id: 'form-no-proof', words: ['Nothing was sent to your agents', ...WRITTEN, 'Save and approve'] },
+  { id: 'form-offline', words: ['Studio cannot reach your Kiblet', ...WRITTEN], not: [NO_SAVE] },
+  { id: 'form-signed-out', words: ['Your sign-in to Kiblet has ended', 'The rule was not saved.', 'Sign in again', ...WRITTEN], not: [NO_SAVE] },
+  { id: 'form-refused', words: ['Kiblet did not take', 'You can save it again.', ...WRITTEN, 'Save and approve'] },
+  { id: 'form-separate-yes', words: ['Public projects need a yes of their own for this rule', 'Save without the public project', ...WRITTEN], not: [NO_SAVE] },
+  { id: 'form-lost', words: ['Studio does not know if the rule was saved', 'Check if it was saved', ...WRITTEN], not: [NO_SAVE] },
+  { id: 'form-not-stored', words: ['The rule was not saved.', 'You can save it again.', ...WRITTEN, 'Save and approve'] },
+  { id: 'form-not-checked', words: ['Checking it did not work.', 'Check if it was saved', ...WRITTEN], not: [NO_SAVE] },
 ];
 /** The number of stories after this phase. It is written out, so that an empty list fails. */
-const EXPECTED = 81;
+const EXPECTED = 119;
 const WIDTHS = [1280, 900, 390];
 
 let gallery;
@@ -179,6 +234,162 @@ before(async () => {
   gallery = await startGallery();
 });
 after(() => gallery?.close());
+
+// ---- nothing is missing (T056) ----
+
+/**
+ * spec.md, one entry for each scenario, fixture, refusal, state and Edge Case, and in it one for each state: the ids of the
+ * rows that show it, or why there is none. `ACTION`: it is something that a person or the host does, and `CONDITION`:
+ * something that holds in many states; both name the test file that covers it. `CHECK`: a check of US8, without a screen.
+ */
+const ACTION = (file) => ({ why: 'an action', file });
+const CONDITION = (file) => ({ why: 'a condition', file });
+const CHECK = { why: 'a check (US8)' };
+const SPEC = {
+  'US1-1': { 'five waiting rules': ['mosaic-waiting'], 'the order': CONDITION('browser/layout.test.mjs') },
+  'US1-2': { 'an open waiting rule': ['waiting-new'], 'with the keyboard': ACTION('browser/proposal.test.mjs') },
+  'US1-3': { approve: ACTION('browser/proposal.test.mjs') },
+  'US1-4': { 'the short message': ['message-approved'], 'the focus': CONDITION('browser/focus.test.mjs') },
+  'US1-5': { 'the confirmation': ['waiting-confirm-reject'], 'going back': ACTION('browser/focus.test.mjs') },
+  'US1-6': { closing: ACTION('browser/focus.test.mjs'), 'a click outside': ACTION('browser/proposal.test.mjs') },
+  'US1-7': { 'nothing waits': ['mosaic-nothing-waits'], 'its button': ACTION('browser/focus.test.mjs') },
+  'US1-8': { 'no approved rule': ['mosaic-no-approved'] },
+  'US2-1': { markup: ['fixture-markup'] },
+  'US2-2': { 'the warning and the mark': ['fixture-zero-width-space'], 'the tile': ['mosaic-waiting'] },
+  'US2-3': { 'a control character': ['fixture-control-character'], 'a blank sign': ['fixture-blank-sign'], 'unusual spaces': ['fixture-unusual-spaces'] },
+  'US2-4': { spaces: ['fixture-long-row-of-spaces'], tabs: ['fixture-tabs'] },
+  'US2-5': { 'the reason, the source, a file and a link': ['fixture-control-character'] },
+  'US2-6': { 'only Kiblet names the field': ['fixture-kiblet-names-field'] },
+  'US2-7': { 'now and after the yes': ['waiting-change'] },
+  'US2-8': { 'both would count': ['waiting-clash'], 'the other one does not count': ['waiting-clash-not-counting'] },
+  'US2-9': { 'ending rules, and what waits there': ['waiting-ends-others'] },
+  'US2-10': { 'the statement, and what is left out': ['waiting-public-statement'] },
+  'US2-11': { 'right to left': ['fixture-right-to-left', 'fixture-right-to-left-hidden-first'] },
+  'US2-12': { 'one public project': ['waiting-public-later'], 'they lose a rule': ['fixture-takes-away'], 'all projects': CONDITION('browser/proposal.test.mjs') },
+  'US2-13': { 'a part is replaced': ['waiting-replaces-part'] },
+  'US2-14': { 'a waiting rule': ['waiting-details-reading'], 'an approved rule': ['approved-details-reading'], 'a question': ['question-details-reading'] },
+  'US2-15': { 'a waiting rule': ['waiting-details-unread'], 'an approved rule': ['approved-details-unread'], 'a question': ['question-details-unread'] },
+  'US3-1': { 'the new state': ['waiting-changed'], 'going on': ACTION('browser/proposal.test.mjs') },
+  'US3-2': { 'on its way': ['waiting-on-its-way'], 'new data and closing': CONDITION('logic/session-answers.test.mjs') },
+  'US3-3': { 'a proof is needed': ['waiting-proof'], 'it was given': CONDITION('browser/answers.test.mjs'), 'it was not given': ['waiting-no-proof'] },
+  'US3-4': { lost: ['waiting-lost'], 'a question is gone': ['question-lost-gone'], 'it was stored after all': CONDITION('browser/says-public.test.mjs') },
+  'US3-5': { 'a refusal': ['refused-something-else'], 'a newer version': ['refused-newer-version-waiting', 'refused-newer-version'] },
+  'US3-6': { 'answered elsewhere': ['refused-answered'] },
+  'US3-7': { 'after closing': ['message-approved'], 'public projects still need a yes': ['message-public-open'] },
+  'US3-8': { 'a refusal': ['message-refused'], 'a loss': ['message-lost'], 'an ended sign-in': ['message-signed-out'], 'no proof': ['message-no-proof'], 'opened from it': ACTION('browser/answers.test.mjs') },
+  'US3-9': { 'a proof is needed after closing': ['message-proof'] },
+  'US3-10': { 'the focus, and another open modal': CONDITION('browser/focus.test.mjs') },
+  'US4-1': { 'the tiles and their tags': ['mosaic-approved'] },
+  'US4-2': { 'an approved rule': ['approved-rule'], 'public projects do not get it': ['approved-private-only'], 'one public project': ['approved-one-public-project'] },
+  'US4-3': { 'after an approval': ['public-ask'], 'being read': ['public-reading'], 'not read': ['public-unread'], 'after a save': CONDITION('logic/session-form.test.mjs') },
+  'US4-4': { 'all projects': ['public-ask'], 'one public project': ['public-one-project'], 'they stay without it': ['public-taken-away'], 'the yes': ACTION('browser/rule.test.mjs') },
+  'US4-5': { 'each variant, private projects and later ones': ['public-variants'] },
+  'US4-6': { 'the confirmation': ['approved-confirm-stop'], 'a version waits': ['approved-confirm-stop-waiting'] },
+  'US4-7': { 'the offer': ['approved-private-only'], 'the question': ['public-variants'] },
+  'US5-1': { 'the form': ['form-new'], 'the save': ACTION('browser/form.test.mjs') },
+  'US5-2': { 'the proposal goes away': ['form-change-waiting'], 'other rules end': ['form-ends-others'] },
+  'US5-3': { 'the current version counts': ['form-change-approved'], 'a version waits': ['form-change-approved-waiting'] },
+  'US5-4': { 'the source and the links': ['form-source-and-links'] },
+  'US5-5': { 'an empty field': ['form-empty-fields'] },
+  'US5-6': { 'a problem at its field': ['form-field-problem'] },
+  'US5-7': { 'the check': ['form-check-characters'], 'an edit after it': ACTION('logic/session-form.test.mjs') },
+  'US5-8': { 'the statement': ['form-public-statement'], 'asked after saving': ['form-public-later'], 'what they lose': ['form-takes-away'] },
+  'US5-9': { closing: ACTION('browser/form.test.mjs') },
+  'US5-10': { 'the version in force': ['form-changed'], 'the project': ['form-project-became-public'], 'the waiting version, and what saving ends': CONDITION('logic/session-form.test.mjs') },
+  'US5-11': { 'on its way': ['form-on-its-way'], 'a proof is needed': ['form-proof'], 'locked fields': CONDITION('browser/form.test.mjs') },
+  'US5-12': { refused: ['form-refused'], 'no proof': ['form-no-proof'] },
+  'US5-13': { lost: ['form-lost'], 'not saved': ['form-not-stored'], 'not checked': ['form-not-checked'], 'it was saved': CONDITION('logic/session-form.test.mjs') },
+  'US5-14': { 'what was written, in the open form': ['form-changed', 'form-on-its-way', 'form-refused', 'form-lost'], 'opened from the message': ACTION('browser/form.test.mjs') },
+  'US6-1': { 'a question': ['question'] },
+  'US6-2': { 'both answers': ACTION('browser/question.test.mjs') },
+  'US6-3': { 'an earlier text': ['question-earlier-text'] },
+  'US6-4': { 'the record changed while it was open': ['question-changed'] },
+  'US6-5': { questions: ['mosaic-questions'], 'no questions': ['mosaic-no-questions'] },
+  'US7-1': { 'the first reading': ['screen-reading'] },
+  'US7-2': { offline: ['screen-offline'], 'its buttons': ACTION('browser/proposal.test.mjs') },
+  'US7-3': { 'another failure': ['screen-failed'] },
+  'US7-4': { 'an open rule': ['waiting-offline'], 'an open form': ['form-offline'], 'an answer is on its way': CONDITION('logic/session-answers.test.mjs') },
+  'US7-5': { 'the sign-in ended': ['screen-signed-out'] },
+  'US7-6': { 'an open rule': ['waiting-signed-out'], 'after an answer': ['waiting-signed-in-again'], 'an open form, after a save': ['form-signed-out'] },
+  'US7-7': { 'out of date': ['mosaic-out-of-date'], 'reading again': CONDITION('browser/proposal.test.mjs') },
+  'US7-8': { 'one list': ['mosaic-one-list-unread'] },
+  ...Object.fromEntries([1, 2, 3, 4, 5].map((number) => [`US8-${number}`, { 'the check': CHECK }])),
+  'FR-029': {
+    markup: ['fixture-markup'],
+    'zero-width space': ['fixture-zero-width-space'],
+    'control character': ['fixture-control-character'],
+    'blank sign': ['fixture-blank-sign'],
+    'unusual spaces in a row': ['fixture-unusual-spaces'],
+    'a long row of spaces': ['fixture-long-row-of-spaces'],
+    tabs: ['fixture-tabs'],
+    'right-to-left text': ['fixture-right-to-left'],
+    'very long text': ['fixture-very-long-text'],
+    'a yes that takes a rule away': ['fixture-takes-away'],
+  },
+  'FR-020': {
+    'already answered': ['refused-answered'],
+    'a newer version exists': ['refused-newer-version-waiting', 'refused-newer-version'],
+    'stopped or replaced': ['refused-rule-ended'],
+    'a rule it replaces is no longer in force': ['refused-replaced-not-in-force'],
+    'does not cover the reach': ['refused-reach'],
+    'needs a separate yes': ['refused-separate-yes', 'form-separate-yes'],
+    'the record changed': ['question-record-changed'],
+    'the question was answered': ['question-answered'],
+    wait: ['refused-wait'],
+    'all others': ['refused-something-else', 'form-refused'],
+  },
+  'FR-021': {
+    'one project, with its kinds': ['form-new'],
+    'all projects, with free kinds': ['form-free-kinds'],
+    'public projects are named': ['form-public-statement'],
+    'kinds that do not fit, after another project was chosen': ['form-kinds-not-fitting'],
+  },
+  'Edge Cases': {
+    'a text of 10,000 characters': ['fixture-very-long-text'],
+    'a word of 10,000 characters': CONDITION('browser/conditions.test.mjs'),
+    '50 kinds, paths and links, and a long project name': CONDITION('browser/conditions.test.mjs'),
+    'a tile shortens, the modal never': CONDITION('browser/proposal.test.mjs'),
+    'an unknown priority': CONDITION('browser/proposal.test.mjs'),
+    'an unknown state': ['waiting-unknown-state'],
+    'an unknown field with a hidden character': CONDITION('browser/proposal.test.mjs'),
+    'an unknown refusal': CONDITION('browser/answers.test.mjs'),
+    'emoji and flags': CONDITION('logic/hidden.test.mjs'),
+    'scripts that need joiners': CONDITION('logic/hidden.test.mjs'),
+    'line breaks': CONDITION('browser/exact-text.test.mjs'),
+    'a lone carriage return': ['form-carriage-return'],
+    'the item disappears while it is open': ['waiting-gone'],
+    'two quick presses': ACTION('browser/proposal.test.mjs'),
+    'an action in the same moment as a change': ACTION('logic/session-proposal.test.mjs'),
+    'no text for a rule that the answer touches': ['waiting-text-missing'],
+    'a preview is missing': ['waiting-preview-missing'],
+    'a preview failed': ['public-unread'],
+    'a form while an earlier save has no known result': ACTION('browser/form.test.mjs'),
+    '320 x 256 pixels': CONDITION('browser/reflow.test.mjs'),
+    '200 % text, reduced motion and forced colours': CONDITION('browser/conditions.test.mjs'),
+  },
+};
+/** The scenarios of each story of spec.md. It is written out, so that one that is left out here fails. */
+const SCENARIOS = { US1: 8, US2: 15, US3: 10, US4: 7, US5: 14, US6: 5, US7: 8, US8: 5 };
+/** The test files that phase 6 adds (tasks T063 and T064). */
+const PHASE_6 = ['browser/reflow.test.mjs', 'browser/conditions.test.mjs'];
+
+test('each scenario, fixture, refusal, state and Edge Case of spec.md has its rows, or a reason why it has none', () => {
+  const wanted = Object.entries(SCENARIOS).flatMap(([story, number]) => Array.from({ length: number }, (_, index) => `${story}-${index + 1}`));
+  assert.deepEqual(Object.keys(SPEC).sort(), [...wanted, 'FR-020', 'FR-021', 'FR-029', 'Edge Cases'].sort());
+  const ids = CATALOGUE.map(({ id }) => id);
+  const wrong = [];
+  for (const [entry, states] of Object.entries(SPEC)) {
+    if (Object.keys(states).length === 0) wrong.push(`${entry}: no state`);
+    for (const [state, shownBy] of Object.entries(states)) {
+      const where = `${entry}, ${state}`;
+      if (Array.isArray(shownBy)) {
+        if (shownBy.length === 0) wrong.push(`${where}: neither a row nor a reason`);
+        for (const id of shownBy) if (!ids.includes(id)) wrong.push(`${where}: there is no row "${id}"`);
+      } else if (shownBy !== CHECK && !PHASE_6.includes(shownBy.file) && !existsSync(new URL(`../${shownBy.file}`, import.meta.url))) wrong.push(`${where}: there is no test file "${shownBy.file}"`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
 
 // ---- the support itself (T015) ----
 
