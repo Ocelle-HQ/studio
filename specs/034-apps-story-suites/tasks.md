@@ -209,8 +209,9 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
   paths only, with the stub `tsc --showConfig` printing absolute paths (FR-017); `typecheck:full` chosen only by `STORY_TEST_DESKTOP_TYPECHECK` (and, in a hand run, by
   `src/main.ts` existing); package not a workspace member → 2 with `could not
   start: not a pnpm workspace package` in the suite's `problems` (data-model.md "Run result file" suite-level
-  `problems`) and no tool entries; script absent or differing, and coverage missing a file, likewise record their
-  strings in the suite's `problems`, with no `typecheck` entry for a script failure; `STORY_TEST_SHARED_ONLY=desktop` with the manifest
+  `problems`) and `tools` empty; script absent or differing → its string in the suite's `problems` and `tools` empty;
+  coverage missing a file → its string in the suite's `problems`, the `typecheck` entry present and vitest still run
+  and recorded (plan D3 order); `STORY_TEST_SHARED_ONLY=desktop` with the manifest
   absent → `{"not_run":"package absent"}`, exit from the other suites; `STORY_TEST_SHARED_ONLY` holding two
   suites (newline-separated) with one manifest absent → only that one not run; a test importing a package that is
   not installed → 2 (SC-001); every suite not run → 2; selected by an owned
@@ -295,7 +296,9 @@ dashboard, D10 neutral skipped.
   with `cargo`); `countBase` treats a skipped tool as neutral. `story-config.yml`: add `:(glob)apps/dashboard/web/test/**`.
 - [ ] T029 [US3] `story-test.sh`: `dashboard-web` in `KNOWN` and the hand-run list; typecheck (the re-pin record's fixed argv, the
   script check against its expected text, the coverage check of plan D3), workspace membership (plan D2), unit tool,
-  integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`, with the script, coverage and membership causes in the suite-level `problems`); header.
+  integration tool (plan D4), e2e log line; result entry (data-model.md `suites["dashboard-web"]`, with the script, coverage and membership causes in the suite-level `problems`, plan D3's order, and the integration
+  entry's `build_errors` with the fixed problem string after a failed binary build, data-model.md "Run result file"
+  integration `build_errors`); header.
 - [ ] T030 [US3] Sync; `sync-check.mjs` green; `test:scripts` timing note in `reviews/phase-4/notes.md`. (The
   integration-build measurement is T048's, once, in phase 6; analysis D1.)
 

@@ -46,7 +46,8 @@ Adds to 014/032's object:
   record their entries.
 - `dashboard-web` `integration` when it ran: `V` plus `build_errors?` (the cargo entry's `build_errors[]` shape,
   `{code, files, targets}`, plan D4) when the binary build failed; then the vitest run does not start and `V` holds
-  `exit: 2` and no files.
+  `exit: 2`, `files: []`, `outside: []`, `unhandled: 0` and `problems: ["could not start: integration binaries did
+  not build"]`.
 - A not-run suite (FR-019): `{"not_run": "package absent"}`, no `exit`. A skipped tool has no `exit` either. Both
   are neutral: they add nothing to the run's exit and `countBase` neither refuses nor counts them (plan D10).
 - `V` (every vitest tool, mission-shell `logic` included): 014's `{exit, unhandled, files, outside}` plus

@@ -150,7 +150,9 @@ output directly:
   `problems` (data-model.md "Run result file"), for `desktop` and `dashboard-web` alike: `could not start: no <script> script`, `could not start: typecheck script differs from the runner's fixed
   command`, `could not start: typecheck does not cover <relative path>`, `could not start: not a pnpm workspace package`.
   A tool the runner did not start because such a check failed has no entry; svelte-check's and tsc's vocabularies
-  keep tool output only.
+  keep tool output only. Order: workspace membership and the script check run before any tool; when either fails no
+  tool of the suite runs (`tools` empty). The coverage check runs after the typecheck; when it fails the suite's other
+  tools still run and record their entries (data-model.md "Run result file").
 
 **Fixed command** (operator decisions on PLAN-SECURITY-1-001 (a) and PLAN-ARCHITECTURE-1-001 (b)): the runner never
 runs or parses the package's typecheck script. Per suite and variant it holds a pair (the package script text it
@@ -207,7 +209,8 @@ suppressed case, the same specifier in `apps/desktop/src/` (2), another code in 
   package set, so resolver 2 unifies features as the cargo suite does and the shared target directory is reused:
   `cargo build --locked --offline --workspace --bins --message-format=json`, with `--exclude studio-desktop` when the
   crate is leg-only (D5), in the cargo suite's `CARGO_TARGET_DIR` (017 T066 resolves the binaries from
-  `$CARGO_TARGET_DIR/debug/`); a build failure is 2 with its errors recorded as the cargo mapping records them; then
+  `$CARGO_TARGET_DIR/debug/`); a build failure is 2 with its errors recorded as the cargo mapping records them (the integration entry's
+  `build_errors`, data-model.md), and the vitest run does not start; after a successful build,
   `vitest run --config vitest.integration.config.ts`, mapped by D3 (zero collected from an existing file: 2,
   `no tests ran`, operator answer 2-01f).
 
