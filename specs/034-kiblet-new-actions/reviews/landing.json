@@ -1,7 +1,7 @@
 {
   "feature": "specs/034-kiblet-new-actions",
   "followed_up": [],
-  "head": null,
+  "head": "30e6a5fd22a1a53c53f7d74ea9ba970814fcf1a9",
   "landing": {
     "commits": [
       "ce69a266b580e9b872396d8bc7a7acfbd6ac9978",
@@ -35,5 +35,5 @@
     }
   },
   "pr": 223,
-  "squash": null
+  "squash": "dbef07a0b00f88cfb78d2e04e46e79d539848e13"
 }
