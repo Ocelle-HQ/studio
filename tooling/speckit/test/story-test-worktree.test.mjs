@@ -1,7 +1,8 @@
 // #63 reproduction (FR-011, SC-002, plan D9): in a detached worktree of this repository's HEAD, made at the place
 // story_run_tests_at makes it (D2: on the main checkout's filesystem, no node_modules ancestor), the configured
 // setup_command installs the Node dependencies offline, and the configured test_command runs the two hygiene tests
-// that #63 judged without `yaml`: both run and pass, nothing is skipped. Needs the warm pnpm store and cargo cache,
+// that #63 judged without `yaml`: both run and pass, nothing is skipped, and the gate self-tests do not run (specs/032
+// T022: STORY_TEST_NODE_FILES never runs the node suite's gates tool, and the runner logs it). Needs the warm pnpm store and cargo cache,
 // so it is in test:story-flow (D13); without them it fails, it never skips.
 // Run: node --test tooling/speckit/test/story-test-worktree.test.mjs
 import assert from 'node:assert/strict';
@@ -75,5 +76,10 @@ test('the two #63 hygiene files run and pass in a fresh worktree after setup, an
   assert.doesNotMatch(out, /SKIPPED/, quote(out));
   assert.match(out, /story-test: node: ran 2 of 2 files/, quote(out));
   for (const f of HYGIENE) assert.match(out, new RegExp(`story-test: node: ${f.replace(/[.]/g, '\\.')} exit 0`), quote(out));
+  // specs/032 plan D2, D11 (T022): this tree has gates/vitest.config.ts, yet STORY_TEST_NODE_FILES runs only the files
+  // it names, never the gates tool, and says so.
+  assert.ok(existsSync(join(wt, 'gates/vitest.config.ts')), 'the worktree has no gates/vitest.config.ts');
+  assert.ok(out.split('\n').includes('story-test: gate self-tests not run (STORY_TEST_NODE_FILES)'), quote(out));
+  assert.doesNotMatch(out, /story-test: node: gates:/, quote(out));
   assert.equal(tests.status, 0, quote(out));
 });

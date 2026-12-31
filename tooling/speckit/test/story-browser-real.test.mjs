@@ -5,6 +5,11 @@
 // `perf` (run after `unit`, never together), a browser killed mid-run, two runner invocations at once on two copies,
 // and the cache passed from a caller that sets only PLAYWRIGHT_BROWSERS_PATH through an outer runner to an inner one.
 // Flow runs: each red/green pair recorded through red.sh (exit 1) and passed through tdd-check on a fixture phase.
+// mission-shell's browser `unit` project (specs/032 T023; plan D2, D10, D12; SC-001, US2): the fixture
+// tooling/speckit/test/fixtures/browser-shell-pkg (its own vitest config with a Playwright `unit` project and a Node
+// `logic` project, no svelte plugin and no .svelte component, so #203 does not reach it) laid out as
+// packages/mission-shell. First a start test (the browser starts and the unit file's tests run, not a failed start),
+// then a unit test red and green through the mission-shell suite, and the pair through red.sh and tdd-check.
 // Needs the warm pnpm store and the browser cache (STORY_BROWSER_CACHE or PLAYWRIGHT_BROWSERS_PATH), so it is in
 // test:story-flow (plan D10); without them it fails, it never skips.
 // Run: node --test tooling/speckit/test/story-browser-real.test.mjs
@@ -21,6 +26,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const BIN = join(root, 'tooling/speckit/bin');
 const RUNNER = join(BIN, 'story-test.sh');
 const FIXTURE = join(root, 'tooling/speckit/test/fixtures/browser-pkg');
+const SHELL_FIXTURE = join(root, 'tooling/speckit/test/fixtures/browser-shell-pkg');
 const MS = 'packages/mission-shell';
 const MU = 'packages/mission-ui';
 const temps = [];
@@ -367,3 +373,114 @@ for (const [tool, red] of [['unit', RED_UNIT], ['perf', RED_PERF]]) {
     assert.match(phaseLog(d, 'check-head.log'), new RegExp(`mission-ui: ${tool}: ${file.replace(/[.]/g, '\\.')} exit 0`));
   });
 }
+
+// ---- mission-shell `unit` with a real browser (specs/032 T023; plan D2, D10; SC-001, US2) ----
+// The fixture checkout for mission-shell: the workspace's manifests and lockfile, and browser-shell-pkg as
+// packages/mission-shell (its own vitest.config.ts and tsconfig.json over the copied package.json). The fixture has no
+// .svelte component (T023); its tsconfig.json names a `files` entry next to `include`, so svelte-check, which the suite
+// runs with --fail-on-warnings, does not warn that the project has no .svelte input.
+function shellLayout() {
+  const files = {};
+  const copy = (p) => { files[p] = readFileSync(join(root, p), 'utf8'); };
+  for (const p of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json']) copy(p);
+  for (const imp of lockImporters()) copy(imp === '.' ? 'package.json' : `${imp}/package.json`);
+  for (const p of filesUnder(SHELL_FIXTURE)) files[`${MS}/${p}`] = readFileSync(join(SHELL_FIXTURE, p), 'utf8');
+  return {
+    ...files,
+    '.gitignore': 'node_modules/\ntest-results/\n',
+  };
+}
+let shellShared = null;
+const shellFixture = () => {
+  if (!shellShared) {
+    shellShared = repo(shellLayout(), 'story-ms-real-');
+    const s = setup(shellShared);
+    assert.equal(s.status, 0, quote(s.stdout + s.stderr));
+  }
+  return shellShared;
+};
+const RED_SHELL = { [`${MS}/test/clamp.test.ts`]: "import { expect, it } from 'vitest';\nimport { clamp } from '../src/math';\n\nit('clamps into the range, in a browser document', () => {\n  const el = document.createElement('output');\n  el.textContent = String(clamp(5, 0, 3));\n  document.body.append(el);\n  expect(el.textContent).toBe('3');\n  expect(clamp(-1, 0, 3)).toBe(0);\n});\n" };
+const GREEN_SHELL = { [`${MS}/src/math.ts`]: 'export function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport function clamp(x: number, lo: number, hi: number): number {\n  return Math.min(hi, Math.max(lo, x));\n}\n' };
+// A hand run of the mission-shell suite (named in STORY_TEST_ONLY, so it runs `unit`) with `files` for this case only.
+function shellCase(d, files, env = {}) {
+  for (const [p, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(d, p)), { recursive: true });
+    writeFileSync(join(d, p), text);
+  }
+  const file = join(temp('story-ms-result-'), 'result.json');
+  try {
+    const r = spawnSync('bash', [RUNNER], { cwd: d, encoding: 'utf8', env: storyEnv({ STORY_TEST_ONLY: 'mission-shell', STORY_TEST_RESULT: file, ...env }) });
+    return { r, out: defang(r.stdout), result: readResult(file) };
+  } finally {
+    for (const p of Object.keys(files)) rmSync(join(d, p), { force: true });
+    git(d, 'checkout', '-q', '--', '.');
+  }
+}
+const shell = (result) => result?.suites?.['mission-shell'];
+
+test('real browser (mission-shell): the browser-shell-pkg fixture starts the browser and its unit file\'s tests run, not a failed start', { timeout: 600_000 }, () => {
+  const { r, out, result } = shellCase(shellFixture(), {});
+  assert.equal(shell(result)?.browser?.started, true, quote(out));
+  assert.equal(shell(result)?.browser?.cause, null, quote(out));
+  assert.match(out, /story-test: mission-shell: browser: pinned \d+, launched \d+ \(\d+(\.\d+)+\)/);
+  assert.deepEqual(shell(result)?.tools?.unit?.files, { [`${MS}/test/add.test.ts`]: { exit: 0, signals: [] } }, quote(out));
+  assert.deepEqual(shell(result)?.tools?.unit?.unhandled, [], quote(out));
+  assert.equal(shell(result)?.tools?.svelte_check?.exit, 0, quote(out));
+  assert.deepEqual(shell(result)?.tools?.logic?.files, { [`${MS}/test/logic/add.test.ts`]: { exit: 0, signals: [] } });
+  assert.equal(r.status, 0, quote(out));
+  assert.equal(r.stdout.includes(CACHE), false, 'the log holds the cache path');
+});
+
+test('real browser (mission-shell): a failing unit test is exit 1 (unit 1, svelte-check and logic 0), and passes once clamp is implemented', { timeout: 600_000 }, () => {
+  const d = shellFixture();
+  const red = shellCase(d, RED_SHELL);
+  assert.equal(red.r.status, 1, quote(red.out));
+  assert.equal(shell(red.result)?.tools?.unit?.exit, 1);
+  assert.deepEqual(shell(red.result)?.tools?.unit?.files?.[`${MS}/test/clamp.test.ts`], { exit: 1, signals: [] });
+  assert.equal(shell(red.result)?.tools?.svelte_check?.exit, 0);
+  assert.equal(shell(red.result)?.tools?.logic?.exit, 0);
+  const green = shellCase(d, { ...RED_SHELL, ...GREEN_SHELL });
+  assert.equal(green.r.status, 0, quote(green.out));
+  assert.deepEqual(shell(green.result)?.tools?.unit?.files?.[`${MS}/test/clamp.test.ts`], { exit: 0, signals: [] });
+});
+
+// The flow on the mission-shell fixture: the layout above as the main checkout, the installed story extension and an
+// op whose phase 1 starts at the base commit (as flowRepo).
+function shellFlowRepo() {
+  const d = repo(shellLayout(), 'story-ms-flow-');
+  for (const p of ['.specify/scripts', '.specify/extensions/story', 'tooling/speckit/bin']) cpSync(join(root, p), join(d, p), { recursive: true });
+  cpSync(join(root, 'tooling/speckit/extensions/story/story-config.yml'), join(d, '.specify/extensions/story/story-config.yml'));
+  mkdirSync(join(d, 'ops/001-a'), { recursive: true });
+  writeFileSync(join(d, '.specify/feature.json'), '{"feature_directory": "ops/001-a"}\n');
+  writeFileSync(join(d, 'ops/001-a/tasks.md'), '# Tasks\n');
+  writeFileSync(join(d, 'ops/001-a/plan.md'), '# Plan\n');
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'story extension');
+  const base = git(d, 'rev-parse', 'HEAD').trim();
+  mkdirSync(join(d, 'ops/001-a/reviews/phase-1'), { recursive: true });
+  writeFileSync(join(d, 'ops/001-a/reviews/phase-1/base.sha'), `${base}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: phase 1 base');
+  return d;
+}
+
+test('flow (SC-001, US2-1): red.sh records a failing mission-shell unit test with exit 1 through the unit project, and tdd-check passes after the green commit', { timeout: 1_800_000 }, () => {
+  const d = shellFlowRepo();
+  commitFiles(d, RED_SHELL, 'test: red');
+  const rr = spawnSync('bash', ['.specify/extensions/story/scripts/red.sh', '1', 'phase'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+  const rec = lastJson(rr.stdout);
+  const redLog = phaseLog(d, 'red-phase.log');
+  assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${redLog.slice(-4000)}`);
+  assert.equal(rec.tests_only, true);
+  assert.equal(rec.recorded, true);
+  assert.match(redLog, /mission-shell: unit: packages\/mission-shell\/test\/clamp\.test\.ts exit 1/);
+  assert.match(redLog, /mission-shell: browser: pinned \d+, launched \d+/);
+  assert.equal(redLog.includes(CACHE), false, 'the red log holds the cache path');
+  commitFiles(d, GREEN_SHELL, 'feat: green');
+  const tc = spawnSync('bash', ['.specify/extensions/story/scripts/tdd-check.sh', '1'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+  const rep = lastJson(tc.stdout);
+  assert.equal(rep.status, 'pass', `${JSON.stringify(rep)}\n${phaseLog(d, 'check-head.log').slice(-3000)}`);
+  assert.equal(rep.final_tests_on_base_exit, 1);
+  assert.equal(rep.head_exit, 0);
+  assert.match(phaseLog(d, 'check-head.log'), /mission-shell: unit: packages\/mission-shell\/test\/clamp\.test\.ts exit 0/);
+});

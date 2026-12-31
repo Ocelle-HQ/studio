@@ -12,7 +12,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { storyEnv } from './lib/story-env.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -758,4 +758,43 @@ test('D14: the same vitest import error next to a non-empty logic.unhandled[] gi
   assert.equal(rep.final_tests_on_base_counted, 2, JSON.stringify(rep));
   assert.match(rep.final_tests_on_base_reason ?? '', /unhandled/);
   noAbsolutePath(fx);
+});
+
+// ---- countBase for a suite with its own files and tools (specs/032 plan D11, contracts/exit-mapping.md "tdd-check
+// base run", data-model.md; T026): the node suite with the gates tool is judged in parts, on recorded results ----
+const suitesModule = await import(pathToFileURL(join(root, 'tooling/speckit/bin/story-suites.mjs')).href).catch(() => ({}));
+const countBase = (...args) => {
+  assert.equal(typeof suitesModule.countBase, 'function', 'story-suites.mjs exports no countBase(base, scaffold, verdicts)');
+  return suitesModule.countBase(...args);
+};
+const D11_NODE_T = 'tooling/x.test.mjs';
+const D11_GATE_T = 'gates/x.selftest.ts';
+// The base run's node entry: its own files' exit and the gates tool's exit (as the runner records them).
+const nodeWithGates = (filesExit, gatesExit) => ({
+  suites: {
+    node: {
+      exit: Math.max(filesExit, gatesExit),
+      files: { [D11_NODE_T]: { exit: filesExit, signals: filesExit === 2 ? ['module-not-found'] : [], module_errors: [] } },
+      tools: { gates: { exit: gatesExit, unhandled: [], files: { [D11_GATE_T]: { exit: gatesExit, signals: gatesExit === 2 ? ['module-not-found'] : [] } }, outside: [] } },
+    },
+  },
+});
+const GATES_SCAFFOLD = { suites: { node: { exit: 1 } } };
+const accepts = (reason) => ({ accepted: true, reason });
+
+test('countBase (D11): node files 2 with an accepted node verdict and gates 0 count 1 with the node reason', () => {
+  assert.deepEqual(countBase(nodeWithGates(2, 0), GATES_SCAFFOLD, { node: accepts('node files accepted') }), { exit: 1, reasons: ['node files accepted'] });
+});
+
+test('countBase (D11): a part that gave 2 without its own accepting verdict keeps the suite 2 (gates 2 with no node.gates verdict; files 2 with only node.gates accepted)', () => {
+  const gatesOnly = countBase(nodeWithGates(0, 2), GATES_SCAFFOLD, { node: accepts('a node verdict does not cover gates') });
+  assert.equal(gatesOnly.exit, 2, JSON.stringify(gatesOnly));
+  assert.ok(gatesOnly.reasons.some((r) => /node gates/.test(r)), JSON.stringify(gatesOnly));
+  const filesJudged = countBase(nodeWithGates(2, 2), GATES_SCAFFOLD, { 'node.gates': accepts('gates accepted') });
+  assert.equal(filesJudged.exit, 2, `the files' 2 was not judged: ${JSON.stringify(filesJudged)}`);
+  assert.ok(filesJudged.reasons.some((r) => /^node: gave 2/.test(r)), JSON.stringify(filesJudged));
+});
+
+test('countBase (D11): node files 2 and gates 2, both accepted under node and node.gates, count 1 with every reason', () => {
+  assert.deepEqual(countBase(nodeWithGates(2, 2), GATES_SCAFFOLD, { node: accepts('node files accepted'), 'node.gates': accepts('gates accepted') }), { exit: 1, reasons: ['node files accepted', 'gates accepted'] });
 });
