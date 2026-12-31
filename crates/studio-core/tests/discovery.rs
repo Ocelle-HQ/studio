@@ -4,6 +4,7 @@
 //! Every no-fallback and every skip case below keeps a valid fallback candidate in place, so a missing rule would
 //! make the case return that candidate instead of passing for the wrong reason. The environment is an explicit
 //! `EnvSnapshot`; no test touches the process environment.
+#![cfg(unix)]
 
 mod common;
 

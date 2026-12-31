@@ -1,5 +1,6 @@
 //! FR-024, FR-013, FR-016, FR-021, NFR-005, NFR-006: the `ConnectionState` hint, checked against `port.ts` on disk,
 //! and the `Core` facade over the fake service.
+#![cfg(target_os = "linux")]
 
 mod common;
 

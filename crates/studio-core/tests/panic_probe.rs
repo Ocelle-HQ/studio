@@ -1,5 +1,6 @@
 //! NFR-005: the panic counter itself works. Every other test asserts the counter is 0, which proves nothing unless a
 //! panic does move it. This binary has one test, so no other test's panic can reach the counter.
+#![cfg(unix)]
 
 mod common;
 

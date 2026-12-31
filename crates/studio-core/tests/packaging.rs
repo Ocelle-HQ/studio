@@ -2,6 +2,7 @@
 //! build never contains it; the tests find the example-built fake next to their own executable and refuse a missing
 //! or stale one; the duplicated claim code of operator decision D3 cannot drift; and the fake writes no request log
 //! that nobody reads.
+#![cfg(target_os = "linux")]
 
 mod common;
 

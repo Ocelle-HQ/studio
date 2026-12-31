@@ -3,6 +3,7 @@
 //!
 //! Its own test binary, with the panic counter of `tests/panic_probe.rs`: each test panics on purpose and checks that
 //! the counter saw exactly its own panic, by its message.
+#![cfg(unix)]
 
 mod common;
 

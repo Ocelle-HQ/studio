@@ -4,6 +4,7 @@
 //! Every case works on paths under its own private scratch directory and never touches the shared claim location:
 //! planting a symbolic link there would break every test binary running beside this one, and a real foreign owner
 //! needs root, so a foreign owner is simulated by passing an `euid` that is not the directory's owner.
+#![cfg(unix)]
 
 mod common;
 

@@ -1,5 +1,6 @@
 //! SC-001, FR-001 to FR-006: the read relay and `forward()` against an independent oracle (the route table read from
 //! disk, a raw-TCP request written by the test, and the raw fake's request log).
+#![cfg(unix)]
 
 mod common;
 

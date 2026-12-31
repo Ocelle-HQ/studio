@@ -5,6 +5,7 @@
 //! guard drops, and scratch directories are removed on drop, so a failing test leaves nothing behind.
 #![allow(dead_code)]
 
+#[cfg(unix)]
 pub mod claims;
 
 use std::future::Future;
@@ -682,10 +683,12 @@ pub fn scratch_name(label: &str) -> String {
 /// A new directory under the system temp directory, removed on drop (also while a failing test unwinds). It is
 /// created fresh with mode 0700 under an unpredictable name ([`scratch_name`]), and an existing path fails the test
 /// instead of being reused (Studio #31).
+#[cfg(unix)]
 pub struct TempDir {
     path: PathBuf,
 }
 
+#[cfg(unix)]
 impl TempDir {
     pub fn new(label: &str) -> Self {
         let path = std::env::temp_dir().join(scratch_name(label));
@@ -703,6 +706,7 @@ impl TempDir {
     }
 }
 
+#[cfg(unix)]
 impl Drop for TempDir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.path);
@@ -861,7 +865,10 @@ pub fn kill_fakes_of(root: &Path) {
 // ---- Core -----------------------------------------------------------------------------------------------------------
 
 use studio_core::discovery::{Discovery, ServiceMissing};
+#[cfg(unix)]
 use studio_core::supervisor::{ManualClock, RecordingSleeper, TokioSleeper};
+// ContractPin, CoreConfig and RestartPolicy are used only by the Unix-only `CoreRig`.
+#[cfg_attr(not(unix), allow(unused_imports))]
 use studio_core::{
     ContractPin, CoreConfig, CoreStatus, RestartPolicy, Subscription, SupervisionState,
 };
@@ -916,6 +923,7 @@ impl Discovery for ToggleDiscovery {
 
 /// A scratch project root with a fake-service scenario, test timings and ports claimed below the ephemeral range.
 /// Dropping it kills every fake of its root (by the exact root argument) and releases its ports.
+#[cfg(unix)]
 pub struct CoreRig {
     pub dir: TempDir,
     pub root: PathBuf,
@@ -928,6 +936,7 @@ pub struct CoreRig {
     pub real_sleeper: bool,
 }
 
+#[cfg(unix)]
 impl CoreRig {
     pub fn new(launches: &[&str], crash_after_ms: Option<u64>) -> Self {
         let dir = TempDir::new("core");
@@ -996,6 +1005,7 @@ impl CoreRig {
     }
 }
 
+#[cfg(unix)]
 impl Drop for CoreRig {
     fn drop(&mut self) {
         #[cfg(target_os = "linux")]

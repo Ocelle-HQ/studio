@@ -155,7 +155,7 @@ exact `Gate: rust` command of contracts/ci.md passes; its seven plants fail as d
   Prerequisites: T008 (the targets in `rust-toolchain.toml`). Paths: adds
   `crates/studio-workspace-check/tests/cross_target.rs` and `specs/016-desktop-host/reviews/phase-1/red-t113.log`;
   modifies `crates/studio-core/src/supervisor/process.rs`
-- [ ] T009 [US7] Gate the Unix-only helpers in `crates/studio-core/tests/common/` (`claims.rs` and the Linux-only
+- [X] T009 [US7] Gate the Unix-only helpers in `crates/studio-core/tests/common/` (`claims.rs` and the Linux-only
   helpers of `mod.rs`) with `#[cfg(target_os = "linux")]` or `#[cfg(unix)]` as each needs, and gate each test file of
   T002's Linux-only list with a file-level `#![cfg(...)]`; an example of that list keeps a `main` on every target (its
   body gated, with a `#[cfg(not(unix))]` stub `main`, because a file-level gate would remove `main`). `claims.rs` exists

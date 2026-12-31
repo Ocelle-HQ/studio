@@ -5,6 +5,7 @@
 //! The discovery count is read only after `handle.stop()` has returned: the supervisor processes its commands in
 //! order, so every earlier retry has run by then and the count does not depend on timing. The accepted window between
 //! the drain and the `Stopped` publish (research.md R5) is not asserted either way.
+#![cfg(unix)]
 
 mod common;
 
