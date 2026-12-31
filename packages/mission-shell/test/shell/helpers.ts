@@ -49,6 +49,8 @@ export async function mountAt(route: string | undefined, options: MountOptions =
     ...(rest.host === undefined ? {} : { host: rest.host }),
     ...(rest.copy === undefined ? {} : { copy: rest.copy }),
     ...(rest.clock === undefined ? {} : { clock: rest.clock }),
+    ...(rest.settings === undefined ? {} : { settings: rest.settings }),
+    ...(rest.projectId === undefined ? {} : { projectId: rest.projectId }),
   };
   const mounted = mountShell(target, shellOptions);
   const shell = target.querySelector('sk-mission-shell');

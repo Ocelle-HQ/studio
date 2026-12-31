@@ -93,7 +93,11 @@ or one parameterized case; every assertion listed must hold.
     offered.
 17. **Mounted-shell External tools flows**: the `studio-external-tools-screen` element rendered by the shell for
     `#/settings/tools`, its five intents reaching the shell's forwarding commands, and the result shown in the
-    element (see 029's spec, US3 to US5).
+    element (see 029's spec, US3 to US5). Run with it the intent sweep
+    `packages/mission-shell/test/shell/intents.test.ts`, amended by 029 (phase 4 review round 1, ARCH-001) to the
+    new table: 45 pairs, 28 distinct events, 10 hosting tags and 45 counted entries, with one mounted-shell case per
+    `studio-external-tools-screen` pair (the four forwarded intents each send exactly one settings request through
+    `settingsIntent`; `studio-open-diagnostics` navigates to `/settings/diagnostics/git` through `openDiagnostics`).
 18. **SC-004 in the dashboard stories**: tabbing through the External tools stories of the dashboard (read-only)
     presentation reaches 0 focusable mutating or probing controls.
 19. **Story review and visual baselines**: review the `Shell/Settings` (SET-S-20 to SET-S-27) and
