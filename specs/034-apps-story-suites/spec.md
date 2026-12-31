@@ -86,6 +86,17 @@ the desktop suite for desktop paths only.
    suite is not selected (the crate stays with cargo).
 5. **Given** a non-`*.test.ts` helper under `apps/desktop/test/` (for example a scripted IPC transport), **When** a red
    commit changes it, **Then** it counts as a test file and the desktop suite covers it.
+6. **Given** a change to `apps/desktop/e2e/run.test.mjs`, **When** suites are selected, **Then** the `node` suite runs
+   it as today and the desktop suite is selected too (for its typecheck); the desktop vitest project does not collect
+   it.
+7. **Given** `main` with neither `apps/desktop/package.json` nor `apps/dashboard/web/package.json`, **When** a range
+   that changes only shared inputs (for example `Cargo.lock` or a file under `tooling/speckit/`) runs, **Then**
+   `desktop` and `dashboard-web` are recorded as not run because their packages are absent, and the run's exit is the
+   one the existing suites give, as before the mission (FR-019, SC-003).
+8. **Given** a worktree where `apps/desktop/package.json` exists and `apps/dashboard/web/package.json` does not,
+   **When** a shared-input-only range runs, **Then** the desktop suite runs and its result counts, and
+   `dashboard-web` is recorded as not run because its package is absent; **and** when the range instead changes a
+   path under `apps/dashboard/web/`, `dashboard-web` is 2 (absent root, 014 US3-10) unless FR-012 counts it.
 
 ---
 
@@ -112,6 +123,11 @@ green at HEAD; `tdd-check` reports `pass`, and any other cause of exit 2 on base
 4. **Given** a test importing a relative module that the scaffold adds (absent on base, present at HEAD), **When**
    the final tests run on base, **Then** it counts as red under the FR-018 conditions, and a bare package specifier
    or a module absent at HEAD keeps it at 2.
+5. **Given** the scaffold run of scenario 2 where the phase also overlays a helper (for example
+   `test/integration/launcher.ts`) and the dormant `test/e2e/x.spec.ts`, **When** every overlaid `*.test.ts` file a
+   vitest leg collects fails on an assertion and the helper and the spec file show no diagnostic or only
+   test-located diagnostics outside the unresolved set, **Then** the absent-package rule (FR-012) counts the suite as
+   red; **and** when the helper shows an unresolved-set diagnostic or a diagnostic outside the test tree, it stays 2.
 
 ---
 
@@ -165,16 +181,24 @@ a machine without webkit2gtk or `xvfb-run` (stubbed).
    (every member).
 2. **Given** `default-members` without `studio-desktop`, **When** the cargo suite runs without an opt-in, **Then**
    it builds and tests the default members only.
-3. **Given** a changed test under `apps/desktop/src-tauri/tests/` and no opt-in to the `studio-desktop` leg, **When**
-   suites are selected, **Then** the file is `uncovered` and the run exits 2, naming the leg that would run it.
-4. **Given** a phase opted in to the `studio-desktop` leg on a machine with webkit2gtk, **When** the run starts,
+3. **Given** `default-members` that excludes `studio-desktop`, a changed test under `apps/desktop/src-tauri/tests/`
+   and no opt-in to the `studio-desktop` leg, **When** the test command runs, **Then** the cargo suite is selected
+   (the file is not `uncovered`: the cargo suite owns it), the cargo suite is 2 with a log line naming the
+   `studio-desktop` leg as the one that would run the file, and the run exits 2.
+4. **Given** the same change in a workspace with no `default-members`, **When** the test command runs, **Then** the
+   cargo suite runs every member, `studio-desktop`'s tests included, as today, and the file's result decides the exit.
+5. **Given** `default-members` that excludes `studio-desktop`, a change only to non-test files of the desktop crate
+   (for example `apps/desktop/src-tauri/src/wire.rs`, its `Cargo.toml` or `build.rs`) and no opt-in, **When** the test
+   command runs, **Then** the cargo suite is 2 with a log line naming the `studio-desktop` leg, never 0: the changed
+   crate was neither built nor tested.
+6. **Given** a phase opted in to the `studio-desktop` leg on a machine with webkit2gtk, **When** the run starts,
    **Then** `build:minimal` runs first and then cargo builds and tests `studio-desktop`; an assertion failure is 1
    and a build error 2.
-5. **Given** the same opt-in on a machine without webkit2gtk (or with no frontend bundle after `build:minimal`),
+7. **Given** the same opt-in on a machine without webkit2gtk (or with no frontend bundle after `build:minimal`),
    **When** the leg runs, **Then** it exits 2 with that cause recorded, never 0 or 1.
-6. **Given** a phase opted in to the `e2e-faults` leg, **When** it runs, **Then** the crate's `e2e-faults` tests run
+8. **Given** a phase opted in to the `e2e-faults` leg, **When** it runs, **Then** the crate's `e2e-faults` tests run
    under `xvfb-run`; with `xvfb-run` missing the leg is 2 with that cause.
-7. **Given** a Rust test that calls items the phase adds, **When** `tdd-check` runs the final tests on base in either
+9. **Given** a Rust test that calls items the phase adds, **When** `tdd-check` runs the final tests on base in either
    opt-in leg, **Then** 014 FR-016 counts it as red under the same conditions as the default cargo run.
 
 ---
@@ -183,7 +207,7 @@ a machine without webkit2gtk or `xvfb-run` (stubbed).
 
 A reviewer reading `tdd-check` output or the result file sees the cause when a vitest tool (mission-shell `logic`,
 the desktop suite, the dashboard web unit and integration legs) collected no tests or failed at tool level, in the
-same `problems[]` shape svelte-check uses.
+same `problems[]` shape svelte-check uses today: an array of strings, one per cause (Key Entities, "Problem entry").
 
 **Why this priority**: diagnostics only; no exit changes. Folded in so the result-file shape changes once.
 
@@ -193,11 +217,15 @@ entry and an unchanged exit 2.
 **Acceptance Scenarios**:
 
 1. **Given** vitest `logic` collects zero tests, **When** mission-shell runs, **Then** it exits 2 and its tool entry
-   carries a `problems[]` entry naming "no tests ran".
-2. **Given** a new suite's vitest run writes no report or exits with a tool error, **When** the suite runs, **Then**
-   it exits 2 and records a `problems[]` entry with that cause.
-3. **Given** an assertion failure or a module error, **When** the suite runs, **Then** no `problems[]` entry is added
-   for it (those keep their own records).
+   carries `problems`, an array of strings, one of which begins with `no tests ran`.
+2. **Given** a new suite's vitest run writes no report, **When** the suite runs, **Then** it exits 2 and the tool's
+   `problems` array holds a string beginning with `no report`; **given** instead it exits with code 3, a string
+   beginning with `tool exit 3`.
+3. **Given** an assertion failure, a module error, a file-level error, an unhandled error or a diagnostic (any cause
+   of FR-002 outside FR-013's closed list), **When** the suite runs, **Then** no `problems[]` entry is added for it
+   (those keep their own records), and a tool with no problem has no `problems` key, as svelte-check today.
+4. **Given** svelte-check's existing tool-level failures, **When** mission-shell runs, **Then** its `problems` entries
+   are the same strings as before the mission.
 
 ### Edge Cases
 
@@ -206,9 +234,16 @@ entry and an unchanged exit 2.
   phase opted in, the `studio-desktop` leg; without the opt-in a changed fixture under the desktop crate's tests is
   handled as in User Story 4 scenario 3.
 - A change to a shared input (root manifests, lockfile, `tooling/speckit/`, …) selects every path-selected suite as
-  today. It never selects an opt-in leg by itself.
-- A suite selected while its package is absent in the worktree (for example on base) is 2, as for any absent suite
-  root, unless the FR-018-style package rule (FR-010) counts it in `tdd-check`'s final-tests-on-base run.
+  today. It never selects an opt-in leg by itself. A `desktop` or `dashboard-web` suite selected only through a
+  shared input whose package is absent in that worktree is not run: it is logged and recorded in the run result as
+  not run because its package is absent, it is never a pass, and it does not change the exit (FR-019).
+- A `desktop` or `dashboard-web` suite selected by a path it owns while its package is absent in the worktree (for
+  example on base) is 2, as for any absent suite root (014 US3-10), unless the absent-package rule (FR-012) counts it
+  in `tdd-check`'s final-tests-on-base run.
+- A `*.test.mjs` file under `apps/` stays with the `node` suite, which runs it as today; the desktop and dashboard web
+  vitest legs never collect it. A changed path under `apps/desktop/e2e/` also selects `desktop` (for its typecheck);
+  `apps/desktop/e2e/**` is not part of the package's test tree, so a typecheck diagnostic there is 2 (a diagnostic
+  outside the test tree, FR-002).
 - An opt-in that names a leg the runner does not know, or that is present for a phase that changes no desktop path,
   is reported: the first is 2; the second runs the leg and logs that no changed path required it.
 - `STORY_TEST_ONLY` can never drop a leg the phase opted in to (014 FR-009 applies to opt-ins too).
@@ -248,8 +283,19 @@ entry and an unchanged exit 2.
 - **FR-008**: The `cargo` suite MUST build and test the workspace's `default-members` when the root manifest
   declares them, and every member otherwise (today's behaviour). Every other rule of the cargo suite (offline,
   locked, shared target directory, build errors from the compiler's JSON, failing binary attribution, overlaid
-  files outside a built package as 2) MUST apply unchanged to the default scope, and an overlaid cargo test file in
-  a member outside the scope that ran MUST be 2 with a log line naming the leg that would run it.
+  files outside a built package as 2) MUST apply unchanged to the default scope. When the range changes any file of a
+  workspace member outside the scope that ran (a test file, an overlaid test file, or a non-test file such as its
+  sources, its `Cargo.toml` or `build.rs`) and no leg that ran in this run built and tested that member, the cargo
+  suite MUST be 2 with a log line naming the member and the leg that would run it (constitution VIII: a check that
+  did not run is never a pass). In this mission the only such leg is `studio-desktop` for `studio-desktop`.
+  [NEEDS CLARIFICATION: which members form "the scope". 016 at its pin sets `default-members = ["crates/studio-core",
+  "apps/dashboard/server"]`, which leaves out `studio-stub` and 016's `workspace-check` as well as `studio-desktop`;
+  read literally, this requirement then makes every phase that changes `crates/studio-stub/**` or
+  `crates/workspace-check/**` exit 2 with no leg to run them (016 phase 1's HEAD included), while 016's own `Gate:
+  rust` tests `--workspace --exclude studio-desktop`. Options: (a) the scope is `default-members` as triage 034 says,
+  and 016 must add every member it wants tested to `default-members` or to an opt-in leg; (b) the scope is every
+  member except those only an opt-in leg runs (`studio-desktop`), whatever `default-members` says; (c) another rule
+  the operator names.]
 - **FR-009**: There MUST be two opt-in cargo legs, never selected by paths alone:
   - `studio-desktop`: runs the desktop package's `build:minimal`, then builds and tests the `studio-desktop`
     package. It MUST be 2 with the cause recorded when the system packages it needs (webkit2gtk) are absent, when
@@ -269,17 +315,25 @@ entry and an unchanged exit 2.
 - **FR-012**: In `tdd-check`'s final-tests-on-base run only, a `desktop` or `dashboard-web` suite that is 2 because
   its package root is absent on base MUST count as red (1) when all hold, and MUST stay 2 otherwise: the package
   root is absent at base and present at the scaffold and at HEAD; `reviews/phase-N/scaffold.sha` exists; in the
-  final-tests-on-scaffold run that suite gives exit 1 with every overlaid test file of the suite red on an
-  assertion or a test-located diagnostic outside the unresolved set, and no other unusable signal; and every other
-  suite in the run gives 0 or 1 or is accepted by its own rule. `tdd-check` records the raw exit, counted exit and
+  final-tests-on-scaffold run that suite gives exit 1 with no unusable signal, where (i) every overlaid `*.test.ts`
+  file that one of the suite's vitest legs collects has at least one failed assertion and no file-level error, and
+  (ii) every other overlaid file of the suite (helpers under `test/**` and `test/e2e/**/*.spec.ts`) shows no
+  typecheck diagnostic other than test-located diagnostics outside the unresolved set; and every other suite in the
+  run gives 0 or 1 or is accepted by its own rule. A package is absent when its package manifest
+  (`apps/desktop/package.json`, `apps/dashboard/web/package.json`) is absent, whatever else exists under its
+  directory. `tdd-check` records the raw exit, counted exit and
   reason, as for FR-016 and FR-018. Red commits, the scaffold run and HEAD are not affected.
 - **FR-013**: Every vitest tool (mission-shell `logic`, `desktop`, `dashboard-web` unit and integration) MUST record
-  a `problems[]` entry in svelte-check's shape when it runs no tests, writes no report, cannot start, or fails at
-  tool level other than an assertion or module error (#152). Exits do not change. The result-file schema is
-  documented where 014 keeps it.
-- **FR-014**: Spec 014 MUST be amended (FR-002, FR-005, FR-008, FR-018 and the data model) to name the new suites,
-  legs, ownership, opt-in and counting rules; `story-config.yml`'s prose, `story-test.sh`'s header and
-  `docs/development-workflow.md` MUST describe them.
+  a problem entry (Key Entities) in its tool entry's `problems` array for each tool-level cause, and only for these
+  (the closed list, each entry beginning with the text given): it collected no tests (`no tests ran`), it wrote no
+  report (`no report`), it could not start (`could not start`), it exited with a code other than 0 or 1 (`tool exit
+  <code>`, as svelte-check), or its report could not be parsed (`report could not be parsed`). Every other cause of 2
+  in FR-002 (file-level error, resolution error, unhandled error, unresolved-set diagnostic, diagnostic outside the
+  test tree) and every cause of 1 keeps its own record and adds no problem entry (#152). Exits do not change.
+  svelte-check's entries do not change. The result-file schema is documented where 014 keeps it.
+- **FR-014**: Spec 014 MUST be amended (FR-002, FR-005, FR-008, FR-018, US3-10 for FR-019's shared-input exception,
+  and the data model) to name the new suites, legs, ownership, opt-in and counting rules; `story-config.yml`'s
+  prose, `story-test.sh`'s header and `docs/development-workflow.md` MUST describe them.
 - **FR-015**: No required CI job and no workflow file MAY be added or changed, and `pnpm test` and the meaning of
   any vitest config MUST NOT change. Every change under `tooling/speckit` MUST reach its synced copies (014 FR-013).
 - **FR-016**: No new package dependency MAY be added without an operator gate; the tests use fixtures under
@@ -287,6 +341,12 @@ entry and an unchanged exit 2.
 - **FR-017**: The run result and logs MUST contain no absolute path (014 rule); a path outside the worktree is null.
 - **FR-018**: The mission MUST record the 016 and 017 commits it was built against (re-pinned at tasks time) and
   list, per item of 016 T031 and 017 T001 (a, b, c1–c3), the requirement that meets it.
+- **FR-019**: When a `desktop` or `dashboard-web` suite is selected only because the range changes a shared input
+  (no changed path it owns) and its package is absent in that worktree (FR-012's definition), the suite MUST NOT run
+  and MUST NOT be 2 for that reason: it is logged and recorded in the run result as not run, with the cause "package
+  absent", and it does not count as a pass. The exit is decided by the suites that ran; if no suite is left to run,
+  the run is an empty selection (014 US3-6, exit 2). A suite selected by any path it owns keeps 014 US3-10 (absent
+  root is 2), subject to FR-012. This narrows 014 US3-10 for these two suites only (FR-014).
 
 ### Key Entities
 
@@ -295,8 +355,10 @@ entry and an unchanged exit 2.
 - **Opt-in leg**: a cargo run (`studio-desktop`, `e2e-faults`) that runs only when the phase opted in or an
   override adds it; has prerequisites whose absence is a recorded cause of 2.
 - **Phase opt-in record**: the committed per-phase statement of which legs the phase runs.
-- **Problem entry**: `{tool, cause, detail}`-style record in a tool's `problems[]`, shared by svelte-check and every
-  vitest tool.
+- **Problem entry**: one string in a tool entry's `problems` array, beginning with the fixed text of its cause
+  (FR-013) and optionally followed by detail; the shape svelte-check records today, unchanged, now shared by every
+  vitest tool. A tool with no problem has no `problems` key.
+- **Not-run record**: the run result's record that a selected suite did not run and why (FR-019); never a pass.
 
 ## Success Criteria *(mandatory)*
 
@@ -306,19 +368,24 @@ entry and an unchanged exit 2.
   for each listed unusable cause, with no case misclassified (every case in User Stories 1–4 has a test).
 - **SC-002**: A changed test file under `apps/desktop/test/**` or `apps/dashboard/web/test/**` is never `uncovered`
   when its suite is selected, and a changed file outside the paths a suite runs is still `uncovered`.
-- **SC-003**: On `main` with no apps packages and no `default-members`, every existing suite gives the same exit and
-  the same result file (apart from the new `problems[]` entries) as before the mission.
+- **SC-003**: On `main` with no apps packages and no `default-members`, every run gives the same exit as before the
+  mission, and every existing suite the same result-file entry apart from the new problem entries of vitest tools
+  (FR-013); the only other additions are the not-run records of `desktop` and `dashboard-web` (FR-019).
 - **SC-004**: The per-worktree cost of each new suite and leg is measured and recorded (the plan sets the target);
-  a phase that changes no `apps/` path pays none of it.
+  a phase that changes no `apps/` path pays none of it for a package absent in its worktree (FR-019), and pays it
+  for a present package only when it changes a shared input. No phase pays for an opt-in leg it did not opt in to.
 - **SC-005**: The 016 T031 and 017 T001 checks can each be answered from the documented rules alone, item by item.
-- **SC-006**: Zero new required CI jobs, workflow changes or package dependencies.
+- **SC-006**: Zero new required CI jobs or workflow changes, and zero new package dependencies without a recorded
+  operator gate (FR-016).
 
 ## Assumptions
 
 - The apps' packages use the scripts 016 and 017 plan (`typecheck`, `test`, `test:integration`, `build:minimal`) and
   their vitest configs select the paths named above; the plan pins names against the re-pinned commits.
 - The suite ids `desktop` and `dashboard-web` and the leg ids `studio-desktop` and `e2e-faults` are working names; the
-  plan may rename them before 016 and 017 quote them.
+  plan may rename them before 016 and 017 quote them. 016 T031 at its pin already names the legs `studio-desktop` and
+  `e2e-faults` and stops 016 if they are offered differently, so a rename of a leg id needs a matching change in
+  016's T031 before this mission lands.
 - This sandbox has no webkit2gtk; the `studio-desktop` and `e2e-faults` legs are tested with stubbed prerequisites,
   and a real run is recorded as not run here.
 - Mission 032 lands first; its `mission-ui` suite and `BROWSER_SUITES` are taken as given when implementation starts.
