@@ -219,16 +219,20 @@ A message is known by the `order` of its result. Closing a short message removes
   "Approved", is there only while the version still needs that yes (US3-7), and not when another message says that this
   version was given to them. The two are compared by the version, never by the text. "Public projects get it from now
   on" is there only if the version is in force. In every other case the message says only that the rule was approved, by
-  whom and when if that is known. A message that loses such a sentence later is not announced again.
+  whom and when if that is known. That agents get the rule from now on is said only while the version is in force. An
+  item that left its list counts as gone here, as in row 8. What was read once stays known if the host takes the details
+  away. Closing one message never brings a sentence back into another. A message that loses such a sentence later is not
+  announced again.
 - The messages of US3-8 say what happened. What the person can do is added only while the newest details are not `gone`
   and do not show an answer.
 - A lost approval whose modal is closed: if newer details show that the rule was approved and that public projects still
   need a yes (row 7), a short message takes the place of the one about the loss. It says who approved it and when, that
   public projects do not get it yet, and that it can be given to them in the tab "Approved". It is announced and counts
-  as a new message, so its number is not in `there`.
+  as a new message, so its number is not in `there`. If the own flag is `false` or `null`, it says only who and when.
 
 Known limit: the library needs about 0.3 seconds before it announces a new message. If the person acts within that time
-after a short message appeared, the next message can replace it before it was announced.
+after a short message appeared, the next message can replace it before it was announced. The same holds if new data
+change a message within that time: it can then stay unannounced.
 
 Tests: two results without an action between them (both messages stay, each is announced once), and with one (the second
 replaces the first); two results while a modal is open, then closing it; closing the first of two; a message of US3-8
@@ -421,7 +425,13 @@ come, only while that can come. One place in the code decides this for all modal
 of the version and the own flag. It cannot come
 
 - in rows 6, 7, 8 and 12 of P, R and U, and in rows 10a and 11a of U;
-- in every row, if the version shown is not one that waits (P) or not in force (R, U).
+- in every row, if the version shown is not one that waits (P) or not in force (R, U);
+- in row 11 of U, if the own flag is `null`: row 11a follows, so no yes can come.
+
+The tags of a tile follow the same rule: a listed version that is not in force has no tag about public or private
+projects. In rows 1 to 5 the sentence about the sign-in, the connection or the result stays as it is, also "before you
+answer". The label of the button that closes stays as the table of rows says. In row 7 the own flag is the one of
+`view.projects` if no preview gave one. The title of a waiting rule that is gone or answered does not say that it waits.
 
 There
 
