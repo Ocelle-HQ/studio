@@ -1,0 +1,84 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 2,
+  "phase": 4,
+  "base": "b517e365c93232743d1d8e522bb38eca1c073f94",
+  "head": "cf50e6204378782f5fbb7a2336a4e34bd6f59c6a",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. The diff base..head changes only packages/studio-rules and the feature's own directory. The fixes keep the split: offers.ts alone decides what may be pressed, press() and the buttons both use it, and the element parts import logic, never the other way. session.awaited is state of the step function, not I/O. lint:no-io exit 0."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md; FR-017, FR-018, FR-020, FR-037, FR-040, US3-4, US4-3 to US4-5. ARCH-001 of round 1 is settled: publicRow() in offers.ts reads rows 10a, 11, 11a and 12 before the yes; the three earlier sequences and an approval in later details, a private or unknown project, a version that applies to none and an unknown state offered and sent no yes in my probes, and removing any one of these conditions fails the logic tests. ARCH-002 is settled in words.ts IT_CHANGED. ARCH-003 is settled in mosaic-parts.ts isGivenBy(), which compares the version. ARCH-004 is settled in results.ts settle(): the question opens only for the item that is open and its own version, names the person of the details, and sends nothing by itself; with another modal open that one stays and only the message follows. The internal field is named answer because the data-driven gate reserves the other word; no view or intent type changed. Not kept: US4-3 while a read that was already under way finishes (ARCH-007); a message that is not true (ARCH-008)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md. ARCH-005 of round 1 is settled: T057 to T060 and the list in plan.md name the modules, and T053 and T058 have the message about a question. Order of the fix commits: design, model, red tests, red record, code. Phase 5 can start from here, but its expected number of stories is not right any more (ARCH-009), and the way to save time is not one that plan D10 names (ARCH-010)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; contracts/story-catalogue.md. No workspace member, dependency, lockfile entry, pin or installed Spec Kit copy changed. manifest:check exit 0. The catalogue has 81 rows up to this phase and 119 in all, and every-story.test.mjs expects 81; the numbers in the header of the catalogue, in plan.md and in T056 are older (ARCH-009)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. ARCH-006 of round 1 is settled: data-model.md has 'stored' and 'rule-ended' in the table of what ends a result. Twelve changes to the new logic in a disposable clone, run with five logic test files: eleven were caught. The one that was not, leaving out the check for a no in settle(), changes nothing for consistent data, because a rejected version is not in force. The model of the random sequences has the gaps of ARCH-007 and ARCH-008 too, so it cannot find them. The design commits since b20aa88 stay inside spec.md, which has no change since the base."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone of the head, Node 22.24.0, pnpm 11.18.0, Chromium 159.0.8154.112, 4 cores: typecheck exit 0; 554 logic tests pass; the browser files says-public 18, says 58, rule 23, answers 32, frame 6, focus 49, announce 41, covered 26, proposal 79 and every-story 175 tests pass, none skipped; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check, hygiene and test:terminology exit 0. Limits: the whole check was not run, because the test-first check ran at the same time; its 144 and 149 s are reported to me, not measured by me. Other browser files, test:scripts, test:story-flow, the Cargo suites and the gate-proof legs were not run. CI pins Node 22.22.2; only Chromium ran. The result of the test-first check was not committed at this head and is not judged here."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-007",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The question about public projects can stay at 'is being read' although what they get is there. If the preview was already being read when the person presses 'Give it to public projects', its content is ignored, because it has the number of that same read. There is no yes and no 'Read it again' until the person closes the question and asks again. This came with the fixes of round 1.",
+      "evidence": "packages/studio-rules/src/logic/session.ts:156 calls readingAgain() for every preview without content, also one that is 'reading' under number N; packages/studio-rules/src/logic/differences.ts newer() then drops everything up to N. contracts/intents.md, host duty 1: a preview gets its number when its read starts, so 'reading' N and then content N is the normal course; no duty asks the host to start a second read. Browser probe: approved rule, preview 'reading' 4 in the view, press, then content 4: the modal says 'What public projects get is being read' and offers only 'Not now', also after more data. It happens as well when the person closes the question while read 7 is under way and presses again. The same logic probe on 5c05066, the candidate of round 1, reaches row 15. No old state comes back in: older numbers and an old 'unread' stay out.",
+      "remedy": "Let a read that is already under way end under its own number: do not wait for a greater one when the preview is 'reading' at the press. In a disposable copy this one condition in session.ts passed both probes and all 554 logic tests. Say it in data-model.md, row 14, first ('content under the number of a read that was under way ends it'), teach the model the same, and start with a failing test for the first press and for closing and asking again."
+    },
+    {
+      "id": "ARCH-008",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "After a lost yes for public projects the message can say 'Public projects get it from now on.' about a version that is not in force. Row 12 and row 10a say of the same data that nobody can tell or that no project has it.",
+      "evidence": "packages/studio-rules/src/logic/results.ts settle(): the public question counts as done when publicApproval is there, without a look at the state. Browser probe: give, lost, details with the approval and the state 'ended': the modal closes and this message appears. data-model.md says 'it counts as done' in one place and row 12 'also with an approval' in another; the model of the tests follows the first.",
+      "remedy": "Count it as done only if publicYesInForce() holds, else leave the question open in row 12. Correct the sentence in data-model.md and the model, with a failing test."
+    },
+    {
+      "id": "ARCH-009",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The expected numbers of stories for phase 5 are not right any more. This phase has two new stories, so phase 5 ends with 119, not 117.",
+      "evidence": "contracts/story-catalogue.md:13-14 (37, 79 and 38, 117), plan.md:42 and tasks.md:154 and 193 (T056, 'expected number 117'), beside packages/studio-rules/test/browser/every-story.test.mjs:174 (81) and 119 rows in the catalogue.",
+      "remedy": "Correct these numbers before the red tests of phase 5."
+    },
+    {
+      "id": "ARCH-010",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The time of check leaves no room for phase 5, and the plan to run more test files side by side is not one of the cuts of plan D10. D10 names light and dark side by side next, and the operator if that is not enough.",
+      "evidence": "plan.md:251-255 and contracts/ci-gate.md, goal of 150 s for the gate step in CI; the time reported for this phase is 144 and 149 s on a local machine; phase 5 adds 38 stories and two browser test files. The first cut of D10 is made. Deciding at the start of phase 5 fits D10, which measures again at its end.",
+      "remedy": "Decide it before the red tests of phase 5, and write the way into D10: that no story, theme, width or rule is left out, and that layout.test.mjs still runs first. Measure with the number of cores that CI has. If the goal is still missed, ask the operator."
+    },
+    {
+      "id": "ARCH-011",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The negative margin of the first line is acceptable, but it is not recorded as a gap anywhere. It uses the token for a frame inside a box as a margin, so a new focus width in the library would move the line. The comment says that the line stays in place, but it moves by one pixel.",
+      "evidence": "packages/studio-rules/src/elements/studio-rules-screen/content-parts.ts:22-26: -5 pixels of margin and 4 of padding. Constitution V allows layout CSS with tokens only, and lint:styles exit 0; frame.test.mjs measures the room and that nothing is cut off, at two widths and at 200 %. plan.md D12 and T068 do not name it.",
+      "remedy": "Name it in T068 for component-gaps.md: the library has no room between the focus frame and a line of text that takes the focus. Correct the comment."
+    }
+  ]
+}
