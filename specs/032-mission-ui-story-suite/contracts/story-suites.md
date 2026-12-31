@@ -88,5 +88,7 @@ The runner gives 2 with a cause for: an unknown `<suite>:<tool>` in `STORY_TEST_
 without both of its tools; a browser entry whose suite is in neither `STORY_TEST_REQUIRED` nor `STORY_TEST_SUITES`;
 in a flow run, a required
 `mission-ui` named in neither `STORY_TEST_BROWSER` nor `STORY_TEST_BROWSER_SKIPPED`; a malformed
-`STORY_TEST_BROWSER_SKIPPED` line; `STORY_TEST_GATES` set without `node` required. `STORY_TEST_NODE_FILES` refuses
-`STORY_TEST_BROWSER`, `STORY_TEST_BROWSER_SKIPPED` and `STORY_TEST_GATES` (in place of `STORY_TEST_SVELTE_ONLY`).
+`STORY_TEST_BROWSER_SKIPPED` line; `STORY_TEST_GATES` set without `node` required; a `STORY_BROWSER_TOOL_TIMEOUT`
+that is set, not empty and not a whole number of seconds from 1 to 3600 (before any suite; see exit-mapping.md and
+data-model.md). `STORY_TEST_NODE_FILES` refuses `STORY_TEST_BROWSER`, `STORY_TEST_BROWSER_SKIPPED` and
+`STORY_TEST_GATES` (in place of `STORY_TEST_SVELTE_ONLY`).

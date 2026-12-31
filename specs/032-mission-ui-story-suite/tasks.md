@@ -45,15 +45,19 @@ browser that does not start, a missing package and every other unusable signal a
 only by its own package's tests and never by a shared input alone. 031 needs this phase.
 
 **Independent test**: `node --test tooling/speckit/test/story-browser.test.mjs tooling/speckit/test/story-suites.test.mjs
-tooling/speckit/test/story-test-exit.test.mjs` passes; `node --test tooling/speckit/test/story-browser-real.test.mjs`
-(with the cache) records exit 1 for a red `unit` and a red `perf` fixture and 0 for the green ones.
+tooling/speckit/test/story-test-exit.test.mjs tooling/speckit/test/story-bound.test.mjs` passes; `node --test
+tooling/speckit/test/story-browser-real.test.mjs` (with the cache) records exit 1 for a red `unit` and a red `perf` fixture and 0 for the green ones.
 
-**Test-first**: yes. Red commit (tests only): T001-T007 and T006a, committed in T008. Red evidence: every new test fails because
-`story-browser.mjs`, the `mission-ui` suite, the browser selection keys and the env clearing do not exist.
+**Test-first**: yes. Red commit (tests only): T001-T007 and T006a, committed in T008 (`red.sh 1 phase`). Red
+evidence: every new test fails because `story-browser.mjs`, the `mission-ui` suite, the browser selection keys and the
+env clearing do not exist. Fix round 1 (ARCH-001): a second red commit (tests only), T017a, recorded by `red.sh 1
+fix-1`; its tests fail on assertions because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping
+do not exist; T017b and T017c follow.
 
-**Covers**: US1, US3, US4, US5 scenarios 1-5 and 8 (mission-ui); FR-001, -002, -004 to -007, -010, -011, -012
-(mission-ui and shared inputs); SC-001 (mission-ui), SC-002, SC-003 (phase-1 cases), SC-005, SC-007; plan D1, D2
-(mission-ui), D3 rules 1, 2, 4, 5, D4, D5, D6.
+**Covers**: US1, US3 (including scenario 6), US4, US5 scenarios 1-5 and 8 (mission-ui); FR-001, -002, -004 to -007,
+-010, -011, -012 (mission-ui and shared inputs), FR-019 (mission-ui tools); SC-001 (mission-ui), SC-002, SC-003
+(phase-1 cases, including the timeout and bound cases), SC-005, SC-007; plan D1, D2 (mission-ui), D3 rules 1, 2, 4, 5,
+D4, D5, D6, D12.
 
 ### Tests (red commit)
 
@@ -156,9 +160,10 @@ and bound rows); data-model.md (`STORY_BROWSER_TOOL_TIMEOUT`, tool `cause`). War
 a task here (plan D12, follow-up only). T001-T017 stay as done. Red evidence: the new tests fail on assertions
 because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping do not exist.
 
-- [ ] T017a [US3] Red tests for the bound (plan D12 "Tests"; FR-019, SC-003). Prerequisites: T017. Tests only
-  (`test_pathspec`), committed alone; then run `.specify/extensions/story/scripts/red.sh 1 fix-1`, which must record
-  exit 1 (assertion failures, no module-not-found and no hang).
+- [ ] T017a [US3] Red tests for the bound in `tooling/speckit/test/story-bound.test.mjs` and `tooling/speckit/test/story-test-exit.test.mjs`
+  (plan D12 "Tests"; FR-019, SC-003). Prerequisites: T017. Tests only (`test_pathspec`), committed alone; then run
+  `.specify/extensions/story/scripts/red.sh 1 fix-1`, which must record exit 1 (assertion failures, no
+  module-not-found and no hang).
   Adds: `tooling/speckit/test/story-bound.test.mjs` (`test:scripts`; stub processes, no browser): a command that ends
   under the bound keeps its exit code and output and writes `timed_out: false`; a command that hangs, with a child
   that ignores SIGTERM and a grandchild started in its own process group (as Playwright starts a browser), is ended at
@@ -174,10 +179,11 @@ because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping
   passes the caller's `STORY_BROWSER_TOOL_TIMEOUT` through to the runner. Every runner test with a hanging stub gives
   `spawnSync` its own timeout and, in `after`, kills leftover stub processes by the pid files the stubs write, so the
   red run (no bound yet) ends with assertion failures and leaves nothing running.
-- [ ] T017b [US3] Implement the bound (plan D12, D4; contracts/exit-mapping.md; data-model.md). Prerequisites: T017a
-  (red recorded). Adds: `tooling/speckit/bin/story-bound.mjs` (spawn detached, pass output through, at the bound
-  snapshot the tree by `ps -A -o pid=,ppid=`, SIGTERM group and snapshot, SIGKILL survivors after `--grace-ms`, status
-  file `{timed_out, code, signal}` or `{timed_out, seconds, survivors}`). Modifies: `tooling/speckit/bin/story-test.sh`
+- [ ] T017b [US3] Implement the bound in `tooling/speckit/bin/story-bound.mjs`, `tooling/speckit/bin/story-test.sh` and `package.json`
+  (plan D12, D4; contracts/exit-mapping.md; data-model.md). Prerequisites: T017a (red recorded). Adds:
+  `tooling/speckit/bin/story-bound.mjs` (spawn detached, pass output through, at the bound snapshot the tree by
+  `ps -A -o pid=,ppid=`, SIGTERM group and snapshot, SIGKILL survivors after `--grace-ms`, status file
+  `{timed_out, code, signal}` or `{timed_out, seconds, survivors}`). Modifies: `tooling/speckit/bin/story-test.sh`
   (read and check `STORY_BROWSER_TOOL_TIMEOUT` before any suite, 1-3600, default 300, log the bound and its source
   once; run each mission-ui tool through `story-bound.mjs`; read the status file, not the exit code; pass the
   sentinel `timeout` to `MU_MAP`, which records `{exit: 2, cause: "timeout", unhandled: [], files: {}, outside: []}`
@@ -316,27 +322,38 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
 ### Implementation (green)
 
 - [ ] T036 [US8] In `tooling/speckit/bin/story-suites.mjs` (plan D7): `moduleRed` accepts the three browser tools and
-  `node.gates`, condition 4 requiring `browser.started` for browser tools; svelte-check
-  TS2307 in a mission-shell `unit` test file counted as for `logic` files; importer normalised to the worktree root;
-  `unhandled` must be an array. If `tdd-check.sh` needs more than `common.sh` gives, also
-  `tooling/speckit/extensions/story/scripts/tdd-check.sh` and its synced copy.
+  `node.gates`, condition 4 requiring `browser.started` and no tool `cause` for browser tools (D12: a tool record with
+  `cause: "timeout"` is refused, as T032 tests); svelte-check TS2307 in a mission-shell `unit` test file counted as
+  for `logic` files; importer normalised to the worktree root; `unhandled` must be an array. If `tdd-check.sh` needs more
+  than `common.sh` gives, also `tooling/speckit/extensions/story/scripts/tdd-check.sh` and its synced copy.
 - [ ] T037 [US6] Docs in `specs/014-story-test-ts-suites/spec.md`, `specs/014-story-test-ts-suites/contracts/exit-mapping.md`, `specs/014-story-test-ts-suites/contracts/story-suites.md`, `specs/014-story-test-ts-suites/data-model.md`, `docs/development-workflow.md`, `docs/ci.md`, `tooling/speckit/extensions/story/story-config.yml` and its copy `.specify/extensions/story/story-config.yml` (plan D9, FR-014):
   spec 014 notes on FR-002, FR-005, FR-008's covered and "Not covered" lists,
   open question 1 and the appendix; "superseded in part by 032" headers on 014's `contracts/exit-mapping.md`,
-  `contracts/story-suites.md` and `data-model.md`; `docs/development-workflow.md` suites section (five suites, shared
-  inputs, browser projects selected only by their own tests, the D-1 flag and #203 precondition) and the
-  known-limitation bullet (CI `unit-tests` still dormant, #69 open for its bullet 1; node-suite runs need the cache);
+  `contracts/story-suites.md` and `data-model.md`, the `contracts/exit-mapping.md` header naming the rows 032 adds
+  (browser start, disconnect, and the browser tool `timeout` and bound rows of FR-019); `docs/development-workflow.md`
+  suites section (five suites, shared inputs, browser projects selected only by their own tests, the D-1 flag and #203
+  precondition) and the known-limitation bullet (CI `unit-tests` still dormant, #69 open for its bullet 1; node-suite
+  runs need the cache; each browser tool run is bounded by `STORY_BROWSER_TOOL_TIMEOUT`, whole seconds from 1 to 3600,
+  default 300 s (plan D12); until 031 removes the `@spec-kitty/*` imports, a flow run that selects mission-ui on the
+  real tree gives `mission-ui.unit` 2 `timeout` in its vite-cold worktree; warming vite's cache is a follow-up);
   `docs/ci.md` (`test:story-flow` files); story-config prose, then sync the `.specify` copy and run sync-check.
 - [ ] T038 [US6] Measure (plan D9, FR-013): a throwaway phase range against the real mission-ui in fresh worktrees;
   record the worktree count (N + 3 with a scaffold, N + 2 without; SPEC-4-04), time per worktree, loaded-file counts,
   `test:scripts` time and `test:story-flow` time, as lower bounds, against SC-004's targets; mission-shell `unit` on the
-  real tree as "not started (#203)"; any figure above a SC-004 target is listed for the phase gate. Adds: `specs/032-mission-ui-story-suite/reviews/phase-3/measurements.md`.
+  real tree as "not started (#203)"; a real-tree browser tool run that reaches its bound (plan D12) as "ended at the
+  bound (`timeout`)" with the bound, its source and the cause (the cold vite hang until 031), never as a time or a
+  lower bound against SC-004, and the worktree's figures that include it marked so; any figure above a SC-004 target
+  and every run ended at the bound are listed for the phase gate (as T017c does). Adds:
+  `specs/032-mission-ui-story-suite/reviews/phase-3/measurements.md`.
 
 **Checkpoint**: `pnpm test:scripts`, `pnpm test:story-flow`, hygiene and sync-check pass; `git diff <mission base> --
 .github/workflows/ci.yml gates/dormant.json` is empty, where the mission base is the commit recorded in
 `specs/032-mission-ui-story-suite/reviews/phase-1/base.sha` (the commit T016 calls this mission's base commit); and
-`git grep -nF` over the committed tree at HEAD for the expanded value of `STORY_BROWSER_CACHE` (and of
-`PLAYWRIGHT_BROWSERS_PATH`, if set) finds nothing (SC-005, analysis E7). 031's needs are met.
+`git grep -nF` over the committed tree at HEAD for the expanded value of each of `STORY_BROWSER_CACHE` and
+`PLAYWRIGHT_BROWSERS_PATH` finds nothing (SC-005, analysis E7). A variable is grepped only when it is set and
+non-empty (an empty pattern matches every line); at least one of the two must be set and non-empty, otherwise the
+checkpoint does not pass; `reviews/phase-3/measurements.md` records which variables were checked, by name, never by
+value. 031's needs are met.
 
 ---
 

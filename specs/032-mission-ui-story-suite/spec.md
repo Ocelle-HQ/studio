@@ -581,14 +581,14 @@ case.
   session_01PdRUzLLMTUsYhrGHpfXHck.*
 
 - **FR-019** (ARCH-001): Every browser tool run (a `vitest run` of a browser project: mission-ui `unit`, mission-ui
-  `perf`, mission-shell `unit`) MUST be bounded by a wall-clock limit, each run separately. The plan sets the default
-  and how a caller sets another value; a value that is not a usable bound MUST make the run 2 with a cause before any
-  suite runs. A run that reaches its bound MUST be ended together with every process it started, including a
-  browser started in its own process group, and the tool MUST be 2 with the cause "unusable: tool timed out", logged
-  with the bound in seconds and its source, and recorded in the run result file. A timed-out run MUST NEVER count as
-  0 or 1, whatever report or record it left, and MUST NEVER be retried or given a longer bound by the runner (spec 014
-  FR-010). *Operator decision ARCH-001 = remediate, 2026-12-31, decided by human:MOES-Media, relayed by orchestrator
-  session_01PdRUzLLMTUsYhrGHpfXHck.*
+  `perf`, mission-shell `unit`) MUST be bounded by a wall-clock limit, each run separately. The default bound is
+  300 seconds; the plan sets how a caller sets another value and the values allowed. A value that is not a usable
+  bound MUST make the run 2 with a cause before any suite runs. A run that reaches its bound MUST be ended together
+  with every process it started, including a browser started in its own process group, and the tool MUST be 2 with
+  the cause "unusable: tool timed out", logged with the bound in seconds and its source, and recorded in the run
+  result file. A timed-out run MUST NEVER count as 0 or 1, whatever report or record it left, and MUST NEVER be
+  retried or given a longer bound by the runner (spec 014 FR-010). *Operator decision ARCH-001 = remediate,
+  2026-12-31, decided by human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.*
 
 ### Key Entities
 

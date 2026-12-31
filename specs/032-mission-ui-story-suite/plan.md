@@ -335,8 +335,10 @@ refused case (spec SC-006).
 - **spec 014** (phase 3): notes on FR-002, FR-005, FR-008's covered list and its "Not covered" list (mission-ui
   `*.test.ts` and the included gate self-tests leave it), open question 1 and the appendix pointing here;
   `contracts/exit-mapping.md` and `contracts/story-suites.md` gain a "superseded in part by 032" header pointing to
-  this feature's `contracts/`, and `data-model.md` the same for "Suite" and "Runner environment". No operator id goes
-  into a `contracts/` file (hygiene rule `private-repo-ref`); those headers point to this spec's requirements.
+  this feature's `contracts/` (the `contracts/exit-mapping.md` header names the rows 032 adds: browser start,
+  disconnect, and the browser tool `timeout` and bound rows of FR-019, D12), and `data-model.md` the same for "Suite"
+  and "Runner environment". No operator id goes into a `contracts/` file (hygiene rule `private-repo-ref`); those
+  headers point to this spec's requirements.
 - **This feature's** `contracts/story-suites.md` (suite ids, tools, selection incl. `browser`,
   `browser_not_selected`, `gates`, the transition flag, runner checks), `contracts/exit-mapping.md` (browser start,
   per-tool mapping, disconnect, tool timeout), `data-model.md` (`STORY_BROWSER_CACHE`, `STORY_BROWSER_TOOL_TIMEOUT`, `STORY_TEST_BROWSER`,
@@ -363,7 +365,10 @@ refused case (spec SC-006).
   count per project, gives every figure as a lower bound while files fail to load (2 for the `@spec-kitty` reason,
   and mission-shell `unit` for #203), records the worktree count and the time per worktree so the cost of N red
   commits (N + 3 worktrees) can be computed, and judges SC-004 against the warm fresh-worktree figures. It does not
-  conclude that a budget is met from runs in which most files did not load.
+  conclude that a budget is met from runs in which most files did not load. A real-tree browser tool run ended by the
+  D12 bound (the cold `unit` until 031) is recorded as "ended at the bound (`timeout`)" with the bound, its source
+  and the cause, never as that tool's time or as a lower bound against SC-004; any worktree or total figure that
+  includes it is marked so, and every such run is listed for the phase gate, as the phase-1 evidence (T017c) does.
 
 ### D10. Sync and test placement (FR-015, CI budget)
 
