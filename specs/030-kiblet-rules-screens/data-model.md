@@ -479,7 +479,36 @@ Tests, by the words, for one project and for all, in the tile, R, row 7 of P and
 known, with the modal open and closed; after each of them `reading`, `unread`, a missing detail, an old list, a list
 that is `unread`; then newer details that show the yes as needed again, which bring it back. The same after a stop.
 
-There
+**What was read of a version stays known.** The same holds for the version itself, in the same place in the code: whether
+a waiting one can still be answered, and whether an approved one still counts. It cannot be answered, or does not count,
+any more as soon as one of these says so:
+
+- both: details that are `gone`; it left its list, as in row 8;
+- a waiting one: a stored answer; `answered`; details with content that show an answer or a state that is not one that
+  waits; the list of approved rules, if it has this version;
+- an approved one: a stored stop; `rule-ended`; details with content or a list that show that it is not in force; the
+  list of approved rules, if it has a version of the same `rule` with a greater number; after `newer-version`, details
+  with content that show that the newer version is approved and in force. A newer version that only waits ends nothing.
+
+For a version that was approved, the end of its time as a waiting rule says nothing about whether it counts. Missing,
+being read, unread and old data change nothing. Only details with content and a greater `order` than what was noted last,
+which show that it waits or is in force, take it back.
+
+A version that does not count any more gets no "yet" either. P and R ask this place in rows 1 to 5, 9 and 10, where the
+details do not decide. If the version is over, they leave out what the table below names, P also "waits" in its title, and
+R also the approval for public projects. The sentence of the row and the text of the rule stay. R leaves out a
+version that waits, in every row, if it is over. The messages of US3-8 leave out what the person can do. In rows 11 and 13 to 15 the
+details with content decide, as before; host duty 11 has the host read them again if a list says otherwise.
+
+After `newer-version` the modal is about `next`. It never shows the text of the old version as if it were that of `next`:
+while nothing with content was read of `next`, or it is `gone`, the modal has the sentence of its row without a text.
+What was read of `next` before may stay, as for every other item.
+
+Tests, by the words, for one project and for all: each way above, for P, R, the tile and the messages; after it
+`reading`, `unread` and a missing detail; then newer details that take it back. After `newer-version`: `next` waits, is
+approved, is `gone` and is then read again, with old lists and new ones.
+
+What each of them leaves out when no yes, or nothing else, can come any more:
 
 | Modal | Shows | Leaves out |
 |---|---|---|

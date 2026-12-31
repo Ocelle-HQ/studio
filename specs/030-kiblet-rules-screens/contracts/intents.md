@@ -71,6 +71,8 @@ The host answers by setting `view` and `status` again. There is no reply through
     An approved rule shows what its details say and does not look at `projects`.
 11. After every result `stored`, and after details that show that a lost answer was stored, read the list that it changes
     again, and the details of the item if it is still there. If a list shows a yes for public projects that the supplied
-    details do not have, read these details again too: the open question goes by the details.
+    details do not have, read these details again too: the open question goes by the details. Do the same if a list
+    shows that an open item was answered or does not count any more, and its details do not say so yet: until then an
+    answer is still offered, and Kiblet refuses it.
     Start both after the answer was stored: a read that began before it has a lower number and does not count. Until
     then the screen says only what the result says.
