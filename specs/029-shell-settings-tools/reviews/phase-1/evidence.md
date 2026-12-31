@@ -57,3 +57,46 @@ unchanged, and 030's `test/logic/settings-surface.test.ts` gets no amendment.
 The `settings` layout frame tests for T009 are not written in this mission: they are `handoff-14.md` § A (operator
 option b, plan Complexity Tracking). Reported "not run": "`sk-mission-shell` imports the absent `@spec-kitty/elements`;
 `unit-tests` gate dormant; on #14's re-run list".
+
+## T014: phase head checks
+
+Tested candidate: `762f55a5` (`feat(029-shell-settings-tools): phase 1 — settings routes and navigation`). Red
+commit: `d1a5e8e8` (`red.sh 1 phase`: `tests_only` true, `red` true, `recorded` true, exit 1; `red-phase.log`: the five
+new files and the two R13-amended pins fail on assertions or test-located svelte-check diagnostics against the scaffold
+`23f5c97c`, with no module or syntax error).
+
+| Check (quickstart, CI-gated) | Result on `762f55a5` |
+|---|---|
+| `pnpm --filter @moes-media/mission-shell test:logic` | pass: 28 files, 685 tests (030's `settings-surface.test.ts` unamended and passing) |
+| `pnpm --filter @moes-media/mission-shell typecheck` | pass: 0 errors, 0 warnings |
+| `pnpm lint` | pass |
+| `pnpm lint:no-io` | pass |
+| `pnpm lint:data-driven` | pass |
+| `pnpm lint:styles` | pass |
+| `pnpm manifest:check` | pass (manifest gate ok; `elements.d.ts` current) |
+| `pnpm test:scripts` | pass: 1586 tests |
+| `npm run hygiene` | pass: 0 findings |
+
+R13 amendments: listed above (T007); no other pre-existing test changed.
+
+SC-008 diff (quickstart § Diff check): merge base with `origin/main` `650f6fc8a14ddf4d0241255f8a35c1b4977e75a1`;
+`git diff --name-only 650f6fc8a14ddf4d0241255f8a35c1b4977e75a1...HEAD -- contracts/ packages/mission-ui/src/contract/
+packages/mission-shell/src/core/host.ts` prints nothing (empty, as expected).
+
+Not run, with the reason "`sk-mission-shell` imports the absent `@spec-kitty/elements`; `unit-tests` gate dormant; on
+#14's re-run list":
+
+- the `settings` layout frame tests (`handoff-14.md` § A, items 1 to 4): not written in this mission (operator option
+  b); the frame diff of T009 is for the phase review to read against § A;
+- the runtime assertions of `packages/mission-shell/test/shell/entry.test.ts` (browser `unit` project): its R13 type
+  pins are checked by svelte-check, which passes.
+
+Story review and visual baselines: not run ("`storybook-build` and `visual` dormant; `pnpm storybook` cannot start");
+this phase adds no story.
+
+Notes for the review:
+
+- `packages/mission-shell/src/core/displayed.ts` is not in the phase's Touches list: the widened `Destination` union
+  makes its exhaustive switch need a `settings` case (the project read only, for `snapshot.settings.projectName`).
+- The port's and the snapshot's pending offer is `null`, not the data model's string value: the data-driven gate
+  reserves that word (S1b.1). The meaning is unchanged.

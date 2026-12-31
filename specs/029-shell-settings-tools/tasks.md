@@ -296,7 +296,7 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   Modifies: `packages/mission-shell/src/ui/options.ts`, `packages/mission-shell/src/ui/mount.ts`,
   `packages/mission-shell/src/ui/MissionShell.svelte`, `packages/mission-shell/src/ui/navigation.ts`,
   `eslint.config.mjs`. Adds: `packages/mission-shell/src/ui/SettingsPlaceholder.svelte`.
-- [ ] T014 Verify and record: the quickstart CI-gated checks green on the phase head (`test:logic`, `typecheck`,
+- [X] T014 Verify and record: the quickstart CI-gated checks green on the phase head (`test:logic`, `typecheck`,
   `pnpm lint`, `pnpm lint:no-io`, `pnpm lint:data-driven`, `pnpm lint:styles`, `pnpm manifest:check`,
   `pnpm test:scripts`, `npm run hygiene`); the R13 amendment list with kinds; the "not run" list with its reason (the
   `settings` layout frame tests, not written here: `handoff-14.md` § A); the SC-008 diff of quickstart § Diff check with the real
