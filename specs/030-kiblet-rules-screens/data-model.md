@@ -236,7 +236,8 @@ A message is known by the `order` of its result. Closing a short message removes
 - The message about a yes for public projects says only "Approved for public projects.", for one project and for all.
 - The messages of US3-8 say what happened. What the person can do is added until newer details show the item `gone`,
   answered, or with a state that is not one that waits (P) or not in force (R, U), or it left its list; after a yes for
-  public projects also until its own flag in `view.projects` is `false` or `null`. Then that part goes for good.
+  public projects also until its own flag in `view.projects` is `false` or `null`, or for all projects until none is
+  public. Then that part goes for good.
 - Details from before the result do not count for any message. After an approval the same version can still have details
   as a waiting rule: newer ones with content count, but `gone` does not, because it only stopped waiting.
 - A lost approval whose modal is closed: if newer details show that the rule was approved and that public projects still
@@ -451,7 +452,7 @@ of the version and the own flag. It cannot come
 The tags of a tile follow the same rule: a listed version that is not in force has no tag "Private projects only" or "No
 project gets it yet". The tag "Public project" stays, because it only says what the project is. In rows 1 to 5 the sentence about the sign-in, the connection or the result stays as it is, also "before you
 answer". The label of the button that closes stays as the table of rows says. In row 7 the own flag is the one of
-`view.projects` if no preview gave one. The title of a waiting rule that is gone or answered does not say that it waits.
+`view.projects`. The title of a waiting rule that is gone or answered does not say that it waits.
 
 **After an answer about an approved rule.** From the moment an answer about the version is sent until its result decides
 no longer, its tile and R leave out everything in the form of "yet": the tags "Private projects only" and "No project
@@ -521,7 +522,9 @@ it, a newer version of the same rule in the list of approved rules, and `gone` f
 More of them: after a stored approval, the version that it replaces counts until the list is read again; Kiblet refuses
 an answer to it. If two reads cross, a yes or an end that comes under a lower number than what was noted is not seen
 until the next list. If a restored backup of Kiblet brings back what had ended, the tile says "yet" again only after the
-rule was opened and read.
+rule was opened and read. While P is on its way, lost or being read, it keeps what it said about public projects, also if
+the last one became private. "Your agents get it from now on" stays until the new list or details are there (host duty
+10). Details from before a result that already show an end do not cut its message; the next list does.
 
 A version that does not count any more gets no "yet" either. P and R ask this place in rows 1 to 5, 9 and 10, where the
 details do not decide. If the version is over, they leave out what the table below names, P also "waits" in its title, and
