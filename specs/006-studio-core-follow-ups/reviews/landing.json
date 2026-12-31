@@ -1,7 +1,7 @@
 {
   "feature": "specs/006-studio-core-follow-ups",
   "followed_up": [],
-  "head": null,
+  "head": "753a34171ff588de6632bab816ab1193703d7d85",
   "landing": {
     "commits": [
       "0ffd283f9c38d15aedc63a8fdf02c7a150c97688",
@@ -158,5 +158,5 @@
     }
   },
   "pr": 91,
-  "squash": null
+  "squash": "36397b68d99ca2578e88e47f3e97139a4c93c569"
 }
