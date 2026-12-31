@@ -217,9 +217,7 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
   `red.sh` and `tdd-check.sh` compute `STORY_TEST_DESKTOP_TYPECHECK` once from the phase HEAD (red commit for
   `red.sh`; data-model.md "Runner environment" `STORY_TEST_DESKTOP_TYPECHECK`) and pass the same value to the base,
   scaffold and HEAD worktree runs, with a base tree lacking `src/main.ts` and a HEAD tree holding it (FR-008, analysis
-  C3), and the same for `STORY_TEST_LEG_ONLY` (data-model.md "Runner environment" `STORY_TEST_LEG_ONLY`): a base tree
-  without a `tauri` key and a HEAD tree with one give `studio-desktop` in every run (FR-008's fixture phase); the
-  fixture's `story-config.yml` `test_command` names a stub runner that records the environment it receives (the flow
+  C3) (the `STORY_TEST_LEG_ONLY` half is phase 5's, T032, where T039 computes it); the fixture's `story-config.yml` `test_command` names a stub runner that records the environment it receives (the flow
   runs the runner through `test_command`, as `tdd-check.test.mjs` already does). Commit T014–T018 alone; `red.sh 3 phase` must
   report `"red":true` and `"tests_only":true`.
 
@@ -268,10 +266,12 @@ dashboard, D10 neutral skipped.
   `test_pathspec` matches `apps/dashboard/web/test/integration/launcher.ts` (FR-006); `test/e2e/x.spec.ts` runner
   `dashboard-web`.
 - [ ] T025 [P] [US3] In `story-test-exit.test.mjs`, runner cases with stub `svelte-check`, `vitest`, `cargo`: unit
-  green/red; typecheck: script absent, differing from the re-pin record's text, or holding `--noCheck`/`&&` → 2 with
-  the `tsc`-style `could not start` string, the runner running only its fixed svelte-check argv; coverage check
-  (plan D3, svelte-check's `--tsconfig`) missing a test file → 2 with `could not start: typecheck does not cover
-  <relative path>`; integration: no file with and without the config → skipped, no build, not 2, no problem; file present
+  green/red; typecheck: script absent, differing from the re-pin record's text, or holding `--noCheck`/`&&` → 2,
+  the runner running only its fixed svelte-check argv; coverage check (plan D3, svelte-check's `--tsconfig`) missing
+  a test file → 2. These two checks run before and after svelte-check and are recorded as suite-level causes in
+  `suites["dashboard-web"].problems` with the strings `could not start: no typecheck script`, `could not start:
+  typecheck script differs from the runner's fixed command`, `could not start: typecheck does not cover <relative
+  path>` (data-model.md "Problem entry", suite-level causes); svelte-check's own entry and vocabulary stay unchanged; integration: no file with and without the config → skipped, no build, not 2, no problem; file present
   and config absent → 2; build failure → 2 with errors; file collecting zero tests → 2 `no tests ran`; the build
   command is `cargo build --locked --offline --workspace --bins --message-format=json` with the cargo suite's
   `CARGO_TARGET_DIR`; e2e spec logged with the fixed line and never collected, and a type error located in the e2e
@@ -319,7 +319,11 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   line, duplicate leg, unknown leg → exit 2; a committed `legs.json` that is not valid JSON, has an unknown key or
   a duplicate entry → exit 2 in `legs.sh`, `red.sh` and `tdd-check`), commits the record alone with the fixed message, does nothing when HEAD holds it;
   `red.sh` reads the red commit's record; `tdd-check` applies HEAD's record to every run and lists differing red
-  commits in `legs_differ_at` without failing.
+  commits in `legs_differ_at` without failing. In `tdd-check.test.mjs`, pin that `red.sh` and `tdd-check.sh` compute
+  `STORY_TEST_LEG_ONLY` once from the phase HEAD (red commit for `red.sh`; data-model.md "Runner environment"
+  `STORY_TEST_LEG_ONLY`) and pass it to every worktree run: a base tree without a `tauri` key and a HEAD tree with
+  one give `studio-desktop` in the base, scaffold and HEAD runs (FR-008's fixture phase), the fixture's
+  `test_command` naming a stub runner that records its environment.
 - [ ] T033 [P] [US4] In `scope-check.test.mjs`: `*/reviews/phase-*/legs.json` refused for the implement and review
   roles (`legs_record`), allowed to the orchestrator's script path.
 - [ ] T034 [P] [US4] In `studio-story-workflow.test.mjs`: the `legs` step after the routing step and before
@@ -335,9 +339,14 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   an opted-in leg → 2; unknown leg → 2; with both legs opted in and every prerequisite present, the stub tools'
   call log shows `pnpm … build:minimal`, then the `studio-stub` build, then the leg's cargo run, in that order
   (SC-001); the run result's top-level `legs` equals `STORY_TEST_LEGS`; the leg entries and log lines hold no absolute
-  path (FR-017); per prerequisite case the leg entry's `prerequisites` (data-model.md "Run result file"
-  `suites["studio-desktop"].prerequisites`) holds `"missing"` or `"failed"` for the failing key, `"ok"` for those
-  checked before it and `"skipped"` for those after it, and all `"ok"` on the green case.
+  path (FR-017). `prerequisites` (data-model.md "Run result file" `suites["studio-desktop"].prerequisites`): the
+  runner checks in plan D7's order `xvfb_run`, `webkit2gtk`, `build_minimal`, `bundle`, `stub_build`; per case the
+  failing key holds its value, those checked before it `"ok"`, those after it `"skipped"`. Values: `xvfb-run` or
+  webkit2gtk absent → `"missing"`; no `build:minimal` script → `build_minimal: "missing"`; `frontendDist` outside
+  `apps/desktop` or pnpm non-zero → `build_minimal: "failed"`; no `index.html` → `bundle: "failed"`; stub build
+  failure → `stub_build: "failed"`; green → all `"ok"`; not leg-only in this tree but leg-only at the phase HEAD →
+  `webkit2gtk`, `build_minimal`, `bundle` `"skipped"`, `xvfb_run` and `stub_build` `"ok"`. The same for
+  `suites["e2e-faults"].prerequisites`.
 - [ ] T036 [US4] In `tooling/speckit/test/story-test-fixtures.test.mjs` (already in `test:story-flow`; plan
   structure), add a real-pnpm case: pnpm 11.18 with the leg's exact `build:minimal` arguments
   against a fixture workspace (matching package with the script, no matching package, package without the script),
