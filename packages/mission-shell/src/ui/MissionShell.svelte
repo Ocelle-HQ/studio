@@ -12,7 +12,7 @@
   import { bindIntents } from './bind-intents';
   import ConnectionBanner from './ConnectionBanner.svelte';
   import { UI_COPY } from './copy';
-  import { createFocusReturn } from './focus-return';
+  import { createFocusReturn, restoreAfterRender } from './focus-return';
   import { navigationOf } from './navigation';
   import type { ShellOptions } from './options';
   import RefreshButton from './RefreshButton.svelte';
@@ -51,13 +51,14 @@
   const controller = untrack(() => createShellController({ ...options, afterRender: () => tick(), settingsPort: settingsSession }));
   const mirror = mirrorSnapshot(controller);
   // Focus return of Settings (029 research R5): every snapshot is observed synchronously, so the element focused when a
-  // new return point appears is recorded before the DOM changes; the planned move is made once the view has flushed.
-  // The fallback is the frame's main content region.
+  // new return point appears is recorded before the DOM changes; the planned move is made once the view has flushed and
+  // the frame has finished its update (so after the frame's own overlay focus, phase-2 R1-01). The fallback, and the
+  // target of a section switch, is the frame's main content region.
   let frame: SkMissionShell | undefined = $state();
   const focusReturn = createFocusReturn({ focusContent: () => frame?.focusContent() });
   const releaseFocus = controller.subscribe((next) => {
     focusReturn.observe(next);
-    void tick().then(() => focusReturn.restore());
+    void restoreAfterRender(focusReturn, { flush: () => tick(), frameUpdated: () => frame?.updateComplete });
   });
   let lastClient = untrack(() => options.client);
   let lastRoute = untrack(() => options.route);

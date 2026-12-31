@@ -136,9 +136,11 @@ Transitions:
 
 `{ token: number; target: Element | null }`. Recorded in the synchronous snapshot subscriber when
 `returnPoint.token` changes (deep active element across shadow roots; for entry by the Settings action, the action).
-Used once after `tick()` on arrival at the return destination; dropped when the token clears. Pure decision:
-`focusPlan({ arrivedIsReturn, recorded: { connected, focusable } | null })` → `'recorded' | 'content'`; `'content'`
-calls the frame's public `focusContent()`.
+Used once on arrival at the return destination, after `tick()` and the frame's `updateComplete` (so after the frame's
+own overlay focus); kept across a section switch; dropped when the token clears. Pure decision:
+`focusPlan({ withinSettings?, arrivedIsReturn, recorded: { connected, focusable } | null })` → `'recorded' |
+'content'`; `withinSettings` (a section switch, research R5) answers `'content'`; `'content'` calls the frame's public
+`focusContent()`.
 
 ## ExternalToolsView (session → controller snapshot → screen properties)
 

@@ -86,7 +86,8 @@ or one parameterized case; every assertion listed must hold.
     closing Settings and Back each leave `drawerOpen` and `flyoutOpen` false in the rendered frame.
 15. **Focus restore through the mounted shell** (029 US1 AS1 and AS6, SC-002 focus part): entering Settings from the
     Settings action and closing it puts focus back on the Settings action; when that element is gone, focus goes to
-    the main content region through `focusContent()`; settings-internal navigation moves no focus.
+    the main content region through `focusContent()`; a settings-internal navigation (a section switch) puts focus on
+    the main content region, also when it closes the drawer (mobile tier) or the flyout (collapsed tier).
 16. **PropsHost Settings-action case**: the Settings action (an `ocelle-button` with `aria-pressed`) mounted through
     the shell's PropsHost test host, pressed while in Settings and not pressed elsewhere, absent when no section is
     offered.

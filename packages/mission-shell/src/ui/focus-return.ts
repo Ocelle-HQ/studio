@@ -1,15 +1,19 @@
 // Focus return of Settings (029 research R5, data-model "Focus return"; FR-005, FR-032). The controller keeps the
 // return destination and its token; the view keeps the focus target. `focusPlan` is the pure decision; the rest is
 // the DOM part: the view feeds `observe` every snapshot synchronously (before Svelte flushes the DOM, so the element
-// focused at entry is still focused when a new return token appears) and calls `restore` once after `tick()`.
+// focused at entry is still focused when a new return token appears) and calls `restore` once through
+// `restoreAfterRender`, after its own flush and the frame's update.
 import type { ShellSnapshot } from '../controller/shell-controller';
 import { formatRoute } from '../core/routes';
 
-/** Where focus goes after a navigation: the recorded element, the frame's main content region, or nowhere. */
-export type FocusMove = 'recorded' | 'content' | 'none';
+/** Where focus goes after a navigation: the recorded element or the frame's main content region. */
+export type FocusTarget = 'recorded' | 'content';
+
+/** The move `restore` made: a planned target, or `'none'` when nothing was planned (no navigation since the last one). */
+export type FocusMove = FocusTarget | 'none';
 
 export interface FocusPlanInput {
-  /** The navigation stayed inside Settings (a section or tool change): the view moves no focus. */
+  /** The navigation stayed inside Settings (a section switch): focus goes to the main content region (R5). */
   readonly withinSettings?: boolean;
   /** The shell arrived outside Settings at the destination of the return point it just cleared. */
   readonly arrivedIsReturn: boolean;
@@ -18,8 +22,8 @@ export interface FocusPlanInput {
 }
 
 /** The pure focus decision of a navigation. */
-export function focusPlan(input: FocusPlanInput): FocusMove {
-  if (input.withinSettings === true) return 'none';
+export function focusPlan(input: FocusPlanInput): FocusTarget {
+  if (input.withinSettings === true) return 'content';
   const { recorded } = input;
   return input.arrivedIsReturn && recorded !== null && recorded.connected && recorded.focusable ? 'recorded' : 'content';
 }
@@ -63,8 +67,8 @@ export interface FocusReturnOptions {
 export interface FocusReturn {
   /**
    * Called with every snapshot, synchronously. A new return token records the deep active element; an arrival outside
-   * Settings plans the move that `restore` makes; a navigation inside Settings plans none; a return point cleared
-   * inside Settings drops the record.
+   * Settings plans the move that `restore` makes; a navigation inside Settings plans the content region and keeps the
+   * record; a return point cleared inside Settings drops the record.
    */
   observe(snapshot: FocusSnapshot): void;
   /** Makes the planned move once (after the view has flushed the DOM) and answers which it was. */
@@ -97,6 +101,8 @@ export function createFocusReturn(options: FocusReturnOptions): FocusReturn {
         else if (recorded?.token !== returnPoint.token) {
           recorded = { token: returnPoint.token, route: formatRoute(returnPoint.destination), target: deepActiveElement() };
         }
+        // A section switch (R5, PLAN-A11Y-1-001): the main content region. Entry from outside moves no focus.
+        if (moved && wasInSettings) planned = { move: focusPlan({ withinSettings: true, arrivedIsReturn: false, recorded: null }), target: null };
         return;
       }
       if (!wasInSettings) return;
@@ -125,4 +131,25 @@ export function createFocusReturn(options: FocusReturnOptions): FocusReturn {
       return move;
     },
   };
+}
+
+export interface RenderSteps {
+  /** The view's flush (Svelte's `tick()`); it is what hands the new overlay state to the frame. */
+  flush: () => Promise<unknown>;
+  /**
+   * The frame's pending update (`sk-mission-shell`'s `updateComplete`), read after the flush so it is the update the
+   * flush scheduled; `undefined` before the frame exists.
+   */
+  frameUpdated: () => Promise<unknown> | undefined;
+}
+
+/**
+ * Makes the planned move after the view has flushed and the frame has finished the update that flush scheduled. The
+ * frame closes its drawer or flyout in that update and focuses its own trigger then (`syncDrawer`, `syncFlyout`), so
+ * the planned move must come after it to be the one that holds (phase-2 R1-01).
+ */
+export async function restoreAfterRender(focusReturn: Pick<FocusReturn, 'restore'>, steps: RenderSteps): Promise<FocusMove> {
+  await steps.flush();
+  await steps.frameUpdated();
+  return focusReturn.restore();
 }

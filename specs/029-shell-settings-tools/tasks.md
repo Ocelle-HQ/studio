@@ -371,7 +371,7 @@ The frame tests of the settings flyout toggle and `focusContent()` are not writt
   Adds: `packages/mission-shell/test/logic/settings-sidebar-model.test.ts`.
 - [X] T017 [P] [US1] Create `packages/mission-shell/test/logic/settings-focus-plan.test.ts` for `focusPlan`
   (`data-model.md` focus return): restore the recorded element when connected and focusable, else `focusContent()`;
-  nothing on settings-internal navigation.
+  `focusContent()` on settings-internal navigation (a section switch; research R5, PLAN-A11Y-1-001).
   Prerequisites: T051.
   Adds: `packages/mission-shell/test/logic/settings-focus-plan.test.ts`.
 - [X] T018 [P] [US6] Create `packages/mission-shell/test/logic/settings-overlays.test.ts`: every settings
