@@ -1,0 +1,39 @@
+# Phase 1 evidence: Settings routes and navigation
+
+Phase base: `7576bd924ea52e5bc0a58784d40288011873cd83` (`base.sha`, the merge of `main` with mission 030).
+
+## T001: landed 030 against research R1, R12 and R13
+
+030 squash commit on `main`: `650f6fc8a14ddf4d0241255f8a35c1b4977e75a1 feat(settings): tool vocabulary contract and
+shell settings surface (#73) (#199)`.
+
+| R1 item | Landed | Result |
+|---|---|---|
+| Entry points | `src/settings/host-settings.ts` exports `safeCapabilities`, `safeReadToolInventory`, `safeReadPreferences`, `safeTestTool`, `safeBrowseExecutable`, `safeApplyPreferencesPatch`, `safeRescanTools`; `src/core/late-results.ts` exports `createLateResults`; all re-exported from `src/shell.ts` | same |
+| Types | `SettingsResult`, `RequestEnvelope`, `PatchDetail`, `TestToolRequest`, `BrowseRequest`, `CapabilitySet` (deep contract path) and `LateResults` (`core/late-results`), type-only in `src/shell.ts` | same |
+| Vocabulary | `packages/mission-ui/src/contract/settings/index.ts` re-exports constants, types, decoders and rules: `decodeIntentPayload`, `viewingImpact`, `inventoryTotals`, `offerAction`, `offeredActions`, `isAbsoluteLocation` present; the mission-ui root re-exports the vocabulary (`export * from './contract/settings/index.js'`) | same |
+| Capability names | `CAPABILITIES` = `settings.read`, `settings.write`, `tools.observe`, `tools.scan`, `tools.test`, `tools.browse`, `tools.edit-path`, `diagnostics.read` | same |
+| Intent names | `INTENT_NAMES` = the six `studio-` intents (`studio-settings-patch`, `studio-tool-test`, `studio-tool-browse`, `studio-tools-rescan`, `studio-open-setup-guidance`, `studio-open-diagnostics`) | same |
+| Tool ids | `TOOL_IDS` = `git`, `spec-kitty`, `mission-status`, `specify` | same |
+| Testing entry | `src/testing.ts` exports `createSettingsFixtureHost` and `settingsFixtures` | same |
+| Fixture-host options | `SettingsFixtureHostOptions` has one member, `capabilities` (a capability fixture name or any list of names; default `desktop`) | same (SPEC-3-02's capability option exists) |
+| OQ-1 check order | `safeApplyPreferencesPatch`: `settings.write` → member present → decode the detail (`decodePatchDetail`) → fill the project id → `validatePatch` → a location field needs `tools.edit-path` (`capability-missing`) → host call → `validateResult` | same |
+| Project-bound subjects | `LateResults.issue(subject, binding)` takes `ProjectBinding` (`{ projectBound: false }` or `{ projectBound: true, projectId? }`); `accept(subject, result, currentProject)` checks the echoed id against the recorded binding and, for project-bound entries, the current project | same |
+| Guard form | `test/logic/settings-surface.test.ts` "SC-003 (mount half)" reads every file of `src/Shell.svelte`, `src/ui/**` and `src/controller/**` and fails on the text `safeCapabilities`, `safeReadPreferences`, `safeApplyPreferencesPatch`, `safeReadToolInventory`, `safeTestTool`, `safeBrowseExecutable`, `safeRescanTools`, `createLateResults`, `host-settings`, `late-results`, `settings-fixture` or `contract/settings` | same: matches by text, as R2 and R13 state; the design keeps it green with no amendment |
+| Data-driven gate | `eslint.data-driven.config.mjs` has no settings selector (the guard file says so, architecture note ARCH-013) | same: the intent literals need no allow-list entry (R12) |
+| R12 manifest gate | `scripts/check-manifest.mjs` still accepts only `sk-` events | same (phase 4 extracts and widens it) |
+| R13 pins | `test/logic/routes.test.ts` "covers every screen" and "assigns the layout of each screen"; `test/shell/entry.test.ts` `Destination['screen']`, `MountedShell` literal, `keyof ShellOptions` (seven keys) and the `Omit<ShellControllerOptions, 'afterRender'>` equality | same |
+
+FR-026 inputs from 030's fixtures:
+
+- Failure codes: the fixture host answers only `not-permitted` (a request its declared capabilities do not grant) and
+  `host-failed` (a test of a tool absent from inventory-desktop). `capability-missing` follows from a capability set
+  without the capability. `not-available`, `malformed-answer`, `cancelled` and the FR-024 patch codes are not answered
+  by the fixture host (030 has them only as result documents): `createControllableSettingsHost` supplies them (T012,
+  research R10). `stale` comes from the late-result helper, and `invalid-value` (test) from the shell's own decode;
+  neither is a host answer.
+- Inventory with fewer than four rows: `settingsFixtures` has `inventory-partial` (2 rows) and `inventory-running`
+  (3 rows), but the fixture host always answers inventory-desktop or inventory-dashboard (4 rows):
+  `createControllableSettingsHost` answers an inventory with rows dropped (T012).
+
+No difference needs a 030 contract addition (FR-030): the phase proceeds.
