@@ -264,6 +264,9 @@ declare module 'svelte/elements' {
       'onsk-retry-load'?: (event: CustomEvent<SkRetryLoadDetail>) => void;
       'onsk-select-work-package'?: (event: CustomEvent<SkSelectWorkPackageDetail>) => void;
     };
+    'studio-external-tools-screen': Omit<HTMLAttributes<HTMLElement>, 'status'> & {
+      status?: 'loading' | 'error' | 'empty' | 'ready';
+    };
   }
 }
 
@@ -339,5 +342,6 @@ export interface MissionUiIntents {
     'sk-retry-load': SkRetryLoadDetail;
     'sk-select-work-package': SkSelectWorkPackageDetail;
   };
+  'studio-external-tools-screen': Record<never, never>;
 }
 export type MissionUiTag = keyof MissionUiIntents;

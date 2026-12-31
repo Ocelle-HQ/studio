@@ -2694,6 +2694,65 @@
       "path": "src/elements/sk-work-package-screen/work-parts.ts",
       "declarations": [],
       "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/studio-external-tools-screen/studio-external-tools-screen.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The External tools screen.",
+          "name": "StudioExternalToolsScreen",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "'loading' | 'error' | 'empty' | 'ready'"
+              },
+              "default": "'loading'",
+              "description": "The view state.",
+              "attribute": "status",
+              "reflects": true
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "'loading' | 'error' | 'empty' | 'ready'"
+              },
+              "default": "'loading'",
+              "description": "The view state.",
+              "fieldName": "status"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "studio-external-tools-screen",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "StudioExternalToolsScreen",
+          "declaration": {
+            "name": "StudioExternalToolsScreen",
+            "module": "src/elements/studio-external-tools-screen/studio-external-tools-screen.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "studio-external-tools-screen",
+          "declaration": {
+            "name": "StudioExternalToolsScreen",
+            "module": "src/elements/studio-external-tools-screen/studio-external-tools-screen.ts"
+          }
+        }
+      ]
     }
   ]
 }
