@@ -184,13 +184,13 @@ fn starting() -> CoreStatus {
 }
 
 /// A pin that cannot be parsed: contract mismatch, final, with no service launched. There is no expected digest,
-/// so the placeholder stands in and the cause is in `actual`.
+/// so the placeholder stands in (`Digest::is_unavailable`) and the cause is `Actual::PinUnreadable`.
 fn unreadable_pin(detail: &str) -> CoreStatus {
     CoreStatus {
         state: SupervisionState::Stopped,
         degraded: DegradedReason::ContractMismatch(Mismatch {
             expected: Digest::unavailable(),
-            actual: Actual::Unparseable {
+            actual: Actual::PinUnreadable {
                 detail: format!("the pinned contract cannot be read: {detail}"),
             },
         }),

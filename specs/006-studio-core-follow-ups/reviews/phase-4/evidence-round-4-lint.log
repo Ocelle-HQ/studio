@@ -1,0 +1,5 @@
+# candidate 236ba27a, CARGO_TARGET_DIR=<tmp>/006-p4f4-target (fresh)
+$ pnpm lint
+[WARN] Unsupported engine: wanted: {"node":"22.22.2"} (current: {"node":"v22.23.5","pnpm":"11.18.0"})
+$ eslint . --max-warnings 0 --concurrency=auto
+lint exit 0
