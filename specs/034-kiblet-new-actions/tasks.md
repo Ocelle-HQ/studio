@@ -47,7 +47,7 @@ the guard pins both.
 **Checkpoint**: ready for `tdd-check.sh 1`, the architecture receipt and the phase review.
 
 **Phase review**: its scope includes quickstart.md steps 3 and 4. The review records a result for all 14 cells (SC-001) and
-all 18 examples (SC-002). The orchestrator checks that before the gate "feature"; if one is missing, the review is not
+all 22 examples (SC-002). The orchestrator checks that before the gate "feature"; if one is missing, the review is not
 complete.
 
 ---
