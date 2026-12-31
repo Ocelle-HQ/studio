@@ -6,6 +6,22 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-31
 
+- 034's spec check, squad and first phase review used Kiblet's issues only through a paraphrase, and missed that a
+  correction has two texts and that separating also undoes what the owner joined. A comparison with the exact words after
+  the pull request was opened found it, so the operator approved the text a second time. Evidence: 034 phase 1 round 2,
+  commit 98746bcc. Candidate: a decision that rests on another repository's issues quotes their exact words before the
+  spec gate, or says at each gate that it could not.
+- Committing the red/green check outputs moved HEAD again, so the reviewer of 034 repeated the check of about 33 minutes in
+  phase 1 rounds 1 and 3 with only review records changed. Evidence: 034 `tdd-check.json` at eba2b602, round 3.
+  Candidate: as for op 018 below, a later commit that only adds check outputs counts as the same candidate.
+- The hook against pushes to `main` blocked commands that pushed only the feature branch and named `main` elsewhere, for
+  example in a fetch. Splitting the command worked. Evidence: 034 feature gate and landing pass. Candidate: the hook
+  reads the arguments of the push, not the whole command.
+- One red run of 034 had an unrelated failure in `scripts/terminology.test.mjs` (a planted file was missing), and the next
+  run passed; its log replaced the first one. The cause is not known; a race with `scripts/manifest-screen.test.mjs` is
+  possible. Evidence: 034 phase 1, red commit bec5205a. Candidate: `red.sh` keeps the log of an earlier run.
+- 034's run summary was written before the feature gate and was out of date after the landing changes. Evidence: 034 phase 1
+  round 3 R3-03, landing round 1 L1-04. Candidate: `/ocelle-land` makes the summary again after its last review round.
 - 018's svelte drift came from Dependabot PR #100: it bumped root and apps/storybook to 5.60.2 but not mission-shell's
   peer pin. The check that would have caught it (`test/package.test.ts`) runs only in the browser `unit` project, which
   no CI job runs. Evidence: triage 033, op 018 red commit f1d5d0ad. Candidate: Dependabot groups every workspace svelte

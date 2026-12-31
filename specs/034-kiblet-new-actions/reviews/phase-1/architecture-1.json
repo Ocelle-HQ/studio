@@ -1,0 +1,43 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 1,
+  "base": "602cf609565cd7ac5c2a79bfbf4fb6d7d1e05375",
+  "head": "9c1ebfe2171900d3b6936eaea4f7bad0ed66cfc2",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution II names specs/029-constitution-kiblet-boundary/spec.md as the binding list of allowed actions and hosts; the phase extends that file and no other. The addition keeps the ownership of 029: the Kiblet adapter in studio-core sends (T1, FR-002), the dashboard is refused in all seven rows (T4 with O2, FR-015), a write needs an act for exactly one item (T2, FR-025), and a yes stays a separate act (FR-026). The rust-host lens speaks of what is sent, lit and svelte of intents and what the page shows, so constitution I holds. git diff from 18f46fa8 to the candidate is empty for crates, apps, packages, contracts, docs, vendor, .specify and the lockfiles."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III: no contract, Rust struct, generated type, fixture, event or CLI verb changes. A script built the expected record from the base file and the two fenced edits of specs/034-kiblet-new-actions/spec.md; it equals the record at the candidate byte for byte (SHA-256 7623e0e5...), and the base file has 9749ec27..., the digest pinned before 034. Read beside D3, D5, D16, D17, D24 and FR-003 to FR-009 of the record, the new terms Item and Write are limited to their own actions and loosen none of them. spec.md and plan.md have not changed since squad verify 1 (2519173e)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan.md Phasing and tasks.md T001 to T005: bec5205a changes only the guard; 886cc61a then changes the record, the three lenses and the task ticks. Re-run in a clone, the red commit fails G8, G13 and G14 only (11 pass), and the candidate passes 14 of 14; tdd-check.json says pass. No migration and no later phase. Record, lenses and guard are reverted together. The open point about a group inside an entry (K20) is assigned to #214 before that answer is connected."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "Compared with the merge base 18f46fa8, outside specs/034-kiblet-new-actions/ and triage/034-kiblet-new-actions.md only the record, tooling/speckit/governance/classes.json and tooling/speckit/test/constitution-ii.test.mjs changed. This settles ARCH-001 of reviews/execution/architecture-1.json. A key-by-key comparison of classes.json shows three changed values, lenses rust-host, lit and svelte, each the base string, one space and the string of plan.md P2. A search for 029-constitution-kiblet outside specs/ and triage/ still finds the consumers of research.md R3; rust-randy.md and architecture-review.md point to the record and agree with it. No workspace member, export, generated artifact or pin changes; sync-check: in sync."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Read the guard: all expected texts are literals, G14 demands each edit exactly once and compares the rest with the old digest. Exercised in a disposable clone. Allowed: the candidate passes. Prohibited, each refused: a changed word in the older text, a removed or doubled edit 1 and a doubled heading of Addition 1 (G13 and G14); a changed word in FR-026 and a line after the end (G13); a changed word in a lens (G8). Text added after Addition 1 is caught by G13, not by G14. The guard is in test:scripts. No suppression or exception was added. No check of the limits on product code exists, because there is no such code; plan.md P4 leaves those tests to #214."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "node v22.24.0. npm run hygiene on the candidate: 0 findings. origin/main (7c0182c4) is two commits ahead; merged in a disposable clone without conflict, the test:scripts command run directly on the result gives exit 0, 1622 of 1622 pass, and the merge changes neither the record, classes.json, the guard nor .specify. A trial merge with the branch of #190 (claude/kiblet-rules-screens at a5d3ae52) conflicts in classes.json only, as plan.md P4 foresees; whichever lands second merges both lens texts and updates G8. Not run: pnpm test:scripts through pnpm itself, and the cargo, build and packaging jobs, whose inputs did not change. Not checked: Kiblet's issues behind K18 to K22; the record hands that to #214."
+    }
+  ],
+  "findings": []
+}
