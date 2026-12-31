@@ -798,6 +798,13 @@ kinds and files are left out.
 - If the screen starts with a result of a form and has no draft, the form is empty, and the result decides as usual: after a
   loss only "Check if it was saved" is offered.
 - If the sign-in ends while a lost save is checked, the save stays lost.
+- A state that Studio does not know is row 12 at once, not a change of row 11.
+- If that empty form is for a rule that is there already and the check says `not-stored`, it offers only closing: it does not
+  know which version it would belong to. The person opens the rule again. For a new rule it can be written and saved.
+- If the screen starts with a save that was refused, no empty form is made for it: the way into the form shows the words of
+  the rule as always.
+- If a draft of a new rule is kept for its message, "Write it as a new rule" opens that draft, so nothing written is lost.
+- In the cases of row 7, 8 and 12 the form does not say what saving does, also not that the proposal goes away.
 
 Tests: each of these cases.
 
