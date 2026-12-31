@@ -864,7 +864,8 @@ JS
 # ---- the node suite's gates tool (specs/032 plan D11, D4): the gate self-tests gates/vitest.config.ts includes ----
 # The mapping of the gates run: argv is the worktree, the vitest JSON report and exit ("none" when vitest is not
 # installed, "noconfig" when gates/vitest.config.ts is absent), the story reporter's record, and the node suite's
-# result-file entry, which it rewrites with tools.gates and the suite's exit (the worst of its files and the tool).
+# result-file entry, which it rewrites with tools.gates, files_exit (its files part's own exit: 2 when the entry is
+# missing or unreadable) and the suite's exit (the worst of its files and the tool).
 read -r -d '' GATES_MAP <<'JS'
 const [wt, json, code, unhandledFile, nodeResult] = process.argv.slice(1);
 const log = (s) => console.log(`story-test: node: ${s}`);
@@ -880,7 +881,9 @@ let entry;
 try { entry = JSON.parse(fs.readFileSync(nodeResult, 'utf8')); } catch { entry = { exit: 2 }; }
 const filesExit = [0, 1, 2].includes(entry?.exit) ? entry.exit : 2;
 const exit = Math.max(filesExit, tool.exit);
-fs.writeFileSync(nodeResult, JSON.stringify({ ...entry, exit, tools: { gates: tool } }));
+// files_exit keeps the files part's own exit (review R1-01): the suite's exit below is the worst of both parts, and a
+// files part of 2 with no file at 2 (no files ran, or no result from the node mapping) must stay visible as such.
+fs.writeFileSync(nodeResult, JSON.stringify({ ...entry, exit, files_exit: filesExit, tools: { gates: tool } }));
 log(`exit ${exit} (the worst of its files and the gates tool)`);
 process.exit(exit);
 JS

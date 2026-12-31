@@ -285,13 +285,17 @@ export function compileRed(base, scaffold, overlaid, added) {
  * The counted exit of the final-tests-on-base run (plan D12 "Combining the rules", O5 a), for a raw exit of 2: 1 when
  * at least one suite gave 2, every suite that gave 2 is accepted by its own rule (`verdicts[<suite>]`; for a suite with
  * `tools` only, such as mission-shell, each tool that gave 2 under `verdicts['<suite>.<tool>']`; for a suite with its
- * own `files` and `tools`, such as node with the gates tool, specs/032 plan D11, its files under `<suite>` when any of
- * them gave 2 and each tool that gave 2 under `<suite>.<tool>`, every part that gave 2 accepted) and every other suite
+ * own `files` and `tools`, such as node with the gates tool, specs/032 plan D11, its files part under `<suite>` when it
+ * gave 2 (`files_exit`, else the worst file; unknown counts as 2, and a files part of 2 with no file at 2 is refused)
+ * and each tool that gave 2 under `<suite>.<tool>`, every part that gave 2 accepted) and every other suite
  * gave 0 or 1; otherwise 2. Any `outside` entry keeps the run at 2 (R1-04), and so do no result file, no scaffold, and a
  * result in which no suite gave 2 (the raw 2 then came from outside the suites, for example an uncovered file). Every
  * reason is kept: a refusal for want of a scaffold still lists each rule's own reason (which names the files).
  * @returns {{exit: 1|2, reasons: string[]}} for 1 every accepted reason, for 2 every reason it stays 2
  */
+// The suites whose result has tools only, no files part of their own (mission-shell, mission-ui). Any other suite with
+// tools, such as node with the gates tool, has a files part that is judged on its own (plan D11, review R1-01).
+const TOOLS_ONLY = new Set(['mission-shell', 'mission-ui']);
 export function countBase(base, scaffold, verdicts = {}) {
   const suites = base?.suites;
   if (!suites || typeof suites !== 'object' || !Object.keys(suites).length) return { exit: 2, reasons: ['no run result file with suites for the base run'] };
@@ -309,14 +313,23 @@ export function countBase(base, scaffold, verdicts = {}) {
     if (s?.exit === 0 || s?.exit === 1) continue;
     if (s?.exit !== 2) {
       refused.push(`${id}: no usable exit in the result file`);
-    } else if (tools.length && s.files && typeof s.files === 'object') {
-      // Files and tools (plan D11): each part that gave 2 is judged under its own key.
-      const files = Object.values(s.files);
-      const filesTwo = files.some((e) => e?.exit === 2);
+    } else if (tools.length && !TOOLS_ONLY.has(id)) {
+      // Files and tools (plan D11): each part that gave 2 is judged under its own key. The files part's own exit is
+      // `files_exit` (the runner records it beside the tool), else the worst file entry; with neither it is not known
+      // to be 0 or 1, so it counts as 2. A files part of 2 with no file entry at 2 (no files ran, or no result from
+      // the suite's mapping) is refused: no file rule can judge it, and no tool verdict covers it (review R1-01).
+      const files = s.files && typeof s.files === 'object' ? Object.values(s.files) : [];
       for (const e of files) if (![0, 1, 2].includes(e?.exit)) { refused.push(`${id}: a file with no usable exit in the result file`); break; }
+      const fileTwo = files.some((e) => e?.exit === 2);
+      const recorded = s.files_exit;
+      if (recorded !== undefined && ![0, 1, 2].includes(recorded)) refused.push(`${id}: the files part has no usable exit (files_exit) in the result file`);
+      const derived = files.length ? Math.max(...files.map((e) => ([0, 1, 2].includes(e?.exit) ? e.exit : 2))) : 2;
+      const filesExit = [0, 1, 2].includes(recorded) ? recorded : derived;
+      const filesTwo = fileTwo || filesExit === 2;
       const toolsTwo = tools.some(([, t]) => t?.exit === 2);
       if (!filesTwo && !toolsTwo) refused.push(`${id}: gave 2 with no file and no tool that gave 2`);
-      if (filesTwo) judge(id, id);
+      if (filesTwo && !fileTwo) refused.push(`${id}: the files part gave 2 with no file that gave 2 (${files.length ? 'no file entry at 2' : 'no file entries in the result file'}); a tool verdict does not cover it`);
+      else if (filesTwo) judge(id, id);
       for (const [tool, t] of tools) {
         if (t?.exit === 2) judge(`${id}.${tool}`, `${id} ${tool}`);
         else if (t?.exit !== 0 && t?.exit !== 1) refused.push(`${id} ${tool}: no usable exit in the result file`);
