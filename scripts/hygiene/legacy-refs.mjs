@@ -55,7 +55,7 @@ export const CODE_FILES = Object.freeze([
   'apps/desktop/src-tauri/src/main.rs',
   'crates/studio-core/src/discovery.rs',
   'crates/studio-core/src/forward.rs',
-  'crates/studio-core/tests/workspace.rs',
+  'crates/studio-workspace-check/tests/members.rs',
   'crates/studio-stub/src/main.rs',
   'eslint.config.mjs',
   'eslint.data-driven.config.mjs',

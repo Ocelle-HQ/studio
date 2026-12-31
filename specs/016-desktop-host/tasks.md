@@ -78,13 +78,13 @@ fail as declared (quickstart §1).
 
 ### Preconditions, probe and scaffold
 
-- [ ] T001 [US7] Run `git fetch origin` and check the prerequisites on the fetched origin/main and on this branch's
+- [X] T001 [US7] Run `git fetch origin` and check the prerequisites on the fetched origin/main and on this branch's
   `HEAD`, each with `git ls-tree` / `git grep` against that ref: `crates/studio-core/Cargo.toml` exists and
   `crates/kitty-core` does not (005); `SupervisorPanicked` and the stream generation exist in `crates/studio-core/src`
   (006); `tooling/speckit/bin/story-suites.mjs` exists and `tooling/speckit/bin/story-test.sh` selects suites by changed
   paths (014). Note the fetched origin/main SHA for the phase-1 evidence (T015). Stop and report if any is missing on
   either ref. Do not merge `main` or origin/main: no repository file changes (research R1)
-- [ ] T002 [US7] Run `base.sh 1`. Then, with both targets added locally
+- [X] T002 [US7] Run `base.sh 1`. Then, with both targets added locally
   (`rustup target add x86_64-pc-windows-msvc aarch64-apple-darwin`), run the probe of research R15 for each target:
   `RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --keep-going --target <t>`, which builds
   every test file and the examples `studio-fake-service` and `leftover_parse`, and also the library of the
@@ -96,7 +96,7 @@ fail as declared (quickstart §1).
   `crates/studio-core/tests/host_exit.rs` `#![cfg(target_os = "linux")]`, and any other the probe finds); the list of
   test files, examples and `studio-stub` library files that become Linux-only (or `unix`-only); and the list that
   stays portable. T009 gates exactly the Linux-only list (FR-017, analysis U9)
-- [ ] T003 [US7] Scaffold commit (no test file): add `crates/studio-workspace-check/Cargo.toml` (`publish = false`,
+- [X] T003 [US7] Scaffold commit (no test file): add `crates/studio-workspace-check/Cargo.toml` (`publish = false`,
   workspace edition and licence, no dependencies) with an empty `crates/studio-workspace-check/src/lib.rs` holding only
   a crate doc comment ("Workspace checks, Studio #27"), and add `"crates/studio-workspace-check"` to the root
   `Cargo.toml` `members`. Commit `chore(016): phase 1 scaffold — studio-workspace-check crate`, then run `scaffold.sh 1`
@@ -104,23 +104,23 @@ fail as declared (quickstart §1).
 
 ### Red tests (one commit)
 
-- [ ] T004 [P] [US7] Move `crates/studio-core/tests/workspace.rs` to `crates/studio-workspace-check/tests/members.rs`
+- [X] T004 [P] [US7] Move `crates/studio-core/tests/workspace.rs` to `crates/studio-workspace-check/tests/members.rs`
   with `git mv`, and update its expected members to exactly `studio-core`, `studio-stub`, `studio-desktop`,
   `studio-dashboard`, `studio-workspace-check` (and their paths); keep every assertion the file had (FR-018, SC-007)
-- [ ] T005 [P] [US7] Add `crates/studio-workspace-check/tests/release_outputs.rs`: run
+- [X] T005 [P] [US7] Add `crates/studio-workspace-check/tests/release_outputs.rs`: run
   `cargo metadata --frozen --no-deps --format-version 1` (the cargo from `CARGO` or `PATH`), and assert that
   `workspace_default_members` equals exactly `crates/studio-core` and `apps/dashboard/server`, that `studio-desktop` is
   not among them, and that the `bin` targets of the default members are exactly the dashboard server's product binary
   (no stub, fake-service, test or desktop binary) (FR-019, SC-007, research R14)
-- [ ] T006 [US7] Commit T004–T005 alone, signed off: `test(016): phase 1 red — workspace members and release
+- [X] T006 [US7] Commit T004–T005 alone, signed off: `test(016): phase 1 red — workspace members and release
   outputs`. Run `red.sh 1 phase`; it must report `"red":true` with `release_outputs` failing on the missing
   `default-members`
 
 ### Green
 
-- [ ] T007 [US7] In the root `Cargo.toml` set `default-members = ["crates/studio-core", "apps/dashboard/server"]`
+- [X] T007 [US7] In the root `Cargo.toml` set `default-members = ["crates/studio-core", "apps/dashboard/server"]`
   (FR-019, FR-020, research R3, R14)
-- [ ] T008 [P] [US7] In `rust-toolchain.toml` add `targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin"]` with
+- [X] T008 [P] [US7] In `rust-toolchain.toml` add `targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin"]` with
   a comment citing Studio #20 (cross-target `check` only, no linker); confirm
   `scripts/hygiene/rust-toolchain.test.mjs` and `node scripts/hygiene` checks still pass (research R15)
 - [ ] T009 [US7] Gate the Unix-only helpers in `crates/studio-core/tests/common/` (`claims.rs` and the Linux-only
@@ -155,7 +155,7 @@ fail as declared (quickstart §1).
 - [ ] T012 [US7] Run the `Gate: rust` command and the rust gate's proof (clean run, then each of the seven plants,
   with the proof leg's runner, `docs/ci.md` "The proof leg (specs/027)"); every plant fails with its pattern. Run
   `node scripts/gate-proof.mjs coverage` (FR-018, FR-020)
-- [ ] T013 [P] [US7] In `README.md` (testing section) state which packages run in `Gate: unit-tests` and that any
+- [X] T013 [P] [US7] In `README.md` (testing section) state which packages run in `Gate: unit-tests` and that any
   `apps/*` package with a `test` script joins it, and say that `unit-tests` is dormant (`gates/dormant.json`) until
   #9–#14, that `apps/desktop` joins it on its re-activation, and that until then the `desktop` gate runs
   `apps/desktop`'s tests in CI (principle VIII: a dormant gate is not described as a CI run) (FR-022 first half,

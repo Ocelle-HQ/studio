@@ -112,7 +112,15 @@ Retry ownership: the shell owns a whole-page failure (`sk-shell-retry`); a scree
 
 ## Running the tests
 
-`pnpm test` runs two Vitest projects in the same Chromium setup, one after the other and never together: `unit` (every test file except `*.perf.test.ts`) and then `perf` (only `*.perf.test.ts`, with `fileParallelism: false`, so one file at a time). Run one project with `pnpm --filter @moes-media/mission-ui exec vitest run --project unit` (or `--project perf`).
+`Gate: unit-tests` runs `pnpm test`, which is every workspace package's `test` script
+(`pnpm -r --no-bail --workspace-concurrency=1 test`). The workspace is `packages/*` and `apps/*`, so today that is
+`packages/mission-ui` and `packages/mission-shell` (`apps/storybook` has no `test` script), and any `apps/*` package
+that gains a `test` script joins it without a change to the gate. `unit-tests` is dormant (`gates/dormant.json`) until
+mission-ui's move to Ocelle (studio#9 to studio#14), so CI does not run it today. `apps/desktop` (the desktop host,
+Studio #20) joins it when it is re-activated; until then its tests run in CI only in the `desktop` gate, which the
+desktop host adds.
+
+mission-ui's `test` runs two Vitest projects in the same Chromium setup, one after the other and never together: `unit` (every test file except `*.perf.test.ts`) and then `perf` (only `*.perf.test.ts`, with `fileParallelism: false`, so one file at a time). Run one project with `pnpm --filter @moes-media/mission-ui exec vitest run --project unit` (or `--project perf`).
 
 A test that measures wall-clock time against a ceiling (`within 200 ms`, an NFR budget) belongs in a sibling `<name>.perf.test.ts`, so that it is not timed while other test files share the browser. The ceilings are not loosened by this. `scripts/perf-split.test.mjs` (part of `pnpm test:scripts`) fails when a file that calls `performance.now()` and asserts a ceiling is not a `*.perf.test.ts`, and when a `*.perf.test.ts` has none. Helpers that a unit file and its perf sibling both need live in `packages/mission-ui/test/support/`.
 
