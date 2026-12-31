@@ -1,0 +1,15 @@
+# candidate 236ba27a, CARGO_TARGET_DIR=<tmp>/006-p4f4-target (fresh)
+$ npm run hygiene
+
+> hygiene
+> node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs
+
+sync-check: tooling/speckit and the installed .specify/ and .claude/skills copies are in sync
+hygiene: 0 finding(s)
+hygiene exit 0
+$ node scripts/check-hygiene.mjs
+hygiene: 0 finding(s)
+check-hygiene exit 0
+$ tooling/speckit/bin/scope-check.sh implement fa36b40c
+{"role":"implement","ok":true,"outside":[]}
+scope exit 0

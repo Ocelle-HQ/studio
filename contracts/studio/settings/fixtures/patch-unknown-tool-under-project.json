@@ -1,0 +1,17 @@
+{
+  "name": "patch-unknown-tool-under-project",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "project",
+    "projectId": "project-example-1",
+    "set": {
+      "tools.svn.customLocation": "/usr/bin/svn"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-scope",
+    "path": "/set/tools.svn.customLocation"
+  }
+}

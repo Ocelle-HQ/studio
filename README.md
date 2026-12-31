@@ -1,7 +1,17 @@
-# kitty-mission-ui
+# Mission Control (Studio)
 
-Shared Spec Kitty mission screens (Lit web components) for the dashboard and Kitty Desktop.
-Storybook is the workbench and the visual source of truth. The package is `@moes-media/mission-ui`.
+Mission Control (Studio) is a viewer for Spec Kitty missions and, next, GitHub Spec Kit projects: Lit web-component
+screens, with Storybook as the workbench and the visual source of truth, for a desktop host and a loopback dashboard
+host over the Mission Status service. Status: pre-release. Phase 0 (the hosts) and Phase 1 (the read-only viewer
+screens) are in progress, and the screens are moving from the former Spec Kitty design library to Ocelle. Package
+names are unchanged for now (the screens package is still `@moes-media/mission-ui`). To run it, see
+[Run the workbench](#run-the-workbench) for Storybook and [Host workspace](#host-workspace) for the hosts. Epics:
+[studio#1](https://github.com/Ocelle-HQ/studio/issues/1) (repository setup),
+[studio#7](https://github.com/Ocelle-HQ/studio/issues/7) (Ocelle theming),
+[studio#18](https://github.com/Ocelle-HQ/studio/issues/18) (Phase 0 hosts),
+[studio#19](https://github.com/Ocelle-HQ/studio/issues/19) (Phase 1 viewer screens),
+[studio#32](https://github.com/Ocelle-HQ/studio/issues/32) (GitHub Spec Kit projects). To contribute, read
+[CONTRIBUTING.md](CONTRIBUTING.md); to report a vulnerability, [SECURITY.md](SECURITY.md).
 
 ## Setup
 
@@ -21,7 +31,10 @@ pnpm install --frozen-lockfile
 ```
 
 Everything comes from the public npm registry; there is no `.npmrc` and no credential. `pnpm-workspace.yaml` refuses
-any package version younger than 14 days (`minimumReleaseAge`), with no exclusion.
+any package version younger than 14 days (`minimumReleaseAge`). A security fix may skip that rule only through a
+verified, expiring entry in `.github/security-age-exceptions.json` (normally empty) with its exact
+`minimumReleaseAgeExclude` item, and nothing else may; crates follow the same file ([docs/ci.md](docs/ci.md),
+"Supply chain").
 
 ### Vendored Ocelle packages
 
@@ -220,10 +233,10 @@ matrix and pins which baselines may be byte-identical.
 
 ## Host workspace
 
-The repository also holds the ground for the two hosts, Kitty Desktop and Kitty Dashboard (Phase 0, laid by the bootstrap mission in
+The repository also holds the ground for the two hosts, Ocelle Studio (desktop) and Ocelle Studio (dashboard) (Phase 0, laid by the bootstrap mission in
 `kitty-specs/phase0-bootstrap-01M4V5KK`): a
 Svelte 5 shell over the screens, a Rust workspace, a local stub of the Mission Status service, one shared set of contract
-data, and a scheduled upstream drift alert. The shell and the Rust core came with the mission-shell and kitty-core missions; real host behaviour arrives in #20
+data, and a scheduled upstream drift alert. The shell came with the mission-shell mission and the Rust core with the kitty-core mission; real host behaviour arrives in #20
 and #21, the real service in #22.
 
 ### Prerequisites
@@ -247,10 +260,10 @@ cargo build --workspace --locked
 | Path | What it is |
 |---|---|
 | `packages/mission-shell` | `@moes-media/mission-shell`, the Svelte 5 shell: the `MissionStatusClient` port, its fixture adapter, the generated element typings, the permanent binding check and, on the `./shell` entry, the mountable shell (`mountShell`, `MissionShell`) that hosts use for routing, layout, refresh and connection banners. No I/O ([its README](packages/mission-shell/README.md)). |
-| `crates/kitty-core` | the shared Rust core (the kitty-core mission, `kitty-specs/kitty-core-01M50D10`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Kitty core](#kitty-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
-| `crates/kitty-stub` | `kitty-stub`, the loopback HTTP and SSE stand-in for the Mission Status service. `publish = false`. |
-| `apps/desktop/src-tauri` | the Kitty Desktop placeholder: a compile-only binary crate in Tauri's layout, so `#20` adds Tauri without moving files. |
-| `apps/dashboard/server` | the Kitty Dashboard placeholder: a compile-only binary crate (`#21`), below the app root so the dashboard's web frontend can live at `apps/dashboard/`. |
+| `crates/studio-core` | the shared Rust core (the kitty-core mission, `kitty-specs/kitty-core-01M50D10`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Studio core](#studio-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
+| `crates/studio-stub` | `studio-stub`, the loopback HTTP and SSE stand-in for the Mission Status service. `publish = false`. |
+| `apps/desktop/src-tauri` | the Ocelle Studio (desktop) placeholder: a compile-only binary crate in Tauri's layout, so `#20` adds Tauri without moving files. |
+| `apps/dashboard/server` | the Ocelle Studio (dashboard) placeholder: a compile-only binary crate (`#21`), below the app root so the dashboard's web frontend can live at `apps/dashboard/`. |
 | `contracts/fixtures/` | the contract data that the shell's fixture adapter and the stub both read (below). |
 
 `Cargo.toml` at the root is the workspace (`crates/*`, `apps/desktop/src-tauri`, `apps/dashboard/server`). Every
@@ -276,10 +289,10 @@ contract.
 ### Run the stub
 
 ```bash
-cargo run -p kitty-stub -- --fixtures contracts/fixtures --port 0
+cargo run -p studio-stub -- --fixtures contracts/fixtures --port 0
 # first line on stdout: listening 127.0.0.1:<port>
 curl -s http://127.0.0.1:<port>/api/v1/project
-curl -s -H 'X-Kitty-Stub-Example: Project.<name>' http://127.0.0.1:<port>/api/v1/project
+curl -s -H 'X-Studio-Stub-Example: Project.<name>' http://127.0.0.1:<port>/api/v1/project
 curl -sN http://127.0.0.1:<port>/api/v1/events # the scripted sequence, then heartbeats
 curl -s http://127.0.0.1:<port>/__stub/last-request
 ```
@@ -293,9 +306,9 @@ curl -s http://127.0.0.1:<port>/__stub/last-request
 - **Options added by the kitty-core mission.** `--openapi <file>` serves a different contract document at `GET /api/v1/openapi.yaml`
   (the default is `<fixtures>/mission-status.openapi.json`); `--select <operationId>=<Schema.name>` and
   `--select-fixture <operationId>=<fixture>` (both repeatable) pick the example or fixture a route serves without any
-  `X-Kitty-Stub-*` header; `--mission-status.port=<n>` and `--mission-status.project-root=<dir>` are the two launch
-  options of the real service, so Kitty core can start the stub as it would start the service (`--port` and
-  `--mission-status.port` cannot be combined). Without `--fixtures`, the stub reads `<project-root>/.kitty-stub/fixtures`
+  `X-Studio-Stub-*` header; `--mission-status.port=<n>` and `--mission-status.project-root=<dir>` are the two launch
+  options of the real service, so Studio core can start the stub as it would start the service (`--port` and
+  `--mission-status.port` cannot be combined). Without `--fixtures`, the stub reads `<project-root>/.studio-stub/fixtures`
   when that directory exists, and otherwise the workspace's `contracts/fixtures`, whose path is fixed when the stub is built (the files are not embedded, so a copied binary does not find them). A selection that does not
   fit exits 2; an unreadable `--openapi` file exits 1.
 - It binds `127.0.0.1` only; no option changes the address.
@@ -303,8 +316,8 @@ curl -s http://127.0.0.1:<port>/__stub/last-request
   one `127.0.0.1:<port>` or `localhost:<port>` (`host`), when an `Origin` is repeated or present and not the stub's own
   origin, `http://127.0.0.1:<port>` or `http://localhost:<port>` (`origin`),
   or when any `Forwarded` or `X-Forwarded-*` header is present (`forwarded`).
-- **Selection headers.** A read serves its route's default example. `X-Kitty-Stub-Example: <Schema>.<name>` selects a
-  vendored example and `X-Kitty-Stub-Fixture: <name>` a valid fixture (the fixture header wins when both are sent). A
+- **Selection headers.** A read serves its route's default example. `X-Studio-Stub-Example: <Schema>.<name>` selects a
+  vendored example and `X-Studio-Stub-Fixture: <name>` a valid fixture (the fixture header wins when both are sent). A
   selection of the route's success schema is served `200 application/json`; one of the route's refusal schemas is served
   as `application/problem+json` with the example's own `status`, which must be one the route allows. Anything else is a
   400 `schema-mismatch`; an unknown name is a 404 (`no-example`, `no-fixture`), and a read with no default example is a
@@ -317,31 +330,37 @@ curl -s http://127.0.0.1:<port>/__stub/last-request
 - `GET /__stub/last-request` returns the method, path and headers of the most recent `/api/v1` request. The values of
   `authorization`, `proxy-authorization`, `cookie` and `set-cookie` are reported as `"[redacted]"`; the names are kept.
 
-### Kitty core
+### Studio core
 
-`crates/kitty-core` is the one place that talks to the Mission Status service for both hosts. For each project it
+`crates/studio-core` is the one place that talks to the Mission Status service for both hosts. For each project it
 finds the service binary, starts it, restarts it when it crashes, checks that it serves the pinned contract, and
 relays reads and the change stream. A host gets a status to show and a way to read; it never learns how the process is
-run. Kitty core does not interpret what the service says: it adds no refetch, no reconnect and no cursor store.
+run. Studio core does not interpret what the service says: it adds no refetch, no reconnect and no cursor store.
 
 Impact for host authors:
 
 - A service that serves a different contract than the pin is never read from. Reads and streams answer
   `ContractMismatch` without sending a request, and the status stays `Stopped`.
-- Kitty core talks to `127.0.0.1` only, and sends only a `Host` and an `Accept` header.
+- Studio core talks to `127.0.0.1` only, and sends only a `Host` and an `Accept` header.
 - Dropping the last `Core` clone kills the service's process group at once. Call `stop().await` for a graceful stop.
 
 **Find the service.** The lookup order is fixed, and an explicit choice never falls back:
 
 1. the host's configured path, which must be absolute;
-2. otherwise the `KITTY_MISSION_STATUS_SERVICE` environment variable, which must be absolute;
+2. otherwise the `STUDIO_MISSION_STATUS_SERVICE` environment variable, which must be absolute;
 3. otherwise a `PATH` search for the binary name (default `mission-status-api`), over absolute `PATH` entries only.
 
 A configured path or variable that is invalid gives `Stopped` with `service-missing`, and no later step is tried.
 Discovery runs at the first start, on `retry()` and at every restart after a crash, so a binary removed while the
 service was crashing gives `service-missing` at the next restart.
 
-**Start Kitty core.** `CoreConfig::new(project_root)` fills every field with the value in the second column below, so a
+The service variable is `STUDIO_MISSION_STATUS_SERVICE`, the stub's selection headers are `X-Studio-Stub-Example`
+and `X-Studio-Stub-Fixture`, and its default fixtures directory is `<project-root>/.studio-stub/fixtures`. Names
+that began `KITTY_`, `X-Kitty-` or `.kitty-` were removed without an alias and are no longer read. A service
+variable that began `KITTY_` is ignored: with only that set, the core searches `PATH` for `mission-status-api`.
+Rename a local fixtures directory to `.studio-stub/fixtures`.
+
+**Start Studio core.** `CoreConfig::new(project_root)` fills every field with the value in the second column below, so a
 host writes `CoreConfig { timings, ..CoreConfig::new(root) }` to change one. `CoreConfig` has no `Default`, no builder and
 is not `#[non_exhaustive]`. The ten fields and their defaults:
 
@@ -362,7 +381,7 @@ is not `#[non_exhaustive]`. The ten fields and their defaults:
 
 **Match on the outcomes with a wildcard arm.** These enums are `#[non_exhaustive]`, so a host's `match` needs a `_ =>`
 arm: `ReadOutcome`, `StreamOpenError`, `SupervisionState`, `DegradedReason`, `Actual`, `MissingReason`,
-`TransportFailure`, `UnavailableReason`, `StreamEvent` and `StreamDiagnostic`. A later release can add a variant without
+`TransportFailure`, `UnavailableReason`, `StreamEvent`, `StreamDiagnostic` and `RouteMatch`. A later release can add a variant without
 breaking a host that has the arm. The plain structs (`CoreStatus`, `Mismatch`, `ServiceMissing`) stay exhaustive. `StreamOpenError` is no longer `Copy`: it carries a `CoreStatus` or a `Mismatch`, so clone it
 or take it by reference.
 
@@ -372,6 +391,11 @@ or take it by reference.
 **Resume a forwarded stream with `streamCursor`.** `forward()` sends only `Host` and `Accept`, never `Last-Event-ID`. A
 proxy, as in `#21`, resumes by putting the last `streamCursor` it saw in the request target. `streamCursor` resumes only
 a stream scoped by `missionId`; an unscoped stream ignores it.
+
+**Classify a proxied request with `classify`.** `classify(target)` returns `RouteMatch::Read { operation_id }`,
+`RouteMatch::Stream` or `RouteMatch::NoMatch` from the core's own route table; every target `forward()` refuses is
+`NoMatch`. Forward only `Read` and `Stream`, and answer `NoMatch` locally. The rules are in
+[`crates/studio-core/README.md`](crates/studio-core/README.md) (Studio #31).
 
 **Know what a timeout covers.** `TransportFailure::Timeout` also covers a connect or response-head timeout, not only a
 slow read. `TransportFailure` carries no HTTP status, because no answer arrived. (On the change stream, the same failure
@@ -388,26 +412,36 @@ host asked for):
 | `Ready` | `connected` |
 | `Stopped` with a missing service | `degraded: service-missing` |
 | `Stopped` with a contract mismatch | `degraded: contract-mismatch` |
+| `Stopped` after a supervisor panic (`DegradedReason::SupervisorPanicked`) | `degraded: service-missing` |
 
-The hint never goes back to `connecting`, not even after `retry()`.
+The hint never goes back to `connecting`, not even after `retry()`. A supervisor panic is terminal: restart the host's
+core, and tell it apart from a missing service by `CoreStatus::degraded` (see
+[`crates/studio-core/README.md`](crates/studio-core/README.md), Studio #31).
 
-**A broken pin.** If the pinned contract itself cannot be parsed, Kitty core launches nothing and the status is
-`Stopped` with `ContractMismatch`. This is the only status that case produces. Its `Mismatch.expected` is an all-zero
-placeholder digest (`Digest::unavailable()`, not public), and `Mismatch.actual` is `Actual::Unparseable { detail }`. Do
-not display that digest or compare it with a real one: no document hashes to it. Show the `detail` instead.
-`ContractPin::embedded()` is the pin hosts use.
+**A broken pin.** If the pinned contract itself cannot be parsed, Studio core launches nothing and the status is
+`Stopped` with `ContractMismatch`. This is the only status that case produces. Its `Mismatch.actual` is
+`Actual::PinUnreadable { detail }`, and its `Mismatch.expected` is an all-zero placeholder digest for which
+`Digest::is_unavailable()` is true. Treat it as a broken installation, not as an incompatible service (that one is
+`Actual::Unparseable`, a served contract that could not be parsed). Do not display the placeholder or compare it with a
+real digest: no document hashes to it. Show the `detail` instead. `ContractPin::embedded()` is the pin hosts use. See
+[`crates/studio-core/README.md`](crates/studio-core/README.md), "Handling contract mismatches" (Studio #31).
+
+**Check a stream's generation.** `stream.generation()` and `stream.endpoint()` name the service generation and
+endpoint a `ChangeStream` was opened against, also for a stream that ended at once. After a restart, drop a stream whose
+generation is older than `core.status().generation` (see [`crates/studio-core/README.md`](crates/studio-core/README.md),
+Studio #31).
 
 **Run the stub as the service.** The stub accepts the service's two launch options, so it can stand in for the service
 under supervision:
 
 ```bash
-cargo build -p kitty-stub
-target/debug/kitty-stub --mission-status.project-root=<project-dir> --mission-status.port=0
-KITTY_MISSION_STATUS_SERVICE=<repo>/target/debug/kitty-stub <host command>
+cargo build -p studio-stub
+target/debug/studio-stub --mission-status.project-root=<project-dir> --mission-status.port=0
 ```
 
-It serves the pinned contract document, so the digest check passes. The supervised test in
-`crates/kitty-stub/tests/supervised.rs` is the pattern for a host's own tests.
+A host started with `STUDIO_MISSION_STATUS_SERVICE` set to the absolute path of `target/debug/studio-stub` runs the
+stub as its service (the hosts read it from #20). It serves the pinned contract document, so the digest check passes.
+The supervised test in `crates/studio-stub/tests/supervised.rs` is the pattern for a host's own tests.
 
 **Platform limits.**
 
@@ -441,7 +475,9 @@ the pin is a release candidate; for a `main` pin it fetches upstream `main`. Exi
 are listed), 2 upstream unreachable (never reported as "no drift"), 3 any other error, 4 the pinned tree removed or
 relocated (every pinned file is gone upstream; all are listed, and the summary names the new location when upstream's
 `pins/read-service.source.yaml` records one; a rename of every file within the same paths also lands here, with the
-new names listed as added). Exit 1 to 4 turn the run red, so GitHub notifies. It needs no install and no secret and has a read-only token.
+new names listed as added), 5 a stable release is newer than the release-candidate pin while the contract bytes are
+unchanged (exits 1 to 4 take precedence; the run stays red until the re-pin). Exit 1 to 5 turn the run red, so GitHub
+notifies. It needs no install and no secret and has a read-only token.
 
 GitHub disables scheduled workflows in a public repository after 60 days without repository activity. If the repository
 goes quiet, re-enable the workflow from the Actions tab (or run it by hand), or the alert silently stops.
@@ -458,7 +494,7 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D
 There is no Cargo build cache in CI. Its three plants under `gates/plants/rust/` are an unformatted line
 (`plant_fmt_rust`), a clippy `bool_comparison` (`plant_clippy_rust`) and a failing test (token
 `test plant_test_rust ... FAILED`, a line cargo prints only when that test fails), each an anchored edit of, or a test
-file in, `crates/kitty-core`, so none can be skipped by the compiler.
+file in, `crates/studio-core`, so none can be skipped by the compiler.
 
 The existing gates reach the new code too: `typecheck` runs `svelte-check` over the shell, `eslint`, `stylelint`,
 `no-io` and `data-driven` read `.svelte` files, `manifest` checks the generated element typings, `contract` checks the
@@ -471,9 +507,9 @@ permissions and checkout credentials of every workflow. Each extension has its o
 One workflow, `.github/workflows/ci.yml`; the job ids are the gate ids and the check names are `Gate: <id>`. The table
 below describes every gate the code base defines; the active ones are the job ids in `ci.yml`, and the others are
 dormant, listed with their reason in `gates/dormant.json` (`docs/ci.md`). Today the active gates are `hygiene`, `rust`,
-`contract`, `mission-shell`, `eslint`, `stylelint`, `no-io`, `data-driven`, `manifest` and `vendor`; `typecheck`,
-`storybook-build`, `unit-tests` and `visual` wait on mission-ui's move to Ocelle (studio#9 to studio#14). Every gate
-evaluates whole packages, never only the changed files.
+`contract`, `mission-shell`, `eslint`, `stylelint`, `no-io`, `data-driven`, `manifest`, `vendor` and `supply-chain`;
+`typecheck`, `storybook-build`, `unit-tests` and `visual` wait on mission-ui's move to Ocelle (studio#9 to studio#14).
+Every gate evaluates whole packages, never only the changed files.
 
 | Gate (CI job) | Local command | What it checks |
 |---|---|---|
@@ -481,10 +517,11 @@ evaluates whole packages, never only the changed files.
 | `Gate: eslint` | `pnpm lint` | `vendor/**` is ignored; elements-over-CSS template rules, Lit rules, no warnings allowed. The shell's `.svelte` sources get the typed TypeScript rules, the template and markdown-renderer rules and `noInlineConfig`, as `.ts` sources do. The shell also gets blocks for I/O globals, markup and layering (the core, controller and intents code may not import Svelte) |
 | `Gate: mission-shell` | `pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic` | the `svelte-check` typecheck of the `typecheck` gate and the Node `logic` vitest project of the `unit-tests` gate, over `packages/mission-shell` only, with the shell's plants from those two gates; active while those workspace-wide gates are dormant |
 | `Gate: vendor` | `pnpm vendor:check` | rebuilds `@ocelle/*` from the commit `vendor/ocelle/VENDOR.json` records, with upstream's own Node and pnpm (checksums and release age verified), and compares the result with `vendor/ocelle/` byte for byte |
+| `Gate: supply-chain` | `node scripts/supply-chain/check.mjs --online` | the security age exceptions in `.github/security-age-exceptions.json`, each listed in the job summary and as a warning, then re-checked against api.osv.dev and its registry (advisory, publish time, necessity; fails closed); and every crate in `Cargo.lock` at least 14 days old by index.crates.io unless a valid entry covers it ([docs/ci.md](docs/ci.md), "Supply chain") |
 | `Gate: stylelint` | `pnpm lint:styles` | layout-only CSS, `--sk-*` tokens, no colour, font or size literals; the operator-approved exceptions E-04 and E-08 to E-16 are scoped to named element files in `stylelint.config.mjs`, token values only (each sunsets on a spec-kitty-design issue) |
 | `Gate: no-io` | `pnpm lint:no-io` and `pnpm test:no-io` | no network, desktop-bridge or browser-storage I/O in `packages/*/src`; the self-test asserts one fixture per rule |
 | `Gate: manifest` | `pnpm manifest:check` | `custom-elements.json` equals a fresh regeneration and declares every property and event |
-| `Gate: hygiene` | `pnpm hygiene` and `pnpm test:scripts` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract, fixture, story, snapshot or record paths, no agent sandbox path, private hostname, further credential shape, former private repository name or bare legacy issue reference ([docs/hygiene.md](docs/hygiene.md)), no committed `.npmrc`, no committed symbolic link but a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`) to a tracked file inside the repository, a lockfile (with no YAML anchor, alias or merge key) that resolves everything from the default registry with integrity and links `@ocelle/*` to `vendor/ocelle/`, vendored files equal to `vendor/ocelle/VENDOR.json`, pinned dependencies and actions, the Dependabot `@playwright/test` ignore (`dependabot-playwright-ignore`), an exact `x.y.z` Rust toolchain channel, safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, the vendored-package integrity check and `vendor:ocelle`, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
+| `Gate: hygiene` | `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`: the two detectors run with node before any pnpm command, as in `.github/workflows/ci.yml` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract, fixture, story, snapshot or record paths, and none at all, reserved domains and noreply included, in the community files (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`), no agent sandbox path, private hostname, further credential shape, former private repository name or bare legacy issue reference ([docs/hygiene.md](docs/hygiene.md)), no committed `.npmrc`, no committed symbolic link but a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`) to a tracked file inside the repository, a lockfile (with no YAML anchor, alias or merge key) that resolves everything from the default registry with integrity and links `@ocelle/*` to `vendor/ocelle/`, vendored files equal to `vendor/ocelle/VENDOR.json`, pinned dependencies and actions, the Dependabot `@playwright/test` ignore (`dependabot-playwright-ignore`), an exact `x.y.z` Rust toolchain channel, the licence field of every first-party `package.json` and `Cargo.toml` (exactly `Apache-2.0`, `licence-field`), safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, the vendored-package integrity check and `vendor:ocelle`, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
 | `Gate: contract` | `pnpm contract:check` and `pnpm test:contract` | the vendored Mission Status contract equals its pin, the generated types and fixtures are fresh, every fixture is a valid and coherent contract document (closed shapes), no event-stream identifier in `packages/*/src` |
 | `Gate: data-driven` | `pnpm lint:data-driven` and `pnpm test:data-driven` | no phase name, status lane or other contract status word (`pending`, `complete`, `draft`, `discarded`) hard-coded in `packages/*/src` outside `src/defaults/`, `src/contract/`, stories, fixtures and `src/story-support/`; the selector list is `SELECTOR_ENTRIES` in `eslint.data-driven.config.mjs` (it reads the phase, lane, review, change-state, staleness, project health, artifact, Drift and Ops vocabularies from the vendored schemas), with a self-test over positive fixtures in `gates/fixtures/data-driven/` and inline `eslint-disable` comments ignored |
 | `Gate: storybook-build` | `pnpm build-storybook` | the static Storybook builds (341 stories, 11 of them the shell's), then the output is scanned for tokens |
@@ -581,14 +618,18 @@ The screens are typed from a pinned copy of the Spec Kitty Mission Status contra
 [open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty), formerly `spec-kitty/spec-kitty`), vendored byte for byte under
 `contracts/spec-kitty/` with a `PIN.json` record. `pnpm contract:generate` writes `types.generated.ts` and
 `fixtures.generated.ts` under `packages/mission-ui/src/contract/`; never edit either by hand. `pnpm contract:update --tag
-<release tag> --sha <sha>` re-pins to a release (network; the tag must resolve upstream to that sha), `pnpm
+<release tag> --sha <sha>` re-pins to a release (network; the tag must resolve upstream to that sha). It records the Spec
+Kitty core commit as `coreSha` (core HEAD, or `--core-sha <sha>`), compares the producer lane weights there and refuses
+on a mismatch; the `--from-repo` form needs `--core-from-repo <dir> --core-sha <sha>`. `pnpm
 contract:verify-remote` confirms the vendored bytes equal upstream (network). Fixtures
 are valid contract documents; the only deviations are the two named relaxations in `scripts/contract/registry.mjs`.
 
 The pin is the release tag `service-v0.1.0-rc.5` (`provenance: "tag"` in `PIN.json`; the contract file is still
 versioned `1.0.0-SNAPSHOT`). `PIN.json` `repo` must equal the upstream the tooling fetches (C1). `pnpm contract:check
 --require-main` accepts a tag or main pin and refuses a pin taken from a branch, and a pin from a local checkout
-(`contract:update --from-repo`) is always a branch pin, so a tag or main pin is taken over the network.
+(`contract:update --from-repo`) is always a branch pin, so a tag or main pin is taken over the network. C8 also requires,
+offline and with or without `--require-main`, that a tag pin's `tag` is a release name
+`service-v<major>.<minor>.<patch>[-rc.<n>]` (each number 1 to 4 digits); any other tag fails under `pin provenance`.
 
 ### Timed clean-clone check (NFR-001, SC-001)
 
@@ -639,7 +680,9 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
   runs the gate (read at run time, skipped under 4 characters), not another person's login; the vendored YAML is not
   scanned for it. C1 compares `PIN.json` with the files, so editing both together passes C1; the comparison with
   upstream is `pnpm contract:verify-remote`, which needs the network and is not a CI gate. The producer's lane weights
-  are the one value copied from spec-kitty (`PRODUCER_LANE_WEIGHTS`); `contract:verify-remote` re-verifies them.
+  are the one value copied from spec-kitty (`PRODUCER_LANE_WEIGHTS`); `contract:verify-remote` re-verifies them at
+  the `PIN.json` `coreSha` (not core HEAD), after checking that coreSha is on core `main`, and reports a core HEAD
+  that has moved past it as information only.
 - **CLI state files are scanned like everything else.** The spec-kitty CLI writes absolute paths into its own records
   (the charter's `source_path:` line, and the review `feedback_path` and retrospective `record_path` values in
   `kitty-specs/*/status.json` and `status.events.jsonl`). Hygiene exempts none of them: scrub such a value (for example
@@ -664,7 +707,8 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
 
 This repository, including every package, app and crate in it, is licensed under the Apache License, Version 2.0
 (SPDX: `Apache-2.0`); the code was relicensed from AGPL-3.0-or-later when it was imported here. The full text is in
-[`LICENSE`](LICENSE). Every `package.json` and `Cargo.toml` declares the same licence.
+[`LICENSE`](LICENSE). Every first-party manifest, outside `vendor/ocelle/`, declares Apache-2.0, enforced by the
+hygiene gate's `licence-field` rule.
 
 The Mission Status contract vendored under `contracts/spec-kitty/` comes from Spec Kitty, its maintainer's project
 ([open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty), formerly `spec-kitty/spec-kitty`), and is copied

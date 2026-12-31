@@ -1,0 +1,109 @@
+candidate: 344ef33d
+command: grep -n 'undocumented_unsafe_blocks\|unsafe_op_in_unsafe_fn\|unsafe\|^mod \|^}' crates/studio-core/src/contract.rs
+(the wrapper submodule spans lines 461 to 709: its two deny lines are 462 and 463, and every unsafe block and unsafe fn of the file is inside it; lines 455-456 are its doc comment)
+77:}
+86:}
+92:}
+98:}
+104:}
+116:}
+150:}
+155:}
+167:}
+178:}
+236:}
+243:}
+250:}
+257:}
+272:}
+280:}
+385:}
+453:}
+455:/// An `unsafe` wrapper over libyaml-rs's C-style API (libyaml transpiled to Rust by c2rust: no foreign code and no
+456:/// linking, so this is not FFI). Every libyaml-rs call and every `unsafe` block of the pre-pass is in this module; the
+461:mod libyaml_events {
+462:    #![deny(clippy::undocumented_unsafe_blocks)]
+463:    #![deny(unsafe_op_in_unsafe_fn)]
+484:            if unsafe { sys::yaml_parser_initialize(parser) }.fail {
+490:            unsafe {
+508:            unsafe { sys::yaml_parser_delete(self.as_ptr()) }
+525:            unsafe { sys::yaml_token_delete(self.0.as_mut_ptr()) }
+542:            unsafe { sys::yaml_event_delete(self.0.as_mut_ptr()) }
+561:            if unsafe { sys::yaml_parser_scan(parser.as_ptr(), token.0.as_mut_ptr()) }.fail {
+566:            let kind = unsafe { token.0.assume_init_ref() }.type_;
+639:            if unsafe { sys::yaml_parser_parse(self.parser.as_ptr(), slot.0.as_mut_ptr()) }.fail {
+644:            let event = unsafe { slot.0.assume_init_ref() };
+651:                    let directives = unsafe { event.data.document_start.tag_directives };
+660:                    let name = unsafe { copied(event.data.alias.anchor) };
+668:                    let (anchor, length) = unsafe {
+680:                    anchor: unsafe { copied(event.data.sequence_start.anchor) },
+686:                    anchor: unsafe { copied(event.data.mapping_start.anchor) },
+701:    unsafe fn copied(name: *const u8) -> Option<Vec<u8>> {
+706:        let text = unsafe { CStr::from_ptr(name.cast::<c_char>()) };
+709:}
+716:}
+724:}
+733:}
+764:}
+783:}
+790:}
+804:}
+881:}
+884:mod tests {
+1082:}
+
+negative run (1): a scratch copy of HEAD outside the repository (git archive HEAD), with the // SAFETY: comment of Drop for Parser deleted (diff against HEAD below)
+command: cargo clippy --workspace --all-targets --frozen -- -D warnings
+507d506
+<             // SAFETY: the parser was initialised in `new` (a `Parser` exists only then) and is deleted only here, once.
+error: unsafe block missing a safety comment
+   --> crates/studio-core/src/contract.rs:507:13
+    |
+507 |             unsafe { sys::yaml_parser_delete(self.as_ptr()) }
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider adding a safety comment on the preceding line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#undocumented_unsafe_blocks
+note: the lint level is defined here
+   --> crates/studio-core/src/contract.rs:462:13
+    |
+462 |     #![deny(clippy::undocumented_unsafe_blocks)]
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `studio-core` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+exit 101
+
+negative run (2): a scratch copy of HEAD outside the repository (git archive HEAD), with the unsafe block around CStr::from_ptr inside the wrapper's unsafe fn copied removed, the operation kept (diff against HEAD below)
+command: cargo clippy --workspace --all-targets --frozen -- -D warnings
+705,706c705
+<         // SAFETY: `name` is not null and, by this function's contract, points to a NUL-terminated string.
+<         let text = unsafe { CStr::from_ptr(name.cast::<c_char>()) };
+---
+>         let text = CStr::from_ptr(name.cast::<c_char>());
+error[E0133]: call to unsafe function `std::ffi::CStr::from_ptr` is unsafe and requires unsafe block
+   --> crates/studio-core/src/contract.rs:705:20
+    |
+705 |         let text = CStr::from_ptr(name.cast::<c_char>());
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ call to unsafe function
+    |
+    = note: consult the function's documentation for information on how to avoid undefined behavior
+note: an unsafe function restricts its caller, but its body is safe by default
+   --> crates/studio-core/src/contract.rs:701:5
+    |
+701 |     unsafe fn copied(name: *const u8) -> Option<Vec<u8>> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html>
+note: the lint level is defined here
+   --> crates/studio-core/src/contract.rs:463:13
+    |
+463 |     #![deny(unsafe_op_in_unsafe_fn)]
+    |             ^^^^^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0133`.
+error: could not compile `studio-core` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `studio-core` (lib test) due to 1 previous error
+exit 101
+
+the passing half of both: evidence-round-2-clippy.log (the same command on HEAD, exit 0)

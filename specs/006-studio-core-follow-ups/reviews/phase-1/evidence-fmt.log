@@ -1,0 +1,2 @@
+$ cargo fmt --all --check  (HEAD ece4f6e2)
+exit 0

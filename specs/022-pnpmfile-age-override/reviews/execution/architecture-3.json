@@ -1,0 +1,51 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 3,
+  "head": "9d4a40cb8931b64396d743345db8ea26d0a16317",
+  "input_digest": "sha256:ed321967de72edc3bc70e8fbad6392857b2c4eebde1fec6f8a2e060ccdac8812",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I-III. Since execution receipt 2 (bca1237) the only tasks.md/plan.md change is 214a11a (ARCH-009 fold-in): T014 widens to README.md (Gate: hygiene row) and docs/development-workflow.md (Hygiene gate integration), both documentation, plan Design 7 and Project Structure follow. Outside specs/ the range bca1237..HEAD touches only phase 2's .github/workflows/ci.yml, docs/ci.md, gates/plants/hygiene/plant.json and scripts/hygiene/hygiene.test.mjs; no crates/, apps/, packages/, contracts/ or vendor/ path. No responsibility moves between units; the detectors keep their owners (sync-check.mjs, check-hygiene.mjs)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "No contract, fixture, Rust struct, generated type, event or vendored surface changes. The documented interface T014 now describes is the gate command fixed by data-model.md Hygiene plant.ciCommand and bound by gate-proof coverage: ci.yml line 73 equals every plant ciCommand ('node scripts/gate-proof.mjs coverage' -> coverage ok). The T014 wording keeps true what stays true: package.json line 20 'hygiene' is still the two node detectors, so the first sentence of development-workflow.md Hygiene gate integration stays correct and only 'The gate's CI command is unchanged' (line 207) is replaced; README.md line 491 gains pnpm test:terminology, which the gate already runs."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md: phases 1 and 2 are done and operator-accepted (reviews/phase-1/operator-accepted.md, reviews/phase-2/operator-accepted.md). Phase 3 (T009 red, T010 green) needs only phase 1's findings and phase 2's node-first command, both present at head. T014 now lists prerequisites T010 (measured leg time) and T011 and names its three files; T012 (classes.json), T013 (spec 003 files) and T014 (docs/ci.md, README.md, docs/development-workflow.md) touch disjoint files, so the [P] markers hold. No test binds the two newly targeted lines (grep for 'Gate: hygiene' and 'CI command is unchanged' over scripts/, tooling/speckit/test/, gates/: none; sync-check.test.mjs:302 asserts only the Architecture review section and History folds), so T014 is docs-only as stated and T015's checks cover it. The ARCH-009 operator answer is cited as relayed in plan.md:80-84 and tasks.md:306-310; analysis U3 leaves its recording to the tasks gate, which is the operator's (not a finding here)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, package export, generated artifact or vendored pin changes. Remaining live descriptions of the old gate command: after T014 none in README.md or docs/ (phase 2 receipt's grep found exactly README.md:491 and docs/development-workflow.md:207 besides docs/ci.md, which phase 2 updated); historical kitty-specs/ and triage records are records, not live docs. gates/plants/hygiene/plant.json has 23 entries with one ciCommand until T010 adds P1-P4. classes.json still holds .pnpmfile.cjs until T012."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "FR-013 for the setup steps that precede the gate step, open since execution receipt 1 (ARCH-001) and phase 2 receipt 1 (ARCH-010), analysis C8: inspected the source of the pinned actions in a scratch directory outside the tree (codeload tarballs at the pinned commits). pnpm/action-setup 73e46992 (v6.1.1): src/install-pnpm/run.ts runs 'npm ci' and 'pnpm self-update <version>' with cwd = dest (input default ~/setup-pnpm, outside the checkout), and the bundled dist/index.js carries the same calls with {cwd:r}; from the checkout it only reads package.json (packageManager, which must equal the version input or the action fails); cache restore runs only with cache: true (default false, not set); pnpm install and the post-step store prune run only when run_install is non-empty, and 'false' parses to []. actions/setup-node 8fccf151 (v7.2.0): src/main.ts auto-caches only when package.json's packageManager matches npm (Studio's is pnpm@11.18.0), and no cache input is set. So today no pnpm command runs with the checkout as working directory before the hygiene gate step, which answers ARCH-010 and C8. The gate step itself: ci.yml line 73 runs both detectors with node before any pnpm, enforced by hygiene.test.mjs:883-890 and gate-proof coverage (phase 2 receipt probes). Residual: a later change to .github/actions/node or a bump of either pin is not re-verified by any check; see ARCH-001."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "At 9d4a40cb8931b64396d743345db8ea26d0a16317 in the main checkout (clean tree), node v22.24.0 (CI pins 22.22.2), pnpm 11.18.0: node tooling/speckit/bin/sync-check.mjs exit 0; node scripts/check-hygiene.mjs 0 finding(s) exit 0; node scripts/gate-proof.mjs coverage ok exit 0; node --test scripts/hygiene/hygiene.test.mjs scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs tooling/speckit/test/sync-check.test.mjs 190 pass 0 fail. Not run: CI, the hygiene proof leg (P1-P4 do not exist until T010) and the full test:scripts. Limits: the action sources were read, not executed; dist/index.js was checked only for the npm ci and self-update cwd. contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json untouched."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from execution receipts 1 and 2, narrowed: the hygiene job's setup runs no pnpm command in the checkout today (pinned pnpm/action-setup and actions/setup-node sources, see enforcement), but nothing records or re-checks that property, so a later edit of .github/actions/node, a pin bump or a pnpm call added to a setup step would run a pull request's pnpmfile before the gate unseen; P1 cannot catch it because setup runs before the plant is applied.",
+      "evidence": "research.md R-06 and plan.md Risks name only the other jobs' pnpm install (#139); the ci.yml header comment (T008) says the detectors run before any pnpm call without the setup caveat; tasks.md T010/T014 do not mention it (analysis C8).",
+      "remedy": "In T014's docs/ci.md paragraph (or a landing checklist line), record that no pnpm command, --version included, may run in the workspace before the hygiene gate step, that this was confirmed from the action-setup 73e46992 and setup-node 8fccf151 sources (this receipt), and that it must be re-confirmed when either pin or .github/actions/node changes."
+    }
+  ]
+}

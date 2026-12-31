@@ -1,0 +1,21 @@
+candidate 7299f8e5: $ cargo build -p studio-core --examples --frozen
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+exit 0
+$ cargo test -p studio-core --frozen --test packaging
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/packaging.rs (<tmp>/s/141669514969/scratchpad/006-p4f2-target/debug/deps/packaging-8a38b7bf0d56b827)
+
+running 9 tests
+test a_fake_older_than_a_file_under_src_or_examples_is_refused ... ok
+test a_fake_newer_than_src_and_examples_is_accepted_even_when_a_test_file_is_newer ... ok
+test a_fake_older_than_an_input_outside_the_crate_is_refused ... ok
+test a_file_the_dep_info_does_not_list_never_makes_the_fake_stale ... ok
+test the_locator_looks_for_the_example_built_fake_next_to_the_test_executable ... ok
+test the_manifest_declares_the_fake_service_as_an_example_and_the_claim_copies_match ... ok
+test a_missing_fake_is_refused_with_the_build_command ... ok
+test a_missing_or_unreadable_dep_info_is_refused_with_the_build_command ... ok
+test a_supervised_run_leaves_requests_log_and_no_per_launch_log ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+exit 0

@@ -1,0 +1,411 @@
+# Phase 3 evidence — the FR-012 check and the sweep (005-rust-crate-rename)
+
+Phase head (tested candidate): 0d65313613be04f22602a82d241faffb53d1c0a1
+Phase base: 8bc265ac8b3f25d1265e8517487cf62aa98ee947
+Scaffold: 3c094378c5e7b00093e9ee861a4b918de2b8a898
+Red commit: 85ed1066faf4e6a5fb80e93a914f999df2bd6842
+
+Setup (quickstart section 5): a fresh worktree of the commit named in each section, no workspace node_modules,
+`node .github/scripts/locked-fetch.mjs yaml ajv` before any pnpm command, and no `pnpm install`. Cargo ran with a
+fresh target directory of its own (not shared with tdd-check's worktrees).
+
+## 1. Hygiene gates on the phase head
+$ pnpm hygiene && pnpm test:scripts && pnpm test:terminology
+hygiene: 0 finding(s)
+# tests 1537
+# pass 1537
+# fail 0
+# tests 13
+# pass 13
+# fail 0
+exit 0
+
+No finding (base-hygiene.txt also records 0), and no [old-crate-name] finding line in that run's output:
+$ grep -c '^FINDING \[old-crate-name\]' <the output of the run above>
+0
+
+## 2. The crate-names tests on the phase head
+$ pnpm test:scripts 2>&1 | grep -n 'crate-names'
+658:# Subtest: crate-names: groups — group A with each separator and suffix is matched, case-insensitively
+659:ok 110 - crate-names: groups — group A with each separator and suffix is matched, case-insensitively
+664:# Subtest: crate-names: groups — group A followed by anything is matched
+665:ok 111 - crate-names: groups — group A followed by anything is matched
+670:# Subtest: crate-names: groups — two line breaks between the words are not matched
+671:ok 112 - crate-names: groups — two line breaks between the words are not matched
+676:# Subtest: crate-names: groups — kitty preceded by a letter or a digit is not matched
+677:ok 113 - crate-names: groups — kitty preceded by a letter or a digit is not matched
+682:# Subtest: crate-names: groups — group A does not match other suffixes
+683:ok 114 - crate-names: groups — group A does not match other suffixes
+688:# Subtest: crate-names: groups — group B variables are matched case-sensitively
+689:ok 115 - crate-names: groups — group B variables are matched case-sensitively
+694:# Subtest: crate-names: groups — group C with desktop and dashboard is matched
+695:ok 116 - crate-names: groups — group C with desktop and dashboard is matched
+700:# Subtest: crate-names: groups — the spec exception skips Spec Kitty, but not across two line breaks
+701:ok 117 - crate-names: groups — the spec exception skips Spec Kitty, but not across two line breaks
+706:# Subtest: crate-names: allowed forms — (a) the record path alone and with a path below it passes
+707:ok 118 - crate-names: allowed forms — (a) the record path alone and with a path below it passes
+712:# Subtest: crate-names: allowed forms — (a) a glued suffix, a .. segment or a leading path character is reported
+713:ok 119 - crate-names: allowed forms — (a) a glued suffix, a .. segment or a leading path character is reported
+718:# Subtest: crate-names: allowed forms — (a) a full stop directly after the bare record path is reported
+719:ok 120 - crate-names: allowed forms — (a) a full stop directly after the bare record path is reported
+724:# Subtest: crate-names: allowed forms — (b) the phrase with spaces, tabs, an LF or a CRLF passes
+725:ok 121 - crate-names: allowed forms — (b) the phrase with spaces, tabs, an LF or a CRLF passes
+730:# Subtest: crate-names: allowed forms — (b) other mission references are reported
+731:ok 122 - crate-names: allowed forms — (b) other mission references are reported
+736:# Subtest: crate-names: allowed forms — the README note on the removed names yields no finding, LF and CRLF
+737:ok 123 - crate-names: allowed forms — the README note on the removed names yields no finding, LF and CRLF
+742:# Subtest: crate-names: exclusions — item 1: kitty-specs/, .kittify/ and vendor/ are not reported
+743:ok 124 - crate-names: exclusions — item 1: kitty-specs/, .kittify/ and vendor/ are not reported
+748:# Subtest: crate-names: exclusions — item 2: specs/, ops/ and triage/ are not reported
+749:ok 125 - crate-names: exclusions — item 2: specs/, ops/ and triage/ are not reported
+754:# Subtest: crate-names: exclusions — item 3: a name inside LEGACY is not reported, one outside it is
+755:ok 126 - crate-names: exclusions — item 3: a name inside LEGACY is not reported, one outside it is
+760:# Subtest: crate-names: exclusions — item 4: kitty-desktop on the anchored lines is not reported, elsewhere it is
+761:ok 127 - crate-names: exclusions — item 4: kitty-desktop on the anchored lines is not reported, elsewhere it is
+766:# Subtest: crate-names: exclusions — item 5: in packages/mission-ui/, group C is not reported and groups A and B are
+767:ok 128 - crate-names: exclusions — item 5: in packages/mission-ui/, group C is not reported and groups A and B are
+772:# Subtest: crate-names: exclusions — item 6: the exact lowercase brand copy in the three mission-shell files only
+773:ok 129 - crate-names: exclusions — item 6: the exact lowercase brand copy in the three mission-shell files only
+778:# Subtest: crate-names: exclusions — item 7: the FR-012 files and only the FR-012 plant leg are not reported
+779:ok 130 - crate-names: exclusions — item 7: the FR-012 files and only the FR-012 plant leg are not reported
+784:# Subtest: crate-names: exclusions — a path not on the list is reported
+785:ok 131 - crate-names: exclusions — a path not on the list is reported
+790:# Subtest: crate-names: finding — each finding has the rule, file, line and the withheld message
+791:ok 132 - crate-names: finding — each finding has the rule, file, line and the withheld message
+796:# Subtest: crate-names: finding — the line of a wrapped match is the line of kitty
+797:ok 133 - crate-names: finding — the line of a wrapped match is the line of kitty
+802:# Subtest: crate-names: finding — no field carries the matched text
+803:ok 134 - crate-names: finding — no field carries the matched text
+808:# Subtest: crate-names: runner — --scan-dir and --scan-dir with --record give no old-crate-name finding
+809:ok 135 - crate-names: runner — --scan-dir and --scan-dir with --record give no old-crate-name finding
+814:# Subtest: crate-names: runner — the default mode reports the file and line, never the matched text
+815:ok 136 - crate-names: runner — the default mode reports the file and line, never the matched text
+820:# Subtest: crate-names: tree — the repository holds no checked name outside the exclusions and allowed forms
+821:ok 137 - crate-names: tree — the repository holds no checked name outside the exclusions and allowed forms
+
+## 3. T042: the crate-names tests on the red commit (85ed1066)
+$ pnpm test:scripts 2>&1 | grep -n 'crate-names'
+704:# Subtest: crate-names: groups — group A with each separator and suffix is matched, case-insensitively
+705:not ok 110 - crate-names: groups — group A with each separator and suffix is matched, case-insensitively
+709:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:35:1'
+722:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:41:16)
+730:# Subtest: crate-names: groups — group A followed by anything is matched
+731:not ok 111 - crate-names: groups — group A followed by anything is matched
+735:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:47:1'
+748:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:58:12)
+756:# Subtest: crate-names: groups — two line breaks between the words are not matched
+757:not ok 112 - crate-names: groups — two line breaks between the words are not matched
+761:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:62:1'
+774:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:67:10)
+782:# Subtest: crate-names: groups — kitty preceded by a letter or a digit is not matched
+783:not ok 113 - crate-names: groups — kitty preceded by a letter or a digit is not matched
+787:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:70:1'
+800:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:76:12)
+808:# Subtest: crate-names: groups — group A does not match other suffixes
+809:not ok 114 - crate-names: groups — group A does not match other suffixes
+813:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:80:1'
+831:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:85:10)
+839:# Subtest: crate-names: groups — group B variables are matched case-sensitively
+840:not ok 115 - crate-names: groups — group B variables are matched case-sensitively
+844:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:88:1'
+857:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:89:10)
+865:# Subtest: crate-names: groups — group C with desktop and dashboard is matched
+866:not ok 116 - crate-names: groups — group C with desktop and dashboard is matched
+870:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:95:1'
+883:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:97:12)
+891:# Subtest: crate-names: groups — the spec exception skips Spec Kitty, but not across two line breaks
+892:not ok 117 - crate-names: groups — the spec exception skips Spec Kitty, but not across two line breaks
+896:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:101:1'
+909:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:106:10)
+917:# Subtest: crate-names: allowed forms — (a) the record path alone and with a path below it passes
+918:not ok 118 - crate-names: allowed forms — (a) the record path alone and with a path below it passes
+922:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:112:1'
+942:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:124:10)
+950:# Subtest: crate-names: allowed forms — (a) a glued suffix, a .. segment or a leading path character is reported
+951:not ok 119 - crate-names: allowed forms — (a) a glued suffix, a .. segment or a leading path character is reported
+955:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:127:1'
+964:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:140:12)
+972:# Subtest: crate-names: allowed forms — (a) a full stop directly after the bare record path is reported
+973:not ok 120 - crate-names: allowed forms — (a) a full stop directly after the bare record path is reported
+977:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:144:1'
+995:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:145:10)
+1003:# Subtest: crate-names: allowed forms — (b) the phrase with spaces, tabs, an LF or a CRLF passes
+1004:not ok 121 - crate-names: allowed forms — (b) the phrase with spaces, tabs, an LF or a CRLF passes
+1008:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:149:1'
+1026:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:163:10)
+1034:# Subtest: crate-names: allowed forms — (b) other mission references are reported
+1035:not ok 122 - crate-names: allowed forms — (b) other mission references are reported
+1039:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:166:1'
+1052:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:177:12)
+1060:# Subtest: crate-names: allowed forms — the README note on the removed names yields no finding, LF and CRLF
+1061:not ok 123 - crate-names: allowed forms — the README note on the removed names yields no finding, LF and CRLF
+1065:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:191:1'
+1083:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:195:10)
+1091:# Subtest: crate-names: exclusions — item 1: kitty-specs/, .kittify/ and vendor/ are not reported
+1092:not ok 124 - crate-names: exclusions — item 1: kitty-specs/, .kittify/ and vendor/ are not reported
+1096:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:202:1'
+1109:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:207:10)
+1117:# Subtest: crate-names: exclusions — item 2: specs/, ops/ and triage/ are not reported
+1118:not ok 125 - crate-names: exclusions — item 2: specs/, ops/ and triage/ are not reported
+1122:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:211:1'
+1135:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:215:10)
+1143:# Subtest: crate-names: exclusions — item 3: a name inside LEGACY is not reported, one outside it is
+1144:not ok 126 - crate-names: exclusions — item 3: a name inside LEGACY is not reported, one outside it is
+1148:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:230:1'
+1168:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:231:10)
+1176:# Subtest: crate-names: exclusions — item 4: kitty-desktop on the anchored lines is not reported, elsewhere it is
+1177:not ok 127 - crate-names: exclusions — item 4: kitty-desktop on the anchored lines is not reported, elsewhere it is
+1181:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:258:1'
+1199:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:259:10)
+1207:# Subtest: crate-names: exclusions — item 5: in packages/mission-ui/, group C is not reported and groups A and B are
+1208:not ok 128 - crate-names: exclusions — item 5: in packages/mission-ui/, group C is not reported and groups A and B are
+1212:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:275:1'
+1234:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:278:10)
+1242:# Subtest: crate-names: exclusions — item 6: the exact lowercase brand copy in the three mission-shell files only
+1243:not ok 129 - crate-names: exclusions — item 6: the exact lowercase brand copy in the three mission-shell files only
+1247:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:282:1'
+1271:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:290:12)
+1279:# Subtest: crate-names: exclusions — item 7: the FR-012 files and only the FR-012 plant leg are not reported
+1280:not ok 130 - crate-names: exclusions — item 7: the FR-012 files and only the FR-012 plant leg are not reported
+1284:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:302:1'
+1297:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:313:10)
+1305:# Subtest: crate-names: exclusions — a path not on the list is reported
+1306:not ok 131 - crate-names: exclusions — a path not on the list is reported
+1310:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:321:1'
+1323:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:323:12)
+1331:# Subtest: crate-names: finding — each finding has the rule, file, line and the withheld message
+1332:not ok 132 - crate-names: finding — each finding has the rule, file, line and the withheld message
+1336:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:329:1'
+1385:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:331:10)
+1393:# Subtest: crate-names: finding — the line of a wrapped match is the line of kitty
+1394:not ok 133 - crate-names: finding — the line of a wrapped match is the line of kitty
+1398:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:338:1'
+1416:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:339:10)
+1424:# Subtest: crate-names: finding — no field carries the matched text
+1425:not ok 134 - crate-names: finding — no field carries the matched text
+1429:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:343:1'
+1442:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:346:10)
+1450:# Subtest: crate-names: runner — --scan-dir and --scan-dir with --record give no old-crate-name finding
+1451:ok 135 - crate-names: runner — --scan-dir and --scan-dir with --record give no old-crate-name finding
+1456:# Subtest: crate-names: runner — the default mode reports the file and line, never the matched text
+1457:not ok 136 - crate-names: runner — the default mode reports the file and line, never the matched text
+1461:  location: '<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:388:1'
+1477:    file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:391:12
+1478:    withRepo (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:365:12)
+1479:    TestContext.<anonymous> (file://<tmp>/s/141669514969/scratchpad/wt-red/scripts/hygiene/crate-names.test.mjs:389:3)
+1487:# Subtest: crate-names: tree — the repository holds no checked name outside the exclusions and allowed forms
+1488:ok 137 - crate-names: tree — the repository holds no checked name outside the exclusions and allowed forms
+
+Whole run on the red commit: fail 26 (pass 1511); every failure is a crate-names test.
+As T042 predicts, the tree test and the two --scan-dir runner cases pass against the no-behaviour scaffold; the
+matcher, allowed-form, exclusion and finding cases and the default-mode runner case fail on their assertions.
+
+## 4. T044: the check wired in, before the sweep (2fd7b3be)
+$ node scripts/check-hygiene.mjs
+FINDING [old-crate-name] .gitattributes:29: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:11: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:12: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:14: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:32: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:32: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:33: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:50: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:50: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:78: old crate-owned name (value withheld)
+FINDING [old-crate-name] .kittify/charter/charter.md:79: old crate-owned name (value withheld)
+FINDING [old-crate-name] .specify/extensions/story/scripts/tdd-check.sh:31: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:236: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:236: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:239: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:263: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:263: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:263: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:264: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:264: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:265: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:266: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:292: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:295: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:309: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:310: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:311: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:319: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:320: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:333: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:335: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:338: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:344: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:350: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:357: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:407: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:417: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:418: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:419: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:419: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:423: old crate-owned name (value withheld)
+FINDING [old-crate-name] README.md:474: old crate-owned name (value withheld)
+FINDING [old-crate-name] apps/dashboard/server/src/main.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] apps/desktop/src-tauri/src/main.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/src/endpoint.rs:6: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/src/facade.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/src/facade.rs:29: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/src/forward.rs:48: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/src/lib.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/src/lib.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/src/lib.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/src/lib.rs:4: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/common/claims.rs:8: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/common/mod.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/common/mod.rs:547: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/common/mod.rs:634: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/discovery.rs:2: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/host_exit.rs:3: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/latency.rs:3: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/supervision.rs:3: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/supervision.rs:362: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/supervision.rs:405: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-core/tests/workspace.rs:2: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/src/lib.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/src/lib.rs:5: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/src/lib.rs:5: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/tests/binary.rs:290: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/tests/supervised.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/tests/supervised.rs:1: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/tests/supervised.rs:3: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/tests/supervised.rs:24: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/tests/supervised.rs:63: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/tests/supervised.rs:81: old crate-owned name (value withheld)
+FINDING [old-crate-name] crates/studio-stub/tests/upstream_flags.rs:18: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/design/settings/Ocelle-Studio-Settings.html:15785: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/design/settings/Ocelle-Studio-Settings.html:15894: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/development-workflow.md:315: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/research/025-phase-4-upstream-status.md:55: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/research/025-phase-4-upstream-status.md:55: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/research/025-phase-4-upstream-status.md:103: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/research/025-phase-4-upstream-status.md:143: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/research/025-phase-4-upstream-status.md:150: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/research/025-phase-4-upstream-status.md:151: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/research/025-phase-4-upstream-status.md:169: old crate-owned name (value withheld)
+FINDING [old-crate-name] docs/research/025-phase-4-upstream-status.md:204: old crate-owned name (value withheld)
+FINDING [old-crate-name] knowledge/speckit-flows/log.md:102: old crate-owned name (value withheld)
+FINDING [old-crate-name] knowledge/speckit-flows/log.md:103: old crate-owned name (value withheld)
+FINDING [old-crate-name] packages/mission-shell/README.md:3: old crate-owned name (value withheld)
+FINDING [old-crate-name] packages/mission-shell/README.md:3: old crate-owned name (value withheld)
+FINDING [old-crate-name] packages/mission-shell/README.md:191: old crate-owned name (value withheld)
+FINDING [old-crate-name] packages/mission-shell/README.md:233: old crate-owned name (value withheld)
+FINDING [old-crate-name] packages/mission-shell/src/client/fixture.ts:48: old crate-owned name (value withheld)
+FINDING [old-crate-name] scripts/contract/generate.mjs:78: old crate-owned name (value withheld)
+FINDING [old-crate-name] scripts/hygiene/licence.test.mjs:71: old crate-owned name (value withheld)
+FINDING [old-crate-name] scripts/hygiene/licence.test.mjs:71: old crate-owned name (value withheld)
+FINDING [old-crate-name] scripts/hygiene/licence.test.mjs:72: old crate-owned name (value withheld)
+FINDING [old-crate-name] scripts/hygiene/licence.test.mjs:73: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/architecture-review.md:54: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/architecture-review.md:54: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/architecture-review.md:163: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/bin/story-test.sh:34: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/extensions/story/scripts/tdd-check.sh:31: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:35: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:36: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:120: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:123: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:129: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:132: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:146: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:170: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:170: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:177: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:177: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:205: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:206: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/phase-paths.test.mjs:208: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/review-plan-phase.test.mjs:30: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/review-plan-phase.test.mjs:31: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/route-implementer.test.mjs:40: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/route-implementer.test.mjs:41: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/route-implementer.test.mjs:140: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/route-implementer.test.mjs:141: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/route-implementer.test.mjs:292: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/story-suites.test.mjs:78: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/story-suites.test.mjs:79: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/story-suites.test.mjs:80: old crate-owned name (value withheld)
+FINDING [old-crate-name] tooling/speckit/test/story-suites.test.mjs:151: old crate-owned name (value withheld)
+hygiene: 127 finding(s)
+
+Note: on 2fd7b3be the FR-010 item 1 prefix for .kittify/ was misspelt, so .kittify/charter/charter.md is listed
+above; 8e9848c5 corrects the prefix and makes the exclusion test stricter (it now names the real prefix). The
+tree test on 2fd7b3be failed with the same file:line list (assertion diff, file:line only, no matched text).
+
+## 5. Rust gate on the phase head
+$ cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen
+test contract::tests::garbage_is_a_parse_error ... ok
+test contract::tests::deeply_nested_input_is_an_error_not_a_crash ... ok
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.12s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
+test starting_outside_a_runtime_is_an_error_not_a_panic ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test tests::accept_errors_are_retried_or_fatal_by_kind ... ok
+test tests::accept_error_reports_are_rate_limited ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test a_missing_default_document_serves_404_not_an_error ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test conflicting_route_templates_are_a_load_error_naming_both ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.84s
+test a_bad_selection_is_a_usage_error_before_listening ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+test a_load_error_never_prints_the_directory ... ok
+test both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+total: 245 passed, 0 failed
+exit 0
+
+## 6. T050: untouched trees
+$ git diff --quiet "$B3" HEAD -- kitty-specs .kittify vendor ops triage packages/mission-shell/src/ui/copy.ts packages/mission-shell/test/shell/banners.test.ts && echo unchanged
+unchanged
+$ git diff --name-only "$B3" HEAD -- specs | grep -v '^specs/005-rust-crate-rename/' | wc -l
+0
+$ git diff "$B3" HEAD -- scripts/hygiene/legacy-refs.mjs scripts/hygiene/rules.mjs scripts/hygiene/hygiene.test.mjs | wc -l
+0
+$ git grep -n -i -E "kitty[-_ ]?(core|stub|fake|desktop|dashboard)|KITTY_(MISSION|SUPERVISION)" HEAD -- docs/ci.md | wc -l
+0
+
+## 7. tdd-check
+$ .specify/extensions/story/scripts/tdd-check.sh 3
+{"phase":"3","status":"pass","class":"governance-security","tooling_tree":"fd4f8b9a4539103f4fef53efc1822916dbb67f98","base":"8bc265ac8b3f25d1265e8517487cf62aa98ee947","head":"0d65313613be04f22602a82d241faffb53d1c0a1","red_commits":[{"label":"phase","sha":"85ed1066faf4e6a5fb80e93a914f999df2bd6842","exit_code":1}],"final_tests_on_base_exit":2,"final_tests_on_base_counted":1,"final_tests_on_base_reason":"missing relative module in overlaid tests (node: scripts/hygiene/crate-names.test.mjs imports ./crate-names.mjs)","final_tests_on_scaffold_exit":1,"head_exit":0,"problems":[]}
+exit 0
+
+Status pass. Check 2: the final tests on the base exit 2, counted red as a missing relative module
+(ERR_MODULE_NOT_FOUND: crate-names.test.mjs imports ./crate-names.mjs, absent on base; mission 014's rule).
+Check 3: the final tests on the scaffold exit 1 (assertion red). Check 4: the head exits 0.
+
+## 8. Notes for the phase-3 review
+- Files swept beyond the T045-T049 inventory, under FR-009 (the tree test listed them; several arrived with the
+  main merges): docs/research/025-phase-4-upstream-status.md, docs/development-workflow.md,
+  docs/design/settings/Ocelle-Studio-Settings.html, knowledge/speckit-flows/log.md,
+  tooling/speckit/architecture-review.md, tooling/speckit/bin/story-test.sh, both copies of tdd-check.sh
+  (sync-check stays green), and fixture paths in tooling/speckit/test/{phase-paths,review-plan-phase,
+  route-implementer,story-suites}.test.mjs and scripts/hygiene/licence.test.mjs (mission 010). Names only; no
+  assertion changed.
+- Line numbers in T045/T048 had drifted after the main merges (for example packages/mission-shell/README.md lines
+  191 and 233, not 186 and 228); the edits follow the content the tasks name. README line 3 and
+  crates/studio-stub/src/main.rs held no checked name on the phase base, so they needed no edit.
+- The README's removed-names note is its own paragraph after "Find the service", with the exact text of
+  contracts/names.md section 1; the host line of "Run the stub as the service" is prose outside the code block.

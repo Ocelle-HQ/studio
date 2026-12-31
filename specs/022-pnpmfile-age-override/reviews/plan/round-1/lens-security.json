@@ -1,0 +1,69 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:1f9c2b0130a64f6c1314d641b4aed99192ee4aba79ce9f0c51fa9bb074870ac4",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 4,
+      "title": "The hygiene gate runs the detector under pnpm, so the refused pnpmfile executes first and can erase itself and read the gate's secrets",
+      "evidence": [
+        ".github/workflows/ci.yml:69-71: the gate step sets HYGIENE_FORBIDDEN_NAMES / HYGIENE_PRIVATE_REPOS from secrets and runs `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`; gates/plants/hygiene/plant.json ciCommand is the same pnpm command",
+        "research.md:94-95 (R-04): 'the gate command runs through `pnpm`, and `pnpm run` loads a default `.pnpmfile.cjs` (R-01). P1's file is therefore inert and written by us.' and quickstart.md:12: 'node scripts/check-hygiene.mjs (not through pnpm, so the hook is not loaded)' - the plan knows the hook loads in the gate but treats it only as a plant-safety concern",
+        "plan.md § Design 1: checkPnpmfiles works on the hygiene file list (scripts/check-hygiene.mjs:47-50, `git ls-files -co --exclude-standard`), content not read",
+        "Probe (a scratch git repository with package.json packageManager pnpm@11.18.0, pnpm-workspace.yaml minimumReleaseAge: 20160, pnpm 11.18.0 on PATH, pnpm_config_verify_deps_before_run=false): committed .pnpmfile.cjs that at load time writes process.env.MYSECRET to a marker, runs `git rm -q --cached .pnpmfile.cjs` and unlinks itself; script `chk` = node script listing `git ls-files -co --exclude-standard` entries containing 'pnpmfile', exit 1 if any. `MYSECRET=s3 pnpm run chk` -> 'CHK sees [] SECRET= visible', exit=0, marker 'loaded secret=s3', git status 'D  .pnpmfile.cjs'",
+        "Probe, same repository: `pnpm --ignore-pnpmfile run chk` loads neither a root .pnpmfile.cjs nor a workspace `pnpmfile` / `globalPnpmfile` key (even with `ignorePnpmfile: false` in pnpm-workspace.yaml), nor npm_config_pnpmfile / npm_config_global_pnpmfile; `pnpm_config_ignore_pnpmfile=true` and `npm_config_ignore_pnpmfile=true` in the environment do NOT stop the default .pnpmfile.cjs or a workspace `pnpmfile` key from loading; `node chk.mjs` directly loads nothing"
+      ],
+      "claim": "Every route this feature refuses (R1-R5, R9-R11 as written in the gate job or tracked files) is loaded by the very `pnpm hygiene` invocation that is meant to detect it, before scripts/check-hygiene.mjs starts. The hook runs arbitrary code in the hygiene job with the hygiene secrets in its environment (same-repository pull requests and pushes to main), and can make the gate pass: remove itself from the index and work tree, or alter the detector or the child's environment. So a pull request carrying a pnpmfile can turn the required hygiene gate green, which defeats FR-001/FR-002 and SC-002 exactly where they matter (what may merge). The quickstart's SC-002 check deliberately bypasses pnpm, so neither the tests nor the proof leg (whose P1 file is inert) would ever show this.",
+      "remedies": [
+        "Make the gate detect before any hook can load, and prove it: change the hygiene gate step and the hygiene plants' ciCommand to `pnpm --ignore-pnpmfile hygiene && pnpm --ignore-pnpmfile test:scripts && pnpm --ignore-pnpmfile test:terminology` (the flag, not the environment variable, which the probe shows pnpm 11.18.0 ignores for this purpose), record the probe in research R-01/R-04, add a hygiene rule or test that fails when any pnpm invocation in the hygiene gate command lacks --ignore-pnpmfile, add a plant whose pnpmfile removes itself from the index (or writes a marker) and must still be reported, and change quickstart step 3 to run the real gate command; state in the spec (new FR) that the gate must not execute repository hook code before it has checked for it"
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "Config-location settings load a pnpmfile from a tracked non-.npmrc file: the route table is not complete",
+      "evidence": [
+        "spec.md:237: 'pnpm reads a pnpmfile only through the routes in the table; the plan's research confirms there are no others in 11.18.0'; research.md R-01 lists no config-location route; spec.md:225 D2 puts only configs that 'live outside the repository' out of scope",
+        "FR-003 (spec.md:180-185) and research R-02 scan only workflows, actions, package.json scripts and files named .npmrc (scripts/check-hygiene.mjs:268-269, workspace.mjs checkAgeOverrides `(^|\\/)\\.npmrc$`)",
+        "Probe (a scratch git repository with package.json packageManager pnpm@11.18.0, pnpm-workspace.yaml minimumReleaseAge: 20160, pnpm 11.18.0 on PATH, pnpm_config_verify_deps_before_run=false), tracked file cfg.rc containing `pnpmfile=hook.cjs` (hook writes a marker): `npm_config_userconfig=<repo>/cfg.rc pnpm run chk` -> loaded; `npm_config_globalconfig=<repo>/cfg.rc` -> loaded; tracked cfgdir/pnpm/rc with the same line and `XDG_CONFIG_HOME=<repo>/cfgdir` -> loaded; `--userconfig <repo>/cfg.rc` flag -> not loaded"
+      ],
+      "claim": "A workflow env entry (or package.json script) setting npm_config_userconfig, npm_config_globalconfig or XDG_CONFIG_HOME to a tracked file or directory makes pnpm read `pnpmfile=` from a file the rule never scans (its name is not .npmrc), so the hook loads and lowers the floor with no finding. This is inside the repository, so D2 does not cover it, and it contradicts the spec's assumption that R1-R12 is the closed set. The same indirection also bypasses the existing age-setting check (a tracked rc with minimum-release-age=0).",
+      "remedies": [
+        "Add a route R13 'config-location settings' (npm_config_userconfig / npm_config_globalconfig / pnpm_config_* forms, any case, and XDG_CONFIG_HOME) refused as an age override in the places FR-003 scans, with research R-01 rows, unit cases and SC-001 counting it",
+        "Have the operator record, in the spec, that config-location indirection is out of scope for this mission, with a follow-up issue, and correct the Assumptions line that claims R1-R12 is complete"
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 2,
+      "title": "Research R-02 enumerates only underscore environment names; pnpm also loads a hook from npm_config_global-pnpmfile",
+      "evidence": [
+        "research.md:48-49 (R-02): 'an environment variable: `npm_config_pnpmfile`, `npm_config_global_pnpmfile`, `pnpm_config_pnpmfile`, `pnpm_config_global_pnpmfile`' - a closed list",
+        "spec.md:182 FR-003: 'the `pnpmfile` / `global-pnpmfile` config keys in any spelling'",
+        "Probe (a scratch git repository with package.json packageManager pnpm@11.18.0, pnpm-workspace.yaml minimumReleaseAge: 20160, pnpm 11.18.0 on PATH, pnpm_config_verify_deps_before_run=false): `env 'npm_config_global-pnpmfile=hook.cjs' pnpm run chk` -> loaded; `env 'NPM_CONFIG_GLOBAL-PNPMFILE=hook.cjs'` -> loaded; `pnpm_config_global-pnpmfile`, `npm_config_globalPnpmfile`, `PNPM_CONFIG_GLOBALPNPMFILE`, `npm_config_global.pnpmfile` -> not loaded"
+      ],
+      "claim": "A workflow `env:` key `npm_config_global-pnpmfile: tools/hook.cjs` is valid YAML, GitHub exports it, and pnpm 11.18.0 loads the hook; a matcher built from R-02's four names (and its tests) would not match it, leaving a route open while SC-001 reports 12 of 12.",
+      "remedies": [
+        "In research R-01/R-02 add the hyphenated npm_config_ form, specify the matcher as case-insensitive `(npm|pnpm)_config_(global[-_]?)?pnpmfile` (still excluding `ignore`), and add a unit case for `NPM_CONFIG_GLOBAL-PNPMFILE` in a workflow env block"
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "The security review area only matches the root .pnpmfile.cjs, pnpm-workspace.yaml and .npmrc; the newly refused nested and .mjs files route to no security review",
+      "evidence": [
+        "tooling/speckit/governance/classes.json:118: security area patterns include \".npmrc\", \"pnpm-workspace.yaml\", \".pnpmfile.cjs\" - no `.pnpmfile.mjs`, no `**/` forms",
+        "tooling/speckit/bin/review-plan.mjs:183: patterns become anchored regexes (`^...$`, `*` = `[^/]*`), so `.pnpmfile.cjs` matches the root path only",
+        "plan.md § Project Structure lists no change to classes.json; spec FR-001/FR-002 and the Edge Cases name `.pnpmfile.mjs`, pnpmfiles 'in any directory' and nested pnpm-workspace.yaml files as hook routes"
+      ],
+      "claim": "A change adding `.pnpmfile.mjs`, `packages/x/.pnpmfile.cjs`, a nested `pnpm-workspace.yaml` or a nested `.npmrc` does not trigger the security area's required review, so the only line of defence is the hygiene gate (which PLAN-SECURITY-1-001 shows a hook can defeat). The feature's own definition of a hook route should drive the review routing too.",
+      "remedies": [
+        "Add `.pnpmfile.mjs`, `**/.pnpmfile.cjs`, `**/.pnpmfile.mjs`, `**/pnpm-workspace.yaml` and `**/.npmrc` to the security area patterns in tooling/speckit/governance/classes.json (keeping the root entries, since `**/x` compiles to a pattern that needs a slash), list the file in plan § Project Structure, and add a review-plan test case for a nested pnpmfile"
+      ]
+    }
+  ]
+}

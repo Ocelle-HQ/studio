@@ -1,0 +1,82 @@
+# Phase 3 review round 2: mutation proof of the pinning tests (caacfb7) on the code before the fix (21cda37)
+# Each mutation edits scripts/hygiene/community-templates.mjs of 21cda37 and runs
+# node --test --test-reporter=tap scripts/hygiene/community-templates.test.mjs; the module is restored after each.
+
+## With the round-2 test file (caacfb7, 74 tests)
+OP-01 m1: String(json) for every value
+  mutation: "(json === undefined ? String(value) : json)" -> "String(json)"
+  exit 1, # fail 1
+  not ok - issue forms: a malformed id that JSON cannot render is shown with String()
+OP-01 m2: fallback keyed on value === undefined
+  mutation: "(json === undefined ? String(value) : json)" -> "(value === undefined ? String(value) : json)"
+  exit 1, # fail 1
+  not ok - issue forms: a malformed id that JSON cannot render is shown with String()
+OP-02 m1: at most 2 leading spaces
+  mutation: "/^ {0,3}#{1,6}" -> "/^ {0,2}#{1,6}"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading within the boundaries is accepted
+OP-02 m2: up to 4 leading spaces
+  mutation: "/^ {0,3}#{1,6}" -> "/^ {0,4}#{1,6}"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading outside the boundaries is a problem
+OP-02 m3: tabs as leading indent
+  mutation: "/^ {0,3}#{1,6}" -> "/^[ \\t]{0,3}#{1,6}"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading outside the boundaries is a problem
+OP-02 m4: at least 2 hashes
+  mutation: "#{1,6}[ \\t]+(.*)$/" -> "#{2,6}[ \\t]+(.*)$/"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading within the boundaries is accepted
+OP-02 m5: at most 5 hashes
+  mutation: "#{1,6}[ \\t]+(.*)$/" -> "#{1,5}[ \\t]+(.*)$/"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading within the boundaries is accepted
+OP-02 m6: up to 7 hashes
+  mutation: "#{1,6}[ \\t]+(.*)$/" -> "#{1,7}[ \\t]+(.*)$/"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading outside the boundaries is a problem
+OP-02 m7: space-only separator
+  mutation: "[ \\t]+(.*)$/" -> "[ ]+(.*)$/"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading within the boundaries is accepted
+OP-02 m8: optional separator
+  mutation: "[ \\t]+(.*)$/" -> "[ \\t]*(.*)$/"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading outside the boundaries is a problem
+OP-02 m9: text must end in a non-space
+  mutation: "[ \\t]+(.*)$/" -> "[ \\t]+(.*\\S)$/"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading within the boundaries is accepted
+OP-02 m10: no trim
+  mutation: "m[1].trim().toLowerCase()" -> "m[1].toLowerCase()"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading within the boundaries is accepted
+OP-02 m11: dotAll (line terminators inside a heading)
+  mutation: "[ \\t]+(.*)$/.exec" -> "[ \\t]+(.*)$/s.exec"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading outside the boundaries is a problem
+OP-02 m12: split on LF only (CRLF ending)
+  mutation: "text.split(/\\r?\\n/)" -> "text.split(/\\n/)"
+  exit 1, # fail 1
+  not ok - pull_request_template.md: a prompt heading within the boundaries is accepted
+
+## With the test file before round 2 (21cda37, 71 tests): no mutation is caught
+OP-01 m1: String(json) for every value	  exit 0, # fail 0
+OP-01 m2: fallback keyed on value === undefined	  exit 0, # fail 0
+OP-02 m1: at most 2 leading spaces	  exit 0, # fail 0
+OP-02 m2: up to 4 leading spaces	  exit 0, # fail 0
+OP-02 m3: tabs as leading indent	  exit 0, # fail 0
+OP-02 m4: at least 2 hashes	  exit 0, # fail 0
+OP-02 m5: at most 5 hashes	  exit 0, # fail 0
+OP-02 m6: up to 7 hashes	  exit 0, # fail 0
+OP-02 m7: space-only separator	  exit 0, # fail 0
+OP-02 m8: optional separator	  exit 0, # fail 0
+OP-02 m9: text must end in a non-space	  exit 0, # fail 0
+OP-02 m10: no trim	  exit 0, # fail 0
+OP-02 m11: dotAll (line terminators inside a heading)	  exit 0, # fail 0
+OP-02 m12: split on LF only (CRLF ending)	  exit 0, # fail 0
+
+## Differential fuzz, old regex vs new prefix-and-slice (alphabet: space, tab, #, a, G, CR, U+2028, U+2029, U+00A0, VT, FF, x)
+fuzz: 2000000 random lines, 0 differences
+old: '#' + 50000 spaces + CR: 2791.9 ms
+new: '#' + 50000 spaces + CR: 0.1 ms

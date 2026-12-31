@@ -1,0 +1,27 @@
+{
+  "name": "patch-widgets-unknown-key",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "project",
+    "projectId": "project-example-1",
+    "set": {
+      "dashboard.widgets": [
+        {
+          "id": "missions",
+          "visible": true
+        },
+        {
+          "id": "tools",
+          "visible": "yes",
+          "order": 2
+        }
+      ]
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/set/dashboard.widgets/1/order"
+  }
+}

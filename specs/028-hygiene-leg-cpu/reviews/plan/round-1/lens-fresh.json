@@ -1,0 +1,177 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:236e280c69fa7a18d11f97af9d638c3a0e2d52f127d0d1ce9cdaecbde0cfec23",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "The pathFindings guard literals in research R2 miss JSON-escaped paths, so the guard would drop real user-path findings",
+      "evidence": [
+        "research.md R2: \"`pathFindings` without `/home/`, `/Users/`, `:\\` or a CI root's literal\"",
+        "scripts/hygiene/rules.mjs:384 pathFindings: `let text = stripAllowed(file, lineText).replace(/\\\\\\//g, '/');` turns `\\/` into `/` before the HOME/USERS/CI_ROOTS regexes run",
+        "probe: node ESM script importing scanText from scripts/hygiene/rules.mjs, line `{\"p\": \"\\/home\\/alice\\/x\"}` (built from fragments): line.includes('/home/') -> false; scanText('a.json', line, {names:[],privateRepos:[]}) -> [{\"rule\":\"user-path\",\"file\":\"a.json\",\"line\":1,\"message\":\"absolute user path\"}]",
+        "plan.md D6 fixture list and spec.md FR-004 list no escaped-slash line, so line-guards.test.mjs (\"every fixture line its rule matches passes the guard\") cannot catch it"
+      ],
+      "claim": "D3 requires `rule matches line => need(line)`. The paths rule runs on a transformed line, not on the raw line. A guard built from the literals research R2 names returns false for the JSON-escaped form that the rule reports today, for example in a JSON record or a built Storybook file under --scan-dir. That is a silent equivalence break in the gate's security rule. Neither the guard tests nor the fixture equivalence would catch it, because no fixture has such a line. The same holds for the strictCi CI roots (`\\/__w\\/`).",
+      "remedies": [
+        "Fix the guard and test it: plan D3 states that the pathFindings guard is evaluated on the text after `stripAllowed` and the `\\/` to `/` replacement, or uses literals that survive escaping (`home`, `Users`, `:\\`, `__w`, `github`). Spec FR-004 and plan D6 add a fixture line in the JSON-escaped form for each path regex (HOME, USERS, Windows, each CI root under strictCi)."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 3,
+      "title": "The full equivalence check can pass vacuously: the tree copy is not specified, and exit 2 on both sides counts as the same",
+      "evidence": [
+        "contracts/equivalence-cli.md compare step 2: \"each plant ... applied with `applyPlant` to a temporary copy of the tree (tracked and untracked-not-ignored files)\". It does not say that the copy is a git repository with the same index",
+        "scripts/check-hygiene.mjs:46-49 listFiles and :77 symlinkFindings run `git ls-files` in the root; :377-380 on any throw print only to stderr and exit 2, so stdout is empty",
+        "contracts/equivalence-cli.md step 4: exit 2 of the tool only for \"a scanner that exits with a status not in 0-2\"; data-model.md equivalence.json validation checks only `differences == 0` and `control.exit == 1`, with no expected exit per tree",
+        "spec.md US1 AS-2: \"exit statuses are equal (1 for the plants the scanner refuses, 0 for the others)\""
+      ],
+      "claim": "If the copy is a plain directory, or loses the index or the symlinks, both scanners fail closed with identical empty stdout and exit 2. Every tree case is then `same: true`, and SC-004 is reported as met without one real comparison. Nothing in the tool or the evidence validation tells this apart from a real pass. The control can still be detected on the fixtures alone.",
+      "remedies": [
+        "Contract and data-model: make each plant copy a git worktree of HEAD (as gate-proof's localGateRun does) and add the untracked, not ignored files. Treat a scanner exit 2 on the clean tree or a plant as a tool error. Validate that the clean tree's baseline exit is 0, and that each plant's baseline exit is 1, or 0 for the plants the scanner does not refuse (named in the record), with a non-empty count line in every tree case."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 3,
+      "title": "The control filters output after the run, so it cannot detect a harness that runs the same scanner on both sides",
+      "evidence": [
+        "contracts/equivalence-cli.md `--control <rule>`: \"the 'new' scanner is a temporary copy of the working tree's scanner whose output drops every line of that rule (`FINDING [<rule>]`) and adjusts the count line\"",
+        "spec.md FR-007: \"a control with one rule disabled in the new scanner MUST make it fail\"",
+        "research.md R3: the baseline is a `git archive` copy with the checkout's `node_modules` linked beside it; at the phase head the two scanners differ only in speed, so their outputs never show which code ran"
+      ],
+      "claim": "The most likely harness defect is that both sides execute the same code. Examples: the 'new' path points at the extracted baseline, or one side resolves modules into the other tree. Such a defect gives zero differences, and an output post-filter on the 'new' side still produces a difference, so the control is 'detected'. The control then proves only that the diff routine works. It does not prove that the comparison exercised the new scanner, which is what FR-007 is for.",
+      "remedies": [
+        "Make the control disable the rule in the source of the copied new scanner (for example, remove that rule's finding push in the copy's rules.mjs), not in its output. Have compare record the sha256 of the check-hygiene.mjs and rules.mjs files each side actually loaded. Validate that the baseline side equals the blobs in baseline.json and that the new side equals HEAD's."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 3,
+      "title": "Guard coverage is keyed by rule id, but most guarded rule ids cover several regexes, so their guards are never exercised by a matching line",
+      "evidence": [
+        "plan.md D3: \"one exported table (`LINE_GUARDS`, rule id -> guard)\"; D6: \"every rule id the scanner can emit appears in the expected file at least once\"",
+        "scripts/hygiene/rules.mjs: `credential-shape` covers 10 regexes (CREDENTIAL_SHAPES), `plant-hygiene-token` 3 (TOKEN_SHAPES), `sandbox-path` 4 (SANDBOX_PATHS), `private-host` 3 (URL_HOST, HOST_PORT, SCP_REMOTE), `user-path` 3 (HOME, USERS, Windows), and `email-address` is pushed from 3 sites with different scopes",
+        "plan.md D7: line-guards.test.mjs checks \"every fixture line its rule matches passes the guard\". For a regex that no fixture line matches, that check is vacuous"
+      ],
+      "claim": "Research R2 builds each guard from one regex's literal (`glpat-`, `xox`, `AKIA|ASIA`, ...). One credential-shape fixture line satisfies the rule-id coverage while nine shape guards go untested. A typo in one of them, such as `glpat_` for `glpat-`, drops real findings with every proof green. The clean tree and plants cover only the private-key shape (plant-hygiene-key).",
+      "remedies": [
+        "Key LINE_GUARDS by guarded regex (for example `credential-shape:GitLab token`, `private-host:HOST_PORT`), not by rule id. Require in D6 and FR-004 at least one fixture line that each guarded regex matches. Make line-guards.test.mjs assert, for every table entry, that at least one fixture line matches its regex, so no entry passes vacuously."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 2,
+      "title": "The source the coverage check reads its rule ids from misses rules emitted outside rules.mjs and check-hygiene.mjs",
+      "evidence": [
+        "plan.md D6: \"the rule list is read from `rules.mjs` and the scanner's own finding pushes, not hand-maintained\"",
+        "scripts/hygiene/cargo-pins.mjs:11 `rule: 'cargo-pin'`; scripts/hygiene/licence.mjs:14 `const RULE = 'licence-field'`; scripts/vendor/integrity.mjs:13 `const RULE = 'vendor-integrity'`; scripts/hygiene/rust-toolchain.mjs:12 `rule: 'rust-toolchain-pin'`; scripts/check-hygiene.mjs:265 `const rule = 'security-age-exception'` (pushed through a variable); scripts/hygiene/rules.mjs:821 and :924 `add(rule, message)` with the rule as a parameter",
+        "spec.md FR-004: \"Every rule the scanner applies MUST produce at least one finding in at least one fixture\""
+      ],
+      "claim": "A check that scans for literal `finding('<id>'` pushes in two files does not see these rule ids. It passes while FR-004's \"every rule\" is unmet, and it does not say which rules are missing.",
+      "remedies": [
+        "Plan D6: take the rule list from every module check-hygiene.mjs imports, resolving `RULE` constants and the `add(rule, ...)` callers. Or keep a list in the test that a second assertion checks against a grep of `rule:`/`RULE =`/`finding('` across those modules, so a new rule cannot go unseen."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-006",
+      "severity": 2,
+      "title": "When the expected file is recorded contradicts itself between D4, D7 and R3, and nothing ties it to the baseline blobs",
+      "evidence": [
+        "plan.md D4: \"The expected file is recorded from the unchanged scanner in the first green commit of phase 1, before any scanner change\"",
+        "plan.md D7 green order: \"(1) the guards table and the tool, (2) the fixture builder, the fixture equivalence test and the expected file recorded from the unchanged scanner, (3) the D2 and D3 changes\". `LINE_GUARDS` is an export added to scripts/hygiene/rules.mjs, a scanner module, in step (1)",
+        "research.md R3: \"written by running the **baseline** scanner, in the phase's first commit\"; contracts/equivalence-cli.md `record`: \"runs the working tree's scanner\""
+      ],
+      "claim": "Three places give three moments, and in D7's order the scanner module has already changed when the file is recorded. Because `record` uses the working tree's scanner, whether the expected file really comes from the baseline (D1's recorded blobs) depends on commit order and on reviewer vigilance, not on the tool. The expected file is the only baseline CI ever sees (R3).",
+      "remedies": [
+        "Add `record --baseline <rev>` to the contract, recording from the scanner extracted with `git archive` as compare does. Write the baseline revision and the scanner blob ids into the expected file. Have the fixture test assert that they equal evidence/baseline.json. Align D4, D7 and R3 on that."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-007",
+      "severity": 2,
+      "title": "The fixture test's scanner spawns do not pin the scan environment: the OS username, git config and the CI HYGIENE_* secrets leak into the expected output",
+      "evidence": [
+        "plan.md D8 pins `GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL`, `HOME` and `HYGIENE_*` only for \"The equivalence tool\". D4's equivalence-fixtures.test.mjs \"runs ... each CLI mode once through the real scanner\" with no environment stated",
+        "scripts/check-hygiene.mjs:54-62 currentNames reads `userInfo().username`, which no environment variable overrides; scripts/hygiene/rules.mjs nameRegex `(?<![A-Za-z0-9])<name>(?![A-Za-z0-9])` matches the word `claude` inside the scratchpad-path and agent-project-path shapes (the `tmp` scratchpad prefix followed by `claude-<digits>`, and the `.claude` projects folder). plan.md D6 fixtures deliberately hold sandbox and scratchpad paths",
+        ".github/workflows/ci.yml:70-72: the `Gate: hygiene` step that runs `pnpm test:scripts` sets `HYGIENE_FORBIDDEN_NAMES` and `HYGIENE_PRIVATE_REPOS` from secrets",
+        "plan.md D6: fixtures include \"a `.gitignore`d and a not ignored untracked file\", whose listing depends on `core.excludesFile`"
+      ],
+      "claim": "The expected file is recorded on one machine and compared on every machine and in CI. On an account named for example `claude`, the sandbox and scratchpad fixtures gain os-username findings. A developer's global excludes can hide the 'not ignored' file. CI's secret values become part of every CLI case that does not set them. The test then fails or passes depending on who runs it. That is a flaky test in the gate's own suite, and it fails the `plant-hygiene-node-test`-style runs for reasons unrelated to the change.",
+      "remedies": [
+        "Plan D4 and D6: the fixture test spawns with the same pinned environment as D8 (git config isolation, explicit `HYGIENE_FORBIDDEN_NAMES`/`HYGIENE_PRIVATE_REPOS`, empty where the case does not set them). Before comparing, it asserts that no fixture text contains a word equal to `forbiddenNames(userInfo().username)`; if one does, it skips that case with a stated reason or fails with a clear message, never with a silent mismatch."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-008",
+      "severity": 2,
+      "title": "D6's 5 CPU-s bound is a difference of two noisy whole-suite runs minus an estimate, with no run count, so it cannot be decided",
+      "evidence": [
+        "research.md R6: \"measured alone ... as the difference between the run at the phase base and at the phase 1 head minus the scanner's own saving inside `test:scripts`\"; one run is 217 s user+sys",
+        "data-model.md cpu.json `test_scripts_added`: `{base: {runs}, head: {runs}, added_cpu_s}`, with no number of runs; plan.md D11 fixes run counts for SC-001 and SC-007 but not for this figure",
+        "research.md R7: single runs vary by more than 5 %"
+      ],
+      "claim": "Run-to-run noise of a few percent on 217 CPU-s is larger than the 5 s bound. Neither 'the scanner's own saving inside test:scripts' nor how it is measured is defined. So the figure in cpu.json can be made to say either thing, and SPEC-2-03's concern (phase 1 lengthening the critical path) has no decidable check.",
+      "remedies": [
+        "Measure the bound directly: user+sys of `node --test` over the three new phase 1 test files alone (median of 5 runs, recorded in cpu.json), plus the existing test:scripts wall-time medians at the base and the phase 1 head for the operator, as SPEC-2-03 asked."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-009",
+      "severity": 2,
+      "title": "Quickstart runs the extracted baseline scanner without --root, so it would scan the temporary directory and fail closed",
+      "evidence": [
+        "quickstart.md Phase 1 step 4: \"7 alternating runs each of the baseline scanner (extracted as in the contract) and the new one, `node scripts/check-hygiene.mjs`, user+sys\"",
+        "scripts/check-hygiene.mjs:27 the default root is `resolve(dirname(fileURLToPath(import.meta.url)), '..')`, the extracted copy's parent, which research.md R3 says holds only `scripts/` and a `node_modules` link and is not a git repository; :46-49 then fails on `git ls-files` and exits 2 (:377-380)"
+      ],
+      "claim": "Followed as written, the baseline 'CPU time' is the cost of a fail-closed start, a fraction of a second, against a full scan by the new scanner. That flips SC-001's comparison. Nothing in data-model's cpu.json records the exit status of each run, so the mistake would not show.",
+      "remedies": [
+        "Quickstart step 4 and plan D11: run both scanners as `node <scanner>/check-hygiene.mjs --root <repository root>`. Record each run's exit status and finding count in cpu.json `scan.*.runs[]`, and require exit 0 and the same count line for every run."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-010",
+      "severity": 1,
+      "title": "The in-process scanText comparison has no recorded baseline in the record format",
+      "evidence": [
+        "plan.md D4: equivalence-fixtures.test.mjs \"runs the line rules in process through `scanText` and each CLI mode once through the real scanner, and compares with ... equivalence-expected.json\"",
+        "contracts/equivalence-cli.md `record`: writes `{cases: [{fixture, mode, argv, stdout, exit}]}` from spawned scanner runs only"
+      ],
+      "claim": "The expected file holds only CLI cases, so the in-process results either have nothing to compare against or are compared in an undefined format.",
+      "remedies": [
+        "The contract's `record` also writes the in-process scanText results per fixture file and option set (rule, file, line, message), and D4 names that section as the in-process comparison's baseline."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-011",
+      "severity": 1,
+      "title": "data-model validates plants by `plant:<id>`, but hygiene plants have no id field",
+      "evidence": [
+        "data-model.md equivalence.json: \"every plant id of `gates/plants/hygiene/plant.json` appears once as `plant:<id>`\"",
+        "gates/plants/hygiene/plant.json: each of the 29 entries has only the keys gate, ciCommand, expectFailPattern, overlays (probe: python json load, keys of entry 0)"
+      ],
+      "claim": "The validation names a field that does not exist, so the implementer will invent an identity, and a reviewer cannot check completeness against it.",
+      "remedies": [
+        "data-model: identify a plant as `plant:<index>:<expectFailPattern>` (expectFailPattern is unique across the 29 today) and validate the count and patterns against plant.json."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-012",
+      "severity": 1,
+      "title": "The test-inventory leaf rule counts empty suites as tests",
+      "evidence": [
+        "contracts/test-inventory-cli.md: \"A test is a leaf (a subtest with no child subtests)\"",
+        "probe on Node v22.24.0: `node --test --test-reporter=tap` over a file with `describe('S', () => { test('t1'); describe('empty', () => {}); test.skip('sk') })` prints `ok 2 - empty` with no children and `type: 'suite'`; the run's summary says `# tests 4` while the leaf rule yields 5 entries"
+      ],
+      "claim": "The inventory's count disagrees with Node's test count. Moving an empty describe would read as a missing test, and SC-005's 'test count' is ambiguous.",
+      "remedies": [
+        "Contract: classify entries by the TAP YAML `type: 'test'` field (Node 22 emits it), not by having no children, and check `count` against the run's `# tests` line."
+      ]
+    }
+  ]
+}

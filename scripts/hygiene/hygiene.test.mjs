@@ -846,12 +846,34 @@ test('the plant descriptor names the unique label and commits no token literal',
     ...[
       'plant-hygiene-operator-id.txt', 'ops/999-plant-hygiene/approvals.md', 'ops/999-plant-hygiene/contracts/x.md',
     ].map((file) => `[${['private', 'repo', 'ref'].join('-')}] ${file}`),
+    // security age exceptions (specs/003-security-age-exceptions, research R-06): an age setting outside
+    // pnpm-workspace.yaml, planted in a package.json script
+    ['[security-age-exception] package.json', 'age override'].join(': '),
+    // an invalid entry written by the plant generator (deviation Q8): the advisory id is not a GHSA/CVE/RUSTSEC id
+    ['[security-age-exception] .github/security-age-exceptions.json', 'npm:semver@7.8.5', 'advisory'].join(': '),
+    // pnpmfile hook routes (specs/022-pnpmfile-age-override, research R-04): a tracked hook file, a workspace key, a
+    // flag and a variable; the variable's finding carries a ci.yml line number, so its pattern is the message alone
+    ...(() => {
+      const [rule, override, route] = ['[security-age-exception]', ['age', 'override'].join(' '), ['pnpmfile', 'hook', 'route'].join(' ')];
+      return [
+        `${rule} ${['.pnpm', 'file.cjs'].join('')}: ${override}: a ${['pnpm', 'file'].join('')} hook`,
+        `${rule} pnpm-workspace.yaml: ${override}: ${route}: key '${['config', 'Dependencies'].join('')}'`,
+        `${rule} package.json: ${override}: ${route}: '${['--pnpm', 'file'].join('')}'`,
+        `${override}: ${route}: '${['npm_config', 'pnpmfile'].join('_')}'`,
+      ];
+    })(),
+    // the licence field (specs/010, research R2): a workspace package edited in place to another licence
+    ['[licence', 'field] packages/mission-shell/package.json'].join('-'),
+    // the community files (specs/010, research R3): an address appended to SECURITY.md, reserved domain or not
+    ['[email', 'address] SECURITY.md'].join('-'),
+    // the old crate names (specs/005-rust-crate-rename, research R7): a generated file naming an old crate
+    '[old-crate-name] plant-hygiene-crate-name.txt',
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
   assert.equal(plants[14].overlays[0].edits.length, 1);
   // every generated plant writes exactly its target, which is untracked, so restoring removes it
-  for (const p of [...plants.slice(7, 14), ...plants.slice(15, 17)]) assert.ok(p.overlays[0].generator.includes(`writeFileSync('${p.overlays[0].target}'`), p.expectFailPattern);
+  for (const p of [...plants.slice(7, 14), ...plants.slice(15, 17), plants[29]]) assert.ok(p.overlays[0].generator.includes(`writeFileSync('${p.overlays[0].target}'`), p.expectFailPattern);
   // the Spec Kit drift plant edits an installed copy in place; restoring from HEAD undoes it
   assert.equal(plants[17].overlays[0].target, '.specify/extensions/story/scripts/verdict.sh');
   assert.equal(plants[17].overlays[0].edits.length, 1);
@@ -866,10 +888,61 @@ test('the plant descriptor names the unique label and commits no token literal',
     const { target, generator } = p.overlays[0];
     assert.match(generator, new RegExp(`mkdirSync\\('${dirname(target)}', ?\\{ ?recursive: ?true ?\\}\\)`), target);
   }
+  // the age-override plant edits one root package.json script in place; restoring from HEAD undoes it
+  assert.equal(plants[21].overlays[0].target, 'package.json');
+  assert.equal(plants[21].overlays[0].edits.length, 1);
+  assert.match(plants[21].overlays[0].edits[0].replace, /--config\.minimum-release-age=0/);
+  // the invalid-entry plant overwrites the tracked exceptions file with the generator's run-time entry; restoring
+  // from HEAD undoes it, and no timestamp is committed in the descriptor
+  assert.equal(plants[22].overlays.length, 1);
+  assert.equal(plants[22].overlays[0].target, '.github/security-age-exceptions.json');
+  assert.equal(plants[22].overlays[0].generator, 'node scripts/supply-chain/plant-entry.mjs --advisory GHSA-bad');
+  assert.equal(plants[22].overlays[0].edits, undefined);
+  assert.doesNotMatch(JSON.stringify(plants[22]), /\d{4}-\d{2}-\d{2}/);
+  // the hook-file plant generates exactly the untracked root hook file, whose code deletes itself if pnpm ever loads
+  // it and registers no hook, so a run that loads it still leaves the finding to the check (022 R-04)
+  const hookFile = ['.pnpm', 'file.cjs'].join('');
+  assert.equal(plants[23].overlays.length, 1);
+  assert.equal(plants[23].overlays[0].target, hookFile);
+  assert.equal(plants[23].overlays[0].edits, undefined);
+  const hookGen = plants[23].overlays[0].generator;
+  assert.ok(hookGen.includes(`writeFileSync('${hookFile}'`), hookGen);
+  assert.equal(hookGen.split('writeFileSync(').length - 1, 1, hookGen);
+  assert.ok(hookGen.includes('unlinkSync(__filename)'), hookGen);
+  assert.doesNotMatch(hookGen, /readPackage|afterAllResolved|hooks/);
+  // the workspace-key, flag and variable plants: one in-place edit each of one tracked file, appending to its anchor
+  const edited = [
+    ['pnpm-workspace.yaml', ['config', 'Dependencies'].join('')],
+    ['package.json', ` ${['--pnpm', 'file'].join('')} .pnpmfile-plant.cjs`],
+    ['.github/workflows/ci.yml', `${['npm_config', 'pnpmfile'].join('_')}:`],
+  ];
+  edited.forEach(([target, added], i) => {
+    const p = plants[24 + i];
+    assert.equal(p.overlays.length, 1, target);
+    assert.equal(p.overlays[0].target, target);
+    assert.equal(p.overlays[0].edits.length, 1, target);
+    const [{ find, replace }] = p.overlays[0].edits;
+    assert.ok(replace.includes(find.trimEnd().replace(/[",]+$/, '')), target);
+    assert.ok(replace.includes(added) && !find.includes(added), target);
+  });
+  assert.equal(plants.length, 30);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
+  // the detectors run with node before any pnpm call, so no pnpmfile hook loads before the check (022 FR-013, R-06)
+  const detectors = 'node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs';
+  const [ciCommand] = plants.map((p) => p.ciCommand);
+  assert.ok(ciCommand.startsWith(`${detectors} && `), ciCommand);
+  assert.ok(ciCommand.indexOf('pnpm') > detectors.length, ciCommand);
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs
   assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(text.replaceAll("'@'", '')));
+});
+
+test('index.js imports every test file of scripts/hygiene, so node --test scripts/hygiene/ runs them all', () => {
+  const here = dirname(SCRIPT) + '/hygiene';
+  const index = readFileSync(join(here, 'index.js'), 'utf8');
+  const imported = new Set([...index.matchAll(/^\s*void import\('\.\/([^']+)'\);\s*$/gm)].map((m) => m[1]));
+  const missing = readdirSync(here).filter((f) => f.endsWith('.test.mjs') && !imported.has(f)).sort();
+  assert.deepEqual(missing, []);
 });
 
 test('--list-allowed prints the path entry and the rule exception, with their scope and reason', () => {
@@ -1090,6 +1163,26 @@ test('a listed evidence script is flagged once a gate command names it (review B
     const flagged = [...out.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
     assert.deepEqual(flagged, ['.specify/extensions/story/scripts/common.sh', 'tooling/speckit/bin/scope-check.sh']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Issue forms are not gate texts (specs/010-community-files-and-licence-check, phase 3): only workflow and
+// composite-action YAML under .github/ names gate scripts.
+test('an issue form naming a listed evidence script does not make it a gate script; a workflow naming it does', () => {
+  const script = 'tooling/speckit/bin/scope-check.sh';
+  const base = {
+    [script]: `#!/bin/sh\n${GIT_DIFF}\n`,
+    '.github/ISSUE_TEMPLATE/bug.yml': `name: Bug\ndescription: x\nbody:\n  - type: textarea\n    id: steps\n    attributes:\n      label: Steps\n      placeholder: sh ${script}\n`,
+    '.github/ISSUE_TEMPLATE/config.yml': `blank_issues_enabled: false\ncontact_links:\n  - name: x\n    url: https://example.com/${script}\n    about: x\n`,
+  };
+  const flaggedIn = (files) => {
+    const dir = repo(files);
+    try {
+      return [...run(dir).stdout.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  assert.deepEqual(flaggedIn(base), []);
+  assert.deepEqual(flaggedIn({ ...base, '.github/workflows/x.yml': `on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: sh ${script}\n` }), [script]);
+  assert.deepEqual(flaggedIn({ ...base, '.github/actions/a/action.yml': `runs:\n  using: composite\n  steps:\n    - run: sh ${script}\n      shell: bash\n` }), [script]);
 });
 
 test('the governance evidence exclusion is an explicit list of existing files', () => {

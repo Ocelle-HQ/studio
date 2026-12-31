@@ -6,6 +6,10 @@
 # blocking row or a failing TDD check), or a review history with a gap, a deletion or an edit after commit.
 # fresh: the code at the review's head equals the code where the phase ends (the next phase's base, else HEAD),
 # ignoring evidence files; a fix after the review makes it stale until the next round.
+# Blocking rows are R<k>-<n> and ARCH-<n> rows. For a feature with Architect Andy, a reviewer-renata round must bind
+# the receipt that `phase-status N --head <the round's head>` judges (architecture_receipt, architecture_digest), copy
+# its blocking ARCH findings that are not overruled, and approve only a clean one; an approved operator round needs
+# that check to pass for its own head (plan D6 and its amendment).
 # Usage: verdict.sh <phase>
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 story_require_phase "${1:-}"
@@ -37,10 +41,16 @@ else
   else
     problems+=("$file: base '$base' or base.sha is missing")
   fi
-  blocking=$(grep -cE '^\|[[:space:]]*R[0-9]+-[0-9]+[[:space:]]*\|[[:space:]]*blocking[[:space:]]*\|' "$file" || true)
+  blocking=$(grep -cE '^\|[[:space:]]*(R[0-9]+-[0-9]+|ARCH-[0-9]+)[[:space:]]*\|[[:space:]]*blocking[[:space:]]*\|' "$file" || true)
   if [[ "$verdict" == approved ]]; then
     (( blocking == 0 )) || problems+=("$file: approved with $blocking blocking findings")
     [[ "$tdd" == pass || "$tdd" == exempt ]] || problems+=("$file: approved with tdd_check $tdd")
+  fi
+  # Architect Andy (plan D6 and its amendment): the round's receipt binding, judged at the round's head.
+  if ! andy=$(story_andy_applies "$feature_rel"); then
+    problems+=("$file: cannot decide whether $feature_rel has Architect Andy (architecture-check.sh required failed)")
+  elif [[ "$andy" == yes ]]; then
+    while IFS= read -r p; do [[ -n "$p" ]] && problems+=("$p"); done < <(story_andy_round_problems "$feature_rel" "$phase" "$file" "$verdict" "$rv" "$head")
   fi
   # Where the phase ends: the next phase's base if it exists, else HEAD.
   end=HEAD; next="$feature_rel/reviews/phase-$((phase + 1))/base.sha"

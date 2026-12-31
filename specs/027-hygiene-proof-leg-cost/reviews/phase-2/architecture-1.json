@@ -1,0 +1,68 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 2,
+  "base": "11d67945b32344644460827b69a030e5dbc1da55",
+  "head": "507b0cd999f2ab8317a93a0d2a244f5684429a6c",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I-II. Against the feature's merge-base with origin/main (7b9f35a, the main merge d2ecd5a included), the mission's non-spec diff is .github/workflows/ci.yml, docs/ci.md, scripts/gate-proof.mjs, scripts/gate-proof/lib.mjs, scripts/gate-proof/gate-proof.test.mjs, the uncommitted-record schema under kitty-specs/ and triage/027; no file under crates/, apps/, packages/, contracts/ or vendor/ changes. The other paths in base..head (scripts/hygiene/*, community files, docs/hygiene.md, specs/010, gates/plants/hygiene/plant.json) arrive through the merge of main 7b9f35a (#74, #168), not from this phase. Responsibilities land where plan D1, D2, D4, D5 and D6 put them: option parsing in lib.mjs legOptions called by gate-proof.mjs leg; the pool (makePool, removePool, worker queue in legRuns), the D2 clean-checkout precondition and the D4 post-restore status check in runLeg/legRuns; the deadline timer killing each live traced group by -pid; CI wiring only in the proof-leg matrix and leg step. The pool stays inside the harness (Node built-ins and git only; no pool.mjs was needed). --jobs 1 keeps the phase 1 in-place path (dirs = [cwd])."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "contracts/ (contracts/spec-kitty/PIN.json), Rust structs, generated frontend types and vendor/ocelle are untouched. The record schema is unchanged in phase 2; fragments now carry jobs N and per-run worker and startMs, which phase 1's schema already admits. runProblems gains a range check on a traced planted run's refusingStage ('prepare' or an index below the ciCommand stage count), a tightening consistent with data-model.md. The leg CLI matches contracts/leg-cli.md: legOptions gives '--jobs must be an integer from 1 to 32, got <v>', '--deadline-ms must be an integer greater than 0, got <v>', the untraced-gate refusal, and runLeg the 'checkout not clean; commit first ...' and 'deadline reached; unfinished: ...' texts (clean labelled 'clean'). The supply-chain include layout stays: jobs and deadline_ms are the two lines after install (ARCH-005 of the execution review holds; scripts/hygiene/supply-chain-gate.test.mjs 6 pass)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Order: T013 measurement a15affd (N = 4 kept, plan/contract/quickstart unchanged), red b4b2c13 (tests only) with red record 4fba48e, green adf6d1f, T021/T022 figures fc20362, merge of main d2ecd5a, a second tests-only red bf7af94 (hygiene timeout must be 10) and its fix eb34b9d. reviews/phase-2/red-commits now names only bf7af94; the first red record (b4b2c13) was replaced by 22c7ac6, which is Reviewer Renata's and Verifier Vera's to judge, not an architecture defect; tdd-check.json is pass with final_tests_on_base_exit 1 and head_exit 0. Earlier architecture findings: execution ARCH-002, ARCH-003, ARCH-005, ARCH-006 are built (T019 layout, T020 docs/ci.md local --ref paragraph, N fixed by T013), and phase 1 left none open. Landing: the main merge added two hygiene plants (gates/plants/hygiene/plant.json now 29), which makes SC-002's 'same 27 plants' and L2's fixed stage counts inapplicable as written (the analysis U2 edge case has happened): ARCH-001. T022 was run on the phase head instead of a local merge with origin/claude/tooling-story-test-suites: ARCH-003."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, package export, dependency or Spec Kit copy change from the mission: package.json, pnpm-workspace.yaml and Cargo.toml are identical to merge-base 7b9f35a; node tooling/speckit/bin/sync-check.mjs exit 0 (in sync). Plan D8 holds: git diff --quiet 7b9f35a HEAD -- scripts/check-hygiene.mjs package.json succeeds (check-hygiene.mjs changed in base..head only through main's #74). New export legOptions is consumed by gate-proof.mjs and the tests; activeWorktrees now holds a wts list for both local mode and the pool, and cleanupWorktrees iterates it. The proof-leg matrix still has 11 entries, each with jobs (hygiene 4, others 1) and deadline_ms (hygiene 480000, others ''); node scripts/gate-proof.mjs coverage prints 'coverage ok'. gates/plants/hygiene/plant.json has 29 plants at head (jq length)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Read the rules, not only the green output. Isolation: each plant runs in its own worktree of HEAD under proof-output/worktrees/gp-pool-*, made once per leg after the D2 check (git status --porcelain empty), restored by restorePlant and re-checked clean (D4) before the worker takes another plant; the clean-output token check still runs on the clean run, and the filesystem-walk fixture test pins that a walk reaching a pool plant fails closed. Concurrency bound: worker 0 runs the clean run then w0, workers 1..N-1 the other worktrees, so at most N commands run at once. Deadline: setTimeout marks state.deadline, SIGKILLs every group in the leg's live set and the runner refuses new runs; the unfinished set (pending) is reported sorted, and the fragment is withheld (fragment null), so assemble cannot receive a deadline-cut leg. CI: the step passes the deadline through env DEADLINE_MS and ${DEADLINE_MS:+...}, not by interpolating it into the script; 480000 <= 10 x 60000 - 120000, and the T016 test asserts that bound and hygiene timeout 10 (bf7af94). Signals: the pool is registered in activeWorktrees before the first worktree add, so cleanupWorktrees removes partial pools. Sanitising: worktree and trace paths are folded into <repo> and <trace> (ctxIn, hideTrace) for excerpts, log lines and problems. Limit (ARCH-002): the deadline's live set holds only traced runs, so a plant's prepare (run through run(), sh -c) is not killed by the deadline; no hygiene plant has prepare today."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Observed at head 507b0cd with Node v22.24.0 in the agent checkout: node --test scripts/gate-proof 94 pass, 0 fail; node --test scripts/hygiene/supply-chain-gate.test.mjs 6 pass; node scripts/check-hygiene.mjs exit 0; node tooling/speckit/bin/sync-check.mjs exit 0; node scripts/gate-proof.mjs coverage exit 0 ('coverage ok'); the tree stayed clean. ci.yml: hygiene proof-leg timeout restored from main's #168 stopgap (15) to 10 in eb34b9d, which FR-006 ('without raising any job's timeout-minutes') requires; no job, matrix entry or other timeout changes. Pins contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json untouched. Implementer figures (research.md R2, not re-run by me): pooled leg 211.9 s and 215.1 s at adf6d1f (27 plants) and 225.1 s at eb34b9d (29 plants), estimated about 268 s in CI, inside SC-001's 300 s by about 30 s, with the scans now ending only about 12 s before the two test:scripts runs. Not run by me: the full pooled hygiene leg (about 4 min), pnpm test:scripts, and CI on the pushed head (L1, L2, the orchestrator's)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "operator",
+      "claim": "SC-002 says 'the same 27 plants are refused with the same patterns' and L2 checks fixed stage counts (index 1 for 25 plants, 2 for plant-hygiene-node-test, 0 for the sync plant) against research/measure-dee076e.jsonl, but the phase's merge of main 7b9f35a (#74) brought two new hygiene plants, so the final head has 29 plants and SC-002 cannot hold as written. No artifact says how the comparison treats the new plants; research.md R2 already compares the 27 common plants and records the two new ones at stage 1, without a decision behind it.",
+      "evidence": "spec.md SC-002 (line 237); tasks.md L2 SC-002 bullet; analysis-report.md U2 (this edge case, left open); merge d2ecd5a; gates/plants/hygiene/plant.json length 29 at head; research.md R2 paragraph \"Pooled leg after main 7b9f35a\".",
+      "remedy": "The operator decides how SC-002 applies to a plant set that main grew: for example compare the 27 plants common with dee076e and record the new plants and their refusing stages, or require a re-baseline. Then Planner Pim updates L2 (and quickstart if needed) to that decision before landing."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The deadline kills only the leg's live traced runs; a plant's prepare runs through run() (sh -c, not in the live set, not a process group), so a hanging prepare would outlive --deadline-ms until the job timeout. No hygiene plant has a prepare today, so the CI leg is not affected.",
+      "evidence": "scripts/gate-proof/lib.mjs runPrepared (prepare via run), run() (liveChildren only), legRuns deadline timer (iterates live); gates/plants/hygiene/plant.json has no prepare field.",
+      "remedy": "Either register prepare children with the deadline (spawned detached, killed by group), or have loadPlants or runProblems refuse a prepare on a stage-traced gate, with a test."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "T022 was measured on the phase head instead of the throwaway local merge with origin/claude/tooling-story-test-suites that tasks.md names, citing an 'operator answer C' that has no committed record; the evidence is equivalent because #150 (58a9e14) is an ancestor of the head, but tasks.md still describes the merge.",
+      "evidence": "tasks.md T022 text (unchanged, checked); research.md R2 \"Pooled leg on the new harness\" (operator answer C); git merge-base --is-ancestor 58a9e14 HEAD succeeds; origin/claude/tooling-story-test-suites (8997106) is not an ancestor (a later landing-record commit only).",
+      "remedy": "Have tasks.md T022 or research.md say that #150 is on the phase head through main, so the headroom figure is the phase-head leg, and cite the operator answer only through a committed record."
+    }
+  ]
+}

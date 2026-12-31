@@ -1,0 +1,78 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:78525615f217e9fdde78ceb88205a4a12e42011c2b922a19d031f99e2dbc19f9",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "Fork F1 rests on 'ci.yml sets no default shell', but nothing enforces it: coverage accepts a job or workflow defaults.run.shell that turns the gate into a no-op",
+      "evidence": [
+        "research.md § R4: \"GitHub runs a `run:` step without `shell:` as `bash -e {0}`, and `ci.yml` sets no default shell. So bash is closer to what CI runs than today's `sh`.\"; plan.md § D3: \"GitHub Actions runs the gating step with `bash -e {0}`, so bash is the shell CI uses\"",
+        "scripts/gate-proof/lib.mjs:303 `const GATING_STEP_KEYS = new Set(['id', 'name', 'run', 'env']);` and :444-445 check keys on the gating step only. Neither coverageProblems nor coverageCheck reads `defaults` at workflow or job level (grep for 'defaults' and 'shell' in scripts/gate-proof/lib.mjs finds only the step-level key test at gate-proof.test.mjs:363,380)",
+        "Probe (scratchpad script calling coverageProblems on the parsed real ci.yml with real plant ciCommands): baseline problems: 0; after `doc.jobs.hygiene.defaults = { run: { shell: 'true {0}' } }`: []; after workflow-level `doc.defaults = { run: { shell: 'true {0}' } }`: []"
+      ],
+      "claim": "The plan moves the harness from sh to bash on the grounds that bash is what CI runs, and it uses that equivalence to justify FR-002 ('exactly as ci.yml declares it'). But the shell CI uses is set by `defaults.run.shell` at workflow or job level as well as by the step, and coverage checks only the step. A pull request can add `defaults: run: shell: 'true {0}'` (or `sh`, or a `working-directory`) to the hygiene job. The gating step then exits 0 whatever the command finds, while coverage still passes and the proof leg still proves the harness's bash run. The binding the plan relies on (proof command == what CI runs) is therefore not enforced for the exact property F1 changes. The gap exists today, but this plan is the first to make 'CI runs bash -e' a load-bearing premise of the proof, and it is a governance-security mission about exactly this binding.",
+      "remedies": [
+        "Add to the plan (phase 1, with a red test in scripts/gate-proof/gate-proof.test.mjs) that coverageProblems refuses `defaults.run` (any of `shell`, `working-directory`) at workflow level and on every gate job, and refuses `container:` on a gate job. Then record in D3 that coverage enforces the premise 'the gating step runs under the runner's default bash -e {0}'."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 2,
+      "title": "Stage-trace mechanism leaks into every descendant process, and bash ignores PS4 from the environment when run as root",
+      "evidence": [
+        "plan.md § D3: \"Each run is `bash -c <ciCommand>` with `BASH_XTRACEFD=3`, `-x`, and a fixed `PS4` marker. fd 3 is a separate pipe the harness reads apart from stdout and stderr.\"; research.md § R4: \"pnpm runs scripts with `sh`, not bash, so they do not inherit xtrace. They are ignored, because only exact stage matches count.\"",
+        "Probe as uid 0, bash 5.2.21: `env BASH_XTRACEFD=3 PS4='+gate-proof-stage+ ' bash -x -c 'true && bash -c \"set -x; echo child-out\" && false' 3>fd3.txt` -> fd3.txt holds `+ true`, `+ bash -c ...`, `+ echo child-out`, `+ false`: the marker is missing (bash does not import PS4 from the environment for root), and the child bash's own `set -x` trace went to fd 3, not to its stderr",
+        "Probe as uid 65534 via setpriv, same command: every line, the child's `+gate-proof-stage+ echo child-out` included, carries the marker on fd 3. Setting PS4 inside the -c string instead would change the command bytes (FR-002). Probe with BASH_ENV: `ls -l /proc/self/fd/3` succeeds in a descendant bash, so fd 3 is open in every stage subprocess"
+      ],
+      "claim": "If BASH_XTRACEFD and PS4 are passed through the environment, which is the only way to set them without editing the command, they are exported to every descendant. Any descendant bash that enables xtrace then writes its trace to the harness's fd 3 instead of its own stderr. That changes the output the expectFailPattern is matched against compared with CI, where the variables are absent, and it puts nested lines carrying the marker into the stage channel. fd 3 is also inherited by every stage subprocess, so any of them can write lines that look like stage starts, or hold the pipe open after the run ends. Run as root (the research container ran as root, and so do many local and devcontainer setups), bash ignores the environment PS4, so the marker never appears and refusing-stage detection fails or reports wrongly. The refusing stage is the evidence SC-002 judges, so this mechanism needs a defined, tested form before it is built.",
+      "remedies": [
+        "Specify the mechanism in D3: start bash with `BASH_ENV` pointing at a harness-owned file that assigns PS4 and BASH_XTRACEFD as shell variables, runs `export -n PS4 BASH_XTRACEFD`, `unset BASH_ENV`, then `set -x` as its last line (so no -x flag traces the setup to stderr). This leaves the command bytes untouched, works as root and does not export the variables. Treat the fd 3 content as untrusted evidence: match only lines in stage order, and do not use them to pass or fail a plant. Add red tests that run as the current user (root in CI containers is possible) and include a descendant `bash -c 'set -x; ...'` whose stderr must be unchanged."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 2,
+      "title": "The fail-closed boundary (assemble) gets the per-run breakdown and identity matching as optional fields it never checks; the 'older records' reason has no consumer",
+      "evidence": [
+        "plan.md § D7: \"The record schema accepts `runs` as optional, so older fragments remain valid.\"; data-model.md § Proof fragment: \"The record schema accepts `runs` and `jobs` as optional properties of a gate entry. A record without them stays valid.\"",
+        "scripts/gate-proof/lib.mjs `invariantOk` (cleanExit, plantedExit, patternMatched, tokenAbsentFromCleanOutput, localWorktreeCleanAfterRestore) and `assemble` (coverage, schema, hygiene re-scan) do not look at runs; `git ls-files | grep -i -E 'proof-record|PROOF\\.md'` returns only the schema file, so no committed record exists that must stay valid",
+        "spec.md FR-001: \"write them into the gate's proof fragment, in a form `gate-proof.mjs assemble` validates\"; FR-009: \"`gate-proof.mjs assemble` fails closed\""
+      ],
+      "claim": "FR-004's one-to-one identity check is planned only inside runLeg. The record that the required `proof` job assembles cannot show it, because a hygiene fragment with no `runs`, or with runs that skip or duplicate a plant, still validates and still gets verdict pass. The only stated reason for making the field optional is backward compatibility with older records. The record is rebuilt from fresh fragments on every CI run and none is committed, so that reason protects nothing while it weakens the fail-closed check FR-009 names. A harness regression on the new concurrent path, where results come back out of order from N workers, would then pass assemble silently.",
+      "remedies": [
+        "Make `runs` and `jobs` required for every gate entry in gate-proof-record.schema.json (phase 1 records runs on the --jobs 1 path too). Extend invariantOk or assemble to check, against loadPlants in the checkout, that each gate has exactly one `clean` run with exit 0 and one run per plant index with exit >= 1, `matched: true` and the plant's expectFailPattern. Add red tests for a fragment with missing, duplicated and unknown runs."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 1,
+      "title": "The pool directory is named by PID, not mkdtemp, so a collision lets one leg's cleanup delete another leg's worktrees",
+      "evidence": [
+        "plan.md § D1 and data-model.md § Pool worktree: \"`proof-output/worktrees/gp-pool-<pid>/w<k>` ... removed with `git worktree remove --force` and `git worktree prune` when the leg ends\"",
+        "scripts/gate-proof/lib.mjs localGateRun: `const base = mkdtempSync(join(parent, 'gp-wt-'));`, then cleanupWorktrees runs `rmSync(base, { recursive: true, force: true })`"
+      ],
+      "claim": "PIDs are small and often repeat across PID namespaces: containers sharing a bind-mounted checkout, or a stale directory left by a SIGKILLed leg. If the same base path comes up twice, `rmSync(base, {recursive, force})` on one leg's exit or signal removes a live leg's worktrees mid-run. The existing local mode already avoids this with mkdtempSync. The result fails closed (the other leg breaks), but the plan departs from the hardened pattern for no stated reason.",
+      "remedies": [
+        "Use `mkdtempSync(join(root, 'proof-output', 'worktrees', 'gp-pool-'))` for the pool base, as localGateRun does, and register that base for cleanupWorktrees."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-005",
+      "severity": 1,
+      "title": "quickstart writes fragments to absolute temporary paths",
+      "evidence": [
+        "quickstart.md:7 and quickstart.md:11: the leg commands of steps 2 and 3 pass `--out` an absolute path under the system temporary directory (named frag1 and frag4)",
+        ".specify/memory/constitution.md § VII: \"no absolute home, user or temporary paths ... appear in code, fixtures, logs, evidence or docs\""
+      ],
+      "claim": "The design artifacts put absolute temporary paths into committed docs, which constitution VII rules out. Copied into the FR-011 records, the same commands would carry those paths into evidence.",
+      "remedies": [
+        "Use repository-relative ignored paths in quickstart, such as `--out proof-output/frag1` and `--out proof-output/frag4`."
+      ]
+    }
+  ]
+}

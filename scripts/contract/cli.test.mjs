@@ -3,11 +3,12 @@
 // ancestry decision of a `main` pin. No real network anywhere: CONTRACT_REMOTE_URL points at a temporary repository.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, after } from 'node:test';
 import { LAYOUT, ROOT } from './common.mjs';
+import { PRODUCER_LANE_WEIGHTS } from './check.mjs';
 import { isAncestor, isOnUpstreamMain, latestReleaseTag, releaseOrder, resolveTag } from './remote.mjs';
 import { provenanceDecision } from './verify-remote.mjs';
 
@@ -50,9 +51,13 @@ const asBranch = (pin) => {
   pin.branch = 'lane-x';
   pin.reason = 'not on main yet';
 };
-const run = (root, script, args = [], env = {}) => {
-  const r = spawnSync(process.execPath, [join(root, 'scripts/contract', script), ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, ...env } });
-  return { code: r.status, out: `${r.stdout}${r.stderr}` };
+// Every spawned child may use git's file protocol only, and its core remote is a path that does not exist under this
+// test's temporary directory, so no child reaches the real Spec Kitty core (research R4, PLAN-CI-PERF-1-001).
+const NO_CORE = join(temp('contract-nocore-'), 'no-such-core');
+const run = (root, script, args = [], overrides = {}) => {
+  const env = { ...process.env, GIT_ALLOW_PROTOCOL: 'file', CONTRACT_CORE_URL: NO_CORE, ...overrides };
+  const r = spawnSync(process.execPath, [join(root, 'scripts/contract', script), ...args], { cwd: root, encoding: 'utf8', env });
+  return { code: r.status, out: `${r.stdout}${r.stderr}`, stderr: r.stderr };
 };
 
 test('check.mjs --require-main on a branch pin exits non-zero and prints the C8 token', () => {
@@ -199,4 +204,183 @@ test('CONTRACT_REMOTE_URL: the notice is printed only when the override is set',
   assert.match(set.out, /NOTICE: CONTRACT_REMOTE_URL is set/);
   const unset = run(root, 'check.mjs', [], { CONTRACT_REMOTE_URL: '' });
   assert.doesNotMatch(unset.out, /NOTICE: CONTRACT_REMOTE_URL/);
+});
+
+test('CONTRACT_CORE_URL: the core notice is printed on stderr only when the override is set', () => {
+  const { dir, onMain } = upstream();
+  const root = project();
+  // a main pin of a commit on the stub contract's main: update reaches the core read, whose remote does not exist
+  const set = run(root, 'update.mjs', ['--sha', onMain], { CONTRACT_REMOTE_URL: dir, CONTRACT_CORE_URL: NO_CORE });
+  assert.match(set.stderr, /NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream\./);
+  const unset = run(root, 'check.mjs', [], { CONTRACT_CORE_URL: '' });
+  assert.doesNotMatch(unset.out, /NOTICE: CONTRACT_CORE_URL/);
+});
+
+// ---- verify-remote reads the lane weights at the recorded core commit (feature 008 phase 4, research R5) -----------
+// Every spawned run below has a private TMPDIR, git's file protocol only, a stub contract upstream holding the
+// repository's own vendored contract and, where named, a stub Spec Kitty core; otherwise the core remote is NO_CORE.
+const PROGRESS_PY = 'src/specify_cli/status/progress.py';
+const progressPy = (weights) => `DEFAULT_LANE_WEIGHTS: dict[str, float] = {\n${Object.entries(weights).map(([k, v]) => `    "${k}": ${v},`).join('\n')}\n}\n`;
+const MISMATCH = { ...PRODUCER_LANE_WEIGHTS, claimed: 0.1, done: 0.9 };
+const PIN_TAG = 'service-v0.1.0-rc.5';
+
+/** A contract upstream on `main` whose HEAD holds the vendored contract, tagged PIN_TAG: a valid main and tag pin. */
+function contractUpstream() {
+  const dir = temp('contract-vr-upstream-');
+  cpSync(join(ROOT, LAYOUT.vendor, 'mission-status'), join(dir, 'contracts/mission-status'), { recursive: true });
+  cpSync(join(ROOT, LAYOUT.vendor, '_shared'), join(dir, 'contracts/_shared'), { recursive: true });
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'contract');
+  git(dir, 'tag', PIN_TAG);
+  return { dir, sha: git(dir, 'rev-parse', 'HEAD') };
+}
+
+/**
+ * A stub Spec Kitty core holding only progress.py. Its first commit (`recorded`) has the producer weights; `moved`
+ * adds a later commit on main with `movedWeights` (core HEAD moved past the recorded commit); `side` adds a commit with
+ * the producer weights on a side branch only (`sideOnly`); `main: false` names the only branch `trunk`.
+ */
+function stubCore({ moved = false, movedWeights = MISMATCH, side = false, main = true } = {}) {
+  const dir = temp('contract-vr-core-');
+  const trunk = main ? 'main' : 'trunk';
+  git(dir, 'init', '-q', '-b', trunk);
+  mkdirSync(join(dir, 'src/specify_cli/status'), { recursive: true });
+  writeFileSync(join(dir, PROGRESS_PY), progressPy(PRODUCER_LANE_WEIGHTS));
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'core recorded');
+  const recorded = git(dir, 'rev-parse', 'HEAD');
+  let sideOnly = null;
+  if (side) {
+    git(dir, 'checkout', '-q', '-b', 'side');
+    writeFileSync(join(dir, 'src/specify_cli/status/other.py'), 'X = 1\n');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'side only');
+    sideOnly = git(dir, 'rev-parse', 'HEAD');
+    git(dir, 'checkout', '-q', trunk);
+  }
+  if (moved) {
+    writeFileSync(join(dir, PROGRESS_PY), progressPy(movedWeights));
+    git(dir, 'commit', '-q', '-am', 'core moved');
+  }
+  return { dir, recorded, sideOnly, head: git(dir, 'rev-parse', 'HEAD') };
+}
+
+/** Pin the project copy to the stub contract as a `main` or `tag` pin with the given coreSha (undefined: removed). */
+const pinTo = (root, contract, provenance, coreSha) => editPin(root, (p) => {
+  if (provenance === 'main') asMain(p);
+  else if (provenance === 'tag') {
+    asMain(p);
+    p.provenance = 'tag';
+    p.tag = PIN_TAG;
+  } else asBranch(p);
+  p.sha = contract.sha;
+  if (coreSha === undefined) delete p.coreSha;
+  else p.coreSha = coreSha;
+});
+const mainEntries = (tmp) => readdirSync(tmp).filter((n) => n.startsWith('contract-main-'));
+/** verify-remote.mjs spawned with a private TMPDIR against the stub contract; `core` is the core url (default NO_CORE). */
+const verifyRemote = (root, contract, { core = NO_CORE, args = [] } = {}) => {
+  const tmp = temp('contract-vr-tmp-');
+  return { ...run(root, 'verify-remote.mjs', args, { CONTRACT_REMOTE_URL: contract.dir, CONTRACT_CORE_URL: core, TMPDIR: tmp }), tmp };
+};
+const lines = (out) => out.split('\n');
+const NO_VALID_CORE_SHA = 'contract:verify-remote: PIN.json has no valid coreSha (the Spec Kitty core commit of the lane weights, 40 lowercase hex); re-pin with pnpm contract:update';
+const CANNOT_FETCH_CORE_MAIN = 'contract:verify-remote: fail closed: cannot fetch Spec Kitty core main';
+
+test('verify-remote (a): core HEAD moved past the recorded coreSha with other weights: compared at coreSha, exit 0, HEAD reported as information', () => {
+  const contract = contractUpstream();
+  const core = stubCore({ moved: true });
+  assert.notEqual(core.head, core.recorded, 'precondition: core HEAD moved');
+  for (const provenance of ['main', 'tag']) {
+    const root = project();
+    pinTo(root, contract, provenance, core.recorded);
+    const r = verifyRemote(root, contract, { core: core.dir });
+    assert.equal(r.code, 0, `${provenance}: exit 0\n${r.out}`);
+    assert.ok(lines(r.out).some((l) => l.startsWith(`contract:verify-remote: pin ${contract.sha} exists; `) && l.endsWith(`; lane weights compared at core ${core.recorded}`)),
+      `${provenance}: the success line names the recorded core commit\n${r.out}`);
+    assert.ok(lines(r.out).includes(`contract:verify-remote: core HEAD ${core.head} differs from the recorded ${core.recorded} (information)`),
+      `${provenance}: the moved core HEAD is information\n${r.out}`);
+    assert.doesNotMatch(r.out, /differ from PRODUCER_LANE_WEIGHTS|problem\(s\)/, `${provenance}: no lane-weight problem`);
+    assert.deepEqual(mainEntries(r.tmp), [], `${provenance}: no contract-main-* entry remains`);
+  }
+});
+
+test('verify-remote (a): core HEAD equal to the recorded coreSha: compared at coreSha, exit 0, no information line', () => {
+  const contract = contractUpstream();
+  const core = stubCore();
+  const root = project();
+  pinTo(root, contract, 'main', core.recorded);
+  const r = verifyRemote(root, contract, { core: core.dir });
+  assert.equal(r.code, 0, r.out);
+  assert.ok(lines(r.out).some((l) => l.endsWith(`; lane weights compared at core ${core.recorded}`)), r.out);
+  assert.doesNotMatch(r.out, /core HEAD .* differs from the recorded/);
+});
+
+test('verify-remote (b): a missing or malformed coreSha exits 1 naming coreSha and pnpm contract:update, on main, tag and branch pins', () => {
+  const contract = contractUpstream();
+  const core = stubCore();
+  const bad = [undefined, 'abc', 'A'.repeat(40), `${'a'.repeat(39)}g`, 'a'.repeat(41), ''];
+  for (const provenance of ['main', 'tag', 'branch']) {
+    for (const coreSha of bad) {
+      const label = `${provenance} pin, coreSha ${coreSha === undefined ? 'missing' : JSON.stringify(coreSha)}`;
+      const root = project();
+      pinTo(root, contract, provenance, coreSha);
+      const r = verifyRemote(root, contract, { core: core.dir });
+      assert.equal(r.code, 1, `${label}: exit 1\n${r.out}`);
+      assert.ok(lines(r.out).includes(NO_VALID_CORE_SHA), `${label}: the coreSha line\n${r.out}`);
+      assert.doesNotMatch(r.out, /not verifiable upstream|lane weights compared/, `${label}: refused before anything else`);
+      assert.deepEqual(mainEntries(r.tmp), [], `${label}: core main was never fetched`);
+    }
+  }
+});
+
+test('verify-remote (b): a branch pin with a valid coreSha keeps the "not verifiable upstream" exit; a branch pin without one does not', () => {
+  const contract = contractUpstream();
+  const valid = project();
+  pinTo(valid, contract, 'branch', 'e'.repeat(40));
+  const ok = verifyRemote(valid, contract);
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /not verifiable upstream \(local lane commit\)/);
+  const strict = verifyRemote(valid, contract, { args: ['--require-main'] });
+  assert.equal(strict.code, 1, strict.out);
+  assert.match(strict.out, /--require-main refuses a branch pin/);
+  const missing = project();
+  pinTo(missing, contract, 'branch', undefined);
+  const refused = verifyRemote(missing, contract);
+  assert.equal(refused.code, 1, refused.out);
+  assert.ok(lines(refused.out).includes(NO_VALID_CORE_SHA), refused.out);
+});
+
+test('verify-remote (c): a coreSha on a stub-core side branch only, with matching weights, exits 1 "not an ancestor of Spec Kitty core main"', () => {
+  const contract = contractUpstream();
+  const core = stubCore({ side: true });
+  for (const provenance of ['main', 'tag']) {
+    const root = project();
+    pinTo(root, contract, provenance, core.sideOnly);
+    const r = verifyRemote(root, contract, { core: core.dir });
+    assert.equal(r.code, 1, `${provenance}: exit 1\n${r.out}`);
+    assert.ok(lines(r.out).includes(`contract:verify-remote: coreSha ${core.sideOnly} is not an ancestor of Spec Kitty core main; re-pin with pnpm contract:update`),
+      `${provenance}: the ancestry line\n${r.out}`);
+    assert.doesNotMatch(r.out, /lane weights compared/, `${provenance}: no comparison after the ancestry refusal`);
+    assert.deepEqual(mainEntries(r.tmp), [], `${provenance}: no contract-main-* entry remains`);
+  }
+});
+
+test('verify-remote (d): core main cannot be fetched (unreachable core, or no main branch): exit 2 fail closed, never "not an ancestor"', () => {
+  const contract = contractUpstream();
+  const trunkOnly = stubCore({ main: false });
+  const cores = [['unreachable core', NO_CORE, 'e'.repeat(40)], ['core without main', trunkOnly.dir, trunkOnly.recorded]];
+  for (const provenance of ['main', 'tag']) {
+    for (const [what, core, coreSha] of cores) {
+      const label = `${provenance} pin, ${what}`;
+      const root = project();
+      pinTo(root, contract, provenance, coreSha);
+      const r = verifyRemote(root, contract, { core });
+      assert.equal(r.code, 2, `${label}: exit 2\n${r.out}`);
+      assert.ok(lines(r.out).includes(CANNOT_FETCH_CORE_MAIN), `${label}: the exact fail-closed line\n${r.out}`);
+      assert.doesNotMatch(r.out, /not an ancestor/, `${label}: never "not an ancestor"`);
+      assert.deepEqual(mainEntries(r.tmp), [], `${label}: zero contract-main-* entries in the private TMPDIR`);
+    }
+  }
 });

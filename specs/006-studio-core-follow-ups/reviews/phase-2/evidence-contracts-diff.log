@@ -1,0 +1,2 @@
+candidate a1b6ef7b: git diff --stat a8ab7d7d -- contracts/
+exit 0

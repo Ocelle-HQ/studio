@@ -1,0 +1,15 @@
+{
+  "name": "snapshot-project-missing-id",
+  "document": "snapshot",
+  "input": {
+    "schemaVersion": 1,
+    "project": {
+      "provider": "spec-kitty"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/project"
+  }
+}

@@ -15,7 +15,14 @@ $ARGUMENTS
 ```
 
 The input names the phase: `phase=<N>` or a bare number, and optionally `lenses=<a,b>`. If it names no phase, stop
-with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/bin/review-plan.mjs current`.
+with an error.
+
+**Lenses.** Always run `node tooling/speckit/bin/review-plan.mjs phase <N>` and apply every lens in its `lenses`: the
+class's review lenses, the stack lens (`rust-host`, `lit`, `svelte`) of every stack the phase's tasks paths or its
+changed files since `base.sha` touch, whatever profile implemented it, and each approved area lens that has no area
+paths or whose area paths match one of those paths. If it exits non-zero, stop with an error and report its
+`problems`. A `lenses=` input only adds lenses to that list; it never replaces or removes one. Orchestrators pass
+none.
 
 ## Steps
 
@@ -52,7 +59,8 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
      outputs silently dropped. For a new or changed validator or gate, challenge its boundary with valid and invalid
      cases of your own in a disposable worktree (never commit them). A green check that implements a weaker rule is
      a blocking finding. Do not invent requirements; escalate a genuine design conflict.
-   - **Constitution and lenses:** each principle that applies, and each lens from the input or the class.
+   - **Constitution and lenses:** each principle that applies, and each lens of `review-plan.mjs phase <N>` plus any
+     added by `lenses=`.
    - **Checks:** run the project's checks that exist for what changed (for Rust `cargo fmt --check`,
      `cargo clippy -- -D warnings`, `cargo test`; for the hygiene gate `npm run hygiene` (the repository-root `check-hygiene.mjs`); the
      script suites with `node --test`). Record the exact candidate SHA each check ran on. A check that could not
@@ -60,6 +68,17 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
      failing check is a blocking finding.
    - **Earlier rounds:** every blocking finding of the previous round is resolved as the fix note claims, and a
      behavioural fix came with a red test (`red-commits` has a `fix-<round>` entry).
+   - **Architect Andy** (a feature for which `tooling/speckit/bin/architecture-check.sh required` prints
+     `{"applicable":true}`; plan D6): the orchestrator ran Andy before this review, so the phase's latest receipt
+     `FEATURE_DIR/reviews/phase-<N>/architecture-J.json` is committed. Run
+     `tooling/speckit/bin/architecture-check.sh phase-status <N>` (it judges HEAD, the head this round records).
+     Exit 4 (operator decision still due) or a refusal without JSON (missing, stale, invalid receipt): stop and
+     report it, write no round. Otherwise bind the receipt in the frontmatter: `architecture_receipt:` its file name
+     (`architecture-J.json`) and `architecture_digest:` the printed `digest`. Copy each of its blocking findings that
+     the operator has not overruled (the printed `overruled` list; `remediate` ids stay blocking) into the findings
+     table as a `blocking` row whose ID is the finding's `ARCH-NNN` id, with Andy's claim and remedy. Andy's notes
+     may be copied as `note` rows. You do not re-judge Andy's findings and never drop one: `verdict.sh` refuses a
+     round that leaves out an `ARCH` blocker, binds another receipt or digest, or approves a blocking receipt.
 6. Classify each finding as `blocking` (must change before the phase is accepted) or `note`. Do not invent
    findings to look thorough; an empty list is a valid result.
 7. Write `FEATURE_DIR/reviews/phase-<N>/round-<k>.md`, where `<k>` is one more than the highest existing round
@@ -74,16 +93,19 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
    base: <base sha>
    head: <HEAD sha>
    tdd_check: pass | fail | exempt | unavailable
-   lenses: [<lenses applied>]
+   lenses: [<every lens applied>]
+   architecture_receipt: architecture-<J>.json
+   architecture_digest: sha256:<hex>
    ---
 
    # Phase <N> review, round <k>
 
    ## Findings
 
-   | ID | Severity | Where | Finding | Required change |
-   |----|----------|-------|---------|-----------------|
-   | R<k>-01 | blocking | path:line | ... | ... |
+   | ID | Severity | Category | Lens | Where | Finding | Required change |
+   |----|----------|----------|------|-------|---------|-----------------|
+   | R<k>-01 | blocking | <category> | <lens> | path:line | ... | ... |
+   | ARCH-001 | blocking | <category> | architecture | path:line | (Andy's claim) | (Andy's remedy) |
 
    ## Contract fidelity
    ## Test quality
@@ -92,6 +114,17 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
    ## Earlier findings
    (each blocking finding of round <k-1>: resolved or not, with evidence)
    ```
+
+   `Category` is one value of `finding_categories` in `tooling/speckit/governance/classes.json` (`other` when none
+   fits); `Lens` is the lens of `lenses` that raised the finding. Both feed the implementer profile scorecard, which
+   counts findings per profile by lens and category; neither changes the verdict. The scorecard
+   (`docs/governance/profile-scorecard.md`), its remote-signal snapshot and the measurement output are not inputs of
+   this review: do not read them, and do not accept them as context from whoever started the review. Only when the
+   change under review is the scorecard, its generator or its snapshot do you read them, as the subject of the
+   review.
+
+   Write the two `architecture_*` lines only for an Architect Andy feature (step 5), with the values step 5 gives,
+   and without a comment after them. `ARCH-NNN` rows are Andy's blocking findings copied in step 5.
 
    `verdict` is `approved` only when there is no blocking finding, every check that ran passed and `tdd_check` is
    `pass` (or a justified `exempt`); otherwise `changes_requested`. `verdict.sh` rejects an approval that breaks

@@ -1,0 +1,22 @@
+{
+  "name": "patch-location-posix",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "device",
+    "set": {
+      "tools.git.customLocation": "/usr/bin/git"
+    }
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "reset": [],
+      "schemaVersion": 1,
+      "scope": "device",
+      "set": {
+        "tools.git.customLocation": "/usr/bin/git"
+      }
+    }
+  }
+}
