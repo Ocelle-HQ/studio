@@ -24,8 +24,11 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
     `src/testing.ts`, `src/client/settings-controllable.ts`, `test/logic/**`) uses the deep path
     `@moes-media/mission-ui/src/contract/settings/index`;
   - the pure screen modules of this mission (`packages/mission-ui/src/logic/external-tools-*.ts`, R7) import the
-    vocabulary relatively (`../contract/settings/index`), and Node tests import them by their deep path
-    (`@moes-media/mission-ui/src/logic/external-tools-row` and so on);
+    vocabulary relatively (`../contract/settings/index`), and tests import them by their file path, written as a
+    relative specifier from the test (`../../../mission-ui/src/logic/external-tools-row` and so on; never the
+    mission-ui root, and not the bare `@moes-media/mission-ui/src/...` form, which the story tooling's FR-018 rule
+    does not count; R9 "Scaffolds and import specifiers"). 030's vocabulary, present at every phase base, keeps the
+    deep path above;
   - the element imports the vocabulary relatively (`../../contract/settings/index`);
   - `src/{core,controller,intents}` of mission-shell import mission-ui only with `import type` (layering);
   - only the Svelte view and the element use the mission-ui root.
@@ -232,9 +235,10 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
 - **Pure sidebar model**: `src/ui/settings-navigation.ts` (pure, like `navigation.ts`) computes the groups, items,
   current item, back-item label and its target route from the snapshot; Node logic tests import it (R9).
 - **Ocelle tokens** (squad PLAN-A11Y-1-004): Ocelle elements need `@ocelle/tokens`' `tokens.css`. mission-shell gains
-  workspace dependencies on `@ocelle/elements` and `@ocelle/tokens`. The stylesheet is loaded by the mission-shell
-  browser test setup (`test/setup/browser.ts`) and imported (`@ocelle/tokens/tokens.css`) by each of the five new
-  mission-ui browser test files (T046), because mission-ui has no browser test setup that loads them. The Storybook
+  workspace dependencies on `@ocelle/elements` and `@ocelle/tokens` (committed in phase 2's scaffold, before the red
+  commit). The stylesheet is loaded by the mission-shell browser test setup (`test/setup/browser.ts`), which every
+  supplementary browser test of this mission uses, including the External tools element's five files (T046), which
+  live in `packages/mission-shell/test/shell/` (R9) and so import no stylesheet themselves. The Storybook
   preview still imports `@spec-kitty/*` and cannot load (R9); replacing its imports is #9 to #14's, and the host pages
   are #79 and #85's (plan Risks).
 - **Changelog**: `packages/mission-ui/CHANGELOG.md` is created with entries for the additive `settings` layout value
@@ -336,9 +340,12 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
 ## R9. Where each check runs (CI is lean; dormant gates; operator forks F5 = a, F6 = a, F9 = a)
 
 - **Red evidence is CI-gated Node logic tests** (`pnpm --filter @moes-media/mission-shell test:logic`, "Gate:
-  mission-shell"). `red.sh` and `tdd-check` record only these: mission-ui test paths are uncovered by the story runner
-  and mission-shell tests outside `test/logic/` run under svelte-check only (`story-suites.mjs:100-106`,
-  `docs/development-workflow.md:474`). Every phase therefore puts its decisive behaviour in pure modules with red
+  mission-shell"). `red.sh` and `tdd-check` record only these: mission-shell tests outside `test/logic/` run under
+  svelte-check only, and mission-ui test paths have no runner at all (`story-suites.mjs` `runnerOf()` returns `null`
+  for `packages/mission-ui/test/*.test.ts`), so a changed mission-ui test file anywhere in a phase range makes
+  `story-test.sh` exit 2 for `red.sh` and `tdd-check.sh` (`docs/development-workflow.md` "Known limitations").
+  Consequently no phase of this mission changes a file in `packages/mission-ui/test/` (story-runner amendment,
+  operator option b). Every phase therefore puts its decisive behaviour in pure modules with red
   tests in `packages/mission-shell/test/logic/`:
   - routes, the controller's settings navigation, the section offer, the null-client exemption, overlay closing on
     settings navigation, the pure sidebar model (`src/ui/settings-navigation.ts`), the focus decision
@@ -363,10 +370,11 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
     the copy table's text per code and request kind in Node; the rendering in element browser tests.
   - SC-008: not a Node test. The diff of quickstart § Diff check is run with the real base sha (the merge base with
     `main`) and its output recorded at each phase review.
-- **Supplementary browser evidence** (mission-shell `unit` and mission-ui `unit` projects, Playwright Chromium; both
-  dormant in CI): run focused on the phase commit and recorded, never counted as red evidence. Only files that do not
-  load `sk-mission-shell`, the mission-ui root or `@spec-kitty/*` (no stand-in package for `@spec-kitty/elements`,
-  fork F6 = a):
+- **Supplementary browser evidence** (mission-shell `unit` project, Playwright Chromium; dormant in CI): every file is
+  in `packages/mission-shell/test/shell/`, so svelte-check type-checks it in CI ("Gate: mission-shell") and the story
+  tooling logs it as svelte-check-only; it is run focused on the phase commit and recorded, never counted as red
+  evidence. Only files that do not load `sk-mission-shell`, the mission-ui root or `@spec-kitty/*` (no stand-in
+  package for `@spec-kitty/elements`, fork F6 = a):
   - `focus-return.ts` on plain DOM and shadow roots;
   - `SettingsAction.svelte` and `SettingsSidebar.svelte` mounted alone with a fake controller, the test importing no
     `@ocelle/elements` and asserting the component registered its Ocelle element (R6) (accessible names,
@@ -375,20 +383,60 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
     light and dark);
   - the element without the barrel and without a test-side `@ocelle/elements` import (registration of each Ocelle
     element it renders, rendering, scan states and presentation copy, keyboard, events and payloads, the document-level event list, the
-    disclosure `click()` case, typing without blur, busy focus, live-region counts, light and dark).
+    disclosure `click()` case, typing without blur, busy focus, live-region counts, light and dark), in
+    `packages/mission-shell/test/shell/studio-external-tools-screen.{render,states,editing,a11y,events}.test.ts`
+    (T046).
+- **Placement of the element's browser tests in mission-shell** (checked 2026-12-31 for the amendment):
+  - *Imports*: each file imports the element module and its `fixtures.ts` by a relative specifier
+    (`../../../mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen` and `.../fixtures`)
+    and the property types from `../../../mission-ui/src/logic/external-tools-types` with `import type`; never the
+    mission-ui root. mission-ui has no `exports` map, so the bare deep form would resolve too, but it is not used:
+    FR-018 counts only relative specifiers (below).
+  - *Dependencies*: Vite and TypeScript resolve the element's own imports (`lit`, `@ocelle/elements/<tag>.js`, the
+    contract) from the element's location, so through mission-ui's `node_modules`; mission-shell needs no `lit`
+    dependency, and the test files must not import `lit` themselves (they create the element with
+    `document.createElement`, set properties and await `updateComplete`). `@ocelle/tokens` is loaded by
+    mission-shell's `test/setup/browser.ts` (mission-shell depends on it from phase 2). The `unit` project's
+    `include` (`test/**/*.test.ts` minus `test/logic/**`) already covers `test/shell/`, so `vitest.config.ts` does not
+    change.
+  - *svelte-check scope*: `packages/mission-shell/tsconfig.json` includes `test/**/*.ts`, so the five files are
+    type-checked by `pnpm --filter @moes-media/mission-shell typecheck` in CI; the element and its imports are
+    already in that program through the mission-ui root that the shell's Svelte view imports, under the same
+    `tsconfig.base.json` (decorator settings included), so the program gains no new compiler setting.
+  - *Lint*: the layering and boundary blocks of `eslint.config.mjs` apply to `packages/mission-shell/src/**` only,
+    and `lint:no-io`, `lint:data-driven` and `lint:styles` scan `packages/*/src`, so no lint rule changes; `pnpm lint`
+    checks the files with the general TypeScript rules.
+  - *Element-local fixtures*: mission-ui still does not import mission-shell (constitution II); only the test, in
+    mission-shell, imports mission-ui files.
+- **Scaffolds and import specifiers** (story tooling, `docs/development-workflow.md` "Selection" and FR-018): `red.sh`
+  records a red commit only when the run exits 1, and a test that imports a missing module makes vitest and
+  svelte-check exit 2. Each phase therefore starts with a scaffold commit recorded by `scaffold.sh <N>`: the phase's
+  new modules with their exports and no behaviour, the `testing.ts` export a test imports, and any new package
+  dependency (phase 2: `@ocelle/elements`, `@ocelle/tokens` in `packages/mission-shell/package.json` and
+  `pnpm-lock.yaml`), changing no test file. `tdd-check` runs the final tests on the phase base, where a new module is
+  missing, and counts that run as red only when every failing import uses a relative specifier whose file the phase
+  adds and the file is red on the scaffold. Hence:
+  - tests import every module this mission adds by a relative specifier (a mission-ui module from mission-shell's
+    tests as `../../../mission-ui/src/...`); modules present at the phase base keep their existing paths;
+  - a `test/logic/` file is red on the scaffold by its failed assertions;
+  - a `test/shell/` file does not run in the story tooling, so it is red on the scaffold only by a test-located
+    svelte-check diagnostic: a module such a file imports is scaffolded without the members or props the file uses
+    (phase 2: `SettingsAction.svelte` and `SettingsSidebar.svelte` without props, `focus-return.ts` with `focusPlan`
+    only; phase 4: the element class registered under its tag without its public properties). The red commit and
+    HEAD then type-check as usual.
 - **"Not run" until #9 to #14** (frame-level, they mount `sk-mission-shell`, which imports the absent
   `@spec-kitty/elements`): the settings layout's tiers and one sidebar region, no horizontal scroll at 1280, 900 and
   390 CSS pixels (SC-007 layout part), the flyout toggle and Escape focus return (US1 AS5, US6 AS2-AS3), drawer and
   flyout closing on settings navigation in the frame, focus restore through the mounted shell (US1 AS1, AS6, SC-002
   focus part), the PropsHost Settings-action case, and the mounted-shell External tools flows. The phases report them
   "not run" with this reason, and they join #14's re-run list (plan Risks).
-- **Frame tests written but not run** (analysis C1, operator decision option c): the frame changes of phase 1 (layout
-  `settings`) and phase 2 (settings flyout toggle, public `focusContent()`) get tests written in mission-ui's existing
-  `sk-mission-shell` test files (`packages/mission-ui/test/sk-mission-shell.test.ts`,
-  `packages/mission-ui/test/sk-mission-shell-overlays.test.ts`) inside the phase 1 and phase 2 red commits, so #14
-  runs them as written. They import the mission-ui root and so `@spec-kitty/elements`: they cannot run and cannot show
-  red here, are not recorded by `red.sh`, and are reported "not run" with the reason above. The plan records the
-  operator exception in Complexity Tracking.
+- **Frame tests handed to #14** (analysis C1, operator option c amended to option b on 2026-12-31): the frame changes
+  of phase 1 (layout `settings`) and phase 2 (settings flyout toggle, public `focusContent()`) get no test file in
+  this mission. Writing them in mission-ui's `sk-mission-shell` test files (the former T048 and T049) would put an
+  unrunnable mission-ui test file in the phase 1 and phase 2 ranges and make `red.sh` and `tdd-check.sh` exit 2.
+  Instead `handoff-14.md` states each test and its assertions (§§ A to C) and this mission's "not run" list as one
+  self-contained section the orchestrator pastes on #14; #14 writes and runs them. Phases 1 and 2 report them "not
+  run" with the reason above. The plan records the operator exception in Complexity Tracking.
 - **Stories**: written (FR-027) and catalogued by a CI-run test (R14). `storybook-build` and `visual` are dormant, and
   `pnpm storybook` cannot start because the preview imports the absent `@spec-kitty/*` packages, so story review by
   hand and visual baselines are reported "not run" (fork F9 = a); the walkthrough is not evidence.
@@ -396,7 +444,10 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   story-level light variants (R14); any theme case that does not run is reported "not run".
 - **Rationale**: "Keep CI lean" — no new CI job. Constitution VIII: a check that did not run is reported, never passed.
 - **Alternatives**: a tooling change adding a mission-ui suite to the story runner or a new exemption kind (fork
-  option b, not chosen); a test-only stand-in for `@spec-kitty/elements` (fork option c, not chosen).
+  option b, not chosen); a test-only stand-in for `@spec-kitty/elements` (fork option c, not chosen); keeping the
+  element's browser tests in `packages/mission-ui/test/` (rejected by the story-runner amendment: no runner, exit 2);
+  writing the frame tests in this mission's red commits (the former C1 option c, replaced by option b for the same
+  reason).
 
 ## R10. Fixture host and controllable answers (FR-026)
 
