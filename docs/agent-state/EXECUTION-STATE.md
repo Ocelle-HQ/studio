@@ -744,3 +744,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-31: 006 phase 4 accepted at round 7 (0a317c4) under standing pre-approval (base-lane artifact #220). 033 landing: final 6767cd67, CI watching; LAND comment 8256712307, PR body set.
 - 2026-12-31: 033 PR #219 merged by operator as 11ebc139 (closes #203). Squash record approved; PR #221 opened (gate 8522ef16, record c8e5d9b1). Lane done. 031 now waits only on 032.
 - 2026-12-31: 033 squash record PR #221 merged by operator. 032 phase 1 approved r2 (4a570832), on to phase 2 unfolded. 006 final CI 52982915285 24/24 + Sonar OK at f0f38fec; landing round 2 running.
+- 2026-12-31: 006 PR #91 merged by operator as 36397b68 (closes #31). Squash record approved; PR #224 (gate 9a2a1cb, record 2f13a95). W1-B done. Operator: start hosts -> go-ahead relayed to W2 hosts session_01PdRUzKY9b4CzS4jPF6MPQ9 (016 then 017; merge main, re-check designs, drift as gate).
