@@ -733,3 +733,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-31: 029 re-gates: plan 0f18d103, tasks 2ebbc0f5 (C1 option b, sunset #14); hand-off posted on #14 (8240313353); phase 1 resumes. 032 spec check 5: SPEC-5-01 operator (1) second warm run counts (note at spec re-gate). 028 final head b6c2fe5d CI 52876771111 watching.
 - 2026-12-31: 032 Andy exec r3 ARCH-007 remediate route a (d8faa085): reword 031 interface; warm-up filed #216; ARCH-008 folded. 031 told about warm-up vs tdd-exempt choice.
 - 2026-12-31: 028 final b6c2fe5d CI 52876771111 green 24/24, all gates, Sonar OK, hygiene leg 221949 ms; landing-status 0; summary posted 8240462533; #193 marked ready. Operator merges.
+- 2026-12-31: 032 analysis C1 (VIII, 031 route 2): operator defers to 031's approved runner-setup exemption; 032 states limit only. Spec amend authorised, check 6 9d2bf378.
