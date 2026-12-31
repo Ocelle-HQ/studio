@@ -342,7 +342,9 @@ op 034 (Notes, "Story runner coverage").
   "Story runner coverage"); and it offers the opt-in `studio-desktop` leg (which builds `build:minimal` before cargo,
   with the webkit2gtk packages present) and the opt-in `e2e-faults` leg (`xvfb-run`). Record in
   `specs/016-desktop-host/reviews/phase-3/story-runner.md` op 034's commit on origin/main, the scope rule as op 034
-  states it, which `apps/desktop` scripts its desktop suite runs (T035), and how a phase opts in to each leg, as op
+  states it, which `apps/desktop` scripts its desktop suite runs (T035), that `apps/desktop/scripts/typecheck.mjs`
+  matches no path of `test_pathspec` in `.specify/extensions/story/story-config.yml` (so T036's scaffold may carry it;
+  Notes, "Decision OQ-1"; if it does match, stop and report), and how a phase opts in to each leg, as op
   034's `story-test.sh` header and `docs/development-workflow.md` state it. If op 034 is missing from either ref, or
   offers the scope rule, the script names or either leg differently from this list, stop and report: the
   change is under `tooling/speckit/` (class governance-security), owned by the 014 lane, and bringing it into this
@@ -372,15 +374,16 @@ op 034 (Notes, "Story runner coverage").
 - [ ] T035 [US1] [US7] Add the npm side: `apps/desktop/package.json`, private, with the scripts `build`,
   `build:minimal`, `typecheck`, `typecheck:full`, `test`; `typecheck` is exactly `node scripts/typecheck.mjs` and
   `typecheck:full` exactly `node scripts/typecheck.mjs --full` (op 034's desktop suite runs them by these names;
-  operator-approved precondition, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the wrapper is T044's,
-  see Notes, "Open question OQ-1"), the package name `@ocelle/studio-desktop`,
+  operator-approved precondition, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the wrapper itself is
+  added by T036's scaffold commit, Notes, "Decision OQ-1"), the package name `@ocelle/studio-desktop`,
   `@tauri-apps/api 2.13.0`, `@tauri-apps/cli 2.13.0`, and the workspace's Vite, vitest, TypeScript and Svelte plugin
   versions, with `svelte`, where the package names it, at the root pin of `package.json`
   (`packages/mission-shell/test/logic/svelte-pin.test.ts` requires a single svelte version in `pnpm-lock.yaml`, op 018,
   triage 033), and `@moes-media/mission-shell` and `@moes-media/mission-ui` as workspace dependencies for types.
   `pnpm-workspace.yaml` is unchanged: its `apps/*` entry already includes `apps/desktop`. Update `pnpm-lock.yaml`
   frozen-installable, still with one svelte version (research R2, R4)
-- [ ] T036 [US1] [US7] Scaffold commit (no test file; T033 and T035 go in it): in `apps/desktop/src-tauri/`,
+- [ ] T036 [US1] [US7] Scaffold commit in `apps/desktop/src-tauri/` and `apps/desktop/scripts/typecheck.mjs`
+  (no test file; T033 and T035 go in it; the typecheck wrapper complete, below): in `apps/desktop/src-tauri/`,
   `build.rs` (`tauri_build` with the app manifest listing exactly the 13 commands of contracts/ipc.md),
   `tauri.conf.json` (product name, version from the crate, window `main` with its title, `frontendDist` `../dist`,
   `bundle.icon` listing the three icon files below, no CSP yet), the app icons (analysis U10), committed, not
@@ -405,7 +408,14 @@ op 034 (Notes, "Story runner coverage").
   `tsconfig.json` (covers `src`, `test` and `e2e`, without `src/main.ts`) and `tsconfig.full.json` (extends
   `tsconfig.json` and adds `src/main.ts`; it must not fail while `src/main.ts` is absent in phases 3 and 4, so it
   lifts `tsconfig.json`'s exclusion of the file rather than naming it in `files`) (operator-approved op 034
-  precondition, contracts/ci.md), `src/minimal.ts` (mounts nothing), `src/client/wire.ts` (the wire types; encoder
+  precondition, contracts/ci.md), `scripts/typecheck.mjs` (the complete wrapper, not a neutral body, because op 034's
+  desktop suite runs `typecheck` on the scaffold and at the red commit; operator decision OQ-1 = (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; per
+  contracts/ci.md: without arguments it runs `tsc --noEmit -p tsconfig.json --pretty false` (`typecheck`), with
+  `--full` it runs `tsc --noEmit -p tsconfig.full.json --pretty false` (`typecheck:full`), both from `apps/desktop`; it
+  filters exactly one kind of diagnostic, an unresolved `@spec-kitty/*` module specifier in a diagnostic located in
+  `packages/mission-ui/**`, and every other diagnostic, in an `apps/desktop` file or elsewhere, is printed and fails the
+  run; it is not a test file under `test_pathspec`, so `scaffold.sh` accepts it in the scaffold — T031 confirms this
+  against op 034's `test_pathspec`), `src/minimal.ts` (mounts nothing), `src/client/wire.ts` (the wire types; encoder
   functions throwing `Error('Studio #20: phase 3')`) and `src/client/decode.ts` (decoder functions throwing the
   same). Commit
   `chore(016): phase 3 scaffold — desktop crate and web entry`, then `scaffold.sh 3`. Prerequisites: T032, T033,
@@ -414,7 +424,8 @@ op 034 (Notes, "Story runner coverage").
   `apps/desktop/src-tauri/icons/icon.icns`, `apps/desktop/src-tauri/icons/README.md`,
   `apps/desktop/src-tauri/src/lib.rs`, `apps/desktop/src-tauri/src/commands.rs`, `apps/desktop/src-tauri/src/wire.rs`,
   `apps/desktop/index.html`, `apps/desktop/vite.config.ts`, `apps/desktop/vitest.config.ts`,
-  `apps/desktop/tsconfig.json`, `apps/desktop/tsconfig.full.json`, `apps/desktop/src/minimal.ts`,
+  `apps/desktop/tsconfig.json`, `apps/desktop/tsconfig.full.json`, `apps/desktop/scripts/typecheck.mjs`,
+  `apps/desktop/src/minimal.ts`,
   `apps/desktop/src/client/wire.ts`,
   `apps/desktop/src/client/decode.ts`; modifies `apps/desktop/src-tauri/src/main.rs`
 
@@ -454,8 +465,8 @@ op 034 (Notes, "Story runner coverage").
   phase's legs (`studio-desktop` and `e2e-faults`, phase 3 **Legs**) opted in as T031 recorded, run `red.sh 3 phase`; it must report `"red":true`, with the cargo
   leg failing on `ipc_fixtures` assertions and the `apps/desktop` vitest suite failing on assertions (the scaffold's
   encoders and decoders throw `Studio #20: phase 3`), never on a missing module or package (exit 2). Op 034's desktop
-  suite also runs the package's `typecheck` script here, which needs `apps/desktop/scripts/typecheck.mjs`; until the
-  operator answers Notes, "Open question OQ-1", this red run is exposed to that script being absent
+  suite also runs the package's `typecheck` script here, through the wrapper T036's scaffold added (Notes, "Decision
+  OQ-1"); the typecheck must be clean or show only test-located diagnostics
 
 ### Green
 
@@ -467,16 +478,12 @@ op 034 (Notes, "Story runner coverage").
   (decoder: unknown or missing fields rejected, a failure is malformed; change `data` checked against the port's
   `Change` shape for its kind), with the listing types checked against `mission-ui`'s `ProjectEntry` and `FolderEntry`
   through type-only imports (FR-002–FR-006, research R5)
-- [ ] T044 [US7] Add `apps/desktop/scripts/typecheck.mjs` per contracts/ci.md (operator-approved op 034 precondition,
-  relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; op 034's desktop suite runs it through T035's scripts):
-  without arguments it runs `tsc --noEmit -p tsconfig.json --pretty false` (`typecheck`: `src`, `test` and `e2e`
-  without `src/main.ts`), with `--full` it runs `tsc --noEmit -p tsconfig.full.json --pretty false` (`typecheck:full`:
-  the same plus `src/main.ts`), both from `apps/desktop`. It filters exactly one kind of diagnostic: an unresolved
-  `@spec-kitty/*` module specifier in a diagnostic located in `packages/mission-ui/**`; every other diagnostic,
-  in an `apps/desktop` file or elsewhere, is printed and fails the run. Probe that `ProjectEntry` and `FolderEntry`
-  resolve fully and record it in `specs/016-desktop-host/reviews/phase-3/evidence.md` (research R2, F1). Which commit
-  adds this file is Notes, "Open question OQ-1". Prerequisites: T035, T036. Paths: adds
-  `apps/desktop/scripts/typecheck.mjs`
+- [ ] T044 [US7] Probe the `mission-ui` types for `specs/016-desktop-host/reviews/phase-3/evidence.md`: with T043's
+  decoder in place, run `pnpm --filter @ocelle/studio-desktop typecheck` (T036's wrapper) and confirm that
+  `ProjectEntry` and `FolderEntry` resolve fully (no suppressed `@spec-kitty/*` diagnostic stands between the decoder
+  and either type), and record the run and the result there (research R2, F1). The wrapper itself is T036's (Notes,
+  "Decision OQ-1"); this task changes no file outside the evidence. Prerequisites: T036, T043. Paths: modifies
+  `specs/016-desktop-host/reviews/phase-3/evidence.md`
 - [ ] T045 [P] [US1] Give `apps/desktop/index.html` `lang="en"` and the window's `<title>`
 - [ ] T046 [P] [US7] Add `.github/actions/desktop-env/action.yml` per contracts/ci.md: the pinned toolchain,
   `Swatinem/rust-cache` pinned to a 40-hex SHA with `shared-key: desktop`, `cache-all-crates: false`,
@@ -1130,12 +1137,9 @@ touches the crate, opt in to `studio-desktop`, and to `e2e-faults` too when the 
   next step of its operation's scenario sequence, also when a fixture or example selection header then decides the
   answer (`crates/studio-stub/src/lib.rs` crate docs). Phase 4 and phase 6 host tests that mix selection headers with
   scenario sequences (T053, T055, T060, T096–T098) count those requests when they place the steps.
-- **Open question OQ-1 for the operator** (op 034 precondition, item "typecheck wrapper"; not resolved here). Op 034's
-  desktop suite runs the package's `typecheck` script on every run that selects it, including `red.sh` at the red
-  commit (T041) and `tdd-check`'s final-tests run on the scaffold, and that script is `node scripts/typecheck.mjs`
-  (T035). This plan adds `apps/desktop/scripts/typecheck.mjs` only in green (T044), after the scaffold (T036) and the
-  red commit (T041), so at both of those commits the script points at a missing file and the desktop suite cannot give
-  a clean exit 1. Options: (a) add the complete wrapper (T044's behaviour; it is a build tool, not behaviour under
-  test) to T036's scaffold commit, leaving T044 its `ProjectEntry`/`FolderEntry` probe; (b) keep T044 in green and
-  accept that phase 3's red evidence comes from the vitest results with the typecheck tool recorded as unusable;
-  (c) another remedy. Until the operator answers, T036, T041 and T044 stay as written and phase 3 stops before T036.
+- **Decision OQ-1 = (a)** (operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). Op 034's desktop
+  suite runs the package's `typecheck` script (`node scripts/typecheck.mjs`, T035) on every run that selects it,
+  including `tdd-check`'s final-tests run on the scaffold and `red.sh` at the red commit (T041). So the complete
+  wrapper `apps/desktop/scripts/typecheck.mjs` (the exact `tsc` commands and the one suppression of contracts/ci.md)
+  is part of T036's scaffold commit, and T044 keeps only the `ProjectEntry`/`FolderEntry` probe. The wrapper is a
+  build tool, not behaviour under test, and no path of `test_pathspec` matches it, so `scaffold.sh` accepts it.

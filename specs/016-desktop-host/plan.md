@@ -292,8 +292,9 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
 3. **Desktop crate, `desktop` gate and the IPC contract (FR-002–FR-007 wire, FR-020; Rust + TypeScript + CI). Needs
    1, and op 034 (#225, the follow-up op to 014: the `apps/desktop` vitest suite and the desktop cargo leg) on `main`
    and in this branch (R1, G1).** First the hand-written `apps/desktop/ipc-fixtures/` (contracts/ipc.md), committed
-   alone before either side's types; then a scaffold commit (the skeleton and both sides' wire types without their wire
-   attributes); red commit: both sides' fixture tests (`src-tauri/tests/ipc_fixtures.rs`,
+   alone before either side's types; then a scaffold commit (the skeleton, the complete typecheck wrapper
+   `scripts/typecheck.mjs` that op 034's desktop suite runs from the scaffold on, decision OQ-1 a, and both sides'
+   wire types without their wire attributes); red commit: both sides' fixture tests (`src-tauri/tests/ipc_fixtures.rs`,
    `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test). The phase delivers: the
    `studio-desktop` skeleton (`build_app`, the 13-command manifest, empty `e2e-faults` feature, release
    guard, the app icons under `src-tauri/icons/`), `src-tauri/src/wire.rs` and `tests/ipc_fixtures.rs`;

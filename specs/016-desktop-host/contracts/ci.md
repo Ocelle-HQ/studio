@@ -122,7 +122,9 @@ CI run while `desktop-e2e` and `desktop-bundle` are dormant.
   scripts/typecheck.mjs --full`, which runs `tsc --noEmit -p tsconfig.full.json --pretty false`.
   `apps/desktop/tsconfig.json` covers `src`, `test` and `e2e` without `src/main.ts`; `apps/desktop/tsconfig.full.json`
   extends it and adds `src/main.ts`. The wrapper `apps/desktop/scripts/typecheck.mjs` filters only one suppression:
-  an unresolved `@spec-kitty/*` specifier in a diagnostic located in `packages/mission-ui/**`.
+  an unresolved `@spec-kitty/*` specifier in a diagnostic located in `packages/mission-ui/**`. It lands complete in
+  phase 3's scaffold commit (operator decision OQ-1 a, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck),
+  because op 034's desktop suite runs `typecheck` on the scaffold and at the red commit.
 - `typecheck` is `tsc --noEmit` over `src`, `test` and `e2e` except `src/main.ts`, the one module whose run-time
   imports reach `mission-ui`; `typecheck:full` includes it (with the ambient `*.svelte` declaration
   `apps/desktop/src/svelte-modules.d.ts`, R2). Phase 5, which adds `src/main.ts`, replaces `typecheck` by
