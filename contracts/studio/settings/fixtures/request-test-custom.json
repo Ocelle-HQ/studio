@@ -1,0 +1,21 @@
+{
+  "name": "request-test-custom",
+  "document": "request:testTool",
+  "input": {
+    "tool": "git",
+    "candidate": {
+      "kind": "custom",
+      "location": "/usr/bin/git"
+    }
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "candidate": {
+        "kind": "custom",
+        "location": "/usr/bin/git"
+      },
+      "tool": "git"
+    }
+  }
+}

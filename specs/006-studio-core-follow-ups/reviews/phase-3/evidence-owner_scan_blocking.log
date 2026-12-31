@@ -1,0 +1,203 @@
+candidate: d48f3859
+load loop iterations at start: 5
+run 1: timing: owner_scan_blocking: worst lateness 1.687429ms over 27 ticks during the scan
+run 1: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 2: timing: owner_scan_blocking: worst lateness 1.65876ms over 27 ticks during the scan
+run 2: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 3: timing: owner_scan_blocking: worst lateness 1.782182ms over 26 ticks during the scan
+run 3: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 4: timing: owner_scan_blocking: worst lateness 1.747634ms over 27 ticks during the scan
+run 4: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 5: timing: owner_scan_blocking: worst lateness 1.928295ms over 26 ticks during the scan
+run 5: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 6: timing: owner_scan_blocking: worst lateness 1.694529ms over 27 ticks during the scan
+run 6: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+run 7: timing: owner_scan_blocking: worst lateness 1.984462ms over 27 ticks during the scan
+run 7: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 8: timing: owner_scan_blocking: worst lateness 2.077573ms over 27 ticks during the scan
+run 8: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 9: timing: owner_scan_blocking: worst lateness 2.928961ms over 26 ticks during the scan
+run 9: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 10: timing: owner_scan_blocking: worst lateness 1.871366ms over 27 ticks during the scan
+run 10: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 11: timing: owner_scan_blocking: worst lateness 1.775675ms over 27 ticks during the scan
+run 11: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 12: timing: owner_scan_blocking: worst lateness 1.770967ms over 27 ticks during the scan
+run 12: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 13: timing: owner_scan_blocking: worst lateness 2.173427ms over 27 ticks during the scan
+run 13: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 14: timing: owner_scan_blocking: worst lateness 2.776318ms over 27 ticks during the scan
+run 14: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 15: timing: owner_scan_blocking: worst lateness 1.699583ms over 27 ticks during the scan
+run 15: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 16: timing: owner_scan_blocking: worst lateness 1.694336ms over 27 ticks during the scan
+run 16: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+run 17: timing: owner_scan_blocking: worst lateness 1.701474ms over 27 ticks during the scan
+run 17: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+run 18: timing: owner_scan_blocking: worst lateness 1.810729ms over 27 ticks during the scan
+run 18: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+run 19: timing: owner_scan_blocking: worst lateness 3.804266ms over 27 ticks during the scan
+run 19: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+run 20: timing: owner_scan_blocking: worst lateness 1.584016ms over 27 ticks during the scan
+run 20: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+run 21: timing: owner_scan_blocking: worst lateness 1.449564ms over 27 ticks during the scan
+run 21: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+run 22: timing: owner_scan_blocking: worst lateness 3.303266ms over 26 ticks during the scan
+run 22: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+run 23: timing: owner_scan_blocking: worst lateness 1.518263ms over 27 ticks during the scan
+run 23: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+run 24: timing: owner_scan_blocking: worst lateness 4.422589ms over 27 ticks during the scan
+run 24: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+run 25: timing: owner_scan_blocking: worst lateness 1.39338ms over 27 ticks during the scan
+run 25: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+run 26: timing: owner_scan_blocking: worst lateness 1.917097ms over 27 ticks during the scan
+run 26: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 27: timing: owner_scan_blocking: worst lateness 1.738552ms over 26 ticks during the scan
+run 27: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+run 28: timing: owner_scan_blocking: worst lateness 1.755684ms over 27 ticks during the scan
+run 28: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 29: timing: owner_scan_blocking: worst lateness 1.551836ms over 27 ticks during the scan
+run 29: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 30: timing: owner_scan_blocking: worst lateness 2.079509ms over 26 ticks during the scan
+run 30: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 31: timing: owner_scan_blocking: worst lateness 1.651267ms over 27 ticks during the scan
+run 31: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 32: timing: owner_scan_blocking: worst lateness 1.688732ms over 27 ticks during the scan
+run 32: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 33: timing: owner_scan_blocking: worst lateness 1.788233ms over 27 ticks during the scan
+run 33: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 34: timing: owner_scan_blocking: worst lateness 1.807587ms over 27 ticks during the scan
+run 34: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 35: timing: owner_scan_blocking: worst lateness 1.7724ms over 27 ticks during the scan
+run 35: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 36: timing: owner_scan_blocking: worst lateness 3.08218ms over 27 ticks during the scan
+run 36: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 37: timing: owner_scan_blocking: worst lateness 1.943875ms over 27 ticks during the scan
+run 37: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 38: timing: owner_scan_blocking: worst lateness 1.784927ms over 27 ticks during the scan
+run 38: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 39: timing: owner_scan_blocking: worst lateness 1.76853ms over 27 ticks during the scan
+run 39: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 40: timing: owner_scan_blocking: worst lateness 1.851671ms over 26 ticks during the scan
+run 40: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 41: timing: owner_scan_blocking: worst lateness 3.235775ms over 27 ticks during the scan
+run 41: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+run 42: timing: owner_scan_blocking: worst lateness 3.114576ms over 27 ticks during the scan
+run 42: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 43: timing: owner_scan_blocking: worst lateness 1.882223ms over 27 ticks during the scan
+run 43: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 44: timing: owner_scan_blocking: worst lateness 1.824641ms over 27 ticks during the scan
+run 44: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 45: timing: owner_scan_blocking: worst lateness 1.622059ms over 27 ticks during the scan
+run 45: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 46: timing: owner_scan_blocking: worst lateness 1.792383ms over 27 ticks during the scan
+run 46: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 47: timing: owner_scan_blocking: worst lateness 1.641459ms over 27 ticks during the scan
+run 47: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 48: timing: owner_scan_blocking: worst lateness 3.570413ms over 27 ticks during the scan
+run 48: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 49: timing: owner_scan_blocking: worst lateness 1.75695ms over 26 ticks during the scan
+run 49: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 50: timing: owner_scan_blocking: worst lateness 1.759227ms over 27 ticks during the scan
+run 50: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 51: timing: owner_scan_blocking: worst lateness 2.034653ms over 26 ticks during the scan
+run 51: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 52: timing: owner_scan_blocking: worst lateness 1.762807ms over 27 ticks during the scan
+run 52: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 53: timing: owner_scan_blocking: worst lateness 1.796896ms over 27 ticks during the scan
+run 53: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 54: timing: owner_scan_blocking: worst lateness 3.175078ms over 27 ticks during the scan
+run 54: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 55: timing: owner_scan_blocking: worst lateness 1.813672ms over 27 ticks during the scan
+run 55: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+run 56: timing: owner_scan_blocking: worst lateness 1.813268ms over 27 ticks during the scan
+run 56: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 57: timing: owner_scan_blocking: worst lateness 1.867967ms over 27 ticks during the scan
+run 57: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 58: timing: owner_scan_blocking: worst lateness 2.202846ms over 27 ticks during the scan
+run 58: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 59: timing: owner_scan_blocking: worst lateness 1.755874ms over 27 ticks during the scan
+run 59: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 60: timing: owner_scan_blocking: worst lateness 2.869368ms over 27 ticks during the scan
+run 60: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 61: timing: owner_scan_blocking: worst lateness 1.759116ms over 27 ticks during the scan
+run 61: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+run 62: timing: owner_scan_blocking: worst lateness 1.755387ms over 27 ticks during the scan
+run 62: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 63: timing: owner_scan_blocking: worst lateness 1.602631ms over 26 ticks during the scan
+run 63: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 64: timing: owner_scan_blocking: worst lateness 1.474644ms over 27 ticks during the scan
+run 64: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+run 65: timing: owner_scan_blocking: worst lateness 5.275285ms over 26 ticks during the scan
+run 65: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 66: timing: owner_scan_blocking: worst lateness 2.036221ms over 27 ticks during the scan
+run 66: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+run 67: timing: owner_scan_blocking: worst lateness 1.480683ms over 27 ticks during the scan
+run 67: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 68: timing: owner_scan_blocking: worst lateness 2.559313ms over 26 ticks during the scan
+run 68: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 69: timing: owner_scan_blocking: worst lateness 4.412365ms over 27 ticks during the scan
+run 69: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+run 70: timing: owner_scan_blocking: worst lateness 1.639526ms over 27 ticks during the scan
+run 70: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 71: timing: owner_scan_blocking: worst lateness 2.42382ms over 27 ticks during the scan
+run 71: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 72: timing: owner_scan_blocking: worst lateness 2.100557ms over 27 ticks during the scan
+run 72: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 73: timing: owner_scan_blocking: worst lateness 1.798449ms over 27 ticks during the scan
+run 73: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 74: timing: owner_scan_blocking: worst lateness 1.767516ms over 27 ticks during the scan
+run 74: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 75: timing: owner_scan_blocking: worst lateness 1.776381ms over 27 ticks during the scan
+run 75: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 76: timing: owner_scan_blocking: worst lateness 1.840282ms over 27 ticks during the scan
+run 76: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+run 77: timing: owner_scan_blocking: worst lateness 2.647318ms over 26 ticks during the scan
+run 77: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 78: timing: owner_scan_blocking: worst lateness 1.693528ms over 27 ticks during the scan
+run 78: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 79: timing: owner_scan_blocking: worst lateness 1.702138ms over 27 ticks during the scan
+run 79: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 80: timing: owner_scan_blocking: worst lateness 1.867734ms over 27 ticks during the scan
+run 80: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 81: timing: owner_scan_blocking: worst lateness 2.059628ms over 27 ticks during the scan
+run 81: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+run 82: timing: owner_scan_blocking: worst lateness 1.736753ms over 27 ticks during the scan
+run 82: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 83: timing: owner_scan_blocking: worst lateness 2.501603ms over 27 ticks during the scan
+run 83: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+run 84: timing: owner_scan_blocking: worst lateness 1.904963ms over 27 ticks during the scan
+run 84: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+run 85: timing: owner_scan_blocking: worst lateness 1.627043ms over 26 ticks during the scan
+run 85: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 86: timing: owner_scan_blocking: worst lateness 2.797472ms over 27 ticks during the scan
+run 86: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 87: timing: owner_scan_blocking: worst lateness 5.277397ms over 26 ticks during the scan
+run 87: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+run 88: timing: owner_scan_blocking: worst lateness 1.819924ms over 27 ticks during the scan
+run 88: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 89: timing: owner_scan_blocking: worst lateness 1.829085ms over 27 ticks during the scan
+run 89: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 90: timing: owner_scan_blocking: worst lateness 1.76342ms over 27 ticks during the scan
+run 90: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 91: timing: owner_scan_blocking: worst lateness 3.207727ms over 27 ticks during the scan
+run 91: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 92: timing: owner_scan_blocking: worst lateness 1.7118ms over 27 ticks during the scan
+run 92: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 93: timing: owner_scan_blocking: worst lateness 2.983019ms over 27 ticks during the scan
+run 93: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 94: timing: owner_scan_blocking: worst lateness 1.706214ms over 26 ticks during the scan
+run 94: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+run 95: timing: owner_scan_blocking: worst lateness 1.734268ms over 26 ticks during the scan
+run 95: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+run 96: timing: owner_scan_blocking: worst lateness 1.683604ms over 27 ticks during the scan
+run 96: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+run 97: timing: owner_scan_blocking: worst lateness 1.661026ms over 27 ticks during the scan
+run 97: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+run 98: timing: owner_scan_blocking: worst lateness 1.717993ms over 26 ticks during the scan
+run 98: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+run 99: timing: owner_scan_blocking: worst lateness 1.807466ms over 27 ticks during the scan
+run 99: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+run 100: timing: owner_scan_blocking: worst lateness 1.693646ms over 27 ticks during the scan
+run 100: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+load loop iterations at end: 7

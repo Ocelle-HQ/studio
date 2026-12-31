@@ -1,0 +1,16 @@
+{
+  "name": "patch-reset-number",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "application",
+    "reset": [
+      1
+    ]
+  },
+  "expect": {
+    "ok": false,
+    "code": "malformed-patch",
+    "path": "/reset/0"
+  }
+}

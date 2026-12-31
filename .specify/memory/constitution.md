@@ -24,9 +24,14 @@ which has no status service, is the one tool whose files a host may read: only t
 watches and calls the `specify` CLI's documented `--json` verbs for a project's `.specify/` directory and feature
 folders, read-only, and never executes the project's content. Every host server binds `127.0.0.1` only and enforces
 its own Host and Origin checks; the desktop webview makes no network requests, and credentials never reach a
-webview. A change that moves a responsibility across the screen, shell, host or core boundary is an
-**architectural** change and says so in its plan. The read rules above bind the product hosts and their adapters,
-not Studio's own development flow tooling.
+webview. Only the Kiblet adapter in `studio-core` talks to Kiblet, only through Kiblet's published owner interface
+and only over HTTPS with a checked certificate. It changes a rule or a question there only after an explicit act of
+the person for exactly that one item, never by itself and never for an agent. The Kiblet password is typed only in
+a window of the desktop host that holds no webview. The decision record in
+`specs/029-constitution-kiblet-boundary/spec.md` lists the allowed actions and hosts and is binding. A change that
+moves a responsibility across the screen, shell, host or core boundary is an **architectural** change and says so
+in its plan. The read rules above bind the product hosts and their adapters, not Studio's own development flow
+tooling.
 
 ### III. Rust and frontend contracts stay compatible
 
@@ -55,7 +60,9 @@ stand-in needs an operator-approved exception with scope and a sunset.
 Packages use the `@ocelle/studio-*` scope, custom elements and events the `studio-` prefix (`studio-missions-screen`,
 `studio-open-mission`), crates the `studio-` prefix. The `ocelle-` prefix belongs to the component library and is
 never used for Studio's own elements. New code uses the new names; existing names change in the rename PR, not
-piecemeal.
+piecemeal. During the Ocelle migration (#9 to #14), the custom elements and events that issue #6 (ADR-0089) renames
+may instead be renamed screen by screen, each with the screen being migrated; every other rename still happens in the
+rename PR.
 
 ### VII. Public-repository hygiene
 
@@ -106,12 +113,12 @@ the hygiene gate.
 
 This constitution replaces the Spec Kitty charter (`.kittify/charter/`) as the governing document for development in
 this repository. It carries over the charter's decisions that still apply: the screen contract (I), the host
-boundaries and risk boundaries (II, VII; II now also allows the Spec Kit reader), elements over CSS (V), the quality
-gates, independent review of every work package, the adversarial squad after the plan phase only (not after
-specify), the operator merging, and amendments needing operator approval. The Spec Kitty mission flow
-(`kitty-specs/`, `.kittify/`) is replaced by the Spec Kit flow (`specs/`, `ops/`, `triage/`, `.specify/`); existing
-`kitty-specs/` missions are history and are not migrated. Removing `.kittify/` itself is left to the change that
-owns it.
+boundaries and risk boundaries (II, VII; II now also allows the Spec Kit reader and sets the limits for Kiblet),
+elements over CSS (V), the quality gates, independent review of every work package, the adversarial squad after the
+plan phase only (not after specify), the operator merging, and amendments needing operator approval. The Spec Kitty
+mission flow (`kitty-specs/`, `.kittify/`) is replaced by the Spec Kit flow (`specs/`, `ops/`, `triage/`,
+`.specify/`); existing `kitty-specs/` missions are history and are not migrated. Removing `.kittify/` itself is
+left to the change that owns it.
 
 ## Governance
 
@@ -119,4 +126,4 @@ This constitution supersedes other development guidance in the repository where 
 through a pull request labelled as a governance-security change and need operator approval. Exceptions are recorded
 in the pull request with scope, rationale and sunset criteria, and need operator approval.
 
-**Version**: 1.0.0 | **Ratified**: pending operator approval | **Last Amended**: 2026-12-22
+**Version**: 1.2.0 | **Ratified**: pending operator approval | **Last Amended**: 2026-12-30

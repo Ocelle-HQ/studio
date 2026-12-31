@@ -1,0 +1,20 @@
+{
+  "name": "patch-set-and-reset",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "application",
+    "set": {
+      "appearance.theme": "dark"
+    },
+    "reset": [
+      "appearance.density",
+      "appearance.theme"
+    ]
+  },
+  "expect": {
+    "ok": false,
+    "code": "malformed-patch",
+    "path": "/reset/1"
+  }
+}

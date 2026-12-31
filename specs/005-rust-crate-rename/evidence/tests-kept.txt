@@ -1,0 +1,567 @@
+# T057 — tests kept (SC-002, quickstart §3)
+
+BASE: eb8abcca (T003 merge of main, before phase 1; evidence/t003-merge.md).
+HEAD: c5b38b31 (phase 4 green; the evidence commit adds only evidence and ticks).
+main as last merged: fd58bb47 (merge-base of HEAD and origin/main; merged by 0dad7002).
+Each revision ran in its own detached worktree with its own fresh cargo target dir.
+
+## 1. cargo test --workspace --frozen -- --list (names only)
+
+BASE exit 0, 242 tests; HEAD exit 0, 246 tests (doc-test sections list no tests on either).
+Name mapping (data-model.md): unit-test binary kitty_core -> studio_core, kitty_stub -> studio_stub; integration
+test binaries keep their file names; no test function was renamed.
+
+BASE tests missing on HEAD after the mapping (comm -23):
+(none)
+
+Tests on HEAD not on BASE (comm -13):
+binary (tests/binary.rs) :: the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read
+discovery (tests/discovery.rs) :: discovery_process_for_the_service_variable_test
+discovery (tests/discovery.rs) :: the_studio_service_variable_is_read_and_the_old_one_is_ignored
+select (tests/select.rs) :: an_old_selection_header_alone_has_no_effect
+
+These are exactly T023 (select.rs, old selection header), T024 (binary.rs, default fixtures directory) and T025
+(discovery.rs: the US2-4 test and its child-process helper, which the test re-runs filtered to itself).
+
+## 2. No new #[ignore]
+
+$ git diff eb8abcca c5b38b31 -- crates | grep -E '^\+.*#\[ignore'
+(no output; grep exit 1)
+
+## 3. scripts/hygiene/hygiene.test.mjs (analysis L1)
+
+Each worktree had no node_modules; then node .github/scripts/locked-fetch.mjs yaml ajv (exit 0 on each), then
+node --test scripts/hygiene/hygiene.test.mjs:
+
+base:
+# tests 86
+# pass 86
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+main:
+# tests 88
+# pass 88
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+head:
+# tests 88
+# pass 88
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+BASE reports 86, HEAD 88. The two extra tests come from main, not from this mission: both are added by 7b9f35a6
+(design(wave-1c) 010, #74), merged into the branch from origin/main. On main as last merged (fd58bb47) the file
+reports the same 88 tests as HEAD, all passing, and the test names are identical (diff empty). Tests on HEAD not on BASE:
+  an issue form naming a listed evidence script does not make it a gate script; a workflow naming it does
+  index.js imports every test file of scripts/hygiene, so node --test scripts/hygiene/ runs them all
+Tests on BASE missing on HEAD: none.
+The mission's own change to this file (T054) edits one existing test and adds none.
+
+## 4. New Node test files
+
+$ git diff --name-status --diff-filter=A fd58bb47 c5b38b31 | grep -E '\.test\.(mjs|js|ts|tsx)$'
+A	scripts/hygiene/crate-names.test.mjs
+
+Against BASE, the other added test files (packages/mission-shell/test/logic/*.test.ts,
+scripts/hygiene/community-templates.test.mjs, scripts/hygiene/licence.test.mjs) come from main (ffdf0fac 009 #68,
+7b9f35a6 010 #74).
+
+## Appendix A: BASE test names
+binary (tests/binary.rs) :: announces_loopback_and_serves_a_read
+binary (tests/binary.rs) :: closes_a_connection_whose_header_never_completes
+binary (tests/binary.rs) :: conflicting_route_templates_exit_non_zero_without_listening
+binary (tests/binary.rs) :: exits_cleanly_on_sigterm_with_a_stream_open
+binary (tests/binary.rs) :: refuses_connections_on_a_non_loopback_address
+binary (tests/binary.rs) :: rejects_an_unusable_time_scale_with_the_usage_exit
+binary (tests/binary.rs) :: separate_processes_stream_identical_bytes
+binary (tests/binary.rs) :: sigterm_right_after_listening_is_a_clean_exit
+config_defaults (tests/config_defaults.rs) :: new_fills_the_documented_defaults
+config_defaults (tests/config_defaults.rs) :: struct_update_syntax_overrides_one_field
+contract_check (tests/contract_check.rs) :: absent_document_is_a_404_mismatch
+contract_check (tests/contract_check.rs) :: an_unparseable_pin_is_not_a_match
+contract_check (tests/contract_check.rs) :: four_mib_is_parsed_and_one_byte_more_is_refused
+contract_check (tests/contract_check.rs) :: modified_document_is_a_mismatch_with_both_digests
+contract_check (tests/contract_check.rs) :: pinned_document_matches
+contract_check (tests/contract_check.rs) :: same_stub_pinned_to_itself_matches_and_to_another_mismatches
+contract_check (tests/contract_check.rs) :: the_fetch_is_visible_after_a_mismatch
+contract_check (tests/contract_check.rs) :: the_request_carries_the_check_headers
+contract_check (tests/contract_check.rs) :: transport_failures_are_reported
+contract_check (tests/contract_check.rs) :: unparseable_document_is_reported
+discovery (tests/discovery.rs) :: a_binary_name_that_is_not_a_bare_file_name_is_not_found
+discovery (tests/discovery.rs) :: an_injected_discovery_is_used_unchanged
+discovery (tests/discovery.rs) :: configured_missing_directory_and_non_executable_are_each_not_found
+discovery (tests/discovery.rs) :: configured_relative_path_is_not_found_without_fallback
+discovery (tests/discovery.rs) :: configured_valid_path_wins_over_env_and_path
+discovery (tests/discovery.rs) :: dangling_symlink_is_not_found_without_fallback
+discovery (tests/discovery.rs) :: details_do_not_echo_the_path_variable
+discovery (tests/discovery.rs) :: empty_env_value_counts_as_unset
+discovery (tests/discovery.rs) :: env_relative_missing_or_non_executable_is_not_found_without_fallback
+discovery (tests/discovery.rs) :: env_valid_value_is_used_when_nothing_is_configured
+discovery (tests/discovery.rs) :: nothing_anywhere_is_not_found_on_path
+discovery (tests/discovery.rs) :: path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary
+discovery (tests/discovery.rs) :: path_skips_a_directory_named_like_the_binary
+discovery (tests/discovery.rs) :: path_skips_a_non_executable_candidate_and_the_next_wins
+discovery (tests/discovery.rs) :: path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins
+discovery (tests/discovery.rs) :: symlink_to_a_non_executable_file_is_refused
+discovery (tests/discovery.rs) :: symlink_to_an_executable_is_accepted_and_the_link_is_returned
+events (tests/events.rs) :: a_mission_scoped_stream_replays_changes_with_ids
+events (tests/events.rs) :: a_selected_stream_refusal_is_problem_json_with_its_status
+events (tests/events.rs) :: an_empty_mission_id_is_unscoped
+events (tests/events.rs) :: an_unknown_cursor_resumes_after_the_last_log_truncated_item
+events (tests/events.rs) :: an_unscoped_or_empty_cursor_changes_nothing
+events (tests/events.rs) :: an_unscoped_stream_carries_no_ids
+events (tests/events.rs) :: last_event_id_resumes_exactly_like_stream_cursor
+events (tests/events.rs) :: resuming_after_an_id_skips_that_item_and_every_item_before_it
+events (tests/events.rs) :: the_stream_is_byte_identical_across_ten_runs
+guard (tests/guard.rs) :: a_foreign_or_missing_host_is_403
+guard (tests/guard.rs) :: forwarded_and_x_forwarded_headers_are_403
+guard (tests/guard.rs) :: last_request_records_the_previous_api_call
+guard (tests/guard.rs) :: last_request_redacts_credential_values
+guard (tests/guard.rs) :: origin_must_be_the_stubs_own_when_present
+guard (tests/guard.rs) :: repeated_host_or_origin_headers_are_403
+guard (tests/guard.rs) :: the_bound_host_passes_on_both_loopback_names
+guard (tests/guard.rs) :: the_guard_covers_last_request_and_unknown_paths
+host_exit (tests/host_exit.rs) :: a_service_does_not_outlive_a_host_that_exits_without_stop
+kitty_core (unittests src/lib.rs) :: contract::tests::a_change_changes_the_digest
+kitty_core (unittests src/lib.rs) :: contract::tests::big_and_small_numbers_use_the_one_formatter
+kitty_core (unittests src/lib.rs) :: contract::tests::deeply_nested_input_is_an_error_not_a_crash
+kitty_core (unittests src/lib.rs) :: contract::tests::digest_displays_as_64_lowercase_hex
+kitty_core (unittests src/lib.rs) :: contract::tests::digest_is_standard_sha256
+kitty_core (unittests src/lib.rs) :: contract::tests::garbage_is_a_parse_error
+kitty_core (unittests src/lib.rs) :: contract::tests::json_and_yaml_give_the_same_digest
+kitty_core (unittests src/lib.rs) :: contract::tests::key_order_does_not_matter
+kitty_core (unittests src/lib.rs) :: contract::tests::nested_arrays_keep_their_order
+kitty_core (unittests src/lib.rs) :: contract::tests::number_rules
+kitty_core (unittests src/lib.rs) :: contract::tests::the_pin_follows_the_embedded_file
+kitty_core (unittests src/lib.rs) :: contract::tests::the_real_bundle_survives_a_yaml_round_trip
+kitty_core (unittests src/lib.rs) :: contract::tests::three_key_object_by_hand
+kitty_core (unittests src/lib.rs) :: contract::tests::valid_json_that_yaml_refuses_still_digests
+kitty_core (unittests src/lib.rs) :: endpoint::tests::every_other_address_is_refused
+kitty_core (unittests src/lib.rs) :: endpoint::tests::generation_zero_is_loopback_only
+kitty_core (unittests src/lib.rs) :: endpoint::tests::only_127_0_0_1_with_a_port_is_accepted
+kitty_core (unittests src/lib.rs) :: routes::tests::a_filled_template_gets_the_api_prefix
+kitty_core (unittests src/lib.rs) :: routes::tests::an_unfilled_placeholder_is_refused
+kitty_core (unittests src/lib.rs) :: routes::tests::the_table_has_nine_reads_and_one_stream
+kitty_core (unittests src/lib.rs) :: routes::tests::unknown_and_non_read_operations_are_refused
+kitty_core (unittests src/lib.rs) :: routes::tests::unsafe_path_values_are_refused
+kitty_core (unittests src/lib.rs) :: routes::tests::values_are_percent_encoded_except_unreserved
+kitty_core (unittests src/lib.rs) :: sse::tests::a_bom_is_honoured_only_at_the_start_also_when_split
+kitty_core (unittests src/lib.rs) :: sse::tests::a_frame_of_exactly_the_cap_parses_after_either_line_ending
+kitty_core (unittests src/lib.rs) :: sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large
+kitty_core (unittests src/lib.rs) :: sse::tests::a_plain_frame
+kitty_core (unittests src/lib.rs) :: sse::tests::bare_data_and_several_data_lines
+kitty_core (unittests src/lib.rs) :: sse::tests::change_stream_is_send_and_static
+kitty_core (unittests src/lib.rs) :: sse::tests::every_line_ending_and_a_crlf_split_across_feeds
+kitty_core (unittests src/lib.rs) :: sse::tests::id_lines
+kitty_core (unittests src/lib.rs) :: sse::tests::invalid_utf8_is_malformed_but_frames_before_it_are_kept_by_feed_partial
+kitty_core (unittests src/lib.rs) :: sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap
+kitty_core (unittests src/lib.rs) :: sse::tests::retry_unknown_fields_and_comments_are_ignored_and_blank_lines_without_data_dispatch_nothing
+kitty_core (unittests src/lib.rs) :: sse::tests::stream_target_encodes_and_refuses_before_io
+kitty_core (unittests src/lib.rs) :: sse::tests::the_cap_check_comes_before_the_utf8_check
+kitty_core (unittests src/lib.rs) :: sse::tests::the_cap_counts_from_the_last_event_boundary_and_includes_comments
+kitty_core (unittests src/lib.rs) :: supervisor::output::tests::a_short_write_is_kept_whole
+kitty_core (unittests src/lib.rs) :: supervisor::output::tests::capture_keeps_the_last_childs_ring_until_the_next_child
+kitty_core (unittests src/lib.rs) :: supervisor::output::tests::keeps_exactly_the_newest_64_kib_after_uneven_chunks
+kitty_core (unittests src/lib.rs) :: supervisor::policy::tests::a_long_ready_resets_the_index_but_not_the_window
+kitty_core (unittests src/lib.rs) :: supervisor::policy::tests::a_short_ready_does_not_reset_the_index
+kitty_core (unittests src/lib.rs) :: supervisor::policy::tests::crashes_301_s_apart_never_give_up
+kitty_core (unittests src/lib.rs) :: supervisor::policy::tests::defaults_equal_the_plan_values
+kitty_core (unittests src/lib.rs) :: supervisor::policy::tests::five_crashes_each_after_61_s_of_ready_still_give_up
+kitty_core (unittests src/lib.rs) :: supervisor::policy::tests::four_quick_crashes_back_off_then_the_fifth_gives_up
+kitty_core (unittests src/lib.rs) :: supervisor::policy::tests::reset_forgets_the_history
+kitty_core (unittests src/lib.rs) :: supervisor::policy::tests::the_recording_sleeper_logs_and_advances_its_clock
+kitty_core (unittests src/lib.rs) :: supervisor::ports::tests::a_picker_that_only_offers_excluded_ports_fails
+kitty_core (unittests src/lib.rs) :: supervisor::ports::tests::a_port_outside_the_exclusion_is_taken_at_once
+kitty_core (unittests src/lib.rs) :: supervisor::ports::tests::an_excluded_port_is_retried
+kitty_core (unittests src/lib.rs) :: supervisor::ports::tests::the_loopback_picker_never_returns_an_excluded_port
+kitty_core (unittests src/lib.rs) :: supervisor::process::procfs::tests::established_sockets_and_other_addresses_and_ports_are_ignored
+kitty_core (unittests src/lib.rs) :: supervisor::process::procfs::tests::listeners_on_the_port_are_found
+kitty_core (unittests src/lib.rs) :: supervisor::process::procfs::tests::stat_fields_are_counted_from_the_last_parenthesis
+kitty_core (unittests src/lib.rs) :: supervisor::process::procfs::tests::this_process_listener_is_not_owned_by_a_foreign_group
+kitty_core (unittests src/lib.rs) :: supervisor::tests::a_child_that_has_exited_beats_a_ready_future
+kitty_core (unittests src/lib.rs) :: supervisor::tests::a_live_child_loses_to_a_ready_future
+kitty_core (unittests src/lib.rs) :: supervisor::tests::an_exit_the_driver_has_not_delivered_still_beats_a_ready_future
+kitty_core (unittests src/lib.rs) :: supervisor::tests::an_exited_child_beats_a_match
+kitty_core (unittests src/lib.rs) :: supervisor::tests::the_exit_guard_alone_refuses_a_match_from_an_exited_child
+kitty_core (unittests src/lib.rs) :: tests::version_is_the_manifest_version
+kitty_stub (unittests src/lib.rs) :: tests::accept_error_reports_are_rate_limited
+kitty_stub (unittests src/lib.rs) :: tests::accept_errors_are_retried_or_fatal_by_kind
+latency (tests/latency.rs) :: change_relay_latency
+openapi (tests/openapi.rs) :: a_default_bundle_that_exists_but_cannot_be_read_exits_1
+openapi (tests/openapi.rs) :: a_missing_default_document_serves_404_not_an_error
+openapi (tests/openapi.rs) :: a_routes_entry_for_the_document_path_is_a_load_conflict
+openapi (tests/openapi.rs) :: an_explicit_openapi_file_is_served_instead
+openapi (tests/openapi.rs) :: an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name
+openapi (tests/openapi.rs) :: serves_the_exact_bundle_bytes_as_yaml
+openapi (tests/openapi.rs) :: the_binary_serves_the_default_bundle_byte_for_byte
+openapi (tests/openapi.rs) :: the_route_sits_under_the_guard_and_is_get_only
+openapi (tests/openapi.rs) :: without_a_document_the_route_is_a_404_and_is_still_recorded
+panic_isolation (tests/panic_isolation.rs) :: a_panic_in_this_tests_own_task_is_still_caught
+panic_isolation (tests/panic_isolation.rs) :: a_test_that_panics_on_purpose
+panic_isolation (tests/panic_isolation.rs) :: its_neighbours_stay_green
+panic_probe (tests/panic_probe.rs) :: a_panic_in_a_task_is_counted_and_a_panicked_supervisor_is_reported
+reads (tests/reads.rs) :: a_body_over_16_mib_is_refused_and_exactly_16_mib_is_relayed
+reads (tests/reads.rs) :: a_closed_port_is_connect_refused
+reads (tests/reads.rs) :: a_read_sends_exactly_host_and_accept
+reads (tests/reads.rs) :: every_read_matches_a_raw_request
+reads (tests/reads.rs) :: forward_bounds_the_head_and_refuses_foreign_paths
+reads (tests/reads.rs) :: forward_refuses_traversal_separator_and_non_ascii_targets
+reads (tests/reads.rs) :: forward_streams_a_body_that_outlives_read_timeout
+reads (tests/reads.rs) :: harness_smoke
+reads (tests/reads.rs) :: only_loopback_endpoints_exist_and_nothing_connects_for_a_refused_one
+reads (tests/reads.rs) :: query_values_are_encoded_and_unsafe_path_values_send_nothing
+reads (tests/reads.rs) :: read_timeout_is_a_total_deadline
+reads (tests/reads.rs) :: refusals_are_relayed_once
+reads (tests/reads.rs) :: the_body_is_relayed_byte_for_byte
+reads (tests/reads.rs) :: upstream_headers_are_exactly_host_and_accept
+routes (tests/routes.rs) :: a_disallowed_status_is_a_schema_mismatch
+routes (tests/routes.rs) :: a_fixture_is_selected_by_name
+routes (tests/routes.rs) :: a_null_default_example_is_501
+routes (tests/routes.rs) :: a_refusal_example_carries_its_own_status_as_problem_json
+routes (tests/routes.rs) :: an_event_example_on_a_read_is_a_schema_mismatch
+routes (tests/routes.rs) :: conflicting_route_templates_are_a_load_error_naming_both
+routes (tests/routes.rs) :: events_serve_an_allowed_stream_refusal_and_reject_anything_else
+routes (tests/routes.rs) :: every_read_serves_its_default_example
+routes (tests/routes.rs) :: every_selectable_example_is_served_on_a_fitting_route
+routes (tests/routes.rs) :: forbidden_bodies_are_exact
+routes (tests/routes.rs) :: only_get_is_routed_and_unknown_paths_are_404
+routes (tests/routes.rs) :: the_fixture_header_wins_over_the_example_header
+routes (tests/routes.rs) :: traversal_values_serve_fixture_data_and_read_no_file
+routes (tests/routes.rs) :: unknown_selection_keys_are_404
+select (tests/select.rs) :: a_bad_selection_is_a_usage_error_before_listening
+select (tests/select.rs) :: a_fixture_selection_serves_the_fixture
+select (tests/select.rs) :: a_refusal_whose_status_is_not_allowed_is_refused
+select (tests/select.rs) :: an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it
+select (tests/select.rs) :: each_stream_refusal_is_served_with_its_own_status_and_no_headers
+select (tests/select.rs) :: the_binary_serves_start_up_selections
+select (tests/select.rs) :: the_library_refuses_the_same_four_cases
+status_mapping (tests/status_mapping.rs) :: a_crash_before_the_first_ready_is_still_connecting_and_a_retry_never_goes_back
+status_mapping (tests/status_mapping.rs) :: a_modified_contract_gives_contract_mismatch_and_sends_nothing_more
+status_mapping (tests/status_mapping.rs) :: a_slow_receiver_gets_lagged_and_can_ask_for_the_status
+status_mapping (tests/status_mapping.rs) :: an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched
+status_mapping (tests/status_mapping.rs) :: dropping_the_last_clone_kills_the_group_without_a_grace_period
+status_mapping (tests/status_mapping.rs) :: once_ready_a_read_is_sent_exactly_once
+status_mapping (tests/status_mapping.rs) :: reads_and_streams_before_ready_are_not_ready_and_send_nothing
+status_mapping (tests/status_mapping.rs) :: retry_after_giving_up_starts_with_an_empty_crash_window
+status_mapping (tests/status_mapping.rs) :: retry_outside_stopped_changes_nothing
+status_mapping (tests/status_mapping.rs) :: retry_runs_discovery_again_and_starts_the_next_generation
+status_mapping (tests/status_mapping.rs) :: starting_outside_a_runtime_is_an_error_not_a_panic
+status_mapping (tests/status_mapping.rs) :: subscribe_gives_the_current_status_and_then_every_later_one
+status_mapping (tests/status_mapping.rs) :: the_hint_is_total_over_the_status_space
+status_mapping (tests/status_mapping.rs) :: the_hint_strings_are_exactly_the_port_strings
+status_mapping (tests/status_mapping.rs) :: the_initial_status_and_every_transition_arrive_in_order_once
+stream (tests/stream.rs) :: a_200_that_is_not_an_event_stream_is_unavailable_status
+stream (tests/stream.rs) :: a_404_problem_from_the_stub_is_one_refused
+stream (tests/stream.rs) :: a_503_at_open_is_unavailable_status_with_the_body
+stream (tests/stream.rs) :: a_drop_mid_stream_and_a_clean_eof_are_dropped
+stream (tests/stream.rs) :: a_frame_over_1_mib_is_frame_too_large_and_nothing_partial_is_relayed
+stream (tests/stream.rs) :: a_raw_404_problem_is_one_refused_with_the_raw_body
+stream (tests/stream.rs) :: a_refused_connection_and_a_silent_server_are_unavailable
+stream (tests/stream.rs) :: a_stream_with_no_byte_at_all_is_idle
+stream (tests/stream.rs) :: an_unknown_event_is_a_diagnostic_and_the_stream_continues
+stream (tests/stream.rs) :: data_that_is_not_one_json_value_is_malformed_data
+stream (tests/stream.rs) :: declared_statuses_are_refused_and_every_other_status_is_unavailable
+stream (tests/stream.rs) :: heartbeats_are_never_relayed
+stream (tests/stream.rs) :: heartbeats_keep_a_stream_alive_past_the_idle_limit_then_a_stall_is_idle
+stream (tests/stream.rs) :: invalid_scopes_send_nothing
+stream (tests/stream.rs) :: log_truncated_is_its_own_kind_with_no_cursor
+stream (tests/stream.rs) :: malformed_utf8_is_a_malformed_frame_after_the_changes_before_it
+stream (tests/stream.rs) :: next_is_cancel_safe_and_a_dropped_stream_closes_the_connection
+stream (tests/stream.rs) :: resume_relays_only_the_items_after_the_cursor_and_sends_stream_cursor
+stream (tests/stream.rs) :: scoped_stream_relays_changes_json_item_by_item
+stream (tests/stream.rs) :: terminal_bodies_are_bounded_by_the_deadline_and_the_cap
+stream (tests/stream.rs) :: the_five_stream_refusals_are_one_refused_each
+stream (tests/stream.rs) :: the_stream_request_carries_exactly_host_and_accept
+stream (tests/stream.rs) :: unscoped_stream_has_no_cursors
+supervised (tests/supervised.rs) :: core_supervises_the_real_stub_end_to_end
+supervision (tests/supervision.rs) :: a_busy_port_is_retried_on_another_port
+supervision (tests/supervision.rs) :: a_connection_reset_during_readiness_keeps_polling
+supervision (tests/supervision.rs) :: a_crash_after_ready_backs_off_and_restarts
+supervision (tests/supervision.rs) :: a_current_thread_runtime_supervises_too
+supervision (tests/supervision.rs) :: a_dying_host_takes_its_service_with_it
+supervision (tests/supervision.rs) :: a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port
+supervision (tests/supervision.rs) :: a_grandchild_that_outlives_its_leader_is_killed_after_the_reap
+supervision (tests/supervision.rs) :: a_held_claim_cannot_be_taken_and_a_released_one_leaves_no_file
+supervision (tests/supervision.rs) :: a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop
+supervision (tests/supervision.rs) :: a_modified_contract_stops_the_service_with_both_digests
+supervision (tests/supervision.rs) :: a_project_root_that_does_not_exist_is_cannot_execute
+supervision (tests/supervision.rs) :: a_scratch_directory_is_removed_when_its_guard_drops
+supervision (tests/supervision.rs) :: a_service_that_ignores_sigterm_is_killed_after_the_grace_period
+supervision (tests/supervision.rs) :: a_service_that_never_answers_is_stopped_and_counts_as_a_crash
+supervision (tests/supervision.rs) :: a_socket_that_is_not_the_services_is_not_ready
+supervision (tests/supervision.rs) :: a_start_budget_spent_on_503s_is_a_start_failure
+supervision (tests/supervision.rs) :: dropping_the_handle_kills_the_group_without_a_grace_period
+supervision (tests/supervision.rs) :: five_crashes_give_up_with_the_last_exit_status
+supervision (tests/supervision.rs) :: host_process_for_the_parent_death_test
+supervision (tests/supervision.rs) :: output_from_both_pipes_is_captured
+supervision (tests/supervision.rs) :: ownership_mismatches_take_no_crash_slot_and_no_backoff
+supervision (tests/supervision.rs) :: ready_launches_with_exact_argv_environment_and_null_stdin
+supervision (tests/supervision.rs) :: retry_from_stopped_starts_again_with_a_clean_history
+supervision (tests/supervision.rs) :: stop_during_the_start_ends_the_service
+supervision (tests/supervision.rs) :: stop_ends_a_ready_service_within_the_grace_period
+supervision (tests/supervision.rs) :: stop_takes_the_whole_process_group
+supervision (tests/supervision.rs) :: the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch
+supervision (tests/supervision.rs) :: three_exits_before_ready_are_one_start_failure_on_three_ports
+upstream_flags (tests/upstream_flags.rs) :: a_load_error_never_prints_the_directory
+upstream_flags (tests/upstream_flags.rs) :: a_project_copy_wins_over_the_workspace_fixtures
+upstream_flags (tests/upstream_flags.rs) :: a_project_root_without_a_copy_falls_back_to_the_workspace
+upstream_flags (tests/upstream_flags.rs) :: both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form
+upstream_flags (tests/upstream_flags.rs) :: the_upstream_options_alone_serve_the_workspace_fixtures_and_the_bundle
+workspace (tests/workspace.rs) :: workspace_members_are_exactly_the_expected_packages
+workspace (tests/workspace.rs) :: workspace_members_live_at_the_expected_paths
+
+## Appendix B: HEAD test names
+binary (tests/binary.rs) :: announces_loopback_and_serves_a_read
+binary (tests/binary.rs) :: closes_a_connection_whose_header_never_completes
+binary (tests/binary.rs) :: conflicting_route_templates_exit_non_zero_without_listening
+binary (tests/binary.rs) :: exits_cleanly_on_sigterm_with_a_stream_open
+binary (tests/binary.rs) :: refuses_connections_on_a_non_loopback_address
+binary (tests/binary.rs) :: rejects_an_unusable_time_scale_with_the_usage_exit
+binary (tests/binary.rs) :: separate_processes_stream_identical_bytes
+binary (tests/binary.rs) :: sigterm_right_after_listening_is_a_clean_exit
+binary (tests/binary.rs) :: the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read
+config_defaults (tests/config_defaults.rs) :: new_fills_the_documented_defaults
+config_defaults (tests/config_defaults.rs) :: struct_update_syntax_overrides_one_field
+contract_check (tests/contract_check.rs) :: absent_document_is_a_404_mismatch
+contract_check (tests/contract_check.rs) :: an_unparseable_pin_is_not_a_match
+contract_check (tests/contract_check.rs) :: four_mib_is_parsed_and_one_byte_more_is_refused
+contract_check (tests/contract_check.rs) :: modified_document_is_a_mismatch_with_both_digests
+contract_check (tests/contract_check.rs) :: pinned_document_matches
+contract_check (tests/contract_check.rs) :: same_stub_pinned_to_itself_matches_and_to_another_mismatches
+contract_check (tests/contract_check.rs) :: the_fetch_is_visible_after_a_mismatch
+contract_check (tests/contract_check.rs) :: the_request_carries_the_check_headers
+contract_check (tests/contract_check.rs) :: transport_failures_are_reported
+contract_check (tests/contract_check.rs) :: unparseable_document_is_reported
+discovery (tests/discovery.rs) :: a_binary_name_that_is_not_a_bare_file_name_is_not_found
+discovery (tests/discovery.rs) :: an_injected_discovery_is_used_unchanged
+discovery (tests/discovery.rs) :: configured_missing_directory_and_non_executable_are_each_not_found
+discovery (tests/discovery.rs) :: configured_relative_path_is_not_found_without_fallback
+discovery (tests/discovery.rs) :: configured_valid_path_wins_over_env_and_path
+discovery (tests/discovery.rs) :: dangling_symlink_is_not_found_without_fallback
+discovery (tests/discovery.rs) :: details_do_not_echo_the_path_variable
+discovery (tests/discovery.rs) :: discovery_process_for_the_service_variable_test
+discovery (tests/discovery.rs) :: empty_env_value_counts_as_unset
+discovery (tests/discovery.rs) :: env_relative_missing_or_non_executable_is_not_found_without_fallback
+discovery (tests/discovery.rs) :: env_valid_value_is_used_when_nothing_is_configured
+discovery (tests/discovery.rs) :: nothing_anywhere_is_not_found_on_path
+discovery (tests/discovery.rs) :: path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary
+discovery (tests/discovery.rs) :: path_skips_a_directory_named_like_the_binary
+discovery (tests/discovery.rs) :: path_skips_a_non_executable_candidate_and_the_next_wins
+discovery (tests/discovery.rs) :: path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins
+discovery (tests/discovery.rs) :: symlink_to_a_non_executable_file_is_refused
+discovery (tests/discovery.rs) :: symlink_to_an_executable_is_accepted_and_the_link_is_returned
+discovery (tests/discovery.rs) :: the_studio_service_variable_is_read_and_the_old_one_is_ignored
+events (tests/events.rs) :: a_mission_scoped_stream_replays_changes_with_ids
+events (tests/events.rs) :: a_selected_stream_refusal_is_problem_json_with_its_status
+events (tests/events.rs) :: an_empty_mission_id_is_unscoped
+events (tests/events.rs) :: an_unknown_cursor_resumes_after_the_last_log_truncated_item
+events (tests/events.rs) :: an_unscoped_or_empty_cursor_changes_nothing
+events (tests/events.rs) :: an_unscoped_stream_carries_no_ids
+events (tests/events.rs) :: last_event_id_resumes_exactly_like_stream_cursor
+events (tests/events.rs) :: resuming_after_an_id_skips_that_item_and_every_item_before_it
+events (tests/events.rs) :: the_stream_is_byte_identical_across_ten_runs
+guard (tests/guard.rs) :: a_foreign_or_missing_host_is_403
+guard (tests/guard.rs) :: forwarded_and_x_forwarded_headers_are_403
+guard (tests/guard.rs) :: last_request_records_the_previous_api_call
+guard (tests/guard.rs) :: last_request_redacts_credential_values
+guard (tests/guard.rs) :: origin_must_be_the_stubs_own_when_present
+guard (tests/guard.rs) :: repeated_host_or_origin_headers_are_403
+guard (tests/guard.rs) :: the_bound_host_passes_on_both_loopback_names
+guard (tests/guard.rs) :: the_guard_covers_last_request_and_unknown_paths
+host_exit (tests/host_exit.rs) :: a_service_does_not_outlive_a_host_that_exits_without_stop
+latency (tests/latency.rs) :: change_relay_latency
+openapi (tests/openapi.rs) :: a_default_bundle_that_exists_but_cannot_be_read_exits_1
+openapi (tests/openapi.rs) :: a_missing_default_document_serves_404_not_an_error
+openapi (tests/openapi.rs) :: a_routes_entry_for_the_document_path_is_a_load_conflict
+openapi (tests/openapi.rs) :: an_explicit_openapi_file_is_served_instead
+openapi (tests/openapi.rs) :: an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name
+openapi (tests/openapi.rs) :: serves_the_exact_bundle_bytes_as_yaml
+openapi (tests/openapi.rs) :: the_binary_serves_the_default_bundle_byte_for_byte
+openapi (tests/openapi.rs) :: the_route_sits_under_the_guard_and_is_get_only
+openapi (tests/openapi.rs) :: without_a_document_the_route_is_a_404_and_is_still_recorded
+panic_isolation (tests/panic_isolation.rs) :: a_panic_in_this_tests_own_task_is_still_caught
+panic_isolation (tests/panic_isolation.rs) :: a_test_that_panics_on_purpose
+panic_isolation (tests/panic_isolation.rs) :: its_neighbours_stay_green
+panic_probe (tests/panic_probe.rs) :: a_panic_in_a_task_is_counted_and_a_panicked_supervisor_is_reported
+reads (tests/reads.rs) :: a_body_over_16_mib_is_refused_and_exactly_16_mib_is_relayed
+reads (tests/reads.rs) :: a_closed_port_is_connect_refused
+reads (tests/reads.rs) :: a_read_sends_exactly_host_and_accept
+reads (tests/reads.rs) :: every_read_matches_a_raw_request
+reads (tests/reads.rs) :: forward_bounds_the_head_and_refuses_foreign_paths
+reads (tests/reads.rs) :: forward_refuses_traversal_separator_and_non_ascii_targets
+reads (tests/reads.rs) :: forward_streams_a_body_that_outlives_read_timeout
+reads (tests/reads.rs) :: harness_smoke
+reads (tests/reads.rs) :: only_loopback_endpoints_exist_and_nothing_connects_for_a_refused_one
+reads (tests/reads.rs) :: query_values_are_encoded_and_unsafe_path_values_send_nothing
+reads (tests/reads.rs) :: read_timeout_is_a_total_deadline
+reads (tests/reads.rs) :: refusals_are_relayed_once
+reads (tests/reads.rs) :: the_body_is_relayed_byte_for_byte
+reads (tests/reads.rs) :: upstream_headers_are_exactly_host_and_accept
+routes (tests/routes.rs) :: a_disallowed_status_is_a_schema_mismatch
+routes (tests/routes.rs) :: a_fixture_is_selected_by_name
+routes (tests/routes.rs) :: a_null_default_example_is_501
+routes (tests/routes.rs) :: a_refusal_example_carries_its_own_status_as_problem_json
+routes (tests/routes.rs) :: an_event_example_on_a_read_is_a_schema_mismatch
+routes (tests/routes.rs) :: conflicting_route_templates_are_a_load_error_naming_both
+routes (tests/routes.rs) :: events_serve_an_allowed_stream_refusal_and_reject_anything_else
+routes (tests/routes.rs) :: every_read_serves_its_default_example
+routes (tests/routes.rs) :: every_selectable_example_is_served_on_a_fitting_route
+routes (tests/routes.rs) :: forbidden_bodies_are_exact
+routes (tests/routes.rs) :: only_get_is_routed_and_unknown_paths_are_404
+routes (tests/routes.rs) :: the_fixture_header_wins_over_the_example_header
+routes (tests/routes.rs) :: traversal_values_serve_fixture_data_and_read_no_file
+routes (tests/routes.rs) :: unknown_selection_keys_are_404
+select (tests/select.rs) :: a_bad_selection_is_a_usage_error_before_listening
+select (tests/select.rs) :: a_fixture_selection_serves_the_fixture
+select (tests/select.rs) :: a_refusal_whose_status_is_not_allowed_is_refused
+select (tests/select.rs) :: an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it
+select (tests/select.rs) :: an_old_selection_header_alone_has_no_effect
+select (tests/select.rs) :: each_stream_refusal_is_served_with_its_own_status_and_no_headers
+select (tests/select.rs) :: the_binary_serves_start_up_selections
+select (tests/select.rs) :: the_library_refuses_the_same_four_cases
+status_mapping (tests/status_mapping.rs) :: a_crash_before_the_first_ready_is_still_connecting_and_a_retry_never_goes_back
+status_mapping (tests/status_mapping.rs) :: a_modified_contract_gives_contract_mismatch_and_sends_nothing_more
+status_mapping (tests/status_mapping.rs) :: a_slow_receiver_gets_lagged_and_can_ask_for_the_status
+status_mapping (tests/status_mapping.rs) :: an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched
+status_mapping (tests/status_mapping.rs) :: dropping_the_last_clone_kills_the_group_without_a_grace_period
+status_mapping (tests/status_mapping.rs) :: once_ready_a_read_is_sent_exactly_once
+status_mapping (tests/status_mapping.rs) :: reads_and_streams_before_ready_are_not_ready_and_send_nothing
+status_mapping (tests/status_mapping.rs) :: retry_after_giving_up_starts_with_an_empty_crash_window
+status_mapping (tests/status_mapping.rs) :: retry_outside_stopped_changes_nothing
+status_mapping (tests/status_mapping.rs) :: retry_runs_discovery_again_and_starts_the_next_generation
+status_mapping (tests/status_mapping.rs) :: starting_outside_a_runtime_is_an_error_not_a_panic
+status_mapping (tests/status_mapping.rs) :: subscribe_gives_the_current_status_and_then_every_later_one
+status_mapping (tests/status_mapping.rs) :: the_hint_is_total_over_the_status_space
+status_mapping (tests/status_mapping.rs) :: the_hint_strings_are_exactly_the_port_strings
+status_mapping (tests/status_mapping.rs) :: the_initial_status_and_every_transition_arrive_in_order_once
+stream (tests/stream.rs) :: a_200_that_is_not_an_event_stream_is_unavailable_status
+stream (tests/stream.rs) :: a_404_problem_from_the_stub_is_one_refused
+stream (tests/stream.rs) :: a_503_at_open_is_unavailable_status_with_the_body
+stream (tests/stream.rs) :: a_drop_mid_stream_and_a_clean_eof_are_dropped
+stream (tests/stream.rs) :: a_frame_over_1_mib_is_frame_too_large_and_nothing_partial_is_relayed
+stream (tests/stream.rs) :: a_raw_404_problem_is_one_refused_with_the_raw_body
+stream (tests/stream.rs) :: a_refused_connection_and_a_silent_server_are_unavailable
+stream (tests/stream.rs) :: a_stream_with_no_byte_at_all_is_idle
+stream (tests/stream.rs) :: an_unknown_event_is_a_diagnostic_and_the_stream_continues
+stream (tests/stream.rs) :: data_that_is_not_one_json_value_is_malformed_data
+stream (tests/stream.rs) :: declared_statuses_are_refused_and_every_other_status_is_unavailable
+stream (tests/stream.rs) :: heartbeats_are_never_relayed
+stream (tests/stream.rs) :: heartbeats_keep_a_stream_alive_past_the_idle_limit_then_a_stall_is_idle
+stream (tests/stream.rs) :: invalid_scopes_send_nothing
+stream (tests/stream.rs) :: log_truncated_is_its_own_kind_with_no_cursor
+stream (tests/stream.rs) :: malformed_utf8_is_a_malformed_frame_after_the_changes_before_it
+stream (tests/stream.rs) :: next_is_cancel_safe_and_a_dropped_stream_closes_the_connection
+stream (tests/stream.rs) :: resume_relays_only_the_items_after_the_cursor_and_sends_stream_cursor
+stream (tests/stream.rs) :: scoped_stream_relays_changes_json_item_by_item
+stream (tests/stream.rs) :: terminal_bodies_are_bounded_by_the_deadline_and_the_cap
+stream (tests/stream.rs) :: the_five_stream_refusals_are_one_refused_each
+stream (tests/stream.rs) :: the_stream_request_carries_exactly_host_and_accept
+stream (tests/stream.rs) :: unscoped_stream_has_no_cursors
+studio_core (unittests src/lib.rs) :: contract::tests::a_change_changes_the_digest
+studio_core (unittests src/lib.rs) :: contract::tests::big_and_small_numbers_use_the_one_formatter
+studio_core (unittests src/lib.rs) :: contract::tests::deeply_nested_input_is_an_error_not_a_crash
+studio_core (unittests src/lib.rs) :: contract::tests::digest_displays_as_64_lowercase_hex
+studio_core (unittests src/lib.rs) :: contract::tests::digest_is_standard_sha256
+studio_core (unittests src/lib.rs) :: contract::tests::garbage_is_a_parse_error
+studio_core (unittests src/lib.rs) :: contract::tests::json_and_yaml_give_the_same_digest
+studio_core (unittests src/lib.rs) :: contract::tests::key_order_does_not_matter
+studio_core (unittests src/lib.rs) :: contract::tests::nested_arrays_keep_their_order
+studio_core (unittests src/lib.rs) :: contract::tests::number_rules
+studio_core (unittests src/lib.rs) :: contract::tests::the_pin_follows_the_embedded_file
+studio_core (unittests src/lib.rs) :: contract::tests::the_real_bundle_survives_a_yaml_round_trip
+studio_core (unittests src/lib.rs) :: contract::tests::three_key_object_by_hand
+studio_core (unittests src/lib.rs) :: contract::tests::valid_json_that_yaml_refuses_still_digests
+studio_core (unittests src/lib.rs) :: endpoint::tests::every_other_address_is_refused
+studio_core (unittests src/lib.rs) :: endpoint::tests::generation_zero_is_loopback_only
+studio_core (unittests src/lib.rs) :: endpoint::tests::only_127_0_0_1_with_a_port_is_accepted
+studio_core (unittests src/lib.rs) :: routes::tests::a_filled_template_gets_the_api_prefix
+studio_core (unittests src/lib.rs) :: routes::tests::an_unfilled_placeholder_is_refused
+studio_core (unittests src/lib.rs) :: routes::tests::the_table_has_nine_reads_and_one_stream
+studio_core (unittests src/lib.rs) :: routes::tests::unknown_and_non_read_operations_are_refused
+studio_core (unittests src/lib.rs) :: routes::tests::unsafe_path_values_are_refused
+studio_core (unittests src/lib.rs) :: routes::tests::values_are_percent_encoded_except_unreserved
+studio_core (unittests src/lib.rs) :: sse::tests::a_bom_is_honoured_only_at_the_start_also_when_split
+studio_core (unittests src/lib.rs) :: sse::tests::a_frame_of_exactly_the_cap_parses_after_either_line_ending
+studio_core (unittests src/lib.rs) :: sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large
+studio_core (unittests src/lib.rs) :: sse::tests::a_plain_frame
+studio_core (unittests src/lib.rs) :: sse::tests::bare_data_and_several_data_lines
+studio_core (unittests src/lib.rs) :: sse::tests::change_stream_is_send_and_static
+studio_core (unittests src/lib.rs) :: sse::tests::every_line_ending_and_a_crlf_split_across_feeds
+studio_core (unittests src/lib.rs) :: sse::tests::id_lines
+studio_core (unittests src/lib.rs) :: sse::tests::invalid_utf8_is_malformed_but_frames_before_it_are_kept_by_feed_partial
+studio_core (unittests src/lib.rs) :: sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap
+studio_core (unittests src/lib.rs) :: sse::tests::retry_unknown_fields_and_comments_are_ignored_and_blank_lines_without_data_dispatch_nothing
+studio_core (unittests src/lib.rs) :: sse::tests::stream_target_encodes_and_refuses_before_io
+studio_core (unittests src/lib.rs) :: sse::tests::the_cap_check_comes_before_the_utf8_check
+studio_core (unittests src/lib.rs) :: sse::tests::the_cap_counts_from_the_last_event_boundary_and_includes_comments
+studio_core (unittests src/lib.rs) :: supervisor::output::tests::a_short_write_is_kept_whole
+studio_core (unittests src/lib.rs) :: supervisor::output::tests::capture_keeps_the_last_childs_ring_until_the_next_child
+studio_core (unittests src/lib.rs) :: supervisor::output::tests::keeps_exactly_the_newest_64_kib_after_uneven_chunks
+studio_core (unittests src/lib.rs) :: supervisor::policy::tests::a_long_ready_resets_the_index_but_not_the_window
+studio_core (unittests src/lib.rs) :: supervisor::policy::tests::a_short_ready_does_not_reset_the_index
+studio_core (unittests src/lib.rs) :: supervisor::policy::tests::crashes_301_s_apart_never_give_up
+studio_core (unittests src/lib.rs) :: supervisor::policy::tests::defaults_equal_the_plan_values
+studio_core (unittests src/lib.rs) :: supervisor::policy::tests::five_crashes_each_after_61_s_of_ready_still_give_up
+studio_core (unittests src/lib.rs) :: supervisor::policy::tests::four_quick_crashes_back_off_then_the_fifth_gives_up
+studio_core (unittests src/lib.rs) :: supervisor::policy::tests::reset_forgets_the_history
+studio_core (unittests src/lib.rs) :: supervisor::policy::tests::the_recording_sleeper_logs_and_advances_its_clock
+studio_core (unittests src/lib.rs) :: supervisor::ports::tests::a_picker_that_only_offers_excluded_ports_fails
+studio_core (unittests src/lib.rs) :: supervisor::ports::tests::a_port_outside_the_exclusion_is_taken_at_once
+studio_core (unittests src/lib.rs) :: supervisor::ports::tests::an_excluded_port_is_retried
+studio_core (unittests src/lib.rs) :: supervisor::ports::tests::the_loopback_picker_never_returns_an_excluded_port
+studio_core (unittests src/lib.rs) :: supervisor::process::procfs::tests::established_sockets_and_other_addresses_and_ports_are_ignored
+studio_core (unittests src/lib.rs) :: supervisor::process::procfs::tests::listeners_on_the_port_are_found
+studio_core (unittests src/lib.rs) :: supervisor::process::procfs::tests::stat_fields_are_counted_from_the_last_parenthesis
+studio_core (unittests src/lib.rs) :: supervisor::process::procfs::tests::this_process_listener_is_not_owned_by_a_foreign_group
+studio_core (unittests src/lib.rs) :: supervisor::tests::a_child_that_has_exited_beats_a_ready_future
+studio_core (unittests src/lib.rs) :: supervisor::tests::a_live_child_loses_to_a_ready_future
+studio_core (unittests src/lib.rs) :: supervisor::tests::an_exit_the_driver_has_not_delivered_still_beats_a_ready_future
+studio_core (unittests src/lib.rs) :: supervisor::tests::an_exited_child_beats_a_match
+studio_core (unittests src/lib.rs) :: supervisor::tests::the_exit_guard_alone_refuses_a_match_from_an_exited_child
+studio_core (unittests src/lib.rs) :: tests::version_is_the_manifest_version
+studio_stub (unittests src/lib.rs) :: tests::accept_error_reports_are_rate_limited
+studio_stub (unittests src/lib.rs) :: tests::accept_errors_are_retried_or_fatal_by_kind
+supervised (tests/supervised.rs) :: core_supervises_the_real_stub_end_to_end
+supervision (tests/supervision.rs) :: a_busy_port_is_retried_on_another_port
+supervision (tests/supervision.rs) :: a_connection_reset_during_readiness_keeps_polling
+supervision (tests/supervision.rs) :: a_crash_after_ready_backs_off_and_restarts
+supervision (tests/supervision.rs) :: a_current_thread_runtime_supervises_too
+supervision (tests/supervision.rs) :: a_dying_host_takes_its_service_with_it
+supervision (tests/supervision.rs) :: a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port
+supervision (tests/supervision.rs) :: a_grandchild_that_outlives_its_leader_is_killed_after_the_reap
+supervision (tests/supervision.rs) :: a_held_claim_cannot_be_taken_and_a_released_one_leaves_no_file
+supervision (tests/supervision.rs) :: a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop
+supervision (tests/supervision.rs) :: a_modified_contract_stops_the_service_with_both_digests
+supervision (tests/supervision.rs) :: a_project_root_that_does_not_exist_is_cannot_execute
+supervision (tests/supervision.rs) :: a_scratch_directory_is_removed_when_its_guard_drops
+supervision (tests/supervision.rs) :: a_service_that_ignores_sigterm_is_killed_after_the_grace_period
+supervision (tests/supervision.rs) :: a_service_that_never_answers_is_stopped_and_counts_as_a_crash
+supervision (tests/supervision.rs) :: a_socket_that_is_not_the_services_is_not_ready
+supervision (tests/supervision.rs) :: a_start_budget_spent_on_503s_is_a_start_failure
+supervision (tests/supervision.rs) :: dropping_the_handle_kills_the_group_without_a_grace_period
+supervision (tests/supervision.rs) :: five_crashes_give_up_with_the_last_exit_status
+supervision (tests/supervision.rs) :: host_process_for_the_parent_death_test
+supervision (tests/supervision.rs) :: output_from_both_pipes_is_captured
+supervision (tests/supervision.rs) :: ownership_mismatches_take_no_crash_slot_and_no_backoff
+supervision (tests/supervision.rs) :: ready_launches_with_exact_argv_environment_and_null_stdin
+supervision (tests/supervision.rs) :: retry_from_stopped_starts_again_with_a_clean_history
+supervision (tests/supervision.rs) :: stop_during_the_start_ends_the_service
+supervision (tests/supervision.rs) :: stop_ends_a_ready_service_within_the_grace_period
+supervision (tests/supervision.rs) :: stop_takes_the_whole_process_group
+supervision (tests/supervision.rs) :: the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch
+supervision (tests/supervision.rs) :: three_exits_before_ready_are_one_start_failure_on_three_ports
+upstream_flags (tests/upstream_flags.rs) :: a_load_error_never_prints_the_directory
+upstream_flags (tests/upstream_flags.rs) :: a_project_copy_wins_over_the_workspace_fixtures
+upstream_flags (tests/upstream_flags.rs) :: a_project_root_without_a_copy_falls_back_to_the_workspace
+upstream_flags (tests/upstream_flags.rs) :: both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form
+upstream_flags (tests/upstream_flags.rs) :: the_upstream_options_alone_serve_the_workspace_fixtures_and_the_bundle
+workspace (tests/workspace.rs) :: workspace_members_are_exactly_the_expected_packages
+workspace (tests/workspace.rs) :: workspace_members_live_at_the_expected_paths

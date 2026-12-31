@@ -1,0 +1,22 @@
+{
+  "name": "snapshot-application-foreign-key",
+  "document": "snapshot",
+  "input": {
+    "schemaVersion": 1,
+    "application": {
+      "appearance": {
+        "theme": "dark"
+      },
+      "tools": {
+        "git": {
+          "customLocation": "/usr/bin/git"
+        }
+      }
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/application/tools"
+  }
+}

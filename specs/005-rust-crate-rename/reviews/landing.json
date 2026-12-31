@@ -1,0 +1,81 @@
+{
+  "feature": "specs/005-rust-crate-rename",
+  "followed_up": [],
+  "head": "22334cec73ac71092516542acd98d97cd23f5a88",
+  "landing": {
+    "commits": [
+      "6c9e288fb52c42d9b1e9d82b7acd7b3243898641",
+      "f7dfb248c599be360a05145aa2d35fa48616b19b",
+      "9ea4b4328257a69bd1ce1ec26768cdbf5387dda7",
+      "efe0958fa232fd9bb7b1504577cbcb3b4a673df2"
+    ],
+    "count": 4
+  },
+  "phases": {
+    "1": {
+      "commits": [
+        "1ac30d2e93c2656959d12d94487c8f6850e0454e",
+        "383df2d63060f0794ddd23f0e9c9f9647e4e1de3",
+        "963ad6313d4c506b4760c5f459feaf141bf113cc",
+        "24e5350a9b173d2e02472cc51e95cc6f88de7630",
+        "107201f67f2c7e4f21db08bbae231469003851e4",
+        "65f190636a0573ea27b1d2e84e62f26cec6de6df",
+        "576578e6b3f7e475cc555aa62cc05ea601098075",
+        "4c3d8ce662ea7c18d8feb6836a33ef440f883938",
+        "65fa35f0f2981132d23b845efaba3508ec3662a3"
+      ],
+      "count": 9
+    },
+    "2": {
+      "commits": [
+        "91e5f5ba4600c092f3f6765a3dd7286ae6a7cad8",
+        "887a45c8b3a0cbeeb25d937d2ae1a1a330a8594b",
+        "f10930927e20361f41a297f97a715b7366f97803",
+        "9be3287e9c15ff0f5f4aed2e1b164731e2b0612d",
+        "53c2b1470364ef4c9b4c9518a8439627a958141d",
+        "25db50eb984c42eebd1fc086eccba937b84e67e1",
+        "03981481c97930c1d948ae301a37911b042e98bc",
+        "2b6e9448507b4183ccce4774a69787dac1a63ab6",
+        "8bc265ac8b3f25d1265e8517487cf62aa98ee947"
+      ],
+      "count": 9
+    },
+    "3": {
+      "commits": [
+        "5c486f6f4be78efc4d870cb9d53d46943bcd6b7e",
+        "234cab3139222809ba532f829d85ddd601510437",
+        "3c094378c5e7b00093e9ee861a4b918de2b8a898",
+        "85ed1066faf4e6a5fb80e93a914f999df2bd6842",
+        "2fd7b3be79f2e13d0048b9d1ae3f0dff9bda37a4",
+        "8e9848c5d98e833d3ce95df31fbe0900bb751985",
+        "0d65313613be04f22602a82d241faffb53d1c0a1",
+        "8380e62f637c416a35b2fca9f732728a145dc62a",
+        "425dd64f20d6d8e12dadac3d442d7c6dcd9bb3c1",
+        "670a91efb7ef7dd5455a2d0cbd3d30dea144f570",
+        "db370f36df2baeef2a05f162c704a2daff328f63",
+        "2f7419ddcf53bc9e5738bf3c4e8a287481f6bb7a",
+        "65e2a4c42bc303e174d4450a46296fb7a16c2364",
+        "46c0b8c56e20b85b2132b18674e4f9e9f397b095",
+        "750a4c01302bac3c19ded6f288264c8426bd1b69"
+      ],
+      "count": 15
+    },
+    "4": {
+      "commits": [
+        "84f71273b224de0196a177f78375bfefe643948e",
+        "2c60d10cc290e9a8addf464efbbed9327aabd9bc",
+        "993ca133adf1401f6cd4fe7af18de0c4e6b42ab4",
+        "c5b38b3171c6a87de748c6c5f9295152e32a2c82",
+        "40642f8a25abd4104596eee7a8bd6d76f56b6e5a",
+        "796fb65e9700d802451bdd30ac5d1137827cd42f",
+        "5e789f58aa6a36e8213f41621ce34ae59d5db24d",
+        "1d349e3f057b3b6b2cbbb056a4fe79fdefc8348f",
+        "5d0cc7c52e9468cf8b4610d341da2b87c91cc3cc",
+        "239bee4b991aae4c0783026fcbcb2cb154a4e1b4"
+      ],
+      "count": 10
+    }
+  },
+  "pr": 95,
+  "squash": "49948b7f4567446f3367177249ce28237c2d4edb"
+}

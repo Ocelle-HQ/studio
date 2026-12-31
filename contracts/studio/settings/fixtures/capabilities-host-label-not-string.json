@@ -1,0 +1,16 @@
+{
+  "name": "capabilities-host-label-not-string",
+  "document": "capabilities",
+  "input": {
+    "schemaVersion": 1,
+    "capabilities": [
+      "settings.read"
+    ],
+    "hostLabel": 1
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/hostLabel"
+  }
+}

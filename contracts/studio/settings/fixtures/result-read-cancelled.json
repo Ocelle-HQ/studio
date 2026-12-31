@@ -1,0 +1,25 @@
+{
+  "name": "result-read-cancelled",
+  "document": "result:readPreferences",
+  "input": {
+    "issued": {
+      "requestId": "r1",
+      "projectId": "project-example-1"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "projectId": "project-example-1",
+      "outcome": {
+        "ok": false,
+        "code": "cancelled"
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "malformed-answer"
+    }
+  }
+}

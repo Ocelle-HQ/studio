@@ -1,0 +1,90 @@
+# candidate a0c1e224cba59f9a76f4fb866236c9796e69f311
+$ npm run hygiene
+
+> hygiene
+> node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs
+
+sync-check: tooling/speckit and the installed .specify/ and .claude/skills copies are in sync
+hygiene: 0 finding(s)
+exit=0
+$ node scripts/hygiene/legacy-refs.mjs
+legacy-refs: 0 file(s) to rewrite, 0 unknown reference(s)
+exit=0
+$ node --test scripts/hygiene/legacy-refs.test.mjs
+TAP version 13
+# Subtest: records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
+ok 1 - records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
+  ---
+  duration_ms: 1.821983
+  type: 'test'
+  ...
+# Subtest: records: a number in no table is reported with its line and left as it is
+ok 2 - records: a number in no table is reported with its line and left as it is
+  ---
+  duration_ms: 0.282501
+  type: 'test'
+  ...
+# Subtest: records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
+ok 3 - records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
+  ---
+  duration_ms: 0.223056
+  type: 'test'
+  ...
+# Subtest: code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
+ok 4 - code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
+  ---
+  duration_ms: 0.470911
+  type: 'test'
+  ...
+# Subtest: code: quoted literals (fixture data) and colours stay untouched
+ok 5 - code: quoted literals (fixture data) and colours stay untouched
+  ---
+  duration_ms: 0.167915
+  type: 'test'
+  ...
+# Subtest: every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
+ok 6 - every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
+  ---
+  duration_ms: 0.455841
+  type: 'test'
+  ...
+# Subtest: the code-file list names files that exist
+ok 7 - the code-file list names files that exist
+  ---
+  duration_ms: 1.832414
+  type: 'test'
+  ...
+# Subtest: the committed tree is already rewritten: the tool in check mode changes nothing
+ok 8 - the committed tree is already rewritten: the tool in check mode changes nothing
+  ---
+  duration_ms: 134.998988
+  type: 'test'
+  ...
+# Subtest: records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
+ok 9 - records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
+  ---
+  duration_ms: 0.493983
+  type: 'test'
+  ...
+# Subtest: code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
+ok 10 - code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
+  ---
+  duration_ms: 0.411974
+  type: 'test'
+  ...
+# Subtest: code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
+ok 11 - code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
+  ---
+  duration_ms: 0.146161
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 195.612929
+exit=0

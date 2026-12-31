@@ -5,13 +5,16 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { test, before, after } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import * as common from './common.mjs';
 import { LAYOUT, REPO, ROOT } from './common.mjs';
 import { PRODUCER_LANE_WEIGHTS, actorProblems, jsonOracleProblems, runChecks, workPackageFailures } from './check.mjs';
 import { generateFixturesSource, loadBulk, loadExamples } from './generate.mjs';
 import { buildFixtures as realBuild } from './overlays.mjs';
 import { FIXTURES } from './registry.mjs';
+import { forbiddenNames } from '../hygiene/rules.mjs';
 import { compareLaneWeights, extractLaneWeights } from './verify-remote.mjs';
 
 // Literal tokens, deliberately NOT imported from check.mjs: a test that reads the expected token from the code under
@@ -236,6 +239,122 @@ test('C8: a tag pin needs a tag label and carries neither branch nor reason; an 
   const root = tempRepo();
   editPin(root, (p) => { p.provenance = 'nope'; });
   assert.match((await check(root)).problems[0].message, /main, tag or branch/);
+});
+
+// The release tag pattern of data-model.md "Release tag": service-v<major>.<minor>.<patch>[-rc.<n>], 1 to 4 digits each.
+const VALID_TAGS = ['service-v0.1.0-rc.5', 'service-v1.2.3', 'service-v9999.9999.9999-rc.9999'];
+const INVALID_TAGS = [
+  'v1.0', 'service-v1', 'service-v1.0.0-beta', 'service-v1.0', 'service-v1.0.0-rc', 'service-v1.0.0-rc.1x',
+  'service-v10000.0.0', 'service-v1.0.0-rc.10000',
+];
+const TAG_PATTERN = 'service-v<major>.<minor>.<patch>[-rc.<n>]';
+const asTagPin = (tag) => (p) => { p.provenance = 'tag'; p.tag = tag; delete p.branch; delete p.reason; };
+
+test('C8: a tag pin whose tag is a service-v release passes, with and without --require-main (US4 scenario 1)', async () => {
+  const root = tempRepo();
+  for (const tag of VALID_TAGS) {
+    editPin(root, asTagPin(tag));
+    for (const requireMain of [false, true]) {
+      assert.deepEqual(tokens(await check(root, undefined, { requireMain })), [], `${tag} requireMain=${requireMain}`);
+    }
+  }
+});
+
+test('C8: a tag pin whose tag is not a service-v release fails offline under the provenance token, naming the pattern (US4 scenario 2)', async () => {
+  const root = tempRepo();
+  for (const tag of INVALID_TAGS) {
+    editPin(root, asTagPin(tag));
+    for (const requireMain of [false, true]) {
+      const r = await check(root, undefined, { requireMain });
+      const label = `${tag} requireMain=${requireMain}`;
+      assert.deepEqual(tokens(r), [TOKENS.pinProvenance], label);
+      assert.ok(r.problems[0].message.includes(`tag ${tag} is not a service-v release tag`), `${label}: ${r.problems[0].message}`);
+      assert.ok(r.problems[0].message.includes(TAG_PATTERN), `${label}: ${r.problems[0].message}`);
+    }
+  }
+});
+
+test('common.mjs is the one home of the release pattern: isReleaseTag, releaseOrder, isReleaseCandidate (US4 scenario 3)', () => {
+  assert.equal(typeof common.isReleaseTag, 'function', 'common.mjs exports isReleaseTag');
+  assert.equal(typeof common.releaseOrder, 'function', 'common.mjs exports releaseOrder');
+  assert.equal(typeof common.isReleaseCandidate, 'function', 'common.mjs exports isReleaseCandidate');
+  for (const tag of VALID_TAGS) {
+    assert.equal(common.isReleaseTag(tag), true, tag);
+    assert.notEqual(common.releaseOrder(tag), null, tag);
+  }
+  for (const tag of INVALID_TAGS) {
+    assert.equal(common.isReleaseTag(tag), false, tag);
+    assert.equal(common.releaseOrder(tag), null, tag);
+  }
+  assert.equal(common.isReleaseCandidate('service-v0.1.0-rc.5'), true);
+  assert.equal(common.isReleaseCandidate('service-v1.2.3'), false);
+});
+
+// The core commit field of data-model.md "Pin record.coreSha" (research R3): 40 lowercase hex on every provenance.
+const VALID_CORE_SHA = '0123456789abcdef0123456789abcdef01234567';
+const BAD_CORE_SHAS = [
+  ['missing', undefined],
+  ['39 hex', 'a'.repeat(39)],
+  ['41 hex', 'a'.repeat(41)],
+  ['upper-case hex', 'A'.repeat(40)],
+  ['a non-hex character', `${'a'.repeat(39)}g`],
+];
+const PROVENANCES = [['main', asMainPin], ['tag', asTagPin('service-v0.1.0-rc.5')], ['branch', asBranchPin]];
+const withCoreSha = (value) => (p) => {
+  if (value === undefined) delete p.coreSha;
+  else p.coreSha = value;
+};
+const CORE_SHA_MESSAGE = 'a pin needs coreSha, the Spec Kitty core commit of the lane weights (40 lowercase hex; re-pin with pnpm contract:update)';
+
+test('C8: the core commit field is required on every provenance and must be 40 lowercase hex, with and without --require-main (US4 scenarios 5 and 6)', async () => {
+  const root = tempRepo();
+  for (const [provenance, as] of PROVENANCES) {
+    for (const [label, value] of BAD_CORE_SHAS) {
+      editPin(root, (p) => { as(p); withCoreSha(value)(p); });
+      for (const requireMain of [false, true]) {
+        const r = await check(root, undefined, { requireMain });
+        const name = `${provenance} pin, coreSha ${label}, requireMain=${requireMain}`;
+        assert.ok(r.problems.length > 0, `${name}: refused`);
+        assert.ok(tokens(r).every((t) => t === TOKENS.pinProvenance), `${name}: only the provenance token, got ${tokens(r).join(', ')}`);
+        assert.ok(r.problems.some((p) => p.message === CORE_SHA_MESSAGE), `${name}: the message names the field, the shape and the re-pin command`);
+      }
+    }
+  }
+});
+
+test('C8: a valid 40-lowercase-hex coreSha passes on every provenance; with --require-main a branch pin fails for its own reason only', async () => {
+  const root = tempRepo();
+  for (const [provenance, as] of PROVENANCES) {
+    editPin(root, (p) => { as(p); p.coreSha = VALID_CORE_SHA; });
+    assert.deepEqual(tokens(await check(root)), [], `${provenance} pin passes`);
+    const strict = await check(root, undefined, { requireMain: true });
+    const expected = provenance === 'branch' ? [TOKENS.pinProvenance] : [];
+    assert.deepEqual(tokens(strict), expected, `${provenance} pin with --require-main`);
+    assert.ok(strict.problems.every((p) => /branch pin; --require-main/.test(p.message) && !p.message.includes('coreSha')), `${provenance} pin: a --require-main refusal is the branch reason, never coreSha`);
+  }
+  editPin(root, (p) => { asMainPin(p); delete p.coreSha; });
+  assert.ok((await check(root)).problems.some((p) => p.message === CORE_SHA_MESSAGE), 'the same main pin without coreSha is refused');
+});
+
+test('check.mjs imports no network code: none of remote, update, verify-remote, drift or node:child_process is in its import graph (R2)', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const seen = new Set();
+  const graph = new Set();
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const text = readFileSync(file, 'utf8');
+    for (const m of text.matchAll(/^\s*(?:import|export)\s[^;]*?from\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]/gm)) {
+      const spec = m[1] ?? m[2] ?? m[3];
+      graph.add(spec);
+      if (spec.startsWith('./') || spec.startsWith('../')) visit(resolve(dirname(file), spec));
+    }
+  };
+  visit(join(here, 'check.mjs'));
+  const files = [...seen].map((f) => relative(here, f).replaceAll('\\', '/')).sort();
+  assert.ok(files.includes('common.mjs') && files.includes('generate.mjs') && files.includes('overlays.mjs'), `the walk follows relative imports: ${files.join(', ')}`);
+  for (const f of ['remote.mjs', 'update.mjs', 'verify-remote.mjs', 'drift.mjs']) assert.ok(!files.includes(f), `${f} is in check.mjs's import graph: ${files.join(', ')}`);
+  for (const spec of ['node:child_process', 'child_process']) assert.ok(!graph.has(spec), `${spec} is in check.mjs's import graph`);
 });
 
 test('C1: PIN.json repo must be the upstream the tooling fetches (REPO)', async () => {
@@ -644,10 +763,28 @@ const hygieneCase = async (apply) => {
 test('C6: a planted absolute path in a fixture value gives hygiene', () => hygieneCase(() => `see ${'/' + 'home' + '/'}someone/x.ts`));
 test('C6: a token-shaped string in a fixture value gives hygiene', () => hygieneCase(() => `${'ghp'}_${'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8'}`));
 test('C6: an e-mail address in a fixture value gives hygiene', () => hygieneCase(() => `person${'@'}corp.test`));
-test('C6: the current OS username (read at run time) in a fixture value gives hygiene', () => {
+// The username rule applies the hygiene rules' shared-account exclusion (FR-012, plan D8): a shared account such as
+// `root` gives no name, any other account name of 4 or more characters is still flagged. The username is injected
+// through runChecks' `username` option, never through an environment variable.
+const usernameCase = async (username, text) => {
+  const root = tempRepo();
+  const deps = await mutateDocs(root, (d) => {
+    d.detailEarly.friendlyName = text;
+  });
+  return tokens(await check(root, deps, { username }));
+};
+
+test('C6: the current OS username (read at run time) in a fixture value gives hygiene, unless it is a shared account', async () => {
   const name = userInfo().username;
-  assert.ok(name.length >= 4, 'the executing account needs a username of 4 or more characters for this case');
-  return hygieneCase(() => `Mission of ${name}`);
+  const expected = forbiddenNames(name).length > 0 ? [TOKENS.hygiene] : [];
+  assert.deepEqual(await usernameCase(undefined, `Mission of ${name}`), expected);
+});
+test('C6: under the shared account root, fixture text containing the word root is not flagged (FR-012, US2-5)', async () => {
+  assert.deepEqual(await usernameCase('root', 'Mission root of the run'), []);
+});
+test('C6: a non-shared account name present in fixture text is still flagged (FR-012, US2-6)', async () => {
+  assert.deepEqual(await usernameCase('zelda-example', 'Mission of nobody in particular'), [], 'positive control: text without the name');
+  assert.deepEqual(await usernameCase('zelda-example', 'Mission of Zelda-Example'), [TOKENS.hygiene]);
 });
 test('C6: an allow-listed example e-mail address passes', async () => {
   const root = tempRepo();

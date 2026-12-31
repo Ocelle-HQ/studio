@@ -1,0 +1,43 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 3,
+  "lens": "fresh",
+  "input_digest": "sha256:4fea2be331128a4a6f89ebfec541d1c654e9393c6d98cd2d0469a84dfd1960ff",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-3-001",
+      "severity": 3,
+      "title": "The squash head check (head tree == squash tree) refuses every PR merged after main moved, so neither squash nor head is recorded",
+      "evidence": [
+        "contracts/landing-record.md:78-83: `squash` refuses a `<head>` \"with a tree other than `<sha>`'s tree\"; `<head>` and `<sha>` are both required arguments of one command (line 73)",
+        "research.md:149-154 (R8): \"a `<head>` ... whose tree differs from the squash commit's tree ... When the trees differ, `/ocelle-land` stops and reports it to the operator; it does not record a head\"; spec.md:664-667 (FR-032) and data-model.md:47 (\"its tree equals the squash commit's tree\") say the same",
+        "Probe: `gh api repos/{owner}/{repo}/branches/main/protection` -> HTTP 404 \"Branch not protected\"; `gh api repos/{owner}/{repo}/rulesets` -> `[]`; `gh api repos/{owner}/{repo}/rules/branches/main` -> `[]`. Nothing requires a PR branch to be up to date with main before the operator squash-merges",
+        "Probe (scratch repo): main A; branch feat adds f (head H); main then gets B; `git merge --squash feat` + commit on main. head tree 3c56cf16... != squash tree 352d0348...; squash has one parent; `git merge-tree --write-tree <squash>^ feat` = 352d0348... (equals the squash tree)",
+        ".claude/skills/ocelle-land/SKILL.md:72-73 and 90-96: main is merged into the branch once, at step 7; steps 3 (summary, docs), 4.1 (CI wait) and 4.2 (`docs(retro)`) follow, so another PR landing on main in that window is the normal case with several features in flight"
+      ],
+      "claim": "GitHub's squash commit tree is the merge of the PR head with the current main, not the head's tree. Whenever main gained a commit after the branch's last merge of main (another feature landed meanwhile; nothing on this repository forces an update first), the planned check refuses a correct head, /ocelle-land stops, and because `squash` takes `<sha>` and `<head>` together the squash SHA is not recorded either. That feature's reverts then stay \"unknown\" forever (FR-029: no recorded squash-merge SHA) and its final-candidate reruns and flaky checks are never queried, which re-opens exactly the gap PLAN-FRESH-2-006 closed. The `landing-record.test.mjs` case \"a <head> whose tree differs from the squash commit's\" (plan.md phase 7) would encode the wrong rule as a passing test.",
+      "remedies": [
+        "Change the head check in FR-032, research.md R8, data-model.md (landing record `head`), contracts/landing-record.md and plan.md phase 7 to: `<head>` is accepted when `git merge-tree --write-tree <sha>^ <head>` succeeds without conflicts and its tree equals `<sha>`'s tree (the squash is the head merged onto its parent); add a landing-record.test.mjs fixture where main advances between the last merge of main and the squash and `squash` records both SHAs, plus a refusal fixture where the head is unrelated to the squash content; state the same check for /ocelle-land § 5"
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-3-002",
+      "severity": 2,
+      "title": "phase N's path set keeps the feature's own records in the diff half, so `docs-hygiene` (`**/*.md`) matches every phase and the PLAN-FRESH-2-007 drop never applies to it",
+      "evidence": [
+        "research.md:89-97 (R5): P is \"the union of the phase's tasks paths and `git diff --name-only <base.sha>..HEAD`\"; an approved area is kept when its `area_paths` \"match a path of P\". The `specs/` and `ops/` drop (research.md:45, R3) applies to tasks tokens only; spec.md:435-436 ignores feature-record paths \"for routing, because every phase ticks its tasks\" and says nothing for lenses",
+        "spec.md:563-567 (FR-013): \"the files the phase changed (`git diff --name-only <base.sha>..HEAD`)\" with no exclusion of the feature's records",
+        "tooling/speckit/governance/classes.json:112: `{ \"area\": \"docs-hygiene\", \"patterns\": [\"**/*.md\", \"docs/**\", \"LICENSE\"] }`",
+        "tooling/speckit/extensions/story/commands/speckit.story.implement.md:56-57: every phase ticks `tasks.md` and commits it, so `specs/<feature>/tasks.md` (and, from round 2 on, `reviews/phase-N/round-*.md` and fix notes) is in every phase's diff",
+        "triage/001-stack-specialist-implementers.md:6 `areas: [security, docs-hygiene]`; plan.md phase 5 tests only areas `[frontend, lit]`, a lens without `area_paths`, and one matching a changed file, none of which exposes this"
+      ],
+      "claim": "US4 s9 and FR-013 say an approved area lens whose patterns match none of the phase's paths is not applied. Because the diff half of P includes `specs/<feature>/tasks.md` and the phase's review records, `docs-hygiene` matches every phase of every feature that approved it (this feature included), so a Rust-only or mission-ui-only phase still gets `docs-hygiene` through bookkeeping files, and the rule holds for some areas and silently not for others. Any future area with a pattern reaching `specs/**` or `*.md` behaves the same. The planned tests cannot fail on this, so the behaviour is decided by accident of implementation.",
+      "remedies": [
+        "Drop feature-record paths (`specs/**`, `ops/**`) from the diff half of P as R3 already does for tasks tokens, for both stack lenses and approved-area matching; say so in FR-013, research.md R5 and quickstart.md § 5, and add a review-plan.test.mjs case: areas `[docs-hygiene]`, a phase whose tasks and diff touch only `crates/**` plus its own `tasks.md` tick, expecting no `docs-hygiene`",
+        "Keep feature records in P deliberately: state in FR-013 and R5 that the feature's own records count as changed files (so `docs-hygiene` applies to every phase of a feature that approved it), and add a review-plan.test.mjs case pinning that result"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "svelte",
+  "input_digest": "sha256:663e27eb5dc20011574e50c8dcdfe66e7c7d7042957e4288c6658de38dd32f95",
+  "findings": [
+    {
+      "id": "PLAN-SVELTE-1-001",
+      "severity": 4,
+      "title": "Guarded settings entry points in src/core/host.ts need the mission-ui decoders at run time, which the shell layering rule forbids",
+      "evidence": [
+        "plan.md § D7 (line 137 on): 'Each guarded entry point turns any answer that does not decode, does not validate, or does not echo the request envelope it issued into malformed-answer'; § D12 (line 174 on): 'packages/mission-shell/src/core/host.ts gains seven optional ShellHost members ... Each has a guarded entry point'; § D6: the decoders live in packages/mission-ui/src/contract/settings/decode.ts",
+        "eslint.config.mjs:481-495: files 'packages/mission-shell/src/{core,controller,intents}/**' restrict '@moes-media/mission-ui' and '@moes-media/mission-ui/*' with allowTypeImports only, message 'shell-layering: core, controller and intents import neither svelte nor the mission-ui runtime'",
+        "packages/mission-shell/src/core/host.ts:4: 'Plain TypeScript: no Svelte, no runtime mission-ui.'",
+        "Probe (pnpm install --frozen-lockfile in a scratch copy of HEAD; added src/core/zz-probe.ts with a value import from '@moes-media/mission-ui/src/contract/settings/rules' and one from '@moes-media/mission-ui'; ran 'pnpm exec eslint packages/mission-shell/src/core/zz-probe.ts'): both imports fail no-restricted-imports with the shell-layering message (3 errors)"
+      ],
+      "claim": "D7 and D12 put decoding, echo checks and the snapshot project rule inside core/host.ts, but the only decoders the plan provides are runtime values in mission-ui, and core/ may import mission-ui only as types (deep paths included). As planned, phase 4 cannot pass 'pnpm lint', a phase check, without either duplicating the decoders in the shell (breaking the single-source parity of FR-003) or quietly weakening an existing layering gate. The plan's Constitution Check row II says 'No I/O moves ... no new dependency between units', but it does not notice the layering constraint inside the shell unit at all.",
+      "remedies": [
+        "Keep core/host.ts type-only: the settings entry points take their decoder as an argument typed with 'import type' from mission-ui (for example safeReadPreferences(host, capabilities, envelope, decode)), and a module outside core/controller/intents (for example src/settings/entry-points.ts) binds the mission-ui decoders by deep import and is what the shell exports. State this in D12 and in the contract's entry-point table.",
+        "Place the settings entry points in a new non-core module (for example packages/mission-shell/src/settings/host-settings.ts) that imports the decoders by deep path, and amend D12 and the host.ts header ('the only place a host member is called') to name that second module.",
+        "Ask the operator to approve a narrow exception in the layering block for '@moes-media/mission-ui/src/contract/settings/*' (pure, I/O-free modules), recorded in the plan with the eslint.config.mjs change and its justification."
+      ]
+    },
+    {
+      "id": "PLAN-SVELTE-1-002",
+      "severity": 3,
+      "title": "Root import of runtime values from @moes-media/mission-ui fails in the mission-shell logic project; R4/D6 cite a precedent that does not exist",
+      "evidence": [
+        "research.md:51-52 § R4: 'The mission-shell logic project is Node and already imports runtime values from @moes-media/mission-ui (for example test/logic/controller.test.ts)'; plan.md:135-136 § D6: 'The logic project already imports values from @moes-media/mission-ui'",
+        "test/logic/controller.test.ts does not import @moes-media/mission-ui at all; every mission-ui import in packages/mission-shell/src/{core,controller} and test/logic is 'import type' (shell-controller.ts, snapshot.ts, results.ts, host.test.ts, intent-types.test.ts)",
+        "packages/mission-ui/src/index.ts:3 imports './elements/sk-artifact-screen/sk-artifact-screen.js', which imports '@spec-kitty/elements' (removed from every package.json per gates/dormant.json)",
+        "Probe (scratch copy of HEAD, pnpm install --frozen-lockfile): added 'export const probeValue = 42' in packages/mission-ui/src/contract/settings/rules.ts, re-exported it from packages/mission-ui/src/index.ts, and ran 'pnpm exec vitest run --project logic zz-probe' in packages/mission-shell. The root import test failed: \"Error: Cannot find package '@spec-kitty/elements' imported from .../sk-artifact-screen.ts\" (via ../mission-ui/src/index.ts:3). The same value imported from '@moes-media/mission-ui/src/contract/settings/rules' passed."
+      ],
+      "claim": "Phase 3's red test test/logic/settings-parity.test.ts and phase 4's host-settings test would, as D6 describes them ('exported from @moes-media/mission-ui', tests import values from it), fail at module load for a reason unrelated to the feature, so the red is not the intended red and the green cannot be reached. The CI-only TypeScript lane (mission-shell test:logic) is exactly where this breaks. The plan's rationale for test placement rests on a false repository claim.",
+      "remedies": [
+        "Correct R4 and D6: mission-shell sources and tests import settings runtime values only by deep path '@moes-media/mission-ui/src/contract/settings/<file>' (the C-002 pattern of src/client/port.ts), never from the package root while mission-ui's root registers @spec-kitty-dependent elements (#9-#14); keep the root re-export for screens, and add the deep-import rule to the phase 3 and 4 task text and quickstart."
+      ]
+    },
+    {
+      "id": "PLAN-SVELTE-1-003",
+      "severity": 2,
+      "title": "The shell's fixture-boundary lint gate does not cover the new fixture host or contracts/studio/settings/fixtures",
+      "evidence": [
+        "eslint.config.mjs:70-74 SHELL_BOUNDARY_PATTERNS: groups '**/client/fixture', '**/fixture' and '**/contracts/fixtures/*.json' (CODE-BOUNDARY-003)",
+        "plan.md § D12 / Source tree: new 'src/client/settings-fixture.ts  # fixture host (JSON imports), reached only from testing.ts' reading contracts/studio/settings/fixtures/*.json; plan.md:191 relies on a logic test of src/index.ts and src/shell.ts only",
+        "Probe (scratch copy): src/ui/zz-probe.ts importing '../../../../contracts/studio/settings/fixtures/desktop.json' and '../client/settings-fixture'; 'pnpm exec eslint packages/mission-shell/src/ui/zz-probe.ts' exits 0 with no report"
+      ],
+      "claim": "FR-007 says fixtures and loaders are reachable only through testing entries. The existing gate that enforces this for the Mission Status fixtures matches neither 'settings-fixture' nor 'contracts/studio/settings/fixtures/*.json', so any shell source (ui/, controller/) can import the settings fixtures with lint green; the planned settings-boundary test only walks from the two public entries, so an import from a file not yet reachable from them, or from shell.ts's future siblings, goes unnoticed until it is wired.",
+      "remedies": [
+        "Add '**/settings-fixture' and '**/contracts/studio/settings/fixtures/*.json' to SHELL_BOUNDARY_PATTERNS and 'src/client/settings-fixture.ts' to the boundary block's ignores in phase 4, list eslint.config.mjs in phase 4's paths, and keep the settings-boundary test as the second check."
+      ]
+    },
+    {
+      "id": "PLAN-SVELTE-1-004",
+      "severity": 2,
+      "title": "Guarded entry-point signatures omit the host and the resolved capability set they must check",
+      "evidence": [
+        "contracts/settings-vocabulary.md:100-106 entry-point table: 'safeCapabilities()', 'safeReadPreferences(env)', 'safeApplyPreferencesPatch(env, patch)', 'safeTestTool(env, req)' ...; step 1 'Capability not granted -> capability-missing, and the host is not called'",
+        "packages/mission-shell/src/core/host.ts: every existing wrapper takes the host first ('safeCopyText(host: ShellHost, text)', 'safeListFolders(host: ShellHost, location)')",
+        "plan.md § D12: entry points 'follow the existing pattern' but state neither a host parameter nor where the resolved capabilities come from; spec scope excludes host wiring"
+      ],
+      "claim": "The published contract, which mission 029 builds against (FR-031), gives signatures that cannot perform the documented check order: an entry point with only (env) has no host to call and no capability set to test. Implementers will choose divergent shapes (closure, module state, Svelte store), and with no wiring in this mission there is no place that pins it; module-level capability state in core/ would also be untestable per host.",
+      "remedies": [
+        "Write the full signatures in D12 and the contract table, e.g. safeCapabilities(host): Promise<CapabilitySet> and safeReadPreferences(host, capabilities, envelope): Promise<SettingsResult<PreferencesSnapshot>>, so capabilities are an explicit argument and no shell state is introduced in this mission."
+      ]
+    }
+  ]
+}

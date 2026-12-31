@@ -1,0 +1,57 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:63ac6de54084fc394bca1bd8192946944fa76f83a78b6384fe638b33a0d6f335",
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 3,
+      "title": "The clarifications of spec check 2 that the spec gate handed to the plan are only partly picked up, and the record is frozen after landing",
+      "evidence": [
+        "specs/034-kiblet-new-actions/approvals.md, spec gate note: \"the three notes of check 2 go to the plan squad\"",
+        "specs/034-kiblet-new-actions/reviews/spec/check-2.md, SPEC-2-01: the text does not say what \"do not belong together\" does to the corrections inside a group that is a part of the entry; \"The sentence that D29 puts on the screen does depend on it\"",
+        "spec.md, The addition, Terms (\"A part is a single correction or a whole group\"), D29, table row 3 and K20: none says whether the group inside stays; K19 describes undoing all matches only for a proposal",
+        "spec.md, Examples: 14 rows, none for a missing confirmation or a missing D29 sentence (SPEC-2-03)",
+        "plan.md, Constraints: \"the text of the record is the approved text of the spec, verbatim\"; plan.md, research.md, data-model.md and quickstart.md do not mention SPEC-2-01 or SPEC-2-03. Only SPEC-2-02 is taken up, in the lit and svelte string of P2",
+        "specs/029-constitution-kiblet-boundary/spec.md, FR-023: after landing the record changes only in a governance-security pull request with the operator's approval"
+      ],
+      "claim": "The single phase copies the text of the spec verbatim and pins its digest (G13). As planned it lands the open point of SPEC-2-01 in the binding record, and correcting it later needs another governance mission. The consumers (#211 for the D29 sentence, #214 for the write) then have to guess whether separating an entry also dissolves a group in it. The plan neither schedules the two open notes nor says why they are dropped.",
+      "remedies": [
+        "Before the tasks step, settle SPEC-2-01 and SPEC-2-03 in the addition in spec.md: under K20, say that Kiblet's text, as read, does not say whether a group inside an entry stays joined after \"do not belong together\", that #214 checks it, and that the D29 sentence must then say what happens to that group (or state the fact itself if Kiblet issue 31 is read and says it); add the two refused examples of SPEC-2-03 and set every count of examples (SC-002) to 16. Record in plan.md how each of the three notes is resolved. The digest of G13 is computed only after that."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 2,
+      "title": "The rust-host lens text of P2 does not name the new writes or which of them need a confirmation, as MR-004 demands",
+      "evidence": [
+        "spec.md, MR-004: \"the rust-host, lit and svelte lenses ... name the new writes, which of them need a confirmation, that one press answers one entry, and the limit for private text\"",
+        "plan.md, P2, rust-host string: it says \"only the actions in its table are added\" and \"Studio never joins or separates by itself\"; it has no \"needs no rule\", no separating of a proposal and no word about a confirmation",
+        "plan.md, P3: G8 pins exactly this string and claims to cover MR-004",
+        "spec.md, FR-025, last point: an action whose published operation cannot be held to exactly what was shown \"is not connected, and it comes back to the operator\"; the string leaves it out, although it binds the adapter (#214)"
+      ],
+      "claim": "The derived guidance would not meet MR-004, and the guard would pin the gap as correct. The rust-host reviewer of #214 judges the adapter and host commands, where a write is connected or refused, and would not be told which writes exist, which need a confirmation, or when an action must stay unconnected.",
+      "remedies": [
+        "In plan.md P2, extend the rust-host string: name the writes (separating the corrections of a proposal, joining or separating an entry, saying that a joined group needs no rule), say that the first and the last need a press and a confirmation and an entry one press, and say that an action whose published operation cannot be held to exactly what was shown is not connected and goes back to the operator. G8 pins the extended string."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 2,
+      "title": "The lit and svelte lens text states a narrower privacy limit than FR-027",
+      "evidence": [
+        "spec.md, FR-027: \"the text of corrections and groups, the data of the map and the words of a search only in memory. None of it goes into a log, an event for diagnostics, a diagnostic report, a crash message or a file\"",
+        "plan.md, P2, lit and svelte string: \"private text never reaches a log, an event for diagnostics or a file\". It does not define private text and leaves out map data, search words, diagnostic reports and crash messages; the rust-host string names them all",
+        "tooling/speckit/architecture-review.md, units: the screens and the shell are where the map and the search field live (packages/mission-ui, packages/mission-shell)"
+      ],
+      "claim": "MR-004 wants the lenses to agree with the record. A reviewer of the shell or a screen who uses this lens can take the words of a search or the data of the map as not covered, for example when a shell keeps the last search. The two halves of the guidance state one rule in two extents, and G8 pins both.",
+      "remedies": [
+        "In plan.md P2, use the FR-027 list in the lit and svelte string as in the rust-host string: the text of corrections and groups, the data of the map and the words of a search stay in memory and never reach a log, an event for diagnostics, a diagnostic report, a crash message or a file."
+      ]
+    }
+  ]
+}

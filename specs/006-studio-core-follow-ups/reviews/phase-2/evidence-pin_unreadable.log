@@ -1,0 +1,14 @@
+candidate a1b6ef7b: cargo test -p studio-core --frozen --test pin_unreadable
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/pin_unreadable.rs (<tmp>/s/141669514969/scratchpad/006-p2fix-target/debug/deps/pin_unreadable-a515537c596da4e2)
+
+running 5 tests
+test the_facade_reports_an_unreadable_pin_as_pin_unreadable_not_unparseable ... ok
+test a_readable_pin_and_an_unparseable_served_contract_stay_unparseable ... ok
+test an_unreadable_pin_with_an_unreachable_service_reports_the_pin ... ok
+test the_supervisor_reports_an_unparseable_pin_as_pin_unreadable_not_cannot_execute ... ok
+test only_the_placeholder_of_an_unreadable_pin_is_unavailable ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+exit 0

@@ -11,7 +11,7 @@ const MEMBER_TABLES = new Set(['dependencies', 'dev-dependencies', 'build-depend
 const finding = (file, line, message) => ({ rule: 'cargo-pin', file, line, message });
 
 /** The line without a trailing `#` comment (a `#` inside a basic or literal string is kept). */
-function stripComment(line) {
+export function stripComment(line) {
   let quote = null;
   for (let i = 0; i < line.length; i += 1) {
     const c = line[i];
@@ -24,7 +24,7 @@ function stripComment(line) {
   return line;
 }
 
-const unquote = (s) => s.trim().replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1');
+export const unquote = (s) => s.trim().replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1');
 
 const KEYPART = '(?:"[^"]*"|\'[^\']*\'|[A-Za-z0-9_-]+)';
 /** A `key = value` line; the key is one or more bare or quoted parts joined by dots, spaces allowed around dots. */
@@ -65,7 +65,7 @@ function depth(value) {
 }
 
 /** The logical lines of a manifest: comments stripped, a multi-line value joined to its key. */
-function* logicalLines(text) {
+export function* logicalLines(text) {
   const lines = String(text).split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
     let line = stripComment(lines[i]).trim();
@@ -79,7 +79,7 @@ function* logicalLines(text) {
 }
 
 /** `[x]` or `[[x]]`: the header kind and its dotted parts, or null when the line is not a header. */
-function parseHeader(line) {
+export function parseHeader(line) {
   const array = /^\[\[\s*(.+?)\s*\]\]$/.exec(line);
   if (array) return { array: true, parts: splitDots(array[1]) };
   const table = /^\[\s*([^\][]+?)\s*\]$/.exec(line);
@@ -106,7 +106,7 @@ function classify(parts, workspaceRoot) {
 }
 
 /** Keys of a one-line inline table `{ a = "x", b = true, c = [..] }` that matter here. */
-function inlineFields(body) {
+export function inlineFields(body) {
   const key = (name) => `(?:^|[{,])\\s*["']?${name}["']?\\s*=\\s*`;
   const version = new RegExp(`${key('version')}"([^"]*)"`).exec(body);
   return {

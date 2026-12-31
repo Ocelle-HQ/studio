@@ -1,0 +1,22 @@
+{
+  "name": "observation-purpose-mismatch",
+  "document": "observation",
+  "input": {
+    "tool": "git",
+    "purpose": "mission-workflow",
+    "kind": "cli",
+    "requirement": "optional",
+    "source": {
+      "kind": "automatic",
+      "via": "search-path"
+    },
+    "availability": "available",
+    "lastCheckedAt": "2026-10-01T09:30:00Z",
+    "actions": []
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/purpose"
+  }
+}

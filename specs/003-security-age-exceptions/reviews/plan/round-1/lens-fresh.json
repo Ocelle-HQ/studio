@@ -1,0 +1,70 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:ddcbc6b8b59b6777308ec7a2476cee208a60a5b9d67d51951ce4098bcfe9f91c",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "A linked entry published after its parent has no valid state once the parent expires",
+      "evidence": [
+        "data-model.md § Entry (common fields): `expires` is 'Exactly `published` + 14 × 24 h. Expired when now ≥ `expires`', for both kinds, each from its own version's publish time",
+        "data-model.md § Linked entry: `parent` 'An advisory entry with the same `ecosystem` exists for it'; § Defects: `expired` 'now ≥ `expires`' and `no parent` 'linked entry: no such advisory entry'",
+        "spec.md § Edge Cases: 'a linked entry whose parent entry was removed fails (\"no parent\")'; contracts/cli.md: `check.mjs prune` 'Removes expired entries and their exclusion items'",
+        "Lockfile resolution can pick a transitive version released after the parent fix (a dependency range like ^1.2.0 resolves to the newest matching release), so the child's `published`, and so its `expires`, can be later than the parent's"
+      ],
+      "claim": "When the linked child was published after its parent, there is a stretch between the parent's expiry and the child's expiry where no file passes the gates. If the parent entry stays, it fails `expired`. If the parent is removed by hand or by `prune`, the child fails `no parent`. If the child is removed as well, its version is still under 14 days old and pnpm, the locked fetch and (for cargo) the new Cargo age check all refuse it. The hygiene gate is red on main and on every PR for up to (child.published - parent.published), and `prune` itself produces a failing file. The rules contradict each other: the parent version needs no exception at that point, yet the child's validity still depends on the parent entry existing.",
+      "remedies": [
+        "Let a linked entry outlive its parent: once the parent advisory entry has expired, `prune` keeps it (or the `expired` defect does not fire) while an unexpired linked entry names it. State this in data-model.md (Defects `expired` and `no parent`), contracts/cli.md (`prune`) and the spec edge case, and add a red test with the child published after the parent.",
+        "Set an advisory entry's effective expiry to the latest `expires` among itself and its linked entries, and derive `prune` from that. Document it in data-model.md and test the boundary.",
+        "Refuse in `add-linked` (and fail offline) a linked entry whose `expires` is later than its parent's, and document that the maintainer must then wait or pin an older transitive. State the trade-off in the spec so the operator chooses it."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 2,
+      "title": "The supply-chain gate runs 'the same library call the hygiene rule makes' but has no YAML parser for the pnpm-workspace.yaml agreement",
+      "evidence": [
+        "plan.md § Technical Context: 'YAML parsing in the hygiene rule uses the `yaml` package the hygiene job already fetches'; research.md R-07: the locked fetch skips 'the `pnpm-workspace.yaml` agreement (that needs YAML; the hygiene gate checks it)'",
+        "research.md R-06: the `supply-chain` job is 'Node built-ins only, no install, no fetch: `node scripts/supply-chain/check.mjs --online`'",
+        "contracts/cli.md: `check.mjs` 'Offline validation only (the same library call the hygiene rule makes)' and `check.mjs --online` 'Offline validation, then: ...'; `add` 'writes the file and (npm) the exclusion item' into pnpm-workspace.yaml",
+        ".github/workflows/ci.yml:23-27: only jobs with `fetch: yaml ajv` or a frozen install have `yaml`; a job without either has none"
+      ],
+      "claim": "The contracts call for one offline validation shared by hygiene and check.mjs, and that validation includes the `exclusion` defect, which needs YAML. The supply-chain job cannot import `yaml`. If check.mjs imports it, the gate exits 2 on every run, and so does any library that pulls `yaml` in, including the locked fetch, which runs before `yaml` exists. If check.mjs leaves the agreement out, its offline result differs from hygiene's, which contradicts the contract. Supply-chain plants built on offline defects could also pass or fail differently from hygiene. The plan does not say which happens, nor how `add` rewrites pnpm-workspace.yaml with built-ins only.",
+      "remedies": [
+        "Split the library API explicitly: a built-ins-only `validateEntries` (used by the locked fetch and check.mjs) and a hygiene-only `checkWorkspaceAgreement` that takes already-parsed YAML. Say in contracts/cli.md that `check.mjs` / `--online` do not check the pnpm agreement (hygiene does). Specify how `add` edits `minimumReleaseAgeExclude` without a YAML library, for example one anchored line-level edit with the result re-checked by hygiene, and add a red test for each."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 2,
+      "title": "Reading OSV range events in listed order can turn a vulnerable version into a 'patched' one; OSV evaluates events sorted",
+      "evidence": [
+        "research.md R-02: 'within one range, events are read in order; each `introduced` opens an affected interval that the next `fixed` (exclusive) or `last_affected` (inclusive) of the same range closes'",
+        "OSV schema (ossf/osv-schema docs/schema.md, 'affected[].ranges[].events'): 'While not required, it's also recommended to keep the `events` array sorted'; its reference evaluation is `for evt in sorted(range.events)` and it also defines `limit` events (`BeforeLimits`)",
+        "Probe: curl raw.githubusercontent.com/ossf/osv-schema/main/docs/schema.md, then grep 'sorted': the result contains the lines quoted above"
+      ],
+      "claim": "OSV does not require events to be sorted, and its reference algorithm sorts them. Take the unsorted events [introduced 0, introduced 2.0.0, fixed 1.0.1, fixed 2.0.5]. Pairing in listed order gives [0,1.0.1) plus an empty interval [2.0.0,1.0.1). Version 2.0.3 is then 'not affected' and, because fixed 1.0.1 ≤ 2.0.3, 'patched'. So a vulnerable version passes both the offline and the online check, which is the unsafe direction for a security gate. `fixes` (R-03) is copied from these intervals, so it inherits the error. `limit` events are not mentioned at all.",
+      "remedies": [
+        "In research.md R-02 and data-model.md, specify the OSV reference evaluation: sort a range's events by the ecosystem's semver order, with `introduced` before `fixed`/`last_affected` at an equal version, and evaluate as schema.md does. Either fail closed on any `limit` event ('unsupported range') or apply `BeforeLimits`. Build `fixes` intervals from the sorted events. Add red tests with unsorted events and with a `limit` event."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 2,
+      "title": "Supply-chain plants are unspecified, and the proof harness constrains them in ways the plan does not address",
+      "evidence": [
+        "scripts/gate-proof/lib.mjs:96-110: every plant runs its gate's `ciCommand` verbatim; 'no plant may carry its own `command`'. Overlays are only `edits`, `source` or `generator` (lib.mjs:180-203), so no `--now` and no injected advisory source",
+        "plan.md § Source code: `gates/plants/supply-chain/plant.json  # new: plants for the online gate`; § Risks: 'The `supply-chain` plants that prove the online path need api.osv.dev; their expected failure pattern names the specific defect'",
+        "contracts/cli.md: `--online` runs 'Offline validation, then' OSV, so any offline defect (`expired`, `unused entry`, `not a fix`, `exclusion`) fires before OSV is called; data-model.md § Defects `expired` uses the real clock"
+      ],
+      "claim": "The proof leg runs `node scripts/supply-chain/check.mjs --online` against the real clock, the real lockfiles and the live OSV and crates.io index. Every npm version in the lockfile is at least 14 days old. A planted entry built from static data is therefore stopped offline by `expired` or `unused entry`, which proves only the offline path the hygiene plant already covers, not the online path FR-010 requires. Defects that only the online check sees (404, withdrawn, package not listed) need records that OSV really serves that way. The Cargo age plant needs a young or missing crate version. The plan names none of these, so the gate-structure rule could be satisfied by a plant that never exercises OSV or the index.",
+      "remedies": [
+        "Name each supply-chain plant and its `expectFailPattern` in plan.md (or research R-06). Suggested set: (a) a `generator` that writes an entry for a locked npm version with `published` computed at run time as now minus one day, plus the matching exclusion edit, failing online with 'publish time mismatch'; (b) a Cargo.lock `edits` overlay setting a locked crate to a version absent from the index, failing with the 'not in index' message. Require each pattern to be a string only the online path prints."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "intent-tool-test-relative",
+  "document": "intent:studio-tool-test",
+  "input": {
+    "schemaVersion": 1,
+    "tool": "git",
+    "candidate": {
+      "kind": "custom",
+      "location": "git"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/candidate/location"
+  }
+}

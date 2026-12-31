@@ -1,0 +1,880 @@
+{
+  "local": [
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "a0a31364f01a2bbb5d09a477dd6128a73aa2c384",
+      "label": "phase-1-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "runs": [
+        {
+          "leg_s": 168.297,
+          "cpu_s": 557.281,
+          "wall_s": 170.109,
+          "ok": true
+        },
+        {
+          "leg_s": 188.382,
+          "cpu_s": 620.655,
+          "wall_s": 190.456,
+          "ok": true
+        },
+        {
+          "leg_s": 192.734,
+          "cpu_s": 642.212,
+          "wall_s": 194.7,
+          "ok": true
+        },
+        {
+          "leg_s": 181.48,
+          "cpu_s": 593.883,
+          "wall_s": 183.383,
+          "ok": true
+        },
+        {
+          "leg_s": 176.404,
+          "cpu_s": 587.371,
+          "wall_s": 178.397,
+          "ok": true
+        },
+        {
+          "leg_s": 174.302,
+          "cpu_s": 581.493,
+          "wall_s": 176.193,
+          "ok": true
+        },
+        {
+          "leg_s": 160.43,
+          "cpu_s": 525.894,
+          "wall_s": 162.271,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "a0a31364f01a2bbb5d09a477dd6128a73aa2c384",
+      "label": "phase-1-head",
+      "gate": "contract",
+      "command": "node scripts/gate-proof.mjs leg --gate contract",
+      "runs": [
+        {
+          "leg_s": 250.082,
+          "cpu_s": 410.059,
+          "wall_s": 250.109,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "ef8cd2bff9d181b7c18efed65e04dce87b36b0ca",
+      "label": "phase-1-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "phase 2 SC-007 session (T028): both heads in clean clones of the branch with the repository node_modules linked in, alternating (odd rounds phase 1 head first, even rounds phase 2 head first), one machine, no other load",
+      "runs": [
+        {
+          "leg_s": 197.994,
+          "cpu_s": 641.731,
+          "wall_s": 201.272,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 588.627
+        },
+        {
+          "leg_s": 201.204,
+          "cpu_s": 653.554,
+          "wall_s": 204.11,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 602.871
+        },
+        {
+          "leg_s": 195.096,
+          "cpu_s": 635.032,
+          "wall_s": 198.083,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 582.215
+        },
+        {
+          "leg_s": 196.649,
+          "cpu_s": 639.206,
+          "wall_s": 199.859,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 585.394
+        },
+        {
+          "leg_s": 206.264,
+          "cpu_s": 668.444,
+          "wall_s": 209.796,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 612.192
+        },
+        {
+          "leg_s": 225.324,
+          "cpu_s": 722.85,
+          "wall_s": 229.238,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 660.34
+        },
+        {
+          "leg_s": 227.625,
+          "cpu_s": 734.665,
+          "wall_s": 231.743,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 682.074
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "239894446e4ee055ab50b845baa230cdd310ccd5",
+      "label": "phase-2-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "phase 2 SC-007 session (T028): both heads in clean clones of the branch with the repository node_modules linked in, alternating (odd rounds phase 1 head first, even rounds phase 2 head first), one machine, no other load",
+      "runs": [
+        {
+          "leg_s": 172.635,
+          "cpu_s": 631.044,
+          "wall_s": 175.531,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 536.595
+        },
+        {
+          "leg_s": 178.177,
+          "cpu_s": 650.413,
+          "wall_s": 181.779,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 554.177
+        },
+        {
+          "leg_s": 174.445,
+          "cpu_s": 635.774,
+          "wall_s": 178.435,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 538.756
+        },
+        {
+          "leg_s": 174.619,
+          "cpu_s": 634.203,
+          "wall_s": 177.597,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 539.284
+        },
+        {
+          "leg_s": 182.538,
+          "cpu_s": 665.42,
+          "wall_s": 185.532,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 564.015
+        },
+        {
+          "leg_s": 185.899,
+          "cpu_s": 675.702,
+          "wall_s": 189.474,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 573.045
+        },
+        {
+          "leg_s": 210.059,
+          "cpu_s": 757.939,
+          "wall_s": 213.222,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 653.951
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "358a8e970fccc38be0c28ec0d0a2bd841cf983da",
+      "label": "phase-2-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "T029 gate run at the phase 2 head in the main checkout (clean), after the gate chain below",
+      "runs": [
+        {
+          "leg_s": 188.392,
+          "cpu_s": 686.712,
+          "wall_s": 191.377,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 585.306
+        }
+      ],
+      "gates": [
+        {
+          "command": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+          "exit": 0,
+          "wall_s": 101.798,
+          "cpu_s": 255.003,
+          "notes": "hygiene: 0 finding(s); test:scripts 1617 tests, 1617 pass, 0 fail; test:terminology 13 tests, 13 pass, 0 fail"
+        },
+        {
+          "command": "node tooling/speckit/bin/sync-check.mjs",
+          "exit": 0,
+          "notes": "in sync"
+        },
+        {
+          "command": "node scripts/gate-proof.mjs coverage",
+          "exit": 0,
+          "notes": "coverage ok"
+        },
+        {
+          "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+          "exit": 0,
+          "notes": "clean run exit 0; 30 of 30 plants applied and refused (exit 1, pattern matched), plant-hygiene-node-test included (refused at stage 2, pnpm test:scripts); proven (clean 0, planted 1)"
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "190aa1f432498646215e07f59e86097baa9c8aa6",
+      "label": "final-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "T030 floor input: total leg CPU (user+sys of the leg and its waited children) at the final head's code, measured at 190aa1f4 in the main checkout (clean); a same-code local figure. Under the operator's sc-007-machine ruling (approvals.md gate row recorded by 6ca361cf, ARCH-001 option (i)), commits that touch only records (reviews/, evidence/, approvals) do not move the final head, so this figure stands for the CI head 50c7be7c, which has the same code as 23989444 (git diff 23989444 50c7be7c outside specs/ is empty).",
+      "runs": [
+        {
+          "leg_s": 197.134,
+          "cpu_s": 719.8,
+          "wall_s": 200.147,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 608.205
+        }
+      ],
+      "superseded_by": "2619ef8681bb5813af0d416bc1ec252948c9274e",
+      "superseded": "kept as history: the round-3 lint fix e08269f1 changed code, so the final head moved to 2619ef86 and this figure no longer stands for the final head"
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "2619ef8681bb5813af0d416bc1ec252948c9274e",
+      "label": "final-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "T030 floor input: total leg CPU (user+sys of the leg and its waited children) at the final head's code, measured in the main checkout (clean) at f800fc28, whose code equals 2619ef86 (git diff 2619ef86 f800fc28 touches only specs/028-hygiene-leg-cpu/reviews/phase-2/tdd-check.json; git diff e08269f1 f800fc28 outside specs/ is empty); same protocol as the 190aa1f4 entry, which it supersedes. The round-3 lint fix e08269f1 changed code, so the final head moved to 2619ef86; under the operator's sc-007-machine ruling (approvals.md gate row recorded by 6ca361cf, ARCH-001 option (i)), later commits that touch only records keep 2619ef86 as the final head. The machine model differs from the 190aa1f4 entry (@ 2.60GHz here, @ 2.10GHz there). Clean run exit 0 (215610 ms); 30 of 30 plants refused (exit 1), plant-hygiene-node-test refused at stage 2 (pnpm test:scripts); gate-proof: proven (clean 0, planted 1, 221206 ms).",
+      "runs": [
+        {
+          "leg_s": 221.206,
+          "cpu_s": 813.626,
+          "wall_s": 224.333,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 676.728
+        }
+      ],
+      "superseded_by": "a35781972be33620c36026d21c9b9aea5d96c74a",
+      "superseded": "kept as history: the SonarCloud fix 85cc09f7 changed code, so the final head moved to a3578197 and this figure no longer stands for the final head"
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "a35781972be33620c36026d21c9b9aea5d96c74a",
+      "label": "final-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "T030 floor input: total leg CPU (user+sys of the leg and its waited children) at the final head's code, measured in the main checkout (clean) at 5c7856e6, whose code equals a3578197 (git diff a3578197 5c7856e6 touches only specs/028-hygiene-leg-cpu/reviews/phase-2/tdd-check.json; git diff 85cc09f7 a3578197 touches only specs/028-hygiene-leg-cpu/reviews/phase-2/round-4-fixes.md); same protocol as the 2619ef86 entry, which it supersedes. The SonarCloud fix 85cc09f7 changed code, so the final head moved to a3578197; under the operator's sc-007-machine ruling (approvals.md gate row recorded by 6ca361cf, ARCH-001 option (i)), later commits that touch only records keep a3578197 as the final head. Same machine model as the 2619ef86 entry (@ 2.60GHz). Clean run exit 0 (191138 ms); 30 of 30 plants refused (exit 1), plant-hygiene-node-test refused at stage 2 (pnpm test:scripts); gate-proof: proven (clean 0, planted 1, 194556 ms).",
+      "runs": [
+        {
+          "leg_s": 194.556,
+          "cpu_s": 719.975,
+          "wall_s": 196.984,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 619.909
+        }
+      ]
+    }
+  ],
+  "test_scripts": [
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "a0a31364f01a2bbb5d09a477dd6128a73aa2c384",
+      "label": "phase-1-head",
+      "command": "pnpm test:scripts",
+      "runs": [
+        {
+          "wall_s": 100.093,
+          "cpu_s": 198.831,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 101.587,
+          "cpu_s": 205.053,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 103.83,
+          "cpu_s": 203.898,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 97.799,
+          "cpu_s": 196.374,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 101.546,
+          "cpu_s": 202.458,
+          "tests": 1617,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "ef8cd2bff9d181b7c18efed65e04dce87b36b0ca",
+      "label": "phase-1-head",
+      "command": "pnpm test:scripts",
+      "session": "phase 2 SC-007 session (T028): both heads in clean clones of the branch with the repository node_modules linked in, alternating (odd rounds phase 1 head first, even rounds phase 2 head first), one machine, no other load",
+      "runs": [
+        {
+          "wall_s": 137.385,
+          "cpu_s": 267.044,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 118.536,
+          "cpu_s": 230.133,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 126.141,
+          "cpu_s": 247.937,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 121.615,
+          "cpu_s": 242.486,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 119.192,
+          "cpu_s": 239.328,
+          "tests": 1617,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "239894446e4ee055ab50b845baa230cdd310ccd5",
+      "label": "phase-2-head",
+      "command": "pnpm test:scripts",
+      "session": "phase 2 SC-007 session (T028): both heads in clean clones of the branch with the repository node_modules linked in, alternating (odd rounds phase 1 head first, even rounds phase 2 head first), one machine, no other load",
+      "runs": [
+        {
+          "wall_s": 98.609,
+          "cpu_s": 257.906,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 92.119,
+          "cpu_s": 240.926,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 96.35,
+          "cpu_s": 252.337,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 94.391,
+          "cpu_s": 246.505,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 85.193,
+          "cpu_s": 223.683,
+          "tests": 1617,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "notes": "cpu_s is user+sys of the command and its waited children (bash time); leg_s is the leg duration gate-proof prints; wall_s the bash time real figure. Every hygiene leg run: clean exit 0, 30 of 30 plants refused (exit 1, pattern matched).",
+  "sc007": {
+    "test_scripts_wall": {
+      "phase1_median": 121.615,
+      "phase2_median": 94.391,
+      "phase1_range": [
+        118.536,
+        137.385
+      ],
+      "phase2_range": [
+        85.193,
+        98.609
+      ],
+      "ratio": 0.7761,
+      "verdict": "pass"
+    },
+    "leg_time": {
+      "phase1_median": 201.204,
+      "phase2_median": 178.177,
+      "phase1_range": [
+        195.096,
+        227.625
+      ],
+      "phase2_range": [
+        172.635,
+        210.059
+      ],
+      "ratio": 0.8856,
+      "verdict": "pass"
+    },
+    "leg_cpu": {
+      "phase1_median": 653.554,
+      "phase2_median": 650.413,
+      "phase1_range": [
+        635.032,
+        734.665
+      ],
+      "phase2_range": [
+        631.044,
+        757.939
+      ],
+      "ratio": 0.9952,
+      "verdict": "pass"
+    },
+    "test_scripts_cpu_info": {
+      "phase1_median": 242.486,
+      "phase2_median": 246.505,
+      "phase1_range": [
+        230.133,
+        267.044
+      ],
+      "phase2_range": [
+        223.683,
+        257.906
+      ],
+      "ratio": 1.0166,
+      "verdict": "pass"
+    },
+    "note": "ratio = phase2_median / phase1_median; verdict pass when ratio <= 1.05, fail when above with disjoint ranges, inconclusive when above with overlapping ranges (plan D11). test_scripts_cpu_info is informational, not an SC-007 figure. Both heads were measured in one session on one machine; it is not the machine of T018 and T021 (model differs), see notes."
+  },
+  "notes_phase_2": "Phase 2 (T028, SC-007): the phase-1-head and phase-2-head entries with a \"session\" field were measured in one session on one machine, alternating, in clean clones of the branch at ef8cd2bf (phase 1 head, the phase 2 base) and 23989444 (phase 2 code head), each set up with pnpm install --offline --frozen-lockfile. That machine is not the machine of T018 and T021 (model \"Intel(R) Xeon(R) Processor @ 2.10GHz\" here, \"@ 2.30GHz\" there), so FR-015's one-machine rule holds within the SC-007 comparison but not against the phase 1 figures; the earlier phase-1-head entries (revision a0a31364) are kept unchanged and are not used in sc007. Every leg run: clean exit 0, every plant refused (gate-proof \"proven (clean 0, planted 1)\", 31 runs). Every test:scripts run: exit 0, 1617 tests, 0 failures. The machine slowed down during the session (the last two leg rounds of both heads are the slowest); alternation spreads that over both heads.",
+  "diff_check": {
+    "base": "ef8cd2bff9d181b7c18efed65e04dce87b36b0ca",
+    "head": "a35781972be33620c36026d21c9b9aea5d96c74a",
+    "checks": [
+      {
+        "item": "only test files, the test:scripts list, directory index.js files and the feature records change",
+        "paths": [
+          "tooling/speckit/test/**",
+          "**/*.test.mjs",
+          "package.json",
+          "scripts/*/index.js",
+          "specs/028-hygiene-leg-cpu/**"
+        ],
+        "command": "git diff --name-only ef8cd2bff9d181b7c18efed65e04dce87b36b0ca a35781972be33620c36026d21c9b9aea5d96c74a",
+        "result": "fail",
+        "notes": "changed outside the allowed set: scripts/hygiene/equivalence.mjs (e08269f1: `let names = []` becomes `let names;`; 85cc09f7: three NOSONAR S4036/S4790 trailing comments) and scripts/hygiene/equivalence-fixtures.mjs (85cc09f7: moduleSet's `.sort()` becomes `.sort(byCodeUnit)`, a module-private UTF-16 code-unit comparator, the same order); both are phase 1 equivalence tooling, not test files. Inside the allowed set: package.json, scripts/hygiene/equivalence.test.mjs, scripts/hygiene/equivalence-fixtures.test.mjs, tooling/speckit/test/architecture-gates-scope-fold.test.mjs, tooling/speckit/test/architecture-gates-units.test.mjs, tooling/speckit/test/architecture-gates.test.mjs, tooling/speckit/test/lib/architecture-gates-fixtures.mjs, tooling/speckit/test/lib/tdd-check-fixtures.mjs, tooling/speckit/test/tdd-check-counted-exit.test.mjs, tooling/speckit/test/tdd-check-selection.test.mjs, tooling/speckit/test/tdd-check.test.mjs and records under specs/028-hygiene-leg-cpu/. Covered by the operator decision (see deviation)."
+      },
+      {
+        "item": "package.json: only the test:scripts list changes, by adding the new files once each; test:story-flow, test:scripts:dormant and the node --test flags unchanged",
+        "paths": [
+          "package.json"
+        ],
+        "command": "git diff ef8cd2bff9d181b7c18efed65e04dce87b36b0ca a35781972be33620c36026d21c9b9aea5d96c74a -- package.json",
+        "result": "pass",
+        "notes": "added: tooling/speckit/test/tdd-check-selection.test.mjs, tooling/speckit/test/tdd-check-counted-exit.test.mjs, tooling/speckit/test/architecture-gates-units.test.mjs, tooling/speckit/test/architecture-gates-scope-fold.test.mjs; nothing removed, order of the existing entries kept; package.json unchanged since 358a8e97"
+      },
+      {
+        "item": "nothing under gates/ (plants, ciCommand) or .github/, and no change to scripts/hygiene/rules.mjs, scripts/check-hygiene.mjs or pnpm-lock.yaml",
+        "paths": [
+          "gates",
+          ".github",
+          "scripts/hygiene/rules.mjs",
+          "scripts/check-hygiene.mjs",
+          "pnpm-lock.yaml"
+        ],
+        "command": "git diff --name-only ef8cd2bff9d181b7c18efed65e04dce87b36b0ca a35781972be33620c36026d21c9b9aea5d96c74a -- gates .github scripts/hygiene/rules.mjs scripts/check-hygiene.mjs pnpm-lock.yaml",
+        "result": "pass",
+        "notes": ""
+      },
+      {
+        "item": "no directory suite changes: scripts/hygiene (the plant-hygiene-node-test anchor, the two crate-names.mjs anchor lines in hygiene.test.mjs, crate-names.test.mjs) and the other directory suites are untouched",
+        "paths": [
+          "scripts/hygiene",
+          "scripts/gate-proof",
+          "scripts/supply-chain",
+          "scripts/vendor"
+        ],
+        "command": "git diff --name-only ef8cd2bff9d181b7c18efed65e04dce87b36b0ca a35781972be33620c36026d21c9b9aea5d96c74a -- scripts/hygiene scripts/gate-proof scripts/supply-chain scripts/vendor",
+        "result": "fail",
+        "notes": "changed: scripts/hygiene/equivalence.mjs (e08269f1, 85cc09f7), scripts/hygiene/equivalence-fixtures.mjs (85cc09f7), scripts/hygiene/equivalence.test.mjs (e08269f1: helper usernames(), `let name = ''` becomes `let name;`), scripts/hygiene/equivalence-fixtures.test.mjs (e08269f1: the same helper line). The named anchors (plant-hygiene-node-test, the crate-names.mjs lines in hygiene.test.mjs, crate-names.test.mjs) are untouched; scripts/gate-proof, scripts/supply-chain and scripts/vendor are unchanged. No test added, removed or renamed in the suite. Covered by the operator decision (see deviation)."
+      },
+      {
+        "item": "test names and suite paths unchanged: test-inventory compare against evidence/test-inventory-phase-1.txt exits 0 at the final-head code; the deletion control exits 1",
+        "paths": [
+          "specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt",
+          "specs/028-hygiene-leg-cpu/evidence/test-inventory-control.txt"
+        ],
+        "command": "git diff --name-only a35781972be33620c36026d21c9b9aea5d96c74a HEAD -- . ':(exclude)specs/028-hygiene-leg-cpu'; node scripts/test-inventory.mjs compare --expected specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt",
+        "result": "pass",
+        "notes": "run on a clean checkout of 95e8d6a7, whose code equals a3578197 (the git diff is empty): exit 0, 'test-inventory: identical, 1617 test(s)'. The deletion control is the recorded evidence/test-inventory-control.txt (exit 1), not rerun."
+      },
+      {
+        "item": "no assertion or test body changes: the two split files' lines are present in the files that replace them, and assertion counts are equal; the changed scripts/hygiene test lines are helpers, not test bodies or assertions",
+        "paths": [
+          "tooling/speckit/test/tdd-check.test.mjs",
+          "tooling/speckit/test/tdd-check-selection.test.mjs",
+          "tooling/speckit/test/tdd-check-counted-exit.test.mjs",
+          "tooling/speckit/test/lib/tdd-check-fixtures.mjs",
+          "tooling/speckit/test/architecture-gates.test.mjs",
+          "tooling/speckit/test/architecture-gates-units.test.mjs",
+          "tooling/speckit/test/architecture-gates-scope-fold.test.mjs",
+          "tooling/speckit/test/lib/architecture-gates-fixtures.mjs",
+          "scripts/hygiene/equivalence.test.mjs",
+          "scripts/hygiene/equivalence-fixtures.test.mjs"
+        ],
+        "command": "git show ef8cd2bff9d181b7c18efed65e04dce87b36b0ca:<file> and git show a35781972be33620c36026d21c9b9aea5d96c74a:<files>, compared line by line as multisets (trimmed, export prefixes and import lines aside); git diff ef8cd2bff9d181b7c18efed65e04dce87b36b0ca a35781972be33620c36026d21c9b9aea5d96c74a -- scripts/hygiene/equivalence.test.mjs scripts/hygiene/equivalence-fixtures.test.mjs",
+        "result": "pass",
+        "notes": "'assert' occurrences outside imports: tdd-check 122 before, 122 after; architecture-gates 149 before, 149 after. Lines of the ef8cd2bf files not found verbatim at a3578197: the root-path line in each lib/ file (one level deeper, as at 358a8e97) and, since 358a8e97, helper lines changed by 85cc09f7 in the lib/ fixtures: git(), run(), red() in lib/tdd-check-fixtures.mjs and git(), openRound() in lib/architecture-gates-fixtures.mjs gain a trailing NOSONAR S4036 comment (code unchanged); lensFile()'s `{ reviewer = 'architect-andy' } = {}` parameter becomes `opts = {}` with `opts.reviewer === undefined ? 'architect-andy' : opts.reviewer` (same default rule). In equivalence.test.mjs and equivalence-fixtures.test.mjs the only change is `let name = ''` to `let name;` in the usernames() helper. No test(), describe() or assert line changed."
+      },
+      {
+        "item": "no skipped, only or todo test added",
+        "paths": [
+          "**/*.test.mjs",
+          "tooling/speckit/test/lib/*.mjs"
+        ],
+        "command": "git diff ef8cd2bff9d181b7c18efed65e04dce87b36b0ca a35781972be33620c36026d21c9b9aea5d96c74a -- '*.test.mjs' tooling/speckit/test/lib",
+        "result": "pass",
+        "notes": "no added line with .skip, .only, .todo or a skip/only/todo option"
+      }
+    ],
+    "ok": false,
+    "deviation": {
+      "files": [
+        "scripts/hygiene/equivalence.mjs",
+        "scripts/hygiene/equivalence-fixtures.mjs",
+        "scripts/hygiene/equivalence.test.mjs",
+        "scripts/hygiene/equivalence-fixtures.test.mjs"
+      ],
+      "commits": [
+        "e08269f1",
+        "85cc09f7"
+      ],
+      "checks": [
+        "only test files, the test:scripts list, directory index.js files and the feature records change",
+        "no directory suite changes: scripts/hygiene (the plant-hygiene-node-test anchor, the two crate-names.mjs anchor lines in hygiene.test.mjs, crate-names.test.mjs) and the other directory suites are untouched"
+      ],
+      "summary": "Review fixes to the feature's phase 1 equivalence tooling: e08269f1 (no-useless-assignment lint fix, round 3, ARCH-003) and 85cc09f7 (SonarCloud gating issues, R4-01). Behaviour-preserving: comments, dropped dead initial values and an explicit comparator with the order of a plain .sort(). No rule, plant, test name, assertion, dependency, exception, gates/, .github/, rules.mjs, check-hygiene.mjs or pnpm-lock.yaml change.",
+      "decision": {
+        "path": "specs/028-hygiene-leg-cpu/reviews/phase-2/architecture-4-decision.md",
+        "commit": "95e8d6a7",
+        "finding": "ARCH-006",
+        "choice": "overrule",
+        "note": "Review fixes e08269f1 and 85cc09f7 may touch phase 1 equivalence tooling; behaviour unchanged"
+      },
+      "accepted": true
+    },
+    "ok_basis": "ok is false because data-model.md defines ok as true exactly when every checks[].result is pass, and two checks fail on an honest diff from ef8cd2bf to a3578197. The failures are exactly the deviation's four files, which the operator decision (architecture-4-decision.md, commit 95e8d6a7, ARCH-006 overruled) accepts; data-model.md's 'must be true' is waived for this record by that decision only, and ok is not set to true so that it still agrees with checks[]. Every other check passes."
+  },
+  "diff_check_history": [
+    {
+      "base": "ef8cd2bff9d181b7c18efed65e04dce87b36b0ca",
+      "head": "358a8e970fccc38be0c28ec0d0a2bd841cf983da",
+      "checks": [
+        {
+          "item": "only test files, the test:scripts list, directory index.js files and the feature records change",
+          "paths": [
+            "tooling/speckit/test/**",
+            "**/*.test.mjs",
+            "package.json",
+            "scripts/*/index.js",
+            "specs/028-hygiene-leg-cpu/**"
+          ],
+          "command": "git diff --name-only ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da",
+          "result": "pass",
+          "notes": "changed: package.json, tooling/speckit/test/architecture-gates-scope-fold.test.mjs, tooling/speckit/test/architecture-gates-units.test.mjs, tooling/speckit/test/architecture-gates.test.mjs, tooling/speckit/test/lib/architecture-gates-fixtures.mjs, tooling/speckit/test/lib/tdd-check-fixtures.mjs, tooling/speckit/test/tdd-check-counted-exit.test.mjs, tooling/speckit/test/tdd-check-selection.test.mjs, tooling/speckit/test/tdd-check.test.mjs and records under specs/028-hygiene-leg-cpu/"
+        },
+        {
+          "item": "package.json: only the test:scripts list changes, by adding the new files once each; test:story-flow, test:scripts:dormant and the node --test flags unchanged",
+          "paths": [
+            "package.json"
+          ],
+          "command": "git diff ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- package.json",
+          "result": "pass",
+          "notes": "added: tooling/speckit/test/tdd-check-selection.test.mjs, tooling/speckit/test/tdd-check-counted-exit.test.mjs, tooling/speckit/test/architecture-gates-units.test.mjs, tooling/speckit/test/architecture-gates-scope-fold.test.mjs; nothing removed, order of the existing entries kept"
+        },
+        {
+          "item": "nothing under gates/ (plants, ciCommand) or .github/, and no change to scripts/hygiene/rules.mjs, scripts/check-hygiene.mjs or pnpm-lock.yaml",
+          "paths": [
+            "gates",
+            ".github",
+            "scripts/hygiene/rules.mjs",
+            "scripts/check-hygiene.mjs",
+            "pnpm-lock.yaml"
+          ],
+          "command": "git diff --name-only ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- gates .github scripts/hygiene/rules.mjs scripts/check-hygiene.mjs pnpm-lock.yaml",
+          "result": "pass",
+          "notes": ""
+        },
+        {
+          "item": "no directory suite changes: scripts/hygiene (the plant-hygiene-node-test anchor, the two crate-names.mjs anchor lines in hygiene.test.mjs, crate-names.test.mjs) and the other directory suites are untouched",
+          "paths": [
+            "scripts/hygiene",
+            "scripts/gate-proof",
+            "scripts/supply-chain",
+            "scripts/vendor"
+          ],
+          "command": "git diff --name-only ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- scripts/hygiene scripts/gate-proof scripts/supply-chain scripts/vendor",
+          "result": "pass",
+          "notes": ""
+        },
+        {
+          "item": "test names and suite paths unchanged: test-inventory compare against evidence/test-inventory-phase-1.txt exits 0 (identical, 1617 tests) at 23989444, and the code is the same at the head; the deletion control exits 1",
+          "paths": [
+            "specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt",
+            "specs/028-hygiene-leg-cpu/evidence/test-inventory-control.txt"
+          ],
+          "command": "node scripts/test-inventory.mjs compare --expected specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt; git diff --name-only 23989444 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- . ':(exclude)specs/028-hygiene-leg-cpu'",
+          "result": "pass",
+          "notes": ""
+        },
+        {
+          "item": "no assertion or test body changes: the two split files' lines are all present, unchanged, in the files that replace them (export prefixes of the moved helpers aside)",
+          "paths": [
+            "tooling/speckit/test/tdd-check.test.mjs",
+            "tooling/speckit/test/architecture-gates.test.mjs",
+            "tooling/speckit/test/tdd-check.test.mjs",
+            "tooling/speckit/test/tdd-check-selection.test.mjs",
+            "tooling/speckit/test/tdd-check-counted-exit.test.mjs",
+            "tooling/speckit/test/lib/tdd-check-fixtures.mjs",
+            "tooling/speckit/test/architecture-gates.test.mjs",
+            "tooling/speckit/test/architecture-gates-units.test.mjs",
+            "tooling/speckit/test/architecture-gates-scope-fold.test.mjs",
+            "tooling/speckit/test/lib/architecture-gates-fixtures.mjs"
+          ],
+          "command": "git show ef8cd2bff9d181b7c18efed65e04dce87b36b0ca:<file> and git show 358a8e970fccc38be0c28ec0d0a2bd841cf983da:<files>, compared line by line as multisets",
+          "result": "pass",
+          "notes": "tdd-check.test.mjs: every line of the file at ef8cd2bf is in tdd-check.test.mjs, tdd-check-selection.test.mjs, tdd-check-counted-exit.test.mjs, lib/tdd-check-fixtures.mjs except the import lines and the one root-path line (1), which lib/ needs one level deeper; the only new code lines are that path line and one after() cleanup per file; 'assert' occurrences outside imports 122 before, 122 after; architecture-gates.test.mjs: every line of the file at ef8cd2bf is in architecture-gates.test.mjs, architecture-gates-units.test.mjs, architecture-gates-scope-fold.test.mjs, lib/architecture-gates-fixtures.mjs except the import lines and the one root-path line (1), which lib/ needs one level deeper; the only new code lines are that path line and one after() cleanup per file; 'assert' occurrences outside imports 149 before, 149 after"
+        },
+        {
+          "item": "no skipped, only or todo test added",
+          "paths": [
+            "**/*.test.mjs",
+            "tooling/speckit/test/lib/*.mjs"
+          ],
+          "command": "git diff ef8cd2bff9d181b7c18efed65e04dce87b36b0ca 358a8e970fccc38be0c28ec0d0a2bd841cf983da -- '*.test.mjs' tooling/speckit/test/lib",
+          "result": "pass",
+          "notes": ""
+        }
+      ],
+      "ok": true,
+      "superseded_by": "a35781972be33620c36026d21c9b9aea5d96c74a",
+      "note": "History only: the T029 diff check as recorded at 358a8e97. Superseded because the review-fix commits e08269f1 and 85cc09f7, after 358a8e97, change scripts/hygiene/equivalence.mjs, equivalence-fixtures.mjs, equivalence.test.mjs and equivalence-fixtures.test.mjs (ARCH-006); re-recorded at the final head a3578197."
+    }
+  ],
+  "ci": [
+    {
+      "sha": "a35781972be33620c36026d21c9b9aea5d96c74a",
+      "run_id": 52833982313,
+      "job": "Gate: proof (hygiene)",
+      "pr": 193,
+      "run_attempt": 1,
+      "job_id": 163550589503,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-30T20:30:01Z",
+      "completed_at": "2026-12-30T20:34:55Z",
+      "leg_ms": 273494,
+      "clean_run_s": 271.06,
+      "node_test_plant_s": 269.492,
+      "run_sum_s": 1011.556,
+      "gate_runs": 31,
+      "jobs": 4,
+      "notes": "push run. clean run: worker 0, start 2430 ms, exit 0. plant-hygiene-node-test: worker 3, start 2439 ms, exit 1, refused at stage 2 (pnpm test:scripts). gate-proof: proven (clean 0, planted 1, 273494 ms). whole run 52833982313: attempt 1 concluded success, 24 of 24 jobs; Gate: all success (163555231992), Gate: eslint success (163550589191), Gate: proof (eslint) success (163550589667), Gate: hygiene success (163550589253); attempt 2 also concluded success. SonarCloud (PR #193): quality gate OK, no failing conditions; 0 bugs and 0 vulnerabilities open on new code."
+    },
+    {
+      "sha": "a35781972be33620c36026d21c9b9aea5d96c74a",
+      "run_id": 52833982313,
+      "job": "Gate: proof (hygiene)",
+      "pr": 193,
+      "run_attempt": 2,
+      "job_id": 163555672950,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-30T20:38:57Z",
+      "completed_at": "2026-12-30T20:42:08Z",
+      "leg_ms": 171797,
+      "clean_run_s": 170.11,
+      "node_test_plant_s": 169.718,
+      "run_sum_s": 578.767,
+      "gate_runs": 31,
+      "jobs": 4,
+      "notes": "re-run of the attempt 1 job, no new commit. clean run: worker 0, start 1685 ms, exit 0. plant-hygiene-node-test: worker 3, start 1691 ms, exit 1, refused at stage 2. gate-proof: proven (clean 0, planted 1, 171797 ms)"
+    }
+  ],
+  "sc003": {
+    "both_within_300s": true,
+    "improvement_vs_baseline_s": 123.655,
+    "improvement_by_attempt_s": [
+      123.655,
+      139.437
+    ],
+    "floor_s": 271.06,
+    "floor_inputs": {
+      "longest_ci_run_s": 271.06,
+      "longest_ci_run_source": "ci[0] (run 52833982313 attempt 1, job 163550589503): the clean run, the longest single gate run of the two CI legs (attempt 1's node-test plant: 269.492 s; attempt 2's longest: clean run 170.110 s)",
+      "local_leg_cpu_s": 719.975,
+      "local_leg_cpu_source": "local[] label final-head, revision a3578197 (measured at 5c7856e6, same code), node scripts/gate-proof.mjs leg --gate hygiene --jobs 4: a same-code local figure; divided by 4 it is 179.994 s"
+    },
+    "note": "Both CI runs at the final head a3578197 are at most 300 s (273.494 s and 171.797 s), so SC-003 is met. The final head is a3578197: later commits touch only records, so under the operator's sc-007-machine ruling (approvals.md gate row recorded by 6ca361cf) it stays the final head. improvement_vs_baseline_s compares the longer CI run here with the longer baseline run (baseline.json main_ci, main 31f51699 run 52614443800: 397.149 s and 311.234 s); improvement_by_attempt_s pairs attempt 1 with attempt 1 and attempt 2 with attempt 2. PR #178 (341.6 s and 327.5 s, pr178_ci) stays a reference. floor_s = max(longest_ci_run_s, local_leg_cpu_s / 4) = max(271.060, 179.994), where longest_ci_run_s is the longest single gate run (clean run or plant) across both CI legs; the attempt 1 leg (273.494 s) sits 2.434 s above that floor, set by the clean run. Same pairing and floor definitions as the superseded 50c7be7c recording (sc003_history). Whole run 52833982313 and SonarCloud: see ci[0].notes; both attempts success, quality gate OK."
+  },
+  "ci_history": {
+    "note": "History only, not SC-003 measurements: data-model.md allows exactly two ci[] entries, at the final head. These two runs were at 50c7be7c, a final head superseded by the code changes e08269f1 (round-3 lint fix, final head 2619ef86) and 85cc09f7 (SonarCloud fix, final head a3578197). The 2619ef86 runs (run 52822193990) were never recorded here; round-4.md R4-03 holds their legs (231.021 s and 260.951 s).",
+    "runs": [
+      {
+        "sha": "50c7be7cc16d23bd558b8f44d512c7148b515b8e",
+        "run_id": 52775110649,
+        "job": "Gate: proof (hygiene)",
+        "pr": 193,
+        "run_attempt": 1,
+        "job_id": 163349530984,
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-30T14:56:39Z",
+        "completed_at": "2026-12-30T15:01:19Z",
+        "leg_ms": 260384,
+        "clean_run_s": 257.989,
+        "node_test_plant_s": 257.359,
+        "run_sum_s": 984.423,
+        "gate_runs": 31,
+        "jobs": 4,
+        "notes": "push run. clean run: worker 0, start 2391 ms, exit 0. plant-hygiene-node-test: worker 3, start 2400 ms, exit 1, refused at stage 2 (pnpm test:scripts). gate-proof: proven (clean 0, planted 1, 260384 ms)",
+        "superseded_by": "a35781972be33620c36026d21c9b9aea5d96c74a"
+      },
+      {
+        "sha": "50c7be7cc16d23bd558b8f44d512c7148b515b8e",
+        "run_id": 52775110649,
+        "job": "Gate: proof (hygiene)",
+        "pr": 193,
+        "run_attempt": 2,
+        "job_id": 163354824476,
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-30T15:05:17Z",
+        "completed_at": "2026-12-30T15:08:29Z",
+        "leg_ms": 168150,
+        "clean_run_s": 166.406,
+        "node_test_plant_s": 165.526,
+        "run_sum_s": 599.949,
+        "gate_runs": 31,
+        "jobs": 4,
+        "notes": "re-run of the attempt 1 job, no new commit. clean run: worker 0, start 1741 ms, exit 0. plant-hygiene-node-test: worker 3, start 1748 ms, exit 1, refused at stage 2. gate-proof: proven (clean 0, planted 1, 168150 ms)",
+        "superseded_by": "a35781972be33620c36026d21c9b9aea5d96c74a"
+      }
+    ]
+  },
+  "sc003_history": {
+    "both_within_300s": true,
+    "improvement_vs_baseline_s": 136.765,
+    "improvement_by_attempt_s": [
+      136.765,
+      143.084
+    ],
+    "floor_s": 257.989,
+    "floor_inputs": {
+      "longest_ci_run_s": 257.989,
+      "longest_ci_run_source": "ci[0] (run 52775110649 attempt 1, job 163349530984): the clean run, the longest single gate run of the two CI legs (attempt 2's longest: clean run 166.406 s)",
+      "local_leg_cpu_s": 719.8,
+      "local_leg_cpu_source": "local[] label final-head, revision 190aa1f4, node scripts/gate-proof.mjs leg --gate hygiene --jobs 4: a same-code local figure (same code as the CI head 50c7be7c under the sc-007-machine ruling); divided by 4 it is 179.95 s"
+    },
+    "note": "Both CI runs at the final head 50c7be7c are at most 300 s (260.384 s and 168.150 s), so SC-003 is met. improvement_vs_baseline_s compares the longer CI run here with the longer baseline run (baseline.json main_ci, main 31f51699 run 52614443800: 397.149 s and 311.234 s); improvement_by_attempt_s pairs attempt 1 with attempt 1 and attempt 2 with attempt 2. PR #178 (341.6 s and 327.5 s, pr178_ci) stays a reference. floor_s = max(longest_ci_run_s, local_leg_cpu_s / 4) = max(257.989, 179.95); the attempt 1 leg (260.384 s) sits at that floor, set by the clean run.",
+    "superseded_by": "a35781972be33620c36026d21c9b9aea5d96c74a",
+    "superseded": "kept as history: computed from the 50c7be7c CI runs (ci_history) and the 190aa1f4 local figure; code changes (e08269f1, 85cc09f7) moved the final head to a3578197"
+  }
+}

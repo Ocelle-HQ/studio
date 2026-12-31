@@ -1,0 +1,53 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:0e3984ad6a2e79dc812fa7b809a75e68de37249c2e830ce6b5f984b7fc66da66",
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 2,
+      "title": "The profile bullet and the architecture row leave out that the Kiblet rule binds only the Studio app",
+      "evidence": [
+        "plan.md § P2, Profile: \"Kiblet: only the Kiblet adapter in `studio-core` talks to it\" and § P2, Architecture review: \"Only the Kiblet adapter in `studio-core` talks to Kiblet\"; neither names the Studio app, while the lens text in the same section does (\"in the Studio app only the Kiblet adapter ...\")",
+        "spec.md FR-022: the rule \"binds only the Studio app, and not the tools and agents used to build Studio (D21). The derived guidance of FR-016 MUST NOT say more\"; D21: a coding agent that builds Studio may get its rules from a Kiblet with its own agent key",
+        "quickstart.md step 5: \"nothing claims more than the Studio app\"; plan.md § P3: G12 pins the unscoped texts as they are"
+      ],
+      "claim": "Two of the three derived texts state the rule without its reach. The profile is an instruction to a coding agent that builds Studio, which is the very actor D21 exempts, so read literally the bullet says more than the decision allows. The reach is found only by following the pointer to the decision record. G12 would then pin a text that does not meet FR-022, and quickstart step 5 would fail.",
+      "remedies": [
+        "In plan.md § P2, start the bullet with \"Kiblet: in the Studio app, only the Kiblet adapter in `studio-core` talks to it\" and the row's sentence with \"In the Studio app, only the Kiblet adapter in `studio-core` talks to Kiblet\"; G12 pins the changed texts."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 2,
+      "title": "The units table gets the Kiblet rule only in the core row; the hosts row does not name the password window or the dashboard limit",
+      "evidence": [
+        "plan.md § P2, Architecture review: only the row `crates/` changes, and it also carries \"the dashboard does not use it\"",
+        "tooling/speckit/architecture-review.md:55: the row `apps/desktop` and `apps/dashboard` lists the duties of the hosts and cites only \"Constitution II\"; it does not mention a window without a webview or the decision record",
+        "spec.md settled text T3: \"typed only in a window of the desktop host that holds no webview\"; FR-015: the dashboard \"MUST NOT use the Kiblet adapter or offer a way to it\"; FR-013: the certificate file is chosen in the file window of the operating system"
+      ],
+      "claim": "The table assigns each responsibility to the unit that owns it, and the architecture reviews trace a change to its row. The amendment gives the desktop host a new responsibility (the password window) and gives the dashboard a prohibition. Both belong to the hosts row, but the plan leaves that row unchanged and puts the dashboard's prohibition in the core's row. A review of the desktop part of #191 then finds no rule for the password window and no pointer to the decision record in the row of the unit it reviews. Nothing in the row is wrong, so this is a gap in the guidance and not a contradiction.",
+      "remedies": [
+        "In plan.md § P2, keep the adapter sentence in the `crates/` row and add to the hosts row: \"The Kiblet password is typed only in a desktop-host window without a webview; the dashboard does not use the Kiblet adapter.\", with `specs/029-constitution-kiblet-boundary/spec.md` as an added source. Let G12 look for each sentence in its own row, and update data-model.md."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 1,
+      "title": "The search of R5 misses the README's loopback-only statement about studio-core",
+      "evidence": [
+        "research.md § R5: \"`README.md` restates where I/O is allowed, which stays true\"",
+        "README.md:344: \"Studio core talks to `127.0.0.1` only, and sends only a `Host` and an `Accept` header.\"",
+        "crates/studio-core/src/endpoint.rs:7 (`LOOPBACK`) and crates/studio-core/tests/reads.rs:295 hold this limit for the Mission Status service only; spec.md FR-012 allows the adapter in the same crate to reach a server of the person's own"
+      ],
+      "claim": "The README states a limit for the whole crate that is true today, because there is no Kiblet code, and becomes false when the adapter lands in studio-core. The search terms of R5 do not find it, so the inventory reads as complete and #189 or #191 gets no hint. No text has to change in this mission.",
+      "remedies": [
+        "In research.md § R5, name README.md:344 as a statement about the Mission Status service that is true until the adapter exists and that the change which adds the adapter must narrow."
+      ]
+    }
+  ]
+}

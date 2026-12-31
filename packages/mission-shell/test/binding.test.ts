@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { flushSync, mount, unmount } from 'svelte';
-import type { MissionOverviewView, SkMissionsScreen } from '@moes-media/mission-ui';
+import type { MissionOverviewView, SkFilterChangeDetail, SkLoadMoreDetail, SkMissionsScreen, SkSearchDetail } from '@moes-media/mission-ui';
 import fixtures from '../../../contracts/fixtures/mission-status.fixtures.json' with { type: 'json' };
 import manifestJson from '../../mission-ui/custom-elements.json' with { type: 'json' };
 import BindingHarness from '../src/harness/BindingHarness.svelte';
@@ -83,11 +83,8 @@ describe('data path: a non-default primitive arrives as a property, with no stra
     }
     expect(member('status')?.reflects).toBe(true);
     expect(el.getAttribute('status')).toBe(STATUS_GIVEN);
-    // Positive control: the same check sees an attribute that is present.
-    el.setAttribute('loadingmore', 'x');
-    expect(el.hasAttribute('loadingmore')).toBe(true);
-    el.removeAttribute('loadingmore');
-    expect(el.hasAttribute('loadingmore')).toBe(false);
+    // No positive control here: setting and removing an attribute by hand only checked the DOM, not the binding (FR-010).
+    // A replacement that exercises the binding itself belongs with the move to Ocelle (Studio #9 to Studio #14).
   });
 
   it('sets status to the value given', () => {
@@ -113,11 +110,11 @@ describe('data path: the list arrives as a list', () => {
 });
 
 describe('intent path: every declared intent reaches the shell with its detail', () => {
-  /** A typed sample detail for each intent dispatched from the element. */
+  /** A typed sample detail for each intent dispatched from the element: a renamed field fails typecheck (FR-004). */
   const samples: Record<string, unknown> = {
-    'sk-search': { query: 'binding sample' },
-    'sk-load-more': { cursor: 'binding-cursor' },
-    'sk-filter-change': { filter: 'binding-filter' },
+    'sk-search': { query: 'binding sample' } satisfies SkSearchDetail,
+    'sk-load-more': { cursor: 'binding-cursor' } satisfies SkLoadMoreDetail,
+    'sk-filter-change': { filter: 'binding-filter' } satisfies SkFilterChangeDetail,
   };
   const VIA_UI = 'sk-open-mission';
 

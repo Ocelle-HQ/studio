@@ -1,0 +1,22 @@
+{
+  "name": "observation-kind-mismatch",
+  "document": "observation",
+  "input": {
+    "tool": "mission-status",
+    "purpose": "mission-status",
+    "kind": "cli",
+    "requirement": "required",
+    "source": {
+      "kind": "automatic",
+      "via": "search-path"
+    },
+    "availability": "available",
+    "lastCheckedAt": "2026-10-01T09:30:00Z",
+    "actions": []
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/kind"
+  }
+}

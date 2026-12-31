@@ -1,0 +1,30 @@
+[package]
+name = "studio-core"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+hyper = { workspace = true, features = ["client", "http1"] }
+hyper-util = { workspace = true, features = ["tokio"] }
+http-body-util = { workspace = true }
+tokio = { workspace = true, features = ["process", "io-util", "sync"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+percent-encoding = { workspace = true }
+yaml_serde = { workspace = true }
+libyaml-rs = { workspace = true }
+sha2 = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[dev-dependencies]
+studio-stub = { path = "../studio-stub" }
+
+# The supervised stand-in of the integration tests (Studio #31): an example, so `cargo build --release` never builds
+# it and `cargo test` always does.
+[[example]]
+name = "studio-fake-service"
+path = "examples/studio-fake-service/main.rs"
