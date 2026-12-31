@@ -252,3 +252,46 @@ describe('settings literals: the External tools modules spell none (plan Constra
     },
   );
 });
+
+// ---- The External tools screen's pure modules in mission-ui (029 T040; research R1, R7; contracts/external-tools-
+// screen.md § Events). The row model and the copy table are Node-importable by their file paths: their runtime graph
+// is the two modules and 030's contract runtime modules, reached by a relative path, with no lit, no Ocelle, no DOM
+// module and no element. The row model builds every intent detail from 030's constants and decides controls with 030's
+// rules; the copy table takes the viewing impact from 030's rules. Neither spells an intent name, a capability, a scope
+// or the location field's parts; the copy table names no tool id (the Spec Kit CLI is 030's constant). ----
+
+const LOGIC = new URL('logic/', UI_SRC);
+
+describe('settings module graph: the External tools logic modules in mission-ui', () => {
+  it.each(['external-tools-row.ts', 'external-tools-copy.ts'])('%s reaches only itself and 030’s contract runtime modules', (file) => {
+    const graph = walk([new URL(file, LOGIC)], disk.read, disk.exists);
+    const reached = [...graph.files].filter((href) => href !== new URL(file, LOGIC).href);
+    expect(reached.filter((href) => !href.startsWith(CONTRACT.href))).toEqual([]);
+    expect([...graph.bare]).toEqual([]);
+    expect([...graph.deep]).toEqual([]);
+    expect([...graph.files].filter((href) => href.includes('/elements/'))).toEqual([]);
+  });
+
+  it('the row model reaches 030’s constants and rules at runtime (intent details, offerAction)', () => {
+    const graph = walk([new URL('external-tools-row.ts', LOGIC)], disk.read, disk.exists);
+    const contract = [...graph.files].filter((href) => href.startsWith(CONTRACT.href)).map((href) => href.slice(CONTRACT.href.length));
+    expect(contract).toContain('constants.ts');
+    expect(contract).toContain('rules.ts');
+  });
+
+  it('the copy table reaches 030’s rules at runtime (viewingImpact)', () => {
+    const graph = walk([new URL('external-tools-copy.ts', LOGIC)], disk.read, disk.exists);
+    const contract = [...graph.files].filter((href) => href.startsWith(CONTRACT.href)).map((href) => href.slice(CONTRACT.href.length));
+    expect(contract).toContain('rules.ts');
+  });
+
+  it('neither spells an intent name, a capability, a scope or the location field parts; the copy table no tool id', () => {
+    const shared = new Set<string>([...settings.INTENT_NAMES, ...settings.CAPABILITIES, ...settings.SCOPES, settings.LOCATION_FIELD_PREFIX, settings.LOCATION_FIELD_SUFFIX]);
+    const row = stringLiterals(disk.read(new URL('external-tools-row.ts', LOGIC)));
+    const copy = stringLiterals(disk.read(new URL('external-tools-copy.ts', LOGIC)));
+    expect(row.filter((literal) => shared.has(literal))).toEqual([]);
+    expect(copy.filter((literal) => shared.has(literal) || (settings.TOOL_IDS as readonly string[]).includes(literal))).toEqual([]);
+    // Positive control: the scan sees a planted intent name and tool id.
+    expect(stringLiterals("const a = 'studio-tool-test'; const b = `specify`;").filter((literal) => shared.has(literal) || literal === 'specify')).toEqual(['studio-tool-test', 'specify']);
+  });
+});
