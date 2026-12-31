@@ -59,8 +59,8 @@
             "replace": "    \"studio-stub\",\n];\n"
           },
           {
-            "find": "\"member count; ids: {ids:?}\"",
-            "replace": "\"plant_member_rust: member count; ids: {ids:?}\""
+            "find": "    assert_eq!(ids.len(), EXPECTED.len(), \"member count; ids: {ids:?}\");\n",
+            "replace": "    assert_eq!(\n        ids.len(),\n        EXPECTED.len(),\n        \"plant_member_rust: member count; ids: {ids:?}\"\n    );\n"
           }
         ]
       }
