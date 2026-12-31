@@ -36,7 +36,7 @@ pnpm --filter @ocelle/studio-desktop build:minimal
 pnpm --filter @ocelle/studio-desktop typecheck
 cargo test -p studio-desktop --test ipc_fixtures --frozen
 pnpm --filter @ocelle/studio-desktop test                  # ipc-fixtures, contract event examples, index.html
-# then the exact desktop gate command from contracts/ci.md
+# then the exact phase-3 desktop gate command from contracts/ci.md ("How it grows": no exit_paths line yet)
 ```
 
 Expected: every fixture read by the sides contracts/ipc.md names; request and result directions both pinned;
@@ -50,6 +50,7 @@ leg and cache numbers.
 cargo build -p studio-stub --frozen
 xvfb-run -a cargo test -p studio-desktop --frozen
 xvfb-run -a cargo test -p studio-desktop --features e2e-faults --frozen --test exit_paths
+# then the exact desktop gate command from contracts/ci.md, which gains the exit_paths line in this phase (T074)
 ```
 
 Expected: every FR-024 outcome test (`stream_lifecycle`), the session tests (concurrent opens, ten switches leave one

@@ -218,7 +218,8 @@ apps/desktop/
 └── src-tauri/
     ├── Cargo.toml                           # studio-desktop; feature e2e-faults (off by default)
     ├── build.rs                             # tauri_build with the 13-command app manifest
-    ├── tauri.conf.json                      # CSP, bundle targets, resources (LICENSE, NOTICE, notices)
+    ├── tauri.conf.json                      # CSP, bundle targets and icons, resources (LICENSE, NOTICE, notices)
+    ├── icons/                               # icon.png, .ico, .icns (committed placeholders), README.md
     ├── capabilities/main.json               # exact permission set
     ├── src/main.rs, lib.rs                  # build_app<R: Runtime>, release guard
     ├── src/wire.rs                          # wire types
@@ -277,11 +278,13 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    attributes); red commit: both sides' fixture tests (`src-tauri/tests/ipc_fixtures.rs`,
    `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test). The phase delivers: the
    `studio-desktop` skeleton (`build_app`, the 13-command manifest, empty `e2e-faults` feature, release
-   guard), `src-tauri/src/wire.rs` and `tests/ipc_fixtures.rs`; `apps/desktop` package (`build`, `build:minimal`,
+   guard, the app icons under `src-tauri/icons/`), `src-tauri/src/wire.rs` and `tests/ipc_fixtures.rs`;
+   `apps/desktop` package (`build`, `build:minimal`,
    `typecheck`, `test`), `index.html` (`lang`, `<title>`), `src/minimal.ts`, `src/client/wire.ts` and `decode.ts`,
    `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test; Tauri dependencies with
-   the transitive age list (R4); the cross-target feasibility probe for `studio-desktop` (D4; stop and ask if it
-   fails); `.github/actions/desktop-env`; the `desktop` job with the phase-3 `ciCommand` of contracts/ci.md, its
+   the transitive age list (R4); the cross-target feasibility probe for `studio-desktop`, after the scaffold so it
+   covers `build.rs`, `tauri.conf.json`, the icons and the context (D4; stop and ask if it fails);
+   `.github/actions/desktop-env`; the `desktop` job with the phase-3 `ciCommand` of contracts/ci.md, its
    proof-leg entry and `all` dependency (job and plants in one commit, so the hygiene gate's gate-proof test stays
    green); plants for the wire field, clippy, the Windows-only warning and the decoder types; measured gate, leg and
    cache numbers in `docs/ci.md` (F2), and the rust job and its leg re-measured after the lockfile grew (SC-006);
@@ -295,7 +298,8 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    panic containment, the stream task with its seam and supervisor, state sequence and first message, menu with zoom
    and Open Folder…, `NativeUi` (async) with link parsing and clipboard, recent projects with last-seen `Project`,
    folders, exit coordinator and signals, CSP and navigation, capabilities, `e2e-faults` hooks; plants for CSP,
-   capability, emit, navigation, the release guard and `e2e-faults` clippy.
+   capability, emit, navigation, the release guard and `e2e-faults` clippy, landed with the `exit_paths` line of the
+   `desktop` gate's `ciCommand` (phase 3 cannot name that test target before it exists; contracts/ci.md).
 5. **Web adapter and host wiring (FR-002–FR-005, FR-009–FR-011, FR-013, FR-024; TypeScript). Needs 3, 4.** Red vitest
    files first. Then `client/transport.ts`, `tauri-client.ts` (first state, epochs and resets, pending unsubscribe,
    stale handling), `copy/degraded-copy.ts`, `host/session.ts` (mount injected, `setClient` only, close on

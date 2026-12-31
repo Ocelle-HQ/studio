@@ -90,12 +90,22 @@ cargo fmt -p studio-desktop --check
 && node --test apps/desktop/e2e/run.test.mjs apps/desktop/scripts/check-release-binary.test.mjs
 ```
 
-How it grows: phase 3 sets it with `typecheck` in place of `typecheck:full` and without the last line; phase 5
-replaces `typecheck` by `typecheck:full` (T090); phase 6 appends `&& node --test apps/desktop/e2e/run.test.mjs`
-(T111); phase 7 adds `apps/desktop/scripts/check-release-binary.test.mjs` to that `node --test` (T112). The two Node
-tests (the e2e launcher's failures, the release-binary check of R10) are outside the vitest project over `test/` and
-outside the hygiene gate's fixed `test:scripts` list, so this gate is their active CI run while `desktop-e2e` and
-`desktop-bundle` are dormant.
+How it grows, phase by phase (each change to the gate step and every plant in one commit):
+
+| Phase | Task | `ciCommand` change |
+|---|---|---|
+| 3 | T047, T048 | set: the final form with `typecheck` in place of `typecheck:full`, without the `exit_paths` line and without the last `node --test` line |
+| 4 | T074 | insert `&& xvfb-run -a cargo test -p studio-desktop --features e2e-faults --frozen --test exit_paths` after the `cargo test -p studio-desktop --frozen` line |
+| 5 | T090 | replace `typecheck` by `typecheck:full` |
+| 6 | T111 | append `&& node --test apps/desktop/e2e/run.test.mjs` |
+| 7 | T112 | add `apps/desktop/scripts/check-release-binary.test.mjs` to that `node --test` |
+
+Phase 3 cannot carry the `exit_paths` line: `tests/exit_paths.rs` arrives in phase 4 (T060), and cargo exits with an
+error when `--test` names a missing target, so the phase-3 gate step, its proof and its measurement run without it
+(analysis I12); T074 adds it to the gate step and every plant in one commit and runs the gate's proof and coverage,
+and T075 re-measures. The two Node tests (the e2e launcher's failures, the release-binary check of R10) are outside
+the vitest project over `test/` and outside the hygiene gate's fixed `test:scripts` list, so this gate is their active
+CI run while `desktop-e2e` and `desktop-bundle` are dormant.
 
 - `build:minimal` builds the web entry in Vite mode `minimal` (`index.html` plus `src/minimal.ts`, no `mission-shell`
   or `mission-ui` import), which is what `frontendDist` holds in this gate (R2).
@@ -112,7 +122,8 @@ outside the hygiene gate's fixed `test:scripts` list, so this gate is their acti
 - The cross-target checks are the macOS and Windows compile proof of `studio-desktop` on every change (operator
   decision D4, option a); they are `--release` so the `e2e-faults` release guard (R10) is compiled in them. Phase 3
   probes that Tauri checks for both targets on Linux; if it does not, the implementer stops and the operator decides.
-- `exit_paths` launches the built app directly (pid known) under `xvfb-run`, with the `e2e-faults` hooks of R10.
+- `exit_paths` launches the built app directly (pid known) under `xvfb-run`, with the `e2e-faults` hooks of R10; it
+  is in the command from phase 4 (T074).
 
 Plants (`gates/plants/desktop/`), with the phase that adds each:
 

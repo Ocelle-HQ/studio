@@ -87,12 +87,15 @@ fail as declared (quickstart §1).
 - [ ] T002 [US7] Run `base.sh 1`. Then, with both targets added locally
   (`rustup target add x86_64-pc-windows-msvc aarch64-apple-darwin`), run the probe of research R15 for each target:
   `RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --keep-going --target <t>`, which builds
-  every test file and the examples `studio-fake-service` and `leftover_parse`, and write
+  every test file and the examples `studio-fake-service` and `leftover_parse`, and also the library of the
+  dev-dependency `studio-stub` (`crates/studio-stub/src/lib.rs`; a path crate gets no `--cap-lints`, so its warnings
+  fail the check; its `src/main.rs` is not built), and write
   `specs/016-desktop-host/reviews/phase-1/cross-target-probe.md` (redacted): every failing file (test file,
-  `crates/studio-core/tests/common/` helper or example) with its cause; the files already gated on the phase base
-  (`crates/studio-core/tests/supervision.rs` `#![cfg(unix)]`, `crates/studio-core/tests/host_exit.rs`
-  `#![cfg(target_os = "linux")]`, and any other the probe finds); the list of test files and examples that become
-  Linux-only (or `unix`-only); and the list that stays portable. T009 gates exactly the Linux-only list (FR-017)
+  `crates/studio-core/tests/common/` helper, example or `studio-stub` library file) with its cause; the files already
+  gated on the phase base (`crates/studio-core/tests/supervision.rs` `#![cfg(unix)]`,
+  `crates/studio-core/tests/host_exit.rs` `#![cfg(target_os = "linux")]`, and any other the probe finds); the list of
+  test files, examples and `studio-stub` library files that become Linux-only (or `unix`-only); and the list that
+  stays portable. T009 gates exactly the Linux-only list (FR-017, analysis U9)
 - [ ] T003 [US7] Scaffold commit (no test file): add `crates/studio-workspace-check/Cargo.toml` (`publish = false`,
   workspace edition and licence, no dependencies) with an empty `crates/studio-workspace-check/src/lib.rs` holding only
   a crate doc comment ("Workspace checks, Studio #27"), and add `"crates/studio-workspace-check"` to the root
@@ -128,10 +131,11 @@ fail as declared (quickstart §1).
   (the `studio-fake-service` example includes it with `#[path]`), and `crates/studio-core/tests/packaging.rs` fails when
   they differ. Either edit both copies identically, or leave both untouched and gate the two `mod claims;` sites
   (`crates/studio-core/tests/common/mod.rs` and `crates/studio-core/examples/studio-fake-service/main.rs`); either way
-  `cargo test -p studio-core --test packaging --frozen` stays green. Only attributes (and the stub `main`) change, no
+  `cargo test -p studio-core --test packaging --frozen` stays green. If T002 lists a `studio-stub` library file, gate
+  its Unix-only items the same way (attributes only). Only attributes (and the stub `main`) change, no
   assertion (FR-017, research R15). Prerequisites: T002. Paths: modifies `crates/studio-core/tests/common/mod.rs`, both
   `claims.rs` copies or `crates/studio-core/examples/studio-fake-service/main.rs`, and the files of T002's Linux-only
-  list
+  list (including `crates/studio-stub/src/lib.rs` only if T002 lists it)
 - [ ] T010 [US7] In `.github/workflows/ci.yml` set the `rust` job's gate step to the exact `Gate: rust` command of
   contracts/ci.md (fmt, the two `studio-core` cross-target checks, clippy and test with `--exclude studio-desktop`);
   the toolchain step installs both targets from `rust-toolchain.toml`; the job stays pnpm-free with no apt step
@@ -152,7 +156,10 @@ fail as declared (quickstart §1).
   with the proof leg's runner, `docs/ci.md` "The proof leg (specs/027)"); every plant fails with its pattern. Run
   `node scripts/gate-proof.mjs coverage` (FR-018, FR-020)
 - [ ] T013 [P] [US7] In `README.md` (testing section) state which packages run in `Gate: unit-tests` and that any
-  `apps/*` package with a `test` script joins it (FR-022 first half, US7-7)
+  `apps/*` package with a `test` script joins it, and say that `unit-tests` is dormant (`gates/dormant.json`) until
+  #9–#14, that `apps/desktop` joins it on its re-activation, and that until then the `desktop` gate runs
+  `apps/desktop`'s tests in CI (principle VIII: a dormant gate is not described as a CI run) (FR-022 first half,
+  US7-7, analysis I13)
 - [ ] T014 [US7] Measure the rust job and its proof leg (clean run plus seven plants, at least three runs); in
   `docs/ci.md` record the new rust gate command, the measured timings, the leg timeout re-sized to about 2× the
   measured p95 (and set it in `ci.yml`'s proof-leg matrix), and the "Rust caching" re-evaluation against the
@@ -242,13 +249,21 @@ fail on the phase base; the Windows cross-target check is clean (quickstart §2)
 - [ ] T028 [P] [US1] [US3] [US6] Implement the stub scenarios of T021 in `crates/studio-stub/src/` (scenario files in
   the per-project fixtures directory, per-request sequencing, the pid-and-child scenario with its optional serve delay
   as test-only behaviour of a crate that is not a default member, FR-019) and document them in the stub's crate docs
-  (research R8)
+  (research R8). `crates/studio-stub/src/lib.rs` is compiled as `studio-core`'s dev-dependency by `Gate: rust`'s two
+  cross-target checks with warnings as errors, so the scenario code there stays portable and warning-free on
+  `x86_64-pc-windows-msvc` and `aarch64-apple-darwin`: the pid files, the child (`std::process::Command`) and the
+  serve delay (`tokio::time::sleep`) use portable APIs only; any Unix-only code (`std::os::unix`, signals) stays in
+  `crates/studio-stub/src/main.rs` (not built by those checks) or is gated with `#[cfg(unix)]` together with every
+  item only it uses, so no target reports an unused item; T030 confirms it with both checks (analysis U9).
+  Prerequisites: T021, T022. Paths: modifies `crates/studio-stub/src/lib.rs` and, if needed,
+  `crates/studio-stub/src/main.rs`
 - [ ] T029 [P] [US6] Add host guidance to `crates/studio-core/README.md` (contracts/rust-api.md): on macOS await
   `stop()` in the exit hook; on Windows the job ends the tree; a macOS GUI host should prefer
   `STUDIO_MISSION_STATUS_SERVICE` (minimal `PATH`); `ChangeStream::is_live` tells whether a reopen succeeded; the
   residual risk (Job Object runtime not run in CI)
 - [ ] T030 [US6] [US1] [US3] Run the `Gate: rust` command and write `specs/016-desktop-host/reviews/phase-2/evidence.md`
-  (redacted): quickstart §2 output, both cross-target checks clean (the Job Object code compiles for Windows), and the
+  (redacted): quickstart §2 output, both cross-target checks clean (the Job Object code compiles for Windows, and the
+  `studio-stub` library with T028's scenarios compiles warning-free for both targets), and the
   not-run record: Job Object tree kill, suspended start and resume, `PATHEXT` on a real Windows system (FR-016,
   quickstart §7)
 
@@ -301,11 +316,6 @@ plants fail as declared (quickstart §3).
   `specs/016-desktop-host/reviews/phase-3/cargo-lock-ages.md`: every new `Cargo.lock` package with its publish date,
   each at least 14 days old, as evidence; the enforcement is the active `supply-chain` gate, so run
   `node scripts/supply-chain/check.mjs --online` and record that it passes (research R4, analysis I11)
-- [ ] T034 [US7] Cross-target feasibility probe (decision D4): with T033 in place, run
-  `RUSTFLAGS='-D warnings' cargo check -p studio-desktop --release --frozen --target x86_64-pc-windows-msvc` and
-  `--target aarch64-apple-darwin` on Linux and record the result in
-  `specs/016-desktop-host/reviews/phase-3/cross-target-probe.md` (redacted). If either cannot check on Linux, stop and
-  report: the operator decides (plan.md D4)
 - [ ] T035 [US1] [US7] Add the npm side: `apps/desktop/package.json`, private, with the scripts `build`,
   `build:minimal`, `typecheck`, `typecheck:full`, `test`, the package name `@ocelle/studio-desktop`,
   `@tauri-apps/api 2.13.0`, `@tauri-apps/cli 2.13.0`, and the workspace's Vite, vitest, TypeScript and Svelte plugin
@@ -317,7 +327,13 @@ plants fail as declared (quickstart §3).
 - [ ] T036 [US1] [US7] Scaffold commit (no test file; T033 and T035 go in it): in `apps/desktop/src-tauri/`,
   `build.rs` (`tauri_build` with the app manifest listing exactly the 13 commands of contracts/ipc.md),
   `tauri.conf.json` (product name, version from the crate, window `main` with its title, `frontendDist` `../dist`,
-  no CSP yet), `src/main.rs` calling `build_app`, `src/lib.rs` with `pub fn build_app<R: Runtime>(builder:
+  `bundle.icon` listing the three icon files below, no CSP yet), the app icons (analysis U10), committed, not
+  generated at build time: `icons/icon.png` (RGBA PNG, the window icon `generate_context!` reads on Linux and
+  macOS), `icons/icon.ico` (the Windows resource `tauri_build` builds and the window icon on Windows) and
+  `icons/icon.icns` (the macOS bundle of T073), one project-made placeholder image (for example produced once with
+  `pnpm --filter @ocelle/studio-desktop exec tauri icon` from a plain square, keeping only these three files), with
+  `icons/README.md` stating their origin and that they are project-made under the repository's Apache-2.0 licence
+  (Studio #20), `src/main.rs` calling `build_app`, `src/lib.rs` with `pub fn build_app<R: Runtime>(builder:
   tauri::Builder<R>, deps) -> tauri::Builder<R>` registering the 13 commands with `generate_handler!`,
   `src/commands.rs` with the 13 command signatures of contracts/ipc.md and `unimplemented!("Studio #20: phase 4")`
   bodies, and `src/wire.rs` with every wire type of contracts/ipc.md (fields and `serde` derives, but without the
@@ -326,7 +342,24 @@ plants fail as declared (quickstart §3).
   `src/minimal.ts`, the default mode to `src/main.ts`), `vitest.config.ts` (Node project over `test/`),
   `tsconfig.json`, `src/minimal.ts` (mounts nothing), `src/client/wire.ts` (the wire types; encoder functions throwing
   `Error('Studio #20: phase 3')`) and `src/client/decode.ts` (decoder functions throwing the same). Commit
-  `chore(016): phase 3 scaffold — desktop crate and web entry`, then `scaffold.sh 3`
+  `chore(016): phase 3 scaffold — desktop crate and web entry`, then `scaffold.sh 3`. Prerequisites: T032, T033,
+  T035. Paths: adds `apps/desktop/src-tauri/build.rs`, `apps/desktop/src-tauri/tauri.conf.json`,
+  `apps/desktop/src-tauri/icons/icon.png`, `apps/desktop/src-tauri/icons/icon.ico`,
+  `apps/desktop/src-tauri/icons/icon.icns`, `apps/desktop/src-tauri/icons/README.md`,
+  `apps/desktop/src-tauri/src/lib.rs`, `apps/desktop/src-tauri/src/commands.rs`, `apps/desktop/src-tauri/src/wire.rs`,
+  `apps/desktop/index.html`, `apps/desktop/vite.config.ts`, `apps/desktop/vitest.config.ts`,
+  `apps/desktop/tsconfig.json`, `apps/desktop/src/minimal.ts`, `apps/desktop/src/client/wire.ts`,
+  `apps/desktop/src/client/decode.ts`; modifies `apps/desktop/src-tauri/src/main.rs`
+
+- [ ] T034 [US7] Cross-target feasibility probe (decision D4), after T036's scaffold commit so that it covers
+  `build.rs` (`tauri_build`, which for a Windows target builds a Windows resource from `icons/icon.ico`),
+  `tauri.conf.json`, the app icons and `generate_context!`, not only the dependency tree (analysis U10): run
+  `pnpm --filter @ocelle/studio-desktop build:minimal` (the context reads `frontendDist` `../dist`), then
+  `RUSTFLAGS='-D warnings' cargo check -p studio-desktop --release --frozen --target x86_64-pc-windows-msvc` and
+  `--target aarch64-apple-darwin` on Linux, and record the result in
+  `specs/016-desktop-host/reviews/phase-3/cross-target-probe.md` (redacted). If either cannot check on Linux, stop and
+  report before the red commit: the operator decides (plan.md D4). Prerequisites: T036. Paths: adds
+  `specs/016-desktop-host/reviews/phase-3/cross-target-probe.md`
 
 ### Red tests (one commit)
 
@@ -372,9 +405,11 @@ plants fail as declared (quickstart §3).
   install through `./.github/actions/node` unless input `node` is `'false'` (default `'true'`; the proof leg sets
   `'false'` because its own node step installs) (F2, research R3)
 - [ ] T047 [US7] In `.github/workflows/ci.yml` add the `desktop` job (job id = gate id, one `id: gate` step running the
-  phase-3 `desktop` `ciCommand` of contracts/ci.md: its final form with `typecheck` in place of `typecheck:full` and
-  without the last `node --test` line; `uses: ./.github/actions/desktop-env`, initial timeout 20 min). Add `desktop`
-  to the proof-leg matrix's `gate` list and an `include` entry with `gate: desktop`, `timeout: 60` (initial),
+  phase-3 `desktop` `ciCommand` of contracts/ci.md: its final form with `typecheck` in place of `typecheck:full`,
+  without the `exit_paths` line (`tests/exit_paths.rs` arrives in phase 4, T060, and cargo fails when `--test` names a
+  missing target; T074 adds it, analysis I12) and without the last `node --test` line;
+  `uses: ./.github/actions/desktop-env`, initial timeout 20 min). Add `desktop` to the proof-leg matrix's `gate` list
+  and an `include` entry with `gate: desktop`, `timeout: 60` (initial),
   `pnpm: 'true'`, `fetch: ''`, `install: 'true'`, `jobs: 1` and `deadline_ms: ''`: since 028 every entry sets `jobs` and
   `deadline_ms`, and `scripts/gate-proof/gate-proof.test.mjs` requires `jobs: 1` and `deadline_ms: ''` for every gate
   but `hygiene`, so the desktop leg stays serial (its clean run and plants one after another over the shared cache, F2).
@@ -383,17 +418,19 @@ plants fail as declared (quickstart §3).
   own: T047 and T048 land in one commit, because the hygiene gate's `scripts/gate-proof/gate-proof.test.mjs` requires
   the gate jobs, the matrix gates and the plant directories to match, and fails while `gates/plants/desktop/` is
   missing (T048 runs it; FR-020, F2, D4, analysis I7)
-- [ ] T048 [US7] Add `gates/plants/desktop/plant.json` (every `ciCommand` equal to the gate step's) with the four
-  phase-3 plants of contracts/ci.md and their sources: a field added to one side's wire type
-  (`plant_wire_field_desktop`), a clippy warning (`plant_clippy_desktop`), a Windows-only warning
-  (`plant_windows_desktop`), a decoder output type no longer matching `ProjectEntry` (`plant_types_desktop`). Commit it
+- [ ] T048 [US7] Add `gates/plants/desktop/plant.json` (every `ciCommand` equal to the gate step's, the phase-3
+  command of T047 without the `exit_paths` line) with the four phase-3 plants of contracts/ci.md and their sources: a
+  field added to one side's wire type (`plant_wire_field_desktop`), a clippy warning (`plant_clippy_desktop`), a
+  Windows-only warning (`plant_windows_desktop`), a decoder output type no longer matching `ProjectEntry`
+  (`plant_types_desktop`). Commit it
   together with T047 (`ci(016): desktop gate, proof leg and plants`), then on that commit run
   `node --test scripts/gate-proof/gate-proof.test.mjs` (passes), `node scripts/gate-proof.mjs coverage` and the gate's
   proof (FR-020, analysis I7). Prerequisites: T046, T047. Paths: adds `gates/plants/desktop/plant.json` and the four
   plant sources under `gates/plants/desktop/`
-- [ ] T049 [US7] Measure the `desktop` gate (cold and with the cache), its proof leg (clean run plus four plants) and
-  the compressed size of the `desktop` cache entry (at least three runs); in `docs/ci.md` add the gate to the gate
-  table, its budget and the leg's (each about 2× the measured p95, also set as the job and leg timeouts in `ci.yml`),
+- [ ] T049 [US7] Measure the `desktop` gate (cold and with the cache; its phase-3 command, without `exit_paths`), its
+  proof leg (clean run plus four plants) and the compressed size of the `desktop` cache entry (at least three runs); in
+  `docs/ci.md` add the gate to the gate table, its budget and the leg's (each about 2× the measured p95, also set as
+  the job and leg timeouts in `ci.yml`),
   restate "Normal PR completion" on the `proof (desktop)` path, and add to "Rust caching" the `desktop` shared cache,
   its size, its share of the 10 GB quota and the rationale (F2 option A, contracts/ci.md)
 - [ ] T109 [US7] Re-measure the rust gate in `docs/ci.md` and `.github/workflows/ci.yml` after the lockfile grew:
@@ -411,9 +448,9 @@ plants fail as declared (quickstart §3).
   (ESLint does not read `.gitignore`, so a local `pnpm lint` after a build would lint the built files; CI's `eslint`
   job builds nothing) (analysis U6). Prerequisites: T036. Paths: modifies `eslint.config.mjs`, `.gitignore`
 - [ ] T050 [US1] [US7] Complete `specs/016-desktop-host/reviews/phase-3/evidence.md` (redacted): quickstart §3 output,
-  the exact gate command passing, `pnpm lint` (the active `eslint` gate, over every new `apps/desktop` `.ts` and
-  `.mjs` file) passing after `build:minimal`, the plant results, the numbers of T049 and T109, links to the age list
-  and the `supply-chain` run (T033) and the probe (T034)
+  the exact phase-3 gate command of T047 passing (without the `exit_paths` line, which T074 adds), `pnpm lint` (the
+  active `eslint` gate, over every new `apps/desktop` `.ts` and `.mjs` file) passing after `build:minimal`, the plant
+  results, the numbers of T049 and T109, links to the age list and the `supply-chain` run (T033) and the probe (T034)
 
 **Checkpoint**: the IPC contract is pinned in both directions; `desktop` is a required, proven gate.
 
@@ -486,7 +523,12 @@ navigation and exact capabilities.
   supervisor and returns, and discovery, launch and the contract check run after the open has answered, so over the
   pid-and-child scenario with its serve delay (T021) the test waits for the open's `opened` answer and for both pid
   files, checks that the session's state is still the start-up one (the core still `Starting`, no `connected` state
-  message yet), issues stop-all, and asserts zero stub and child processes once it returns. The session lock: an open
+  message yet), issues stop-all, and asserts zero stub and child processes once it returns. Timings (analysis U11):
+  the scenario's serve delay is 5 s; the test's own wait for the `opened` answer and both pid files is bounded at 2 s
+  (it fails, never sleeps on, if they are not there by then); the session keeps the default `Timings` of
+  `crates/studio-core/src/client.rs` (`start_timeout` 10 s, one budget for every launch attempt of a start), so the
+  delay lies well above the test's wait and well below the core's start-up wait: the core is still `Starting`, not
+  `Degraded`, when stop-all is issued. The session lock: an open
   of a second project that is still waiting for the first session's `stop()` when stop-all is issued is waited for
   under the session lock, and the session it started is stopped too, again leaving zero stub and child processes
   (FR-009, FR-015)
@@ -599,10 +641,18 @@ navigation and exact capabilities.
   sources: an added `connect-src` origin (`plant_csp_desktop`), an added capability permission
   (`plant_capability_desktop`), an `emit` call (`plant_emit_desktop`), the navigation predicate widened to any
   `https:` URL (`plant_navigation_desktop`), `e2e-faults` in `default` (pattern `e2e-faults must not be enabled in a
-  release build`), a clippy warning inside `#[cfg(feature = "e2e-faults")]` code (`plant_faults_clippy_desktop`); run
-  the gate's proof and `node scripts/gate-proof.mjs coverage`
-- [ ] T075 [US1] [US6] Re-measure the `desktop` gate and leg (ten plants now) and update their budgets and timeouts in
-  `docs/ci.md` and `ci.yml` (about 2× the measured p95; contracts/ci.md "Budgets")
+  release build`), a clippy warning inside `#[cfg(feature = "e2e-faults")]` code (`plant_faults_clippy_desktop`). In
+  the same commit, insert `&& xvfb-run -a cargo test -p studio-desktop --features e2e-faults --frozen --test exit_paths`
+  after the `xvfb-run -a cargo test -p studio-desktop --frozen` line of the `desktop` gate's `ciCommand`, in the gate
+  step of `.github/workflows/ci.yml` and in every entry of `gates/plants/desktop/plant.json` alike (the hygiene
+  gate's `gate-proof.test.mjs` requires them equal; contracts/ci.md "How it grows", analysis I12). On that commit run
+  `node --test scripts/gate-proof/gate-proof.test.mjs`, the gate's proof (every plant, old and new, still fails with
+  its pattern) and `node scripts/gate-proof.mjs coverage`. Prerequisites: T060, T070, T071, T072. Paths: modifies
+  `.github/workflows/ci.yml`, `gates/plants/desktop/plant.json`; adds the six plant sources under
+  `gates/plants/desktop/`
+- [ ] T075 [US1] [US6] Re-measure the `desktop` gate and leg (ten plants now, and the `exit_paths` line T074 added)
+  and update their budgets and timeouts in `docs/ci.md` and `ci.yml` (about 2× the measured p95; contracts/ci.md
+  "Budgets")
 - [ ] T076 [US1] [US2] [US3] [US4] [US5] [US6] Write `specs/016-desktop-host/reviews/phase-4/evidence.md` (redacted):
   quickstart §4 output, the exact gate command passing, `pnpm lint` passing, plant results, numbers, and the not-run
   record: keyboard runs on the OS About, link-confirmation, folder-picker and folder-missing dialogs; keyboard operation
@@ -666,10 +716,13 @@ runs over a scripted transport fed from `ipc-fixtures`; no test imports the shel
 - [ ] T083 [P] [US3] [US4] Add `apps/desktop/test/desktop-host.test.ts`: the `ShellHost` members over a scripted
   transport: `openProject` per `OpenOutcome` arm; `listRecentProjects` and `listFolders` resolve the decoded entries for
   an `ok: true` listing, and reject on a wire `{ ok: false }` and on a decode failure (never resolve `[]` or an empty
-  folder list), and the shell's `safeListRecentProjects` and `safeListFolders` turn that rejection into `{ ok: false }`,
-  its listing error (contracts/ipc.md listings, data-model.md "Web host", analysis U5); `copyText` answers per
-  `copied`/`manual`; `openExternalLink` re-validates the scheme and calls `studio_open_link` once without navigating; no
-  browser storage is used (FR-013, US4)
+  folder list) (contracts/ipc.md listings, data-model.md "Web host", analysis U5). The test asserts the rejection
+  only: the shell's `safeListRecentProjects` and `safeListFolders`, which turn it into `{ ok: false }`, its listing
+  error, live in `packages/mission-shell/src/core/host.ts`, which none of the package's `exports` (`.`, `./testing`,
+  `./shell`) reaches, and `packages/mission-shell/test/logic/host.test.ts` already pins that a rejecting member gives
+  `{ ok: false }`; the test takes no run-time import from `@moes-media/mission-shell` and no relative path into its
+  `src/` (analysis U12); `copyText` answers per `copied`/`manual`; `openExternalLink` re-validates the scheme and calls
+  `studio_open_link` once without navigating; no browser storage is used (FR-013, US4)
 - [ ] T084 [US1] [US2] [US3] [US4] Commit T079–T083 alone, signed off: `test(016): phase 5 red — web adapter and
   host`. Run `red.sh 5 phase`; it must report `"red":true`
 
@@ -852,10 +905,11 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
   phase 5 needs 3 and 4 (the commands it calls); phase 6 needs 5; phase 7 needs 3 and 4. Outside the branch: 005,
   006 and 014 before phase 1 (T001); op 034 (#225) before phase 3 (T031).
 - **Within a phase**: preconditions → (fixtures, phase 3) → scaffold → red commit → green → plants → measurements →
-  evidence. In phase 3 the fixtures commit (T032) precedes every type (T036). In phase 4 the `src/lib.rs` edits
+  evidence. In phase 3 the fixtures commit (T032) precedes every type (T036), and the cross-target probe (T034)
+  follows the scaffold commit (T036), before the red commit (analysis U10). In phase 4 the `src/lib.rs` edits
   (T070, T071, T072) run in that order, and T073 follows T071 (`tauri.conf.json`). A change to a gate step and to its
-  plants' `ciCommand` is one commit (T010 with T011, T047 with T048, T090, T111, T112), so no commit leaves the hygiene
-  gate's `gate-proof.test.mjs` red (analysis I7).
+  plants' `ciCommand` is one commit (T010 with T011, T047 with T048, T074, T090, T111, T112), so no commit leaves the
+  hygiene gate's `gate-proof.test.mjs` red (analysis I7, I12).
 - **User stories**: US7 is phases 1, 3 (gate) and 7; US6 is phases 2 and 4; US1 runs through phases 2–6; US2, US3 and
   US4 are phases 4 and 5 (and 6 for US2, US3); US5 is phases 4, 6 and 7. No story is complete before phase 5 (P1
   stories) or phase 7; US7's installer half (FR-021, US7-4, SC-005) is deferred by the spec's plan-gate amendment
@@ -905,7 +959,9 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
   a test file under `test_pathspec`. Phase 3 commits the hand-written fixtures alone before either side's types (T032);
   its red commit is both sides' fixture tests (T037–T041).
 - **`exit_paths` red evidence.** `exit_paths.rs` is compiled only with `e2e-faults`; its red and green evidence comes
-  from op 034's opt-in `e2e-faults` leg (T063), and the `desktop` gate runs it as its last command.
+  from op 034's opt-in `e2e-faults` leg (T063), and the `desktop` gate runs it from phase 4 on, after T074 adds it
+  to the gate's `ciCommand` (phase 3's command cannot name the target before `tests/exit_paths.rs` exists, analysis
+  I12).
 - **Dormant gates never count as coverage** (`docs/ci.md` "Dormant gates"). The criteria of research R22 stay "not
   run" in every phase's evidence and the README until #9–#14 land and `desktop-e2e` and `desktop-bundle` are
   re-activated, each in one pull request; the spec's plan-gate amendments (F1, O1) defer them there, and the mission
