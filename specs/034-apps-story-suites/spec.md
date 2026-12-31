@@ -172,7 +172,9 @@ is clean.
 The cargo suite builds and tests every workspace member, whatever `default-members` says (016 phase 1 sets it; it
 governs only a plain `cargo test`), except `studio-desktop` once the crate is leg-only: once it depends on `tauri` or
 the `apps/desktop` package manifest exists, only the opt-in `studio-desktop` leg runs it. Until then the cargo suite
-tests it as today, with no opt-in. A phase that does not touch the desktop does not need webkit2gtk, and
+tests it as today, with no opt-in. In a flow run the phase HEAD's tree decides whether the crate is leg-only, for
+every run of the phase, so its base and early red commits run the same suites and legs as HEAD; a hand run judges
+its own tree. A phase that does not touch the desktop does not need webkit2gtk, and
 `studio-stub` and `studio-workspace-check` stay tested although `default-members` leaves them out. A 016 phase that
 needs the Tauri crate opts in to the `studio-desktop` leg (frontend `build:minimal` first, then cargo for
 `studio-desktop`), and phase 4 opts in to the `e2e-faults` leg (the crate's `e2e-faults` tests under `xvfb-run`).
@@ -181,17 +183,20 @@ The opt-in is recorded in the phase, so `red.sh` and every `tdd-check` run of th
 **Why this priority**: 016 phases 3 to 5 record their Rust evidence through these legs (T031, T063).
 
 **Independent Test**: fixture workspaces with and without `default-members`; a desktop crate with and without a
-`tauri` dependency, with and without the `apps/desktop` package manifest; a phase with and without the opt-in; a
-machine without webkit2gtk or `xvfb-run` (stubbed).
+`tauri` dependency, with and without the `apps/desktop` package manifest; a fixture phase whose HEAD makes the
+crate leg-only and whose base does not; a phase with and without the opt-in; a hand run; a machine without
+webkit2gtk or `xvfb-run` (stubbed).
 
 **Acceptance Scenarios**:
 
 1. **Given** a workspace with no `default-members`, a `studio-desktop` that does not depend on `tauri` and no
-   `apps/desktop/package.json` (as on `main`), **When** the cargo suite runs without an opt-in, **Then** it builds and
+   `apps/desktop/package.json` (as on `main`), in a hand run or in a phase whose HEAD is the same, **When** the
+   cargo suite runs without an opt-in, **Then** it builds and
    tests every member, `studio-desktop` included; **and** a changed test under `apps/desktop/src-tauri/tests/` is
    judged by that run (1 for a failed assertion, 0 when it passes), with no opt-in needed.
 2. **Given** the same workspace except that `studio-desktop` depends on `tauri`, **or** except that
-   `apps/desktop/package.json` exists (each case alone, and both), **When** the cargo suite runs without an opt-in,
+   `apps/desktop/package.json` exists (each case alone, and both), in a hand run or in a phase whose HEAD is the
+   same, **When** the cargo suite runs without an opt-in,
    **Then** it builds and tests every member except `studio-desktop`.
 3. **Given** `default-members = ["crates/studio-core", "apps/dashboard/server"]` (as 016 phase 1 sets it), a change
    under `crates/studio-stub/` and no opt-in, **When** the cargo suite runs, **Then** it builds and tests every member
@@ -225,6 +230,19 @@ machine without webkit2gtk or `xvfb-run` (stubbed).
     result counts for the file.
 11. **Given** a Rust test that calls items the phase adds, **When** `tdd-check` runs the final tests on base in either
     opt-in leg, **Then** 014 FR-016 counts it as red under the same conditions as the default cargo run.
+12. **Given** a phase whose HEAD makes `studio-desktop` leg-only (it adds the `tauri` dependency and
+    `apps/desktop/package.json`, as 016 phase 3) and whose base does not, opted in to the `studio-desktop` leg,
+    **When** `tdd-check` runs the red commits, the final tests on base and on the scaffold, and HEAD, **Then** every
+    one of those runs leaves the crate out of the cargo suite and runs the `studio-desktop` leg; in the worktrees
+    where the crate is not leg-only by its own tree (the base, and any red commit before the change), the leg skips
+    `build:minimal` and the webkit2gtk check with a log line saying so and runs cargo for `studio-desktop` alone; and
+    on base the overlaid tests' compile errors are 1 only when 014 FR-016 accepts them, 2 otherwise.
+13. **Given** the same phase without the opt-in and a changed input of `studio-desktop`, **When** `tdd-check` runs,
+    **Then** the cargo suite is 2 naming the `studio-desktop` leg in every one of those runs, base included, even
+    though the base's own tree would put the crate in the cargo suite's scope.
+14. **Given** a hand run (no flow variables) in a worktree where `studio-desktop` is not leg-only by its own tree,
+    **When** the cargo suite runs, **Then** it builds and tests the crate as in scenario 1, whatever any phase's HEAD
+    says; **and** in a worktree where it is leg-only by its own tree, as in scenario 2.
 
 ---
 
@@ -261,11 +279,16 @@ entry and an unchanged exit 2.
   `studio-desktop` is leg-only, without the opt-in the cargo suite is 2 naming that leg (FR-008, User Story 4
   scenario 5); before that, the cargo suite's run of the crate's tests covers the fixture.
 - Whether `studio-desktop` is leg-only (it depends on `tauri` or `apps/desktop/package.json` exists, FR-008) is
-  judged in each worktree the suite runs in. A phase whose range makes the crate leg-only (for example 016 phase 3,
-  which adds both) has worktrees on either side of the change: on its base the cargo suite tests the crate with no
-  opt-in, at HEAD only the `studio-desktop` leg does.
-- A phase that opts in to the `studio-desktop` leg while the crate is not leg-only still runs the leg (FR-010), which
-  is 2 when `build:minimal` cannot run (FR-009); the opt-in is never needed before the crate is leg-only.
+  judged on the phase HEAD's tree for every run of a flow phase, and on its own tree in a hand run. A phase whose
+  range makes the crate leg-only (for example 016 phase 3, which adds both) has worktrees on either side of the
+  change, and all of them run the same set: the cargo suite leaves the crate out, and the `studio-desktop` leg, when
+  opted in, runs it; where the worktree's own tree is not yet leg-only the leg skips `build:minimal` and the
+  webkit2gtk check and runs cargo for the crate alone (FR-009, User Story 4 scenarios 12 and 13). For `red.sh` the
+  phase HEAD is the red commit it records, so an early red commit may be judged differently by `red.sh` than by
+  `tdd-check`, which re-runs it with its own HEAD's judgement, as for suite selection.
+- A phase that opts in to the `studio-desktop` leg while the crate is not leg-only at its HEAD still runs the leg
+  (FR-010), which is 2 when `build:minimal` cannot run (FR-009); the opt-in is never needed before the crate is
+  leg-only.
 - A changed file of `studio-desktop` that only the `e2e-faults` leg compiles is 2 unless the `e2e-faults` leg ran
   (FR-020), whether or not the `studio-desktop` leg ran.
 - A change to a shared input (root manifests, lockfile, `tooling/speckit/`, …) selects every path-selected suite as
@@ -284,7 +307,8 @@ entry and an unchanged exit 2.
 - `STORY_TEST_ONLY` can never drop a leg the phase opted in to (014 FR-009 applies to opt-ins too).
 - The integration leg's binaries are built with the same offline, locked, shared-target settings as the cargo suite
   so a worktree does not build cold.
-- A hand run (no flow variables) runs every suite whose root is present; it runs an opt-in leg only when asked.
+- A hand run (no flow variables) runs every suite whose root is present; it runs an opt-in leg only when asked, and
+  judges whether `studio-desktop` is leg-only by its own worktree's tree (FR-008).
 - A desktop or dashboard test file outside the paths their suites run (for example a `*.test.ts` directly under the
   package root) stays `uncovered`.
 
@@ -320,13 +344,20 @@ entry and an unchanged exit 2.
 - **FR-008**: The `cargo` suite's scope MUST be every workspace member except those that only an opt-in leg runs,
   whatever the root manifest's `default-members` says; `default-members` governs only a plain `cargo test` (operator
   answer to SPEC-2-01, 2026-12-31; this replaces triage 034's "scoped to default-members"). Whether a member is
-  outside the scope follows a fact about that member in the worktree the suite runs in, not a fixed name (operator
-  answer to SPEC-2-01b, 2026-12-31). In this mission the only member that can be outside the scope is
-  `studio-desktop`: it is **leg-only** (outside the scope, run only by the `studio-desktop` leg) when its package
-  manifest declares a dependency on `tauri` or `apps/desktop/package.json` exists; otherwise it is in the scope and
-  the cargo suite builds and tests it with no opt-in, as today. `studio-core`, `studio-stub`, the dashboard server and
+  outside the scope follows a fact about that member, not a fixed name (operator answer to SPEC-2-01b, 2026-12-31).
+  In this mission the only member that can be outside the scope is `studio-desktop`: it is **leg-only** (outside the
+  scope, run only by the `studio-desktop` leg) when its package manifest declares a dependency on `tauri` or
+  `apps/desktop/package.json` exists; otherwise it is in the scope and the cargo suite builds and tests it with no
+  opt-in, as today. The tree whose fact decides (operator answer to SPEC-2-01c, 2026-12-31): in a flow run, the
+  phase HEAD's tree decides, for every run of the phase (each red commit, the final tests on base and on the
+  scaffold, and HEAD), so the cargo suite's scope and the legs that run are the same in every worktree of the
+  phase, whatever that worktree's own tree says. The phase HEAD is the HEAD `tdd-check` checks, and for `red.sh` the
+  red commit it records (the phase's HEAD when it runs), as for suite selection (014 FR-008); `tdd-check` re-runs
+  each red commit with its own HEAD's judgement. A hand run (no flow variables, no phase) judges by its own
+  worktree's tree. `studio-core`, `studio-stub`, the dashboard server and
   016's `studio-workspace-check` are in the scope whether or not `default-members` lists them. How the runner reads
-  the `tauri` dependency is for the plan to define; the tests MUST pin both conditions, and neither, on fixtures.
+  the `tauri` dependency is for the plan to define; the tests MUST pin both conditions, and neither, on fixtures,
+  and pin on a fixture phase that the phase HEAD's fact decides in a worktree whose own tree differs.
   Every other rule of the cargo suite (offline, locked, shared target directory, build errors from the compiler's
   JSON, failing binary attribution, overlaid files outside a built package as 2) MUST apply unchanged to this scope.
   When the range changes any input of a workspace member outside the scope (a test file, an overlaid test file, a
@@ -340,7 +371,13 @@ entry and an unchanged exit 2.
     package. It is the only run of `studio-desktop` while the crate is leg-only (FR-008); before that, the cargo suite
     builds and tests the crate and a phase needs no opt-in for it. It MUST be 2 with the cause recorded when the
     system packages it needs (webkit2gtk) are absent, when `build:minimal` fails, or when the bundle it must produce
-    is missing.
+    is missing. In a flow-run worktree where the crate is leg-only at the phase HEAD but not in that worktree's own
+    tree (the phase's base, or a red commit before the change that makes it leg-only), the leg MUST skip
+    `build:minimal` and the webkit2gtk check, log that it skipped them and why, and build and test the
+    `studio-desktop` package alone with cargo (operator answer to SPEC-2-01c, 2026-12-31). Compile errors of that run
+    in `tdd-check`'s final-tests-on-base run are judged by 014 FR-016 as below; the plan MUST confirm that FR-016's
+    conditions cover errors caused by the `tauri` dependency missing on base (for example overlaid Tauri tests that
+    use `tauri`), and MUST state it if they do not.
   - `e2e-faults`: builds and runs the `studio-desktop` tests compiled with its `e2e-faults` feature under
     `xvfb-run`; 2 with the cause recorded when `xvfb-run` is absent or the leg's prerequisites (as for
     `studio-desktop`) are missing.
@@ -404,8 +441,9 @@ entry and an unchanged exit 2.
 - **Opt-in leg**: a cargo run (`studio-desktop`, `e2e-faults`) that runs only when the phase opted in or an
   override adds it; has prerequisites whose absence is a recorded cause of 2.
 - **Leg-only member**: a workspace member outside the cargo suite's scope, run only by an opt-in leg, by a fact
-  about the member in the worktree (FR-008); in this mission `studio-desktop` once it depends on `tauri` or the
-  `apps/desktop` package manifest exists.
+  about the member (FR-008); in this mission `studio-desktop` once it depends on `tauri` or the `apps/desktop`
+  package manifest exists. The fact is read from the phase HEAD's tree for every run of a flow phase (so every
+  worktree of the phase has the same scope and legs) and from the worktree's own tree in a hand run.
 - **Phase opt-in record**: the committed per-phase statement of which legs the phase runs.
 - **Problem entry**: one string in a tool entry's `problems` array, beginning with the fixed text of its cause
   (FR-013) and optionally followed by detail; the shape svelte-check records today, unchanged, now shared by every

@@ -33,3 +33,22 @@ leg-only (016 phase 3), `tdd-check`'s final-tests-on-base run then tests `studio
 suite on a base without `tauri`, where the overlaid Tauri tests do not compile (2 unless 014 FR-016 counts them;
 FR-012 covers only the `desktop` and `dashboard-web` suites). Confirm the per-worktree reading, or name the tree
 whose fact decides (for example HEAD's, for every run of the phase).
+
+## Operator answer to the open question (SPEC-2-01c)
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| SPEC-2-01c | answered | Operator (2026-12-31), option (b), gate `spec-2-01c` in approvals.md. spec.md FR-008 (in a flow run the phase HEAD's tree decides leg-only for every run of the phase: red commits, base, scaffold, HEAD, so scope and legs are the same across the phase; the phase HEAD is `tdd-check`'s HEAD and, for `red.sh`, the red commit it records, as for suite selection; a hand run judges its own tree; fixtures pin the HEAD-decides case), FR-009 (where the crate is leg-only at the phase HEAD but not in the worktree's own tree, the `studio-desktop` leg skips `build:minimal` and the webkit2gtk check, logs it, and runs cargo for the crate alone; base compile errors go through 014 FR-016, and the plan confirms FR-016 covers errors from the `tauri` dependency missing on base, or states that it does not), US4 intro, Independent Test, scenarios 1-2 (hand run or a phase whose HEAD is the same) and new 12-14, Edge Cases (the per-worktree judgement rewritten; opt-in before leg-only "at its HEAD"; hand run), Key Entities ("Leg-only member"); checklists/requirements.md notes 3 and 7 |
+
+The open question raised by SPEC-2-01b is closed by this answer.
+
+Open questions for the operator (raised by applying SPEC-2-01c, not answered here; neither case arises in 016's
+planned phases at its pin):
+
+1. The reverse case: a phase whose HEAD is not leg-only but some worktree is (a phase that removes the `tauri`
+   dependency and `apps/desktop/package.json`). By the rule, the cargo suite then builds the Tauri crate of that
+   worktree with no `build:minimal`, which is 2 (on base, unless 014 FR-016 accepts it). Confirm, or name a rule.
+2. The `e2e-faults` leg in a worktree where the crate is leg-only at the phase HEAD but not by its own tree (a phase
+   that makes the crate leg-only and opts in to `e2e-faults`). The answer names only the `studio-desktop` leg's
+   skip of `build:minimal` and the webkit2gtk check; say whether the `e2e-faults` leg skips them too (it still needs
+   `xvfb-run`), or keeps them and is 2 there.

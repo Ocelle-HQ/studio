@@ -40,8 +40,9 @@
    answer to SPEC-2-01 (2026-12-31): the cargo suite's scope is every member except those only an opt-in leg runs
    (`studio-desktop`), whatever `default-members` says. No marker remains. The operator's answer to SPEC-2-01b
    (2026-12-31, option c) refines it: `studio-desktop` is outside the scope (leg-only) only once it depends on `tauri`
-   or `apps/desktop/package.json` exists, judged in the worktree the suite runs in; until then the cargo suite tests
-   it with no opt-in. SC-003 now holds with no intended change on `main`.
+   or `apps/desktop/package.json` exists; until then the cargo suite tests it with no opt-in. SC-003 now holds with
+   no intended change on `main`. The operator's answer to SPEC-2-01c (2026-12-31, option b) names the tree that
+   decides: the phase HEAD's for every run of a flow phase, the worktree's own in a hand run (note 7).
 4. Spec fix 1 also defined the problem entry as svelte-check's existing string shape (FR-013, closed list of causes),
    the shared-input rule for absent packages (FR-019, narrowing 014 US3-10), the absent-package rule's quantifier
    (FR-012) and the cargo outcome for desktop-crate changes outside the scope (FR-008, US4 scenarios 3-5).
@@ -51,3 +52,9 @@
    US1 scenario 3 (a test-located type error is 1, new US1 scenario 9). 016's crate is named `studio-workspace-check`.
 6. The SPEC-2-01b pass renumbered User Story 4: new scenario 2 (the two leg-only conditions); old scenarios 2-10 are
    now 3-11, and scenarios 4-6 are conditioned on a leg-only `studio-desktop`. Key Entities gained "Leg-only member".
+7. The SPEC-2-01c pass (FR-008, FR-009) judges leg-only on the phase HEAD's tree for every run of a flow phase, so
+   every worktree of the phase runs the same suites and legs; the `studio-desktop` leg skips `build:minimal` and the
+   webkit2gtk check where the worktree's own tree is not yet leg-only; the plan confirms that 014 FR-016 covers
+   compile errors from the `tauri` dependency missing on base, or states that it does not. User Story 4 gained
+   scenarios 12-14 (appended, so earlier numbers are unchanged); the per-worktree edge case and the "Leg-only member"
+   entity were rewritten.
