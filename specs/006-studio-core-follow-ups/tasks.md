@@ -1249,7 +1249,7 @@ the merge of `origin/main`, `mission_status_health` does not cover `DegradedReas
 gets is spec.md FR-019 (an amendment to `specs/030-tool-vocabulary/spec.md` FR-016, which is not changed). The red
 row is in `tests/`, so this fix round records no `tdd-exempt.md`.
 
-- [ ] T054 [US2] Red first, then green (phase 4 OP-05, option A; FR-019): in
+- [x] T054 [US2] Red first, then green (phase 4 OP-05, option A; FR-019): in
   `crates/studio-core/tests/settings_health.rs` add a row for `DegradedReason::SupervisorPanicked` that expects
   (`Availability::Unavailable`, `Some(Reason::Crashing)`) in every `SupervisionState`; then in
   `crates/studio-core/src/settings/health.rs` add a named `DegradedReason::SupervisorPanicked` arm of
