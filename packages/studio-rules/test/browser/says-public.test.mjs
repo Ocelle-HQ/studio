@@ -244,10 +244,15 @@ test('the question for all projects, and the version applies to no public projec
   }
 });
 
-test('the preview after an approval that is not there yet: no word about a failure', async () => {
+test('the preview after an approval that is not there yet, or that goes away: no word about a failure', async () => {
   await asks('all', true, async (page, of, data) => {
     await supply(page, { view: { ...data, previews: [preview(of, 12, 'unread')] } });
     assertSays((await look(page)).text, 'unread', 'What public projects get could not be read');
+    await supply(page, { view: { ...data, previews: [] } });
+    const now = await look(page);
+    assertSays(now.text, 'gone away', 'What public projects get is not here yet');
+    assertSilent(now.text, 'gone away', 'could not be read', 'is being read');
+    assert.deepEqual(now.actions, ['Read it again', 'Private projects only']);
   });
   const waits = { ...forAll, state: 'waiting', answer: null };
   const data = view({ proposals: read([proposal(waits)]), details: [detail(waits, 5)] });

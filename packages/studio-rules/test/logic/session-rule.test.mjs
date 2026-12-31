@@ -268,6 +268,22 @@ for (const [what, start, of] of [['from an approved rule', asked, own], ['after 
     }
   });
 
+  test(`the question about public projects ${what}: a preview that was there and goes away is missing, not unread; an older one does not come back`, () => {
+    const it = start();
+    it.taken();
+    it.supply({ previews: [] });
+    assertOffer(it, 14, ['read-again']);
+    assert.notEqual(it.session.shown.preview?.content, 'unread');
+    it.supply({ previews: [preview(of, 3, [])] });
+    assertOffer(it, 14, ['read-again'], 'an older one');
+    it.press('read-again');
+    assert.deepEqual(it.taken(), [READ(of)]);
+    it.supply({ previews: [] });
+    assertOffer(it, 14, [], 'asked for again: it is being read, not missing');
+    it.supply({ previews: [preview(of, 12, [])] });
+    assertOffer(it, 11, ['go-on'], 'another one is still a change');
+  });
+
   test(`the question about public projects ${what}, rows 2 and 3`, () => {
     const it = start();
     it.taken();
@@ -288,6 +304,11 @@ test('the question from an approved rule: its details count in rows 8 to 11', ()
     if (row !== 10) continue;
     it.press('read-again');
     assert.deepEqual(it.taken(), [OPEN(own)], 'row 10 asks for the rule, not for the preview');
+    assertOffer(it, 9, []);
+    it.supply({});
+    assertOffer(it, 9, [], 'the failure from before does not end the new read');
+    it.supply({ details: [ruleDetail(own, 10, content)] });
+    assertOffer(it, 10, ['read-again'], 'it failed again');
   }
 });
 

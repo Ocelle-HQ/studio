@@ -757,6 +757,21 @@ test('a preview that was there: read again, not read, then the same', () => {
   assertAnswers(it);
 });
 
+test('a preview that was there and goes away is missing, not unread, whatever it was; an older one does not come back', () => {
+  for (const content of [undefined, 'reading', 'unread']) {
+    const it = openedPublic();
+    if (content !== undefined) it.supply({ previews: [preview(own, 9, content)] });
+    it.supply({ previews: [] });
+    assert.deepEqual([it.row(), it.actions()], [14, ['read-again', 'reject']], `after ${content ?? 'content'}`);
+    assert.notEqual(it.session.shown.preview?.content, 'unread', `after ${content ?? 'content'}`);
+    assertNoYes(it);
+    it.supply({ previews: [preview(own, 3, [])] });
+    assert.equal(it.row(), 14, 'an older one');
+    it.supply({ previews: [preview(own, 12)] });
+    assertAnswers(it, 'the same content is no change');
+  }
+});
+
 test('a preview that was there: read again, not read, then another one', () => {
   const it = openedPublic();
   it.supply({ previews: [preview(own, 9, 'reading')] });

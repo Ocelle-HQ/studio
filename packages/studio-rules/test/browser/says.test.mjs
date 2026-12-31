@@ -176,6 +176,22 @@ describe('a waiting rule after each result', { concurrency: 2 }, () => {
   }
 });
 
+test('a preview that was there and goes away: it is not here yet, no word about a failure, and that is announced', async () => {
+  await openScreen(gallery, { view: waitingView({}, [preview(own, 6)]) }, async (page) => {
+    await openTile(page, own.text);
+    const [, parts, not] = PREVIEWS.missing;
+    for (const before of [null, 'unread', 'reading']) {
+      if (before !== null) await supply(page, { view: waitingView({}, [preview(own, 9, before)]) });
+      await supply(page, { view: waitingView({}, []) });
+      const now = await look(page);
+      assertSays(now.text, `after ${before ?? 'content'}`, ...parts);
+      assertSilent(now.text, `after ${before ?? 'content'}`, ...not, 'so you cannot approve this rule yet');
+      assert.deepEqual(now.actions, ['Read it again', 'Reject']);
+      if (before === null) await hears(page, parts[0]);
+    }
+  });
+});
+
 test('a waiting rule after "newer-version" and "record-changed": row 11 says what happened, rows 7 and 8 do not', async () => {
   const newer = publicVersion({ id: 'v-dates-3', number: 3, text: 'Dates are written out.' });
   for (const [name, of] of [['newer-version', newer], ['record-changed', { ...own, reason: 'Another one.' }]]) {
@@ -239,6 +255,19 @@ test('row 7: an approval that public projects still need a yes for says so, and 
       assertSilent(now.text, 'a yes', not);
       await supply(page, { view: { ...data, details: [detail({ ...of, state: 'rejected', answer: { ...EVE, yes: false } }, 13)] } });
       assertSilent((await look(page)).text, 'a no', 'gets it yet', 'get it yet');
+    });
+  }
+});
+
+test('row 7: an approved version that is not in force any more says nothing about public projects or the tab "Approved"', async () => {
+  for (const of of [publicVersion({ project: null }), own]) {
+    const data = view({ proposals: read([proposal(of)]), details: [detail({ ...of, state: 'replaced', answer: EVE }, 5)] });
+    await openScreen(gallery, { view: data }, async (page) => {
+      await openTile(page, of.text);
+      const { text, actions } = await look(page);
+      assertSays(text, 'not in force', 'This rule was already answered', BY_EVE);
+      assertSilent(text, 'not in force', 'get it yet', 'gets it yet', 'the tab', 'Public projects', 'The project is public', 'Studio asks you about');
+      assert.deepEqual(actions, []);
     });
   }
 });
@@ -400,6 +429,20 @@ for (const [what, of, content, says, others] of [
     });
   });
 }
+
+test('row 7: a rule that was already answered does not say what a yes would take away', async () => {
+  const data = view({ proposals: read([proposal(own)]), details: [detail(own, 5, ends(everyone))], previews: [preview(own, 6)] });
+  await openScreen(gallery, { view: data }, async (page) => {
+    await openTile(page, own.text);
+    assertSays((await look(page)).text, 'before the answer', LOSES);
+    for (const [order, state, yes] of [[12, 'in-force', true], [13, 'rejected', false]]) {
+      await supply(page, { view: { ...data, details: [detail({ ...own, state, answer: { ...EVE, yes } }, order, ends(everyone))] } });
+      const { text } = await look(page);
+      assertSays(text, state, 'This rule was already answered');
+      assertSilent(text, state, 'Your yes', 'with your yes', 'lose the old one', 'Studio asks you about');
+    }
+  });
+});
 
 test('the own project is private or not known: nothing says that anybody gets the new one later', async () => {
   for (const flag of [false, null]) {

@@ -75,7 +75,7 @@ const CATALOGUE = [
   { id: 'waiting-changed', words: ['This rule has changed', 'Go on with the new state'], not: [NO_YES, /Reject/] },
   { id: 'waiting-unknown-state', words: ['Studio does not know the state of this rule', 'paused'], not: [NO_YES, /Reject/] },
   { id: 'waiting-text-missing', words: ['Studio cannot show this rule.', 'so you cannot approve this one', 'Reject'], not: [NO_YES] },
-  { id: 'waiting-preview-missing', words: ['What the public project gets could not be read', 'Read it again', 'Reject'], not: [NO_YES] },
+  { id: 'waiting-preview-missing', words: ['What the public project gets is not here yet', 'Read it again', 'Reject'], not: [NO_YES, /could not be read/, /is being read/] },
   // One fixture for each case of FR-029, and the cases of plan D5.
   { id: 'fixture-markup', words: ['<b>x</b>', 'Approve'], not: [WARNING] },
   { id: 'fixture-zero-width-space', words: [HIDDEN, 'zero-width space'] },
@@ -159,9 +159,19 @@ const CATALOGUE = [
   { id: 'public-unread', words: ['What public projects get could not be read', 'Read it again', 'Private projects only'], not: [/Give it to public projects/] },
   { id: 'public-changed', words: ['This rule has changed', 'webshop is public now.', 'Go on with the new state'], not: [/Give it to public projects/] },
   { id: 'public-characters', words: [HIDDEN, 'Look at: the rule.', 'zero-width space', 'Give it to public projects'], marks: { 'zero-width space': 1 } },
+  {
+    id: 'public-given',
+    words: ['Public projects get it already.', 'Public projects get this rule already', 'Approved for them by Ada, 4 December, 10:00.'],
+    not: [/Give it to public projects/, /What public projects get/, /Private projects only/, CHANGED],
+  },
+  {
+    id: 'public-project-unknown',
+    words: ['Rule for docs-site', 'Studio does not know this project any more', 'So it cannot give it the rule.'],
+    not: [/Give it to public projects/, /What (the )?public projects? gets?/, /gets? it already/, /Not now/, CHANGED],
+  },
 ];
 /** The number of stories after this phase. It is written out, so that an empty list fails. */
-const EXPECTED = 79;
+const EXPECTED = 81;
 const WIDTHS = [1280, 900, 390];
 
 let gallery;
