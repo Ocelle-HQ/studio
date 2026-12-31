@@ -83,13 +83,16 @@ export function installVitestStub(root) {
 
 /**
  * One project's replay for the stub vitest: `report` (a JSON text or object, or null for none), `code`, `unhandled`
- * (messages, or null for no story-reporter record) and `out` (the tool's output).
+ * (messages, or null for no story-reporter record), `out` (the tool's output) and `hang` (null: the stub exits with
+ * `code`; 'hang': after the replay it writes its pid to <project>.pid and sleeps; 'term-parent': the same, after
+ * sending SIGTERM to its parent).
  */
-export function stubProject(data, project, { report = null, code = 0, unhandled = [], out = '' } = {}) {
+export function stubProject(data, project, { report = null, code = 0, unhandled = [], out = '', hang = null } = {}) {
   if (report !== null) writeFileSync(join(data, `${project}.json`), typeof report === 'string' ? report : JSON.stringify(report));
   writeFileSync(join(data, `${project}.code`), String(code));
   if (unhandled !== null) writeFileSync(join(data, `${project}.unhandled`), JSON.stringify({ unhandled }));
   writeFileSync(join(data, `${project}.out`), out);
+  if (hang !== null) writeFileSync(join(data, `${project}.hang`), hang);
 }
 
 /**

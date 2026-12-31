@@ -10,7 +10,7 @@
 // so this file runs in the hygiene gate (test:scripts, D13).
 // Run: node --test tooling/speckit/test/story-test-exit.test.mjs
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -1413,22 +1413,28 @@ function muStubs(fx, { unit = {}, perf = {} } = {}) {
   stubProject(fx.data, 'unit', { report: PASS_A(fx), ...unit });
   stubProject(fx.data, 'perf', { report: PASS_PERF(fx), ...perf });
 }
-// A run with a result file; the environment holds the fixture cache unless `env` overrides it (null deletes).
-function muRun(fx, env = {}) {
-  const file = join(temp('story-result-'), 'result.json');
+// The environment of a mission-ui run with a result file: the fixture cache unless `env` overrides it (null deletes).
+function muEnv(fx, env, file) {
   const childEnv = storyEnv({ STORY_TEST_RESULT: file, STORY_BROWSER_CACHE: fx.cache, ...env });
   delete childEnv.PLAYWRIGHT_BROWSERS_PATH;
   for (const [k, v] of Object.entries(env)) if (v === null) delete childEnv[k];
   if (!('STORY_TEST_REQUIRED' in env) && !('STORY_TEST_ONLY' in env)) childEnv.STORY_TEST_ONLY = 'mission-ui';
-  const r = spawnSync('bash', [RUNNER], { cwd: fx.d, encoding: 'utf8', env: childEnv });
+  return childEnv;
+}
+const readResult = (file) => {
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  let result;
   try {
-    result = JSON.parse(text);
+    return { text, result: JSON.parse(text) };
   } catch {
-    result = null;
+    return { text, result: null };
   }
-  return { r, out: defang(r.stdout), result, text };
+};
+// A run with a result file. `runner` runs another copy of the runner; `timeout` bounds a run whose stub may hang.
+function muRun(fx, env = {}, { runner: script = RUNNER, timeout } = {}) {
+  const file = join(temp('story-result-'), 'result.json');
+  const r = spawnSync('bash', [script], { cwd: fx.d, encoding: 'utf8', env: muEnv(fx, env, file), ...(timeout ? { timeout } : {}) });
+  const { text, result } = readResult(file);
+  return { r, out: defang(r.stdout ?? ''), result, text };
 }
 const mu = (result) => result?.suites?.['mission-ui'];
 const muTools = (result) => mu(result)?.tools;
@@ -1443,8 +1449,8 @@ test('mission-ui: unit and perf passing give 0; the result file records the brow
     exit: 0,
     browser: { started: true, pinned: '1234', launched: '1243', cause: null },
     tools: {
-      unit: { exit: 0, unhandled: [], files: { [`${MU_TEST}/a.test.ts`]: { exit: 0, signals: [] } }, outside: [] },
-      perf: { exit: 0, unhandled: [], files: { [`${MU_TEST}/a.perf.test.ts`]: { exit: 0, signals: [] } }, outside: [] },
+      unit: { exit: 0, cause: null, unhandled: [], files: { [`${MU_TEST}/a.test.ts`]: { exit: 0, signals: [] } }, outside: [] },
+      perf: { exit: 0, cause: null, unhandled: [], files: { [`${MU_TEST}/a.perf.test.ts`]: { exit: 0, signals: [] } }, outside: [] },
     },
   });
   assert.match(out, /^story-test: mission-ui: browser: pinned 1234, launched 1243 \(159\.0\.8154\.112\)$/m);
@@ -1829,4 +1835,167 @@ test('flow: a mission-ui the caller adds with STORY_TEST_SUITES runs both tools 
   assert.match(out, /story-test: mission-ui: added by the caller \(STORY_TEST_SUITES\); running all its tools/);
   assert.deepEqual(Object.keys(muTools(result) ?? {}), ['unit', 'perf']);
   assert.ok(stubSaw(fx, 'unit', 'args') && stubSaw(fx, 'perf', 'args'), 'not both tools ran');
+});
+
+// ---- the wall-clock bound on each browser tool run (specs/032 plan D12, spec FR-019, contracts/exit-mapping.md the
+// timeout, interrupted and bound rows; T017a) ----
+// A stub vitest that hangs writes its pid; every case that starts one kills it in a finally (before the shared after
+// removes the fixture), so a red run (no bound yet) whose own spawnSync timeout stopped the runner leaves nothing
+// running.
+// Runs fn on a fresh fixture, then kills any stub it left hanging.
+async function withHang(fn) {
+  const fx = muRepo();
+  try {
+    return await fn(fx);
+  } finally {
+    reap(fx);
+  }
+}
+function reap(fx) {
+  for (const project of ['unit', 'perf']) {
+    const f = join(fx.data, `${project}.pid`);
+    if (!existsSync(f)) continue;
+    const pid = Number(readFileSync(f, 'utf8').trim());
+    // Only the stub itself (bash, then sleep after its exec), never a process that reused a gone stub's pid.
+    const comm = String(spawnSync('ps', ['-o', 'comm=', '-p', String(pid)], { encoding: 'utf8', env: storyEnv() }).stdout ?? '').trim();
+    if (!/(^|\/)(sleep|bash)$/.test(comm)) continue;
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {
+      // gone already
+    }
+  }
+}
+// A process counts as running unless ps no longer lists it or lists it as a zombie.
+function stillRunning(pid) {
+  const r = spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8', env: storyEnv() });
+  const st = String(r.stdout ?? '').trim();
+  return st !== '' && !st.startsWith('Z');
+}
+const stubPid = (fx, project) => {
+  const text = stubSaw(fx, project, 'pid');
+  return text === null ? null : Number(text.trim());
+};
+const BOUND_RANGE = /unusable: STORY_BROWSER_TOOL_TIMEOUT must be a whole number of seconds from 1 to 3600/;
+const UNREAD = { exit: 2, cause: null, unhandled: [], files: {}, outside: [] };
+const TIMED_OUT = { exit: 2, cause: 'timeout', unhandled: [], files: {}, outside: [] };
+// A copy of the runner's directory whose story-bound.mjs is a stub: it runs nothing, writes `status` (null: no status
+// file) and exits 0.
+function stubHelperRunner(status) {
+  const dir = join(temp('story-bound-stub-'), 'bin');
+  cpSync(BIN, dir, { recursive: true });
+  const write = status === null ? '' : `writeFileSync(a[a.indexOf('--status') + 1], ${JSON.stringify(JSON.stringify(status))});\n`;
+  writeFileSync(join(dir, 'story-bound.mjs'), `import { writeFileSync } from 'node:fs';\nconst a = process.argv.slice(2);\n${write}`);
+  return join(dir, 'story-test.sh');
+}
+
+test('mission-ui: a unit run that passes and then hangs is ended at STORY_BROWSER_TOOL_TIMEOUT=1: 2 cause timeout, its report not read, perf still run, nothing left', () => withHang(async (fx) => {
+  muStubs(fx, { unit: { hang: 'hang' } });
+  const t0 = Date.now();
+  const { r, out, result } = muRun(fx, { STORY_BROWSER_TOOL_TIMEOUT: '1' }, { timeout: 30_000 });
+  const took = Date.now() - t0;
+  assert.equal(r.status, 2, out);
+  assert.match(out, /^story-test: browser tool bound: 1 s \(STORY_BROWSER_TOOL_TIMEOUT\)$/m);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: tool timed out \(1 s, STORY_BROWSER_TOOL_TIMEOUT\)$/m);
+  assert.deepEqual(muTools(result)?.unit, TIMED_OUT);
+  assert.equal(muTools(result)?.perf?.exit, 0, JSON.stringify(muTools(result)?.perf));
+  assert.equal(muTools(result)?.perf?.cause, null);
+  assert.ok(stubSaw(fx, 'perf', 'args'), 'perf did not run after the timed-out unit');
+  assert.ok(took < 1000 + 5000 + 15_000, `the runner took ${took} ms, more than bound + grace + margin`);
+  const pid = stubPid(fx, 'unit');
+  assert.ok(pid, 'the hanging stub wrote no pid');
+  assert.equal(stillRunning(pid), false, `the hanging stub (${pid}) is still running`);
+}));
+
+test('mission-ui: with STORY_BROWSER_TOOL_TIMEOUT unset or empty the bound is logged once as 300 s (default)', () => {
+  for (const env of [{}, { STORY_BROWSER_TOOL_TIMEOUT: '' }]) {
+    const fx = muRepo();
+    muStubs(fx);
+    const { r, out } = muRun(fx, env);
+    assert.equal(r.status, 0, out);
+    assert.equal((out.match(/^story-test: browser tool bound: 300 s \(default\)$/gm) ?? []).length, 1, out);
+  }
+});
+
+for (const value of ['0', '-1', '1.5', 'abc', '3601']) {
+  test(`STORY_BROWSER_TOOL_TIMEOUT=${value} is exit 2 before any suite, naming the variable and the range`, () => {
+    const fx = muRepo({ files: { 'b.test.mjs': PASSING } });
+    muStubs(fx);
+    const { r, out } = muRun(fx, { STORY_BROWSER_TOOL_TIMEOUT: value, STORY_TEST_ONLY: 'node,mission-ui' });
+    assert.equal(r.status, 2, out);
+    assert.match(r.stdout, BOUND_RANGE);
+    didNotRun(r.stdout, 'node');
+    didNotRun(r.stdout, 'mission-ui');
+    assert.equal(stubSaw(fx, 'unit', 'args'), null, 'vitest ran');
+  });
+}
+
+test("flow: the worktree runs (story_run_tests_at) pass the caller's STORY_BROWSER_TOOL_TIMEOUT through to the runner", () => {
+  const d = repo({
+    'a.test.mjs': PASSING,
+    '.specify/extensions/story/story-config.yml': 'test_command: bash "${STORY_TOOLING:-tooling/speckit/bin}/story-test.sh"\n',
+  });
+  cpSync(BIN, join(d, 'tooling/speckit/bin'), { recursive: true });
+  git(d, 'add', '-A');
+  execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'fixture'], { cwd: d, env: storyEnv({ GIT_CONFIG_NOSYSTEM: '1' }) });
+  const log = join(temp('story-bound-log-'), 'run.log');
+  const common = join(root, 'tooling/speckit/extensions/story/scripts/common.sh');
+  const r = spawnSync('bash', ['-c', 'source "$1"; set +e; story_run_tests_at HEAD "$2" ""', '_', common, log], { cwd: d, encoding: 'utf8', env: storyEnv({ STORY_BROWSER_TOOL_TIMEOUT: 'abc' }) });
+  const text = existsSync(log) ? readFileSync(log, 'utf8') : '';
+  assert.equal(r.stdout.trim(), '2', `the worktree run did not refuse the caller's value: ${quote(text)}${quote(r.stderr)}`);
+  assert.match(text, BOUND_RANGE);
+});
+
+test('mission-ui: a unit stub that signals SIGTERM to its parent (the bound helper) is 2 cause null, report and record not read; perf still run, nothing left', () => withHang(async (fx) => {
+  muStubs(fx, { unit: { hang: 'term-parent' } });
+  const { r, out, result } = muRun(fx, {}, { timeout: 30_000 });
+  assert.equal(r.status, 2, out);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: the bound helper was interrupted \(SIGTERM\)$/m);
+  assert.deepEqual(muTools(result)?.unit, UNREAD);
+  assert.equal(muTools(result)?.perf?.exit, 0, JSON.stringify(muTools(result)?.perf));
+  assert.equal(muTools(result)?.perf?.cause, null);
+  const pid = stubPid(fx, 'unit');
+  assert.ok(pid, 'the stub wrote no pid');
+  assert.equal(stillRunning(pid), false, `the stub (${pid}) is still running`);
+}));
+
+test('mission-ui: SIGTERM to the runner alone, while a browser tool runs, ends the tool through its bound helper: nothing left, runner exit 2 (ARCH-009)', () => withHang(async (fx) => {
+  muStubs(fx, { unit: { hang: 'hang' } });
+  const file = join(temp('story-result-'), 'result.json');
+  const child = spawn('bash', [RUNNER], { cwd: fx.d, env: muEnv(fx, { STORY_BROWSER_TOOL_TIMEOUT: '600' }, file), stdio: ['ignore', 'pipe', 'pipe'] });
+  let stdout = '';
+  child.stdout.on('data', (c) => { stdout += c; });
+  child.stderr.on('data', () => {});
+  const closed = new Promise((done) => child.on('close', (code, signal) => done({ code, signal })));
+  const t0 = Date.now();
+  while (!stubPid(fx, 'unit') && Date.now() - t0 < 20_000) await new Promise((done) => setTimeout(done, 50));
+  const pid = stubPid(fx, 'unit');
+  child.kill('SIGTERM');
+  const killer = setTimeout(() => child.kill('SIGKILL'), 30_000);
+  const { code, signal } = await closed;
+  clearTimeout(killer);
+  assert.ok(pid, `the hanging stub wrote no pid: ${defang(stdout)}`);
+  assert.deepEqual({ code, signal }, { code: 2, signal: null }, defang(stdout));
+  assert.match(stdout, /^story-test: unusable: interrupted \(SIGTERM\)/m);
+  assert.equal(stillRunning(pid), false, `the hanging stub (${pid}) is still running after the runner was stopped`);
+}));
+
+test('mission-ui: a bound helper that writes no status gives the tool 2 cause null, logged, and the runner 2', () => {
+  const fx = muRepo();
+  muStubs(fx);
+  const { r, out, result } = muRun(fx, {}, { runner: stubHelperRunner(null) });
+  assert.equal(r.status, 2, out);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: the bound helper wrote no status$/m);
+  assert.deepEqual(muTools(result)?.unit, UNREAD);
+  assert.deepEqual(muTools(result)?.perf, UNREAD);
+});
+
+test('mission-ui: a timed-out status with survivors gives the tool 2 timeout, the timeout line and the survivors line, runner 2', () => {
+  const fx = muRepo();
+  muStubs(fx);
+  const { r, out, result } = muRun(fx, { STORY_BROWSER_TOOL_TIMEOUT: '1' }, { runner: stubHelperRunner({ timed_out: true, seconds: 1, survivors: 2 }) });
+  assert.equal(r.status, 2, out);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: tool timed out \(1 s, STORY_BROWSER_TOOL_TIMEOUT\)$/m);
+  assert.match(out, /^story-test: mission-ui: unit: 2 processes still running after the kill$/m);
+  assert.deepEqual(muTools(result)?.unit, TIMED_OUT);
 });
