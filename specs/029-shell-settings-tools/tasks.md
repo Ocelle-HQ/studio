@@ -826,7 +826,7 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   Prerequisites: T043.
   Adds: the stories file. Modifies: `packages/mission-shell/src/stories/settings.stories.ts`,
   `scripts/settings-story-catalogue.test.mjs`.
-- [ ] T047 Verify and record: the quickstart CI-gated checks green; the supplementary run of quickstart's phase 4
+- [X] T047 Verify and record: the quickstart CI-gated checks green; the supplementary run of quickstart's phase 4
   mission-shell `unit` command (T046's files) and its output; the "not run" list with its reason (mounted-shell External tools flows,
   story review, SC-004 measured in the dashboard stories (0 focusable mutating or probing controls), visual
   baselines); the SC-008 diff with the real base sha; the data-driven allow-list decision of T044. Write a
