@@ -1,44 +1,46 @@
 ---
-analyzed_at: 2026-12-31T21:32:26Z
-input_digest: sha256:f57ff2ad3b226493c563346ab6cf4437e5b3b55fe12633b9191f78e867c5976f
+analyzed_at: 2026-12-31T21:33:37Z
+input_digest: sha256:ac537fff9e8ada3edff6ba00f5aae54bac10ed216c0daa216e4da4c0b042b8d5
 critical: 0
-high: 1
+high: 0
 medium: 2
-low: 3
+low: 2
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature: `specs/034-apps-story-suites`, analysed at HEAD `192c3248`. The previous report (`05e320be`, written
-against `088f398a`) had 0 critical, 0 high, 2 medium and 3 low findings. Since then one commit changed the inputs:
-`192c3248` amends data-model.md "Run result file" (the order of the suite-level checks, and integration
-`build_errors`), contracts/exit-mapping.md (a new suite-level row, and the typecheck row trimmed) and tasks.md T025.
-`c704a43b` adds an approvals.md row: the plan was re-approved at `088f398a`. spec.md, plan.md, research.md,
-quickstart.md, contracts/selection.md and contracts/legs-record.md have not changed since the previous report. The
+Feature: `specs/034-apps-story-suites`, analysed at HEAD `1b092d7f`. The previous report (`6be69174`, written
+against `192c3248`) had 0 critical, 1 high, 2 medium and 3 low findings. One commit changed the inputs since then:
+`1b092d7f` amends plan.md D3 (the order of the suite-level checks) and D4 (no vitest run after a failed binary build,
+`build_errors`), data-model.md "Run result file" (the full integration entry after a failed build),
+contracts/exit-mapping.md L11 (membership removed from the suite-level row) and tasks.md T017 and T029. spec.md,
+research.md, quickstart.md, contracts/selection.md, contracts/legs-record.md and approvals.md have not changed. The
 artifacts were checked against constitution 1.2.0. `.specify/extensions.yml` registers no `before_analyze` or
 `after_analyze` hooks.
 
 **State of the previous findings.**
 
-- G1 (MEDIUM) is resolved. approvals.md now has a `plan approve` row at `088f398a` whose note reads "Re-approved as
-  amended by 088f398a (I1: suite-level problems, D3 sentences)". This records the operator's acceptance of the Q1 (a)
-  amendment. The `192c3248` amendment came after that approval, which is new finding G2.
-- U4 (MEDIUM) is resolved in the design. data-model.md L47-49 adds `build_errors?` (the cargo shape `{code, files,
-  targets}`) to the integration entry, and T025 pins it. T029 does not cite it, which is new finding C3.
-- I2 (LOW) is resolved. exit-mapping L10 no longer lists the script and coverage causes under the typecheck tool, and
-  L11 gives them their own suite-level row.
-- U5 (LOW) is resolved in the design (data-model.md L43-46) and pinned for `dashboard-web` (T025). It is not pinned
-  for `desktop`, which is new finding U6.
+- C3 (HIGH) is resolved. T029 (tasks.md L299-301) now cites data-model.md "Run result file" integration
+  `build_errors`, with the fixed problem string after a failed binary build.
+- G2 (MEDIUM) is partly resolved. plan D3 (plan.md L153-155) and D4 (plan.md L212-214) now match data-model.md
+  L41-50. The approval half remains: approvals.md's latest `plan approve` row is at `088f398a`, before both
+  `192c3248` and `1b092d7f`. It is carried as G2 with a narrower scope.
+- U6 (MEDIUM) is resolved. T017 (tasks.md L210-214) pins `tools` empty after a membership or script failure, and the
+  `typecheck` entry present with vitest still run after a coverage failure.
+- U7 (LOW) is resolved in the design. data-model.md L47-50 gives the full entry: `exit: 2`, `files: []`,
+  `outside: []`, `unhandled: 0`, `problems: ["could not start: integration binaries did not build"]`. The string
+  fits the vitest closed list (`could not start[: detail]`, exit-mapping L21). T025 does not pin it, which is new
+  finding U8.
+- D1 (LOW) is resolved as a duplication: membership now appears only in the root row (exit-mapping L9). The row it was
+  kept in differs from the one the other artifacts use, which is new finding I3.
 - U2 (LOW) is carried unchanged.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| C3 | Coverage | HIGH | data-model.md:L47-49 (integration `build_errors?`, `{code, files, targets}`; "V holds `exit: 2` and no files"); tasks.md:L279 (T025, test, cites it); tasks.md:L296-298 (T029, implementation, cites `suites["dashboard-web"]` and "integration tool (plan D4)" only) | The constrained field `suites["dashboard-web"].tools.integration.build_errors` (its shape, when it is present, and that no vitest run follows) is cited only by the test task T025. No implementing task cites it, and a test-only reference does not count as coverage. T029's citation of `suites["dashboard-web"]` points at L39-40, which does not list `build_errors`. | Edit T029's result-entry clause to cite data-model.md "Run result file" integration `build_errors` (cargo `build_errors[]` shape, with no vitest run after a failed build). This is a tasks.md edit only. |
-| G2 | Underspecification | MEDIUM | approvals.md (last `plan` row at `088f398a`); commit `192c3248` (data-model.md:L43-49, contracts/exit-mapping.md:L10-11); plan.md:L148-153 (D3 "Suite-level problems"), plan.md:L208-212 (D4: "a build failure is 2 with its errors recorded as the cargo mapping records them; then `vitest run` …") | The design was amended again after the latest plan approval. `192c3248` adds two rules to data-model.md and exit-mapping: membership and the script check run before any tool and leave `tools` empty, and the coverage check runs after the typecheck while the other tools still run. It also adds the integration `build_errors` field and stops the vitest run after a failed build. plan.md was not updated. D3 still says only that "a tool the runner did not start … has no entry", and D4's "then `vitest run`" can be read as running vitest even after a failed build. These amendments have no operator approval row. Constitution VIII and IX keep design acceptance with the operator. This is not a conflict as long as the amendment is approved before the tasks gate. | Align plan D3 (the order rule) and D4 (no vitest run after a failed build, `build_errors`) with data-model.md. Then have the orchestrator record the operator's approval of the `192c3248` amendment with `record-gate.sh`, or name it in the tasks-gate note. |
-| U6 | Underspecification | MEDIUM | tasks.md:L206-216 (T017: "script absent or differing, and coverage missing a file, likewise record their strings in the suite's `problems`, with no `typecheck` entry for a script failure"); data-model.md:L43-46 | For `desktop`, T017 pins only that a script failure leaves no `typecheck` entry. It does not pin the new rule that `tools` is empty, so no `vitest` entry exists either. It also does not pin that `vitest` still runs and is recorded after a coverage-check failure. T025 pins both rules for `dashboard-web`. Without them, a `desktop` implementation that runs vitest after a script failure, or skips it after a coverage failure, passes the red tests but contradicts the data model. | Extend T017 as T025 was extended: "script-check or membership failure → `tools` empty; coverage-check failure → 2 with `vitest` still run and recorded". |
-| U7 | Underspecification | LOW | data-model.md:L47-49 ("`V` holds `exit: 2` and no files"); data-model.md:L52-53, L67-68 (`V` fields, the vitest closed list) | After a failed binary build, the integration entry's other `V` fields are not given. The values of `unhandled` and `outside` are not stated, and neither is whether `problems` holds a string. No string of the vitest closed list obviously fits, apart from `could not start`. An implementer has to choose, and T025 cannot pin the choice. | State the full entry for a failed build in data-model.md, for example `{exit: 2, unhandled: 0, files: [], outside: [], build_errors: [...]}` with or without `problems: ["could not start: binary build failed"]`. Then let T025 pin it. |
-| D1 | Duplication | LOW | contracts/exit-mapping.md:L9 (root row: "manifest present but not a pnpm workspace package"), L11 (suite-level row: "not a workspace member") | Workspace membership is now listed as a 2 cause in two rows. The exit is the same in both, so this affects only reading. | Keep it in the suite-level row (L11), where data-model.md places its string, and drop it from the root row, or have the root row refer to the suite-level row. |
+| G2 | Underspecification | MEDIUM | approvals.md (last `plan` row at `088f398a`); commits `192c3248` and `1b092d7f` (data-model.md:L41-50, contracts/exit-mapping.md:L10-11, plan.md:L153-155, plan.md:L212-214) | The design was amended twice after the latest plan approval: the suite-level check order (membership and script check before any tool, `tools` empty; coverage check after the typecheck, other tools still run), the integration `build_errors` field, no vitest run after a failed build, and the fixed problem string for that case. The artifacts now agree with one another, but no operator approval row covers these amendments. Constitution VIII and IX keep design acceptance with the operator. This is not a conflict as long as the amendments are approved before the tasks gate. | Have the orchestrator record the operator's approval of the `192c3248` and `1b092d7f` amendments with `record-gate.sh`, or name them in the tasks-gate note. |
+| U8 | Underspecification | MEDIUM | tasks.md:L280 (T025: "build failure → 2 with `tools.integration.build_errors` … and no vitest run"); data-model.md:L47-50; tasks.md:L299-301 (T029) | T029 implements the full integration entry after a failed binary build, including `problems: ["could not start: integration binaries did not build"]` and `files: []`, `outside: []`, `unhandled: 0`. The red test T025 pins only the exit, `build_errors` and the absence of a vitest run. An implementation that writes another string, or none, or other `V` values, passes the red tests but contradicts the data model. T002 and T017 pin their problem strings word for word, so this is the one fixed string of the mission that no test pins. | Extend T025's build-failure case: the integration entry equals data-model.md L47-50 (`exit: 2`, `files: []`, `outside: []`, `unhandled: 0`, the fixed `problems` string, `build_errors` present). This is a tasks.md edit only. |
+| I3 | Inconsistency | LOW | contracts/exit-mapping.md:L9 (root row: "manifest present but not a pnpm workspace package"), L11 (suite-level row, membership removed in `1b092d7f`), L25-27 (membership string listed among the suite-level strings); data-model.md:L41-44; plan.md:L148-155 | Workspace membership is a suite-level check in data-model.md, plan D3 and the problem-string paragraph of exit-mapping. The exit table now lists it only in the root row, and the suite-level row's "no tool of the suite runs" covers only the script check. The exit is 2 either way, so this affects only reading. | Move the membership cause back to the suite-level row L11 (with "no tool of the suite runs" covering both membership and the script check), and have the root row keep only the manifest causes. Alternatively, have the root row refer to L11. |
 | U2 | Underspecification | LOW | tasks.md:L72-78 (T001); spec.md:L63-66 (Sequencing, "relayed by the orchestrator"); approvals.md (no merge-in row) | Carried from the previous reports. T001 has an agent merge `origin/main` on the orchestrator's confirmation. The operator's direction exists only as spec prose, with no gate row in approvals.md. | Have the orchestrator record the merge-in decision with `record-gate.sh` before T001, or have T001 name the row it relies on. |
 
 **Coverage Summary Table:**
@@ -46,9 +48,9 @@ artifacts were checked against constitution 1.2.0. `.specify/extensions.yml` reg
 | Requirement Key | Has Task? | Task IDs | Notes |
 |-----------------|-----------|----------|-------|
 | FR-001 exit contract | Yes | T017, T025, T035 | |
-| FR-002 desktop suite | Yes | T014–T017, T019–T021 | Suite-level check order not pinned for desktop (U6) |
+| FR-002 desktop suite | Yes | T014–T017, T019–T021 | Check order pinned (T017) |
 | FR-003 dashboard-web suite | Yes | T023, T025, T028, T029 | Check order pinned (T025) |
-| FR-004 integration tool | Yes | T025, T026, T029 | `build_errors` pinned by T025, not cited by T029 (C3) |
+| FR-004 integration tool | Yes | T025, T026, T029 | `build_errors` implemented (T029); fixed problem string not pinned by T025 (U8) |
 | FR-005 dormant e2e spec | Yes | T024, T025, T029 | |
 | FR-006 test_pathspec | Yes | T016, T020, T024, T028 | |
 | FR-007 shared fixtures | Yes | T016, T024, T028 | |
@@ -83,33 +85,33 @@ artifacts were checked against constitution 1.2.0. `.specify/extensions.yml` reg
 | Runner environment.`STORY_TEST_LEGS` | data-model.md:L33 | T039 (cited, comma-separated, set even when empty) | Covered |
 | Runner environment.`STORY_TEST_LEG_ONLY` | data-model.md:L34 | T039 (cited); test T032 (cited) | Covered |
 | Runner environment.`STORY_TEST_DESKTOP_TYPECHECK` | data-model.md:L35 | T022; test T018 (cited) | Covered |
-| Run result.`suites.desktop` | data-model.md:L39 | T021 (cited) | Covered; the check order is not pinned in T017 (U6) |
+| Run result.`suites.desktop` | data-model.md:L39 | T021 (cited) | Covered |
 | Run result.`suites["dashboard-web"]` | data-model.md:L39-40 | T029 (cited) | Covered |
-| Run result.suite-level `problems` (and check order) | data-model.md:L41-46, L73-75 | T021, T029 (cited); tests T017, T025 (cited) | Covered; strings match the closed list word for word; order pinned by T025 only (U6) |
-| Run result.integration `build_errors` | data-model.md:L47-49 | none (test T025 only) | **Uncovered by an implementing task (C3)**; T025's statement agrees with the canonical text |
-| Run result.not-run record `{"not_run": "package absent"}` | data-model.md:L50-51 | T017, T020 | Covered |
-| Run result.`V.problems` | data-model.md:L52-53 | T002, T007 | Covered |
-| Run result.`T.tool`, `T.variant` | data-model.md:L54 | T019, T021 (cited) | Covered |
-| Run result.`T.suppressed` | data-model.md:L55-57 | T015, T019 | Covered |
-| Run result.`T.problems` | data-model.md:L54, L71-72 | T015, T019 | Covered |
-| Run result.legs entry `prerequisites` | data-model.md:L58-59 | T038 (cited); test T035 (cited) | Covered |
-| Run result.`legs`, `leg_only`, `leg_only_source` | data-model.md:L60 | T038 | Covered |
-| tdd-check.json.`legs`, `legs_differ_at` | data-model.md:L81-83 | T039 | Covered |
+| Run result.suite-level `problems` (and check order) | data-model.md:L41-46, L74-76 | T021, T029 (cited); tests T017, T025 (cited) | Covered; strings match the closed list word for word; order pinned for both suites |
+| Run result.integration `build_errors` (and the entry after a failed build) | data-model.md:L47-50 | T029 (cited); test T025 (cited) | Covered; T025 does not pin the fixed problem string or the other `V` values (U8) |
+| Run result.not-run record `{"not_run": "package absent"}` | data-model.md:L51-52 | T017, T020 | Covered |
+| Run result.`V.problems` | data-model.md:L53-54 | T002, T007 | Covered |
+| Run result.`T.tool`, `T.variant` | data-model.md:L55 | T019, T021 (cited) | Covered |
+| Run result.`T.suppressed` | data-model.md:L56-58 | T015, T019 | Covered |
+| Run result.`T.problems` | data-model.md:L55, L72-73 | T015, T019 | Covered |
+| Run result.legs entry `prerequisites` | data-model.md:L59-60 | T038 (cited); test T035 (cited) | Covered |
+| Run result.`legs`, `leg_only`, `leg_only_source` | data-model.md:L61 | T038 | Covered |
+| tdd-check.json.`legs`, `legs_differ_at` | data-model.md:L82-84 | T039 | Covered |
 | Leg opt-in record.`legs` (sorted, duplicate-free subset) | contracts/legs-record.md:L9-10 | T032, T039 | Covered |
 
-One field has no implementing-task citation (C3). No task-stated constraint contradicts data-model.md: T025's
-`build_errors` clause, "no vitest run" and the `tools` empty / still-run cases match data-model.md L43-49.
+Every constrained field has an implementing-task citation. No task-stated constraint contradicts data-model.md:
+T017's and T025's check-order cases and T025's `build_errors` clause match data-model.md L43-50.
 
 **Constitution Alignment Issues:** none.
 
 - Every red commit (T004, T011, T018, T027, T037, T044) holds only `tooling/speckit/test/**` and requires
   `"tests_only":true` (VIII).
-- A check that did not run is never a pass. Suite-level check failures are 2, a failed integration build is 2, and
-  not-run and skipped records are neutral, never a pass.
+- A check that did not run is never a pass. Suite-level check failures are 2, a failed integration build is 2 with a
+  fixed problem string, and not-run and skipped records are neutral, never a pass.
 - Evidence is redacted and worktree-relative (VII).
 - `legs.json` is written by the orchestrator's script and denied to the implement role (IX).
-- G2 is a gap in the approval record, not a conflict: an operator approval of the `192c3248` amendment before the
-  tasks gate meets VIII and IX.
+- G2 is a gap in the approval record, not a conflict: an operator approval of the `192c3248` and `1b092d7f`
+  amendments before the tasks gate meets VIII and IX.
 
 **Unmapped Tasks:** none. T001 (Phase 0 prerequisite) maps to the spec's Sequencing note, and T040 (ocelle-run
 step) maps to FR-010.
@@ -120,18 +122,18 @@ step) maps to FR-010.
 - Total Tasks: 49 (T001 to T049)
 - Coverage % (requirements with >=1 task): 100
 - Ambiguity Count: 0
-- Duplication Count: 1
+- Duplication Count: 0
 - Critical Issues Count: 0
 
 ### Next Actions
 
-- There are no CRITICAL findings. Resolve the one HIGH finding (C3) before `/speckit-implement` and the tasks gate.
-- C3 (HIGH): in tasks.md, T029 cites data-model.md "Run result file" integration `build_errors`. This is a one-clause
-  edit to tasks.md.
-- G2 (MEDIUM): align plan D3 and D4 with data-model.md L43-49 (this is a `/speckit-plan` amendment). Then the
-  orchestrator records the operator's approval of the `192c3248` amendment, or names it in the tasks-gate note.
-- U6 (MEDIUM): extend T017 with the `desktop` check-order cases, as T025 does for `dashboard-web`.
-- U7, D1 and U2 (LOW): state the full integration entry after a failed build, keep membership in one exit-mapping
-  row, and have the orchestrator record the merge-in decision before T001.
+- There are no CRITICAL or HIGH findings. The feature may proceed to the tasks gate and `/speckit-implement` once G2
+  is settled.
+- G2 (MEDIUM): the orchestrator records the operator's approval of the `192c3248` and `1b092d7f` design amendments
+  with `record-gate.sh`, or names them in the tasks-gate note.
+- U8 (MEDIUM): in tasks.md, extend T025's build-failure case to pin the full integration entry of data-model.md
+  L47-50, including the string `could not start: integration binaries did not build`.
+- I3 and U2 (LOW): move the membership cause back to exit-mapping's suite-level row, and have the orchestrator record
+  the merge-in decision before T001.
 - After any of these edits, re-run `/speckit-squad-analyze`. Any edit to spec, plan, design or tasks makes this
   report stale.
