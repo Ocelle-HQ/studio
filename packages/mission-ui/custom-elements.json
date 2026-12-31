@@ -2701,30 +2701,204 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The External tools screen.",
+          "description": "The External tools screen of Settings: one expandable row per tool of the inventory, with its status, impact and,\non a host that allows it, the custom path editing of the expanded row (Automatic or Custom, a draft, Browse, Test\nconnection, Apply, Reset to automatic), and Rescan. No I/O; read-only where the capabilities offer nothing.",
           "name": "StudioExternalToolsScreen",
           "members": [
             {
               "kind": "field",
               "name": "status",
               "type": {
-                "text": "'loading' | 'error' | 'empty' | 'ready'"
+                "text": "ExternalToolsScreenStatus"
               },
               "default": "'loading'",
-              "description": "The view state.",
+              "description": "The view state (FR-035).",
               "attribute": "status",
               "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "inventory",
+              "type": {
+                "text": "ToolInventory | null"
+              },
+              "default": "null",
+              "description": "The accepted inventory; its rows, in known-tool order, are the screen's rows (FR-014)."
+            },
+            {
+              "kind": "field",
+              "name": "saved",
+              "type": {
+                "text": "SavedLocations"
+              },
+              "default": "'unknown'",
+              "description": "The saved custom location per tool, or `'unknown'` without an accepted snapshot."
+            },
+            {
+              "kind": "field",
+              "name": "capabilities",
+              "type": {
+                "text": "CapabilitySet"
+              },
+              "description": "The resolved capabilities; with `offerAction` they decide which controls render (FR-018)."
+            },
+            {
+              "kind": "field",
+              "name": "rows",
+              "type": {
+                "text": "Readonly<Record<ToolId, RowState>>"
+              },
+              "description": "Each tool's row state from the shell."
+            },
+            {
+              "kind": "field",
+              "name": "rescanPending",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "A rescan is pending (FR-021).",
+              "attribute": "rescan-pending"
+            },
+            {
+              "kind": "field",
+              "name": "patchPending",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "A device-scope patch is pending (FR-040).",
+              "attribute": "patch-pending"
+            },
+            {
+              "kind": "field",
+              "name": "notice",
+              "type": {
+                "text": "ScreenNotice | null"
+              },
+              "default": "null",
+              "description": "The screen-level failure (FR-038); the error state's text when `status` is `error`."
+            },
+            {
+              "kind": "field",
+              "name": "expandTool",
+              "type": {
+                "text": "ToolId | null"
+              },
+              "default": "null",
+              "description": "The route's tool (FR-041), applied on each new `expandSeq`."
+            },
+            {
+              "kind": "field",
+              "name": "expandSeq",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "Increments each time `expandTool` must be applied.",
+              "attribute": "expand-seq"
+            },
+            {
+              "kind": "field",
+              "name": "diagnosticsLink",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The Diagnostics section is offered (FR-016).",
+              "attribute": "diagnostics-link"
+            },
+            {
+              "kind": "field",
+              "name": "announcements",
+              "type": {
+                "text": "readonly Announcement[]"
+              },
+              "default": "[]",
+              "description": "The visit's announcements, spoken in `seq` order, each once, through the one polite live region (FR-022)."
+            }
+          ],
+          "events": [
+            {
+              "name": "studio-tool-test",
+              "type": {
+                "text": "CustomEvent<StudioToolTestDetail>"
+              },
+              "description": "Test connection: the automatic candidate, or the draft as typed in Custom mode"
+            },
+            {
+              "name": "studio-tool-browse",
+              "type": {
+                "text": "CustomEvent<StudioToolBrowseDetail>"
+              },
+              "description": "Browse for the row's tool"
+            },
+            {
+              "name": "studio-settings-patch",
+              "type": {
+                "text": "CustomEvent<StudioSettingsPatchDetail>"
+              },
+              "description": "Apply (sets the device-scope `tools.<tool>.customLocation` to the tested draft) or Reset to automatic (resets it)"
+            },
+            {
+              "name": "studio-tools-rescan",
+              "type": {
+                "text": "CustomEvent<StudioToolsRescanDetail>"
+              },
+              "description": "Rescan, offered with `tools.scan`"
+            },
+            {
+              "name": "studio-open-diagnostics",
+              "type": {
+                "text": "CustomEvent<StudioOpenDiagnosticsDetail>"
+              },
+              "description": "The row's Diagnostics link, rendered only while the Diagnostics section is offered"
             }
           ],
           "attributes": [
             {
               "name": "status",
               "type": {
-                "text": "'loading' | 'error' | 'empty' | 'ready'"
+                "text": "ExternalToolsScreenStatus"
               },
               "default": "'loading'",
-              "description": "The view state.",
+              "description": "The view state (FR-035).",
               "fieldName": "status"
+            },
+            {
+              "name": "rescan-pending",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "A rescan is pending (FR-021).",
+              "fieldName": "rescanPending"
+            },
+            {
+              "name": "patch-pending",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "A device-scope patch is pending (FR-040).",
+              "fieldName": "patchPending"
+            },
+            {
+              "name": "expand-seq",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "Increments each time `expandTool` must be applied.",
+              "fieldName": "expandSeq"
+            },
+            {
+              "name": "diagnostics-link",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The Diagnostics section is offered (FR-016).",
+              "fieldName": "diagnosticsLink"
             }
           ],
           "superclass": {

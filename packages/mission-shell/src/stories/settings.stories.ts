@@ -1,5 +1,5 @@
 // The Settings frame, action and sidebar of the shell (029 contracts/shell-options.md "Shell stories", research R14):
-// SET-S-20 to SET-S-25, one story each, tagged with its id and its width. Synthetic data only: the fixture mission
+// SET-S-20 to SET-S-27, one story each, tagged with its id and its width. Synthetic data only: the fixture mission
 // client and 030's settings fixture host (desktop capabilities). The preview forces the dark theme; the light story sets
 // `data-theme="light"` in a story-level decorator, after the global one. The overlays are opened in `play` through the
 // frame's own controls (the flyout toggle, the hamburger), so the controller holds the state the frame shows.
@@ -26,6 +26,7 @@ const connected = () => storyClient({ state: 'connected', startConnected: true }
 const settingsHost = (): ShellHost => createSettingsFixtureHost({ capabilities: 'desktop' });
 const pipeline = formatRoute({ screen: 'pipeline', missionId: STORY_MISSION_ID });
 const appearance = formatRoute({ screen: 'settings', section: 'appearance' });
+const gitTools = formatRoute({ screen: 'settings', section: 'tools', tool: 'git' });
 
 /** A mission destination's shell with the Settings action, in-development sections offered. */
 const withSettings = (route: string, extra: Partial<ShellOptions> = {}): ShellOptions =>
@@ -118,4 +119,27 @@ export const SetS25: Story = {
     },
   ],
   render: () => renderShell(withSettings(appearance)),
+};
+
+/** SET-S-26: the dashboard host: External tools read-only (no paths, no editing controls, no Rescan). */
+export const SetS26: Story = {
+  tags: ['set-s-26', 'vw-1280'],
+  render: () => renderShell(withSettings(gitTools, { mode: 'dashboard', host: createSettingsFixtureHost({ capabilities: 'dashboard' }) })),
+};
+
+/**
+ * SET-S-27: desktop editing on the controllable host, Git expanded, its Test connection held pending (the host's
+ * `testTool` never answers), so the row shows the testing state.
+ */
+export const SetS27: Story = {
+  tags: ['set-s-27', 'vw-1280'],
+  render: () => renderShell(withSettings(gitTools, { host: { ...settingsHost(), testTool: () => new Promise(() => undefined) } })),
+  play: async ({ canvasElement }) => {
+    await frameOf(canvasElement);
+    const screen = canvasElement.querySelector<HTMLElement & { updateComplete: Promise<unknown> }>('studio-external-tools-screen');
+    if (screen === null) throw new Error('settings story: no studio-external-tools-screen rendered');
+    await screen.updateComplete;
+    screen.shadowRoot?.querySelector<HTMLElement>('ocelle-disclosure[data-tool="git"] [data-control="test"]')?.shadowRoot?.querySelector<HTMLElement>('.control')?.click();
+    await screen.updateComplete;
+  },
 };

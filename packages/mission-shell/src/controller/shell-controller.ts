@@ -8,6 +8,7 @@ import type {
   DriftCopyResult,
   DriftFindingKey,
   FolderEntry,
+  IntentName,
   OpsLoadMoreError,
   RetryLoadDetail,
   ShellNavigateDetail,
@@ -30,6 +31,7 @@ import type {
   SkSelectFindingDetail,
   SkSelectWorkPackageDetail,
   SkViewArtifactsDetail,
+  StudioOpenDiagnosticsDetail,
   ToggleDrawerDetail,
   ToggleFlyoutDetail,
   TreeToggleDetail,
@@ -133,6 +135,13 @@ export interface IntentCommands {
   browseFolder(detail: SkBrowseFolderDetail): Promise<void>;
   confirmOpenProject(detail: SkConfirmOpenProjectDetail): void;
   retryFolders(detail: RetryLoadDetail): Promise<void>;
+  /** An External tools intent (029 data-model "Intent commands"): handed, undecoded, to the settings port; nothing without one. */
+  settingsIntent(name: IntentName, detail: unknown): void;
+  /**
+   * `studio-open-diagnostics` (029 FR-039): a push to Diagnostics, with the detail's tool, only when the settings port
+   * decodes the detail and the Diagnostics section is offered; otherwise nothing.
+   */
+  openDiagnostics(detail: StudioOpenDiagnosticsDetail): void;
 }
 
 export interface ShellController {
@@ -896,6 +905,14 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     return missionId === undefined || kind === undefined || artifactPath === undefined ? null : { missionId, kind, artifactPath };
   }
 
+  /** `studio-open-diagnostics` (029 FR-039): decoded by the port first; a push only while Diagnostics is offered. */
+  function openDiagnostics(detail: StudioOpenDiagnosticsDetail): void {
+    if (destroyed) return;
+    const decoded = port?.decodeDiagnostics?.(detail) ?? null;
+    if (decoded === null || offerFor(client)?.includes('diagnostics') !== true) return;
+    navigate(decoded.tool === undefined ? { screen: 'settings', section: 'diagnostics' } : { screen: 'settings', section: 'diagnostics', tool: decoded.tool });
+  }
+
   const intentCommands: IntentCommands = {
     mode,
     navigateHref: (d) => go(hrefDestination(d)),
@@ -926,6 +943,8 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     browseFolder: (d) => controller.browseFolder(text(d, 'location') ?? ''),
     confirmOpenProject: (d) => controller.confirmOpenProject(text(d, 'location') ?? ''),
     retryFolders: (d) => (text(d, 'target') === 'folders' ? controller.retryFolders() : Promise.resolve()),
+    settingsIntent: (name, d) => port?.intent?.(name, d),
+    openDiagnostics,
   };
 
   const controller: ShellController = {

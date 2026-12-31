@@ -84,6 +84,16 @@ const rowOf = (el: HTMLElement, tool: ToolId): HTMLElement => must(root(el).quer
 const controlOf = (el: HTMLElement, tool: ToolId, name: string): HTMLElement => must(rowOf(el, tool).querySelector<HTMLElement>(`[data-control="${name}"]`), `${tool} ${name}`);
 const inner = (host: HTMLElement): HTMLElement => must(host.shadowRoot?.querySelector<HTMLElement>('.control'), 'the inner control');
 const nameOf = (control: HTMLElement): string => (control.getAttribute('aria-label') ?? control.textContent ?? '').replace(/\s+/g, ' ').trim();
+/**
+ * An ocelle-button's accessible name: with no `aria-label` or `label`, its inner control is named by its content, the
+ * host's slotted text (ocelle-button's naming order).
+ */
+function buttonName(host: HTMLElement): string {
+  const control = inner(host);
+  expect(control.getAttribute('aria-label')).toBeNull();
+  expect(control.querySelector('slot:not([name])')).not.toBeNull();
+  return nameOf(host);
+}
 
 /** The deepest focused element, through shadow roots. */
 function deepActive(): Element | null {
@@ -106,11 +116,11 @@ function screenHost(el: HTMLElement, node: Element | null): Element | null {
 describe('names and states (FR-018, FR-028)', () => {
   it('each control has its accessible name', async () => {
     const el = await mountScreen({ saved: GIT_SAVED, expandTool: 'git', expandSeq: 1, diagnosticsLink: true });
-    expect(nameOf(inner(controlOf(el, 'git', 'test')))).toBe('Test connection');
-    expect(nameOf(inner(controlOf(el, 'git', 'browse')))).toBe('Browse');
-    expect(nameOf(inner(controlOf(el, 'git', 'apply')))).toBe('Apply');
-    expect(nameOf(inner(controlOf(el, 'git', 'reset')))).toBe('Reset to automatic');
-    expect(nameOf(inner(must(root(el).querySelector<HTMLElement>('[data-control="rescan"]'), 'Rescan')))).toBe('Rescan');
+    expect(buttonName(controlOf(el, 'git', 'test'))).toBe('Test connection');
+    expect(buttonName(controlOf(el, 'git', 'browse'))).toBe('Browse');
+    expect(buttonName(controlOf(el, 'git', 'apply'))).toBe('Apply');
+    expect(buttonName(controlOf(el, 'git', 'reset'))).toBe('Reset to automatic');
+    expect(buttonName(must(root(el).querySelector<HTMLElement>('[data-control="rescan"]'), 'Rescan'))).toBe('Rescan');
     expect(controlOf(el, 'git', 'draft').getAttribute('label')).toBe('Custom location');
     expect(controlOf(el, 'git', 'mode').getAttribute('label')).toBe('Path for Git');
     expect(nameOf(controlOf(el, 'git', 'diagnostics'))).toBe('Diagnostics for Git');

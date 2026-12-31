@@ -4,6 +4,7 @@
 // The first import brings in the `*.css?inline` declaration of mission-ui, whose sources the type imports pull in.
 import '@moes-media/mission-ui/src/css-inline';
 import type {
+  Announcement,
   ArtifactContentStatus,
   ArtifactContentView,
   ArtifactLabelHooks,
@@ -13,6 +14,7 @@ import type {
   ArtifactStatus,
   ArtifactTab,
   ArtifactVocabulary,
+  CapabilitySet,
   CurrentMark,
   DetailStatus,
   DriftCopyResult,
@@ -20,6 +22,7 @@ import type {
   DriftMissionName,
   DriftReportView,
   DriftScreenStatus,
+  ExternalToolsScreenStatus,
   FilterOption,
   FolderEntry,
   LabelHooks,
@@ -37,6 +40,9 @@ import type {
   ProjectEntry,
   ProjectLabelHooks,
   RetryLoadDetail,
+  RowState,
+  SavedLocations,
+  ScreenNotice,
   ShellIcon,
   ShellLayout,
   ShellMission,
@@ -66,8 +72,15 @@ import type {
   SkSelectFindingDetail,
   SkSelectWorkPackageDetail,
   SkViewArtifactsDetail,
+  StudioOpenDiagnosticsDetail,
+  StudioSettingsPatchDetail,
+  StudioToolBrowseDetail,
+  StudioToolTestDetail,
+  StudioToolsRescanDetail,
   ToggleDrawerDetail,
   ToggleFlyoutDetail,
+  ToolId,
+  ToolInventory,
   TreeNode,
   TreeToggleDetail,
   ViewState,
@@ -264,8 +277,24 @@ declare module 'svelte/elements' {
       'onsk-retry-load'?: (event: CustomEvent<SkRetryLoadDetail>) => void;
       'onsk-select-work-package'?: (event: CustomEvent<SkSelectWorkPackageDetail>) => void;
     };
-    'studio-external-tools-screen': Omit<HTMLAttributes<HTMLElement>, 'status'> & {
-      status?: 'loading' | 'error' | 'empty' | 'ready';
+    'studio-external-tools-screen': Omit<HTMLAttributes<HTMLElement>, 'announcements' | 'capabilities' | 'diagnosticsLink' | 'expandSeq' | 'expandTool' | 'inventory' | 'notice' | 'patchPending' | 'rescanPending' | 'rows' | 'saved' | 'status'> & {
+      announcements?: readonly Announcement[];
+      capabilities?: CapabilitySet;
+      diagnosticsLink?: boolean;
+      expandSeq?: number;
+      expandTool?: ToolId | null;
+      inventory?: ToolInventory | null;
+      notice?: ScreenNotice | null;
+      patchPending?: boolean;
+      rescanPending?: boolean;
+      rows?: Readonly<Record<ToolId, RowState>>;
+      saved?: SavedLocations;
+      status?: ExternalToolsScreenStatus;
+      'onstudio-open-diagnostics'?: (event: CustomEvent<StudioOpenDiagnosticsDetail>) => void;
+      'onstudio-settings-patch'?: (event: CustomEvent<StudioSettingsPatchDetail>) => void;
+      'onstudio-tool-browse'?: (event: CustomEvent<StudioToolBrowseDetail>) => void;
+      'onstudio-tool-test'?: (event: CustomEvent<StudioToolTestDetail>) => void;
+      'onstudio-tools-rescan'?: (event: CustomEvent<StudioToolsRescanDetail>) => void;
     };
   }
 }
@@ -342,6 +371,12 @@ export interface MissionUiIntents {
     'sk-retry-load': SkRetryLoadDetail;
     'sk-select-work-package': SkSelectWorkPackageDetail;
   };
-  'studio-external-tools-screen': Record<never, never>;
+  'studio-external-tools-screen': {
+    'studio-open-diagnostics': StudioOpenDiagnosticsDetail;
+    'studio-settings-patch': StudioSettingsPatchDetail;
+    'studio-tool-browse': StudioToolBrowseDetail;
+    'studio-tool-test': StudioToolTestDetail;
+    'studio-tools-rescan': StudioToolsRescanDetail;
+  };
 }
 export type MissionUiTag = keyof MissionUiIntents;

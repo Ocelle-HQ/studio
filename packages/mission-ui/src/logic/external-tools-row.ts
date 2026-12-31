@@ -1,6 +1,8 @@
 // The row model of the External tools screen (029 data-model "Element-internal row state", contracts/external-tools-
 // screen.md; research R7, R8). Pure: the element keeps one `ElementRow` per tool and asks these functions what to do.
-// Scaffold (029 T053): signatures only; the behaviour lands in T042.
+// Every intent detail is built here from 030's constants (FR-019, FR-028): the element only dispatches what
+// `intentDetail` returns. Which controls render is 030's `offerAction` (FR-016, FR-018).
+import { ACTIONS, AVAILABILITIES, CAPABILITIES, LOCATION_FIELD_PREFIX, LOCATION_FIELD_SUFFIX, SCHEMA_VERSION, SCOPES, SOURCE_KINDS, offerAction } from '../contract/settings/index.js';
 import type { CapabilitySet, Scope, SourceKind, ToolId, ToolInventory, ToolObservation } from '../contract/settings/index.js';
 import type { Announcement, RowState, SavedLocations, TestCandidate } from './external-tools-types.js';
 
@@ -92,78 +94,191 @@ export interface IntentDetails {
   readonly 'open-diagnostics': StudioOpenDiagnosticsDetail;
 }
 
+const [AUTOMATIC, CUSTOM] = SOURCE_KINDS;
+const [, , AVAILABLE] = AVAILABILITIES;
+const [, DEVICE] = SCOPES;
+const [, , , SCAN, , , EDIT_PATH] = CAPABILITIES;
+const [TEST, BROWSE, SET_PATH, RESET, , DIAGNOSTICS] = ACTIONS;
+
+/** The device-scope patch path of a tool's custom location: `tools.<tool>.customLocation`. */
+const locationField = (tool: ToolId): string => `${LOCATION_FIELD_PREFIX}${tool}${LOCATION_FIELD_SUFFIX}`;
+
+/** Two candidates are the same: the same kind and, for a custom one, the same location. */
+function sameCandidate(a: TestCandidate | null, b: TestCandidate | null): boolean {
+  if (a === null || b === null) return a === b;
+  if (a.kind !== b.kind) return false;
+  return a.kind === AUTOMATIC || (b.kind !== AUTOMATIC && a.location === b.location);
+}
+
+/** A new row: no mode until its first expansion, an empty draft, revision 0, nothing acted on. */
 export function createRow(): ElementRow {
-  throw new Error('createRow: not implemented');
+  return { mode: null, draft: '', revision: 0, testIssuedAt: null, browseIssuedAt: null, lastBrowsedSeq: 0, lastApplied: 0, lastReset: 0 };
 }
+
+/**
+ * The row's first expansion seeds its mode from the snapshot only (FR-018): Custom with an empty draft when a custom
+ * location is saved for the tool, Automatic otherwise (none saved, or unknown). A seeded row is returned unchanged.
+ */
 export function seedRow(row: ElementRow, saved: SavedLocations, tool: ToolId): ElementRow {
-  void [row, saved, tool];
-  throw new Error('seedRow: not implemented');
+  if (row.mode !== null) return row;
+  const location = typeof saved === 'string' ? null : saved[tool];
+  return { ...row, mode: typeof location === 'string' ? CUSTOM : AUTOMATIC, draft: '' };
 }
+
+/** An edit of the draft: its text, and the next revision, even for the same text (FR-018). */
 export function editDraft(row: ElementRow, value: string): ElementRow {
-  void [row, value];
-  throw new Error('editDraft: not implemented');
+  return { ...row, draft: value, revision: row.revision + 1 };
 }
+
+/** A switch of mode is an edit (FR-018); choosing the current mode changes nothing. */
 export function chooseMode(row: ElementRow, mode: RowMode): ElementRow {
-  void [row, mode];
-  throw new Error('chooseMode: not implemented');
+  return row.mode === mode ? row : { ...row, mode, revision: row.revision + 1 };
 }
+
+/** The candidate Test connection probes: automatic, or the draft as typed in Custom mode. */
 export function currentCandidate(row: ElementRow): TestCandidate {
-  void [row];
-  throw new Error('currentCandidate: not implemented');
+  return row.mode === CUSTOM ? { kind: CUSTOM, location: row.draft } : { kind: AUTOMATIC };
 }
+
+/** Test connection was emitted: records its candidate and the draft's revision. */
 export function issueTest(row: ElementRow): ElementRow {
-  void [row];
-  throw new Error('issueTest: not implemented');
+  return { ...row, testIssuedAt: { candidate: currentCandidate(row), revision: row.revision } };
 }
+
+/** Browse was emitted: records the draft's revision. */
 export function issueBrowse(row: ElementRow): ElementRow {
-  void [row];
-  throw new Error('issueBrowse: not implemented');
+  return { ...row, browseIssuedAt: { revision: row.revision } };
 }
+
+/**
+ * The draft is tested (FR-018, FR-037): the row's accepted test answered `available` for the current candidate, and
+ * that candidate was issued at the current revision (any edit since, even back to the same text, drops it).
+ */
 export function testedOk(row: ElementRow, state: RowState): boolean {
-  void [row, state];
-  throw new Error('testedOk: not implemented');
+  const test = state.test;
+  const issued = row.testIssuedAt;
+  if (test === null || issued === null || !test.outcome.ok) return false;
+  if (test.outcome.observation.availability !== AVAILABLE || issued.revision !== row.revision) return false;
+  const current = currentCandidate(row);
+  return sameCandidate(test.candidate, current) && sameCandidate(issued.candidate, current);
 }
+
+/** A test of the current candidate is pending. */
+const testPending = (row: ElementRow, state: RowState): boolean => state.pending === TEST && sameCandidate(state.pendingCandidate, currentCandidate(row));
+
+/** Test connection can be sent: a non-empty draft in Custom mode (always in Automatic), not already pending (FR-021). */
 export function testSubmittable(row: ElementRow, state: RowState): boolean {
-  void [row, state];
-  throw new Error('testSubmittable: not implemented');
+  return (row.mode !== CUSTOM || row.draft !== '') && !testPending(row, state);
 }
+
+/** Apply can be sent (FR-018, FR-040): Custom mode, a non-empty tested draft, no row request, no device patch pending. */
 export function applySubmittable(row: ElementRow, state: RowState, patchPending: boolean): boolean {
-  void [row, state, patchPending];
-  throw new Error('applySubmittable: not implemented');
+  return row.mode === CUSTOM && row.draft !== '' && testedOk(row, state) && state.pending === null && !patchPending;
 }
+
+/**
+ * The row's reaction to a new row state (FR-023, research R8): a new browse answer becomes the draft when the row is in
+ * Custom mode and the draft was not edited since the browse was issued (or, with no browse emitted, never edited); a
+ * new `applied` clears the draft and moves focus to the draft field; a new `resetToAutomatic` sets Automatic, discards
+ * the draft and moves focus to the mode choice; a browse that settled with no answer and no failure (cancelled) keeps
+ * focus on Browse. A row not yet expanded only records what it has seen.
+ */
 export function reactToRowState(row: ElementRow, previous: RowState, next: RowState): { readonly row: ElementRow; readonly focus: FocusTarget | null } {
-  void [row, previous, next];
-  throw new Error('reactToRowState: not implemented');
+  let out = row;
+  let focus: FocusTarget | null = null;
+  const browsed = next.browsed;
+  if (browsed !== null && browsed.seq > out.lastBrowsedSeq && out.mode !== null) {
+    const unedited = out.browseIssuedAt === null ? out.revision === 0 : out.revision === out.browseIssuedAt.revision;
+    out = out.mode === CUSTOM && unedited ? { ...out, draft: browsed.location, revision: out.revision + 1, lastBrowsedSeq: browsed.seq } : { ...out, lastBrowsedSeq: browsed.seq };
+  }
+  if (next.applied > out.lastApplied) {
+    out = out.mode === null ? { ...out, lastApplied: next.applied } : { ...out, draft: '', revision: out.revision + 1, lastApplied: next.applied };
+    if (out.mode !== null) focus = 'field';
+  }
+  if (next.resetToAutomatic > out.lastReset) {
+    out = out.mode === null ? { ...out, lastReset: next.resetToAutomatic } : { ...out, mode: AUTOMATIC, draft: '', revision: out.revision + 1, lastReset: next.resetToAutomatic };
+    if (out.mode !== null) focus = 'mode';
+  }
+  const cancelled = previous.pending === BROWSE && next.pending === null && next.browsed === previous.browsed && next.failure === previous.failure;
+  if (focus === null && cancelled) focus = 'browse';
+  return { row: out, focus };
 }
+
+const flags = (busy: boolean, disabled: boolean): ControlFlags => ({ busy, disabled: !busy && disabled });
+
+/**
+ * A control's state (research R7): `busy` while its own request is pending (it keeps focus and reports `aria-busy`),
+ * `disabled` behind a gate the user did not cause by activating it (an empty or untested draft).
+ */
 export function controlFlags(control: RowControl, row: ElementRow, state: RowState, patchPending: boolean): ControlFlags {
-  void [control, row, state, patchPending];
-  throw new Error('controlFlags: not implemented');
+  switch (control) {
+    case 'test':
+      return flags(testPending(row, state), row.mode === CUSTOM && row.draft === '');
+    case 'browse':
+      return flags(state.pending === BROWSE, false);
+    case 'apply':
+      return flags(patchPending, !applySubmittable(row, state, false));
+    case 'reset':
+      return flags(patchPending, false);
+  }
 }
+
+/** Rescan is busy while a rescan is pending (FR-021). */
 export function rescanFlags(rescanPending: boolean): ControlFlags {
-  void [rescanPending];
-  throw new Error('rescanFlags: not implemented');
+  return flags(rescanPending, false);
 }
+
+/**
+ * The controls a row renders (FR-016, FR-018), each through 030's `offerAction`: the Diagnostics link only while the
+ * Diagnostics section is offered; never a setup guidance control. The location only with `tools.edit-path` (FR-014).
+ */
 export function offeredControls(observation: ToolObservation, capabilities: CapabilitySet, diagnosticsLink: boolean): OfferedControls {
-  void [observation, capabilities, diagnosticsLink];
-  throw new Error('offeredControls: not implemented');
+  return {
+    test: offerAction(observation, capabilities, TEST),
+    browse: offerAction(observation, capabilities, BROWSE),
+    apply: offerAction(observation, capabilities, SET_PATH),
+    reset: offerAction(observation, capabilities, RESET),
+    diagnostics: diagnosticsLink && offerAction(observation, capabilities, DIAGNOSTICS),
+    path: capabilities.has(EDIT_PATH),
+  };
 }
+
+/** Rescan renders only with `tools.scan` (FR-018). */
 export function rescanOffered(capabilities: CapabilitySet): boolean {
-  void [capabilities];
-  throw new Error('rescanOffered: not implemented');
+  return capabilities.has(SCAN);
 }
+
+/**
+ * The route's tool (FR-041): a new `expandSeq` expands `expandTool` and only it (none when the inventory has no row for
+ * it, or no tool); the same `expandSeq`, as with a later inventory, changes nothing.
+ */
 export function applyExpand(state: ExpandState, view: { readonly expandTool: ToolId | null; readonly expandSeq: number; readonly inventory: ToolInventory | null }): ExpandState {
-  void [state, view];
-  throw new Error('applyExpand: not implemented');
+  if (view.expandSeq === state.lastExpandSeq) return state;
+  const tool = view.expandTool;
+  const shown = tool !== null && (view.inventory?.tools.some((row) => row.tool === tool) ?? false);
+  return { expanded: shown ? tool : null, lastExpandSeq: view.expandSeq };
 }
+
+/** A disclosure toggle (FR-017): opening a row expands it and closes the others; closing the expanded row leaves none. */
 export function toggleExpanded(expanded: ToolId | null, tool: ToolId, open: boolean): ToolId | null {
-  void [expanded, tool, open];
-  throw new Error('toggleExpanded: not implemented');
+  if (open) return tool;
+  return expanded === tool ? null : expanded;
 }
+
+/** The announcements still to speak, in `seq` order: every one after the last spoken (FR-022). */
 export function unspoken(announcements: readonly Announcement[], lastSpokenSeq: number): readonly Announcement[] {
-  void [announcements, lastSpokenSeq];
-  throw new Error('unspoken: not implemented');
+  return announcements.filter((announcement) => announcement.seq > lastSpokenSeq).sort((a, b) => a.seq - b.seq);
 }
+
+/** The exact detail of each fired intent (contracts/external-tools-screen.md § Events), from 030's constants. */
 export function intentDetail<A extends RowAction>(action: A, tool: ToolId, mode: RowMode, draft: string): IntentDetails[A] {
-  void [action, tool, mode, draft];
-  throw new Error('intentDetail: not implemented');
+  const details: { readonly [K in RowAction]: () => IntentDetails[K] } = {
+    test: () => ({ schemaVersion: SCHEMA_VERSION, tool, candidate: mode === CUSTOM ? { kind: CUSTOM, location: draft } : { kind: AUTOMATIC } }),
+    browse: () => ({ schemaVersion: SCHEMA_VERSION, tool }),
+    apply: () => ({ schemaVersion: SCHEMA_VERSION, scope: DEVICE, set: { [locationField(tool)]: draft } }),
+    reset: () => ({ schemaVersion: SCHEMA_VERSION, scope: DEVICE, reset: [locationField(tool)] }),
+    rescan: () => ({ schemaVersion: SCHEMA_VERSION }),
+    'open-diagnostics': () => ({ schemaVersion: SCHEMA_VERSION, tool }),
+  };
+  return details[action]();
 }

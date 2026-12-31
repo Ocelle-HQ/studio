@@ -103,10 +103,17 @@ const inner = (host: HTMLElement): HTMLElement => must(host.shadowRoot?.querySel
 const intents = (): { type: string; detail: unknown }[] => reached.filter((event) => INTENTS.includes(event.type)).map(({ type, detail }) => ({ type, detail }));
 
 describe('the document-level event list', () => {
-  it('positive control: an event dispatched from inside the screen’s shadow root, bubbling and composed, is recorded', async () => {
+  it('positive control: an Ocelle event and an intent dispatched by the screen host, bubbling and composed, are recorded', async () => {
+    const el = await mountScreen();
+    el.dispatchEvent(new CustomEvent('ocelle-button-activate', { bubbles: true, composed: true, detail: {} }));
+    el.dispatchEvent(new CustomEvent('studio-tools-rescan', { bubbles: true, composed: true, detail: { schemaVersion: 1 } }));
+    expect(reached.map((event) => event.type)).toEqual(['ocelle-button-activate', 'studio-tools-rescan']);
+  });
+
+  it('an Ocelle event raised inside the screen’s shadow root is stopped there', async () => {
     const el = await mountScreen();
     rowOf(el, 'git').dispatchEvent(new CustomEvent('ocelle-button-activate', { bubbles: true, composed: true, detail: {} }));
-    expect(reached.map((event) => event.type)).toEqual(['ocelle-button-activate']);
+    expect(reached).toEqual([]);
   });
 
   it('every intent bubbles and is composed; no Ocelle event leaves the screen', async () => {

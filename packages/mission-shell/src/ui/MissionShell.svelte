@@ -121,6 +121,8 @@
   const snapshot = $derived(mirror.snapshot);
   const navigation = $derived(navigationOf(snapshot));
   const Screen = $derived(SCREENS[snapshot.destination.screen]);
+  // The External tools screen's data while External tools is shown (029 FR-035); other sections keep the placeholder.
+  const tools = $derived(snapshot.settings.tools);
 </script>
 
 <sk-mission-shell
@@ -147,5 +149,24 @@
   {/if}
   <Trees {snapshot} />
   <ConnectionBanner {snapshot} />
-  <Screen {snapshot} {controller} />
+  {#if tools !== null}
+    <!-- External tools (029 phase 4): one element per visit, kept across route changes within the section. -->
+    <studio-external-tools-screen
+      use:bindIntents={{ tag: 'studio-external-tools-screen', controller }}
+      status={tools.status}
+      inventory={tools.inventory}
+      saved={tools.saved}
+      capabilities={tools.capabilities}
+      rows={tools.rows}
+      rescanPending={tools.rescanPending}
+      patchPending={tools.patchPending}
+      notice={tools.notice}
+      expandTool={tools.expandTool}
+      expandSeq={tools.expandSeq}
+      diagnosticsLink={tools.diagnosticsLink}
+      announcements={tools.announcements}
+    ></studio-external-tools-screen>
+  {:else}
+    <Screen {snapshot} {controller} />
+  {/if}
 </sk-mission-shell>

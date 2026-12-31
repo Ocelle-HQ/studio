@@ -630,10 +630,10 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
 
 ### Tests (red) for Phase 4
 
-- [ ] T036 Run `.specify/extensions/story/scripts/base.sh 4` before any change.
+- [X] T036 Run `.specify/extensions/story/scripts/base.sh 4` before any change.
   Prerequisites: phase 3 complete.
   Adds: `specs/029-shell-settings-tools/reviews/phase-4/base.sha` (by `base.sh`).
-- [ ] T053 Scaffold commit (signatures only for the new feature modules, plus the behaviour-preserving extraction of
+- [X] T053 Scaffold commit (signatures only for the new feature modules, plus the behaviour-preserving extraction of
   the manifest rules, research R12; no test file, no behaviour change; tasks header "Story tooling rules"): create
   `packages/mission-ui/src/logic/external-tools-row.ts` and `packages/mission-ui/src/logic/external-tools-copy.ts`
   (their exports with signatures, no behaviour);
@@ -663,7 +663,7 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   Modifies: `scripts/check-manifest.mjs` (uses `scripts/manifest-rules.mjs`, behaviour unchanged); only if
   `manifest:check` needs it, `packages/mission-ui/custom-elements.json`,
   `packages/mission-shell/src/generated/elements.d.ts`.
-- [ ] T037 [P] [US3] [US4] Create `packages/mission-shell/test/logic/external-tools-row.test.ts` importing
+- [X] T037 [P] [US3] [US4] Create `packages/mission-shell/test/logic/external-tools-row.test.ts` importing
   `packages/mission-ui/src/logic/external-tools-row.ts` by its file path as a relative specifier
   (`../../../mission-ui/src/logic/external-tools-row`; tasks header): mode seeding on first expansion, edits
   bumping `revision`, the Test and Apply gates (`testedOk` only for an `available` observation of the current draft
@@ -680,7 +680,7 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   `testedOk`).
   Prerequisites: T053.
   Adds: `packages/mission-shell/test/logic/external-tools-row.test.ts`.
-- [ ] T038 [P] [US3] [US4] Create `packages/mission-shell/test/logic/external-tools-copy.test.ts`, importing
+- [X] T038 [P] [US3] [US4] Create `packages/mission-shell/test/logic/external-tools-copy.test.ts`, importing
   `packages/mission-ui/src/logic/external-tools-copy.ts` as `../../../mission-ui/src/logic/external-tools-copy`
   (relative specifier; tasks header): every failure
   code × request kind, every copy key of `data-model.md` § Copy; `statusKey` for each row of the status-key table of
@@ -698,14 +698,14 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   loading text equal to no scan-state label (loading does not look like a scan state).
   Prerequisites: T053.
   Adds: `packages/mission-shell/test/logic/external-tools-copy.test.ts`.
-- [ ] T039 [P] [US3] [US4] Create `packages/mission-shell/test/logic/settings-intent-table.test.ts`: the four
+- [X] T039 [P] [US3] [US4] Create `packages/mission-shell/test/logic/settings-intent-table.test.ts`: the four
   External tools intents forward to `settingsIntent`, `studio-open-diagnostics` to `openDiagnostics` (pushes
   `settings/diagnostics[/<tool>]` only when the detail decodes and Diagnostics is offered), no entry for
   `studio-open-setup-guidance`, keys `satisfies` 030's intent-name type (`data-model.md` intent commands
   `settingsIntent`, `openDiagnostics`).
   Prerequisites: T053.
   Adds: `packages/mission-shell/test/logic/settings-intent-table.test.ts`.
-- [ ] T040 [P] [US3] Create `packages/mission-shell/test/logic/external-tools-manifest.test.ts`: the element's
+- [X] T040 [P] [US3] Create `packages/mission-shell/test/logic/external-tools-manifest.test.ts`: the element's
   events in `packages/mission-ui/custom-elements.json` equal 030's constants for the five fired intents and omit
   `studio-open-setup-guidance` (research R12). Extend `packages/mission-shell/test/logic/settings-module-graph.test.ts`
   to the mission-ui logic modules. Create `scripts/check-manifest.test.mjs`, which imports `eventPrefixProblem` and
@@ -723,7 +723,7 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   Prerequisites: T053.
   Adds: `packages/mission-shell/test/logic/external-tools-manifest.test.ts`, `scripts/check-manifest.test.mjs`.
   Modifies: `packages/mission-shell/test/logic/settings-module-graph.test.ts`.
-- [ ] T046 [P] [US3] [US4] [US5] Supplementary browser tests (not red evidence), written before the implementation,
+- [X] T046 [P] [US3] [US4] [US5] Supplementary browser tests (not red evidence), written before the implementation,
   in mission-shell (story-runner amendment, operator option b: the story tooling runs no `packages/mission-ui/test/`
   file, so these are svelte-check-only for it, type-checked in CI by mission-shell's `typecheck` and run focused in
   mission-shell's `unit` project; research R9 "Placement of the element's browser tests in mission-shell"):
@@ -762,7 +762,7 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   `packages/mission-shell/test/shell/studio-external-tools-screen.editing.test.ts`,
   `packages/mission-shell/test/shell/studio-external-tools-screen.a11y.test.ts`,
   `packages/mission-shell/test/shell/studio-external-tools-screen.events.test.ts`.
-- [ ] T041 Commit T037–T040 and T046 alone, signed off: `test(029-shell-settings-tools): phase 4 red — external tools
+- [X] T041 Commit T037–T040 and T046 alone, signed off: `test(029-shell-settings-tools): phase 4 red — external tools
   screen and wiring`. Run `.specify/extensions/story/scripts/red.sh 4 phase`; check `"red":true` and
   `"recorded":true` (the commit changes only `test_pathspec` files: no `package.json`, T040);
   check that `red-phase.log` shows `scripts/check-manifest.test.mjs` failing on the `studio-x` plant in the `node`
@@ -775,7 +775,7 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
 
 ### Implementation for Phase 4
 
-- [ ] T042 [US3] [US4] Implement, over T053's scaffold, `packages/mission-ui/src/logic/external-tools-row.ts` and
+- [X] T042 [US3] [US4] Implement, over T053's scaffold, `packages/mission-ui/src/logic/external-tools-row.ts` and
   `packages/mission-ui/src/logic/external-tools-copy.ts` (pure; rules and copy of `contracts/external-tools-screen.md`
   and `data-model.md` element-internal row state and § Copy): the row model includes `intentDetail`; the copy table
   includes `statusKey` and its labels, `impactText` over 030's `viewingImpact` with the causes, the Spec Kit CLI
@@ -783,7 +783,7 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   statement, saved-location texts, loading and empty-state texts).
   Prerequisites: T041.
   Modifies: both files.
-- [ ] T043 [US3] [US4] [US5] Implement, over T053's scaffold, the element
+- [X] T043 [US3] [US4] [US5] Implement, over T053's scaffold, the element
   `packages/mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen.ts` on Ocelle elements
   (`contracts/external-tools-screen.md`); the module imports, for registration, the exact `@ocelle/elements` export
   of each `ocelle-*` element it renders (for example `@ocelle/elements/ocelle-button.js`) and no other, never the
@@ -803,7 +803,7 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   Modifies: `packages/mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen.ts`,
   `packages/mission-ui/src/elements/studio-external-tools-screen/fixtures.ts`, `packages/mission-ui/src/index.ts`,
   `packages/mission-ui/custom-elements.json`, `packages/mission-ui/CHANGELOG.md`.
-- [ ] T044 [US3] [US4] Accept the `studio-` prefix beside `sk-` in `eventPrefixProblem` of `scripts/manifest-rules.mjs`
+- [X] T044 [US3] [US4] Accept the `studio-` prefix beside `sk-` in `eventPrefixProblem` of `scripts/manifest-rules.mjs`
   (T053), keeping the literal-name rule in `scanDispatches`, so `scripts/manifest-rules.mjs` and through it
   `scripts/check-manifest.mjs` accept `studio-` (change `scripts/check-manifest.mjs` itself only if its message or
   wiring needs it), and add `scripts/check-manifest.test.mjs` (T040) to `test:scripts` in `package.json`. Regenerate `packages/mission-shell/src/generated/elements.d.ts`; add the table entries to
@@ -818,7 +818,7 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
   `packages/mission-shell/src/generated/elements.d.ts`,
   `packages/mission-shell/src/intents/table.ts`, `packages/mission-shell/src/controller/shell-controller.ts`,
   `packages/mission-shell/src/ui/MissionShell.svelte`, `eslint.data-driven.config.mjs` (conditional).
-- [ ] T045 [P] [US3] [US4] [US5] Stories SET-S-01 to SET-S-15 in
+- [X] T045 [P] [US3] [US4] [US5] Stories SET-S-01 to SET-S-15 in
   `packages/mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen.stories.ts` (title
   `External tools screen`, healthy and degraded states, inside `shellFrame` with the `settings` layout and width
   tags, light variants) and SET-S-26, SET-S-27 in `packages/mission-shell/src/stories/settings.stories.ts`; extend
