@@ -340,8 +340,11 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
 
 ## R9. Where each check runs (CI is lean; dormant gates; operator forks F5 = a, F6 = a, F9 = a)
 
-- **Red evidence is CI-gated Node logic tests** (`pnpm --filter @moes-media/mission-shell test:logic`, "Gate:
-  mission-shell"). `red.sh` and `tdd-check` record only these: mission-shell tests outside `test/logic/` run under
+- **Red evidence is CI-gated Node tests**: mission-shell's `logic` project
+  (`pnpm --filter @moes-media/mission-shell test:logic`, "Gate: mission-shell"), and the story tooling's `node` suite
+  for root `scripts/*.test.mjs` (`tooling/speckit/bin/story-test.sh`; phase 4's `scripts/check-manifest.test.mjs`,
+  "Test seam for the gate" below). `red.sh` and `tdd-check` record only these: mission-shell tests outside
+  `test/logic/` run under
   svelte-check only, and mission-ui test paths have no runner at all (`story-suites.mjs` `runnerOf()` returns `null`
   for `packages/mission-ui/test/*.test.ts`), so a changed mission-ui test file anywhere in a phase range makes
   `story-test.sh` exit 2 for `red.sh` and `tdd-check.sh` (`docs/development-workflow.md` "Known limitations").
@@ -415,7 +418,10 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   svelte-check exit 2. Each phase therefore starts with a scaffold commit recorded by `scaffold.sh <N>`: the phase's
   new modules with their exports and no behaviour, the `testing.ts` export a test imports, and any new package
   dependency (phase 2: `@ocelle/elements`, `@ocelle/tokens` in `packages/mission-shell/package.json` and
-  `pnpm-lock.yaml`), changing no test file. `tdd-check` runs the final tests on the phase base, where a new module is
+  `pnpm-lock.yaml`), changing no test file. A scaffold may also carry a behaviour-preserving extraction of existing
+  code into a new module when a red test needs that module as its seam (phase 4: `scripts/manifest-rules.mjs`, "Test
+  seam for the gate" below); the extraction keeps today's behaviour and checks, and the behaviour change lands in
+  green after the red test. `tdd-check` runs the final tests on the phase base, where a new module is
   missing, and counts that run as red only when every failing import uses a relative specifier whose file the phase
   adds and the file is red on the scaffold. Hence:
   - tests import every module this mission adds by a relative specifier (a mission-ui module from mission-shell's

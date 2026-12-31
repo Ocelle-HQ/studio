@@ -6,9 +6,10 @@
 [contracts/shell-options.md](contracts/shell-options.md), [quickstart.md](quickstart.md)
 
 **Tests**: required (constitution VIII; class `feature`, areas svelte, lit, a11y, visual). Every phase is test-first:
-a signatures-only scaffold commit (`scaffold.sh`), a tests-only red commit of the CI-gated Node logic tests named in
-plan.md "Phases" (proven by `red.sh`), then green. Red evidence is only
-`pnpm --filter @moes-media/mission-shell test:logic` (research R9). Supplementary browser tests (the dormant `unit`
+a signatures-only scaffold commit (`scaffold.sh`), a tests-only red commit of the CI-gated Node tests named in
+plan.md "Phases" (proven by `red.sh`), then green. Red evidence is only CI-gated Node tests: mission-shell's `logic`
+project (`pnpm --filter @moes-media/mission-shell test:logic`), and the story tooling's `node` suite for root
+`scripts/*.test.mjs` (phase 4's `scripts/check-manifest.test.mjs`; research R9, R12). Supplementary browser tests (the dormant `unit`
 project of mission-shell) are run focused and recorded, never counted as red evidence. Frame-level checks, story
 review and visual baselines are reported "not run" with their reason, never as passes (forks F5 = a, F6 = a, F9 = a).
 The supplementary browser files (T023, T046) all live in `packages/mission-shell/test/shell/` (svelte-check-only for
@@ -26,7 +27,11 @@ option b; plan.md Complexity Tracking records the exception).
 - Each phase has one signatures-only scaffold commit after `base.sh` and before the red tests (T050, T051, T052,
   T053), recorded with `.specify/extensions/story/scripts/scaffold.sh <N>`: the phase's new modules with their exports
   and no behaviour, the `testing.ts` exports the tests import, and any new package dependency; it changes no test file
-  and passes the quickstart CI-gated checks. The red commit then exits 1 on assertions, as `red.sh` requires.
+  and passes the quickstart CI-gated checks. The red commit then exits 1 on assertions, as `red.sh` requires. A
+  scaffold may also carry a behaviour-preserving extraction of existing code into a new module when a red test needs
+  that module as its seam (phase 4's `scripts/manifest-rules.mjs`, research R12): the extracted code keeps today's
+  behaviour exactly, every pre-existing check passes, and the behaviour change still lands in green after the red
+  test.
 - Tests import every module this mission adds by a relative specifier (a mission-ui module from a mission-shell test
   as `../../../mission-ui/src/...`), never the mission-ui root and never the bare `@moes-media/mission-ui/src/...`
   form, which `tdd-check`'s FR-018 rule does not count. Modules present at the phase base (030's
@@ -607,7 +612,8 @@ T044, not in the red commit), `eslint.data-driven.config.mjs` (only if T001 foun
 - [ ] T036 Run `.specify/extensions/story/scripts/base.sh 4` before any change.
   Prerequisites: phase 3 complete.
   Adds: `specs/029-shell-settings-tools/reviews/phase-4/base.sha` (by `base.sh`).
-- [ ] T053 Scaffold commit (signatures only, no test file, no behaviour; tasks header "Story tooling rules"): create
+- [ ] T053 Scaffold commit (signatures only for the new feature modules, plus the behaviour-preserving extraction of
+  the manifest rules, research R12; no test file, no behaviour change; tasks header "Story tooling rules"): create
   `packages/mission-ui/src/logic/external-tools-row.ts` and `packages/mission-ui/src/logic/external-tools-copy.ts`
   (their exports with signatures, no behaviour);
   `packages/mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen.ts` (the element class
