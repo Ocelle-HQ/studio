@@ -1,0 +1,244 @@
+# Feature Specification: Which new Kiblet actions the desktop app may use
+
+**Feature Branch**: `claude/kiblet-new-actions`
+
+**Created**: 2026-12-31
+
+**Status**: Draft
+
+**Input**: Triage 034 (`triage/034-kiblet-new-actions.md`, approved), issue #213: "Add to the binding decision record
+specs/029-constitution-kiblet-boundary/spec.md which new Kiblet actions the desktop app may use, exactly as the operator
+allowed them in the table of #213: for each action the act of the person, what the screen shows before, and the refusal
+for the dashboard; say that the one item is one entry on the screen, that private text stays out of logs, diagnostic
+events and files, and which risk is accepted; keep the answers of #188, leave principle II alone unless its words do not
+fit, and bring the guard test and the derived guidance in step; no product code"
+
+## Background
+
+The record of mission 029 has a closed list of what Studio may do with Kiblet (D17). Kiblet is going to add actions that
+the screens of #211 and #212 need. The operator decided about them on 31 December 2026. This mission writes that down
+before code exists.
+
+**The words of the operator's decision** are the table of #213, with: one press answers one entry on the screen, and the
+person may leave corrections out of that entry before answering. They are not reopened here.
+
+**Why the constitution does not change.** Principle II limits a change of "a rule or a question" to an act of the person
+for exactly one item, and leaves the list of actions to the record of 029, which it calls binding. Joining and separating
+change neither a rule nor a question, so no sentence of principle II refuses or wrongly allows them. The record decides,
+and it can hold them to the same limit. A new file would not be enough, because principle II names the file of 029.
+
+## The addition
+
+Two edits of `specs/029-constitution-kiblet-boundary/spec.md`, and no other.
+
+**Edit 1.** After the line that starts with `**Status**`, one empty line and this line:
+
+```markdown
+**Extended**: 2026-12-31, by "Addition 1" at the end. It belongs to this record and adds terms, actions and limits.
+```
+
+**Edit 2.** At the end of the file, one empty line and this text:
+
+````markdown
+## Addition 1: corrections and the map (2026-12-31)
+
+Decided by the operator in [#213](https://github.com/Ocelle-HQ/studio/issues/213) on 2026-12-31. Everything above stays as
+it was decided, and its limits hold here too: T1 to T4, D1 to D26 and FR-002 to FR-022. Where the text above speaks of an
+item, a write or the closed list, it now also means those of this addition. The counts in its success criteria are those
+of 2026-12-30.
+
+| # | Decision | Date |
+|---|---|---|
+| D27 | The closed list of D17 grows by the actions of the table below, and by nothing else. | 2026-12-31 |
+| D28 | For joining and separating, the one item is one entry on the screen. One press answers one entry. The person may leave corrections out of it before the answer. | 2026-12-31 |
+
+**Terms**
+
+- **Correction**: here, each of the three kinds of report that agents send to Kiblet: a correction by a person, an
+  approval that an agent had to ask for, and a scan finding that came back. Such an approval is not a yes for a rule.
+- **Entry**: corrections or groups of different projects that Kiblet shows to the owner together because they may look
+  alike.
+- **Joined group**: corrections that count together because the owner joined them.
+- **Item** also means: one entry, without what the person left out; one proposal together with all corrections that it
+  comes from; or one joined group.
+- **Write** also means: separating the corrections of a proposal, joining or separating an entry, and saying that a
+  joined group needs no rule. None of these is a yes: none makes a rule count.
+
+**Actions and hosts**
+
+"Allowed" has the meaning of the table "Actions and hosts" above. The dashboard is refused every action here (T4 with O2).
+
+| Action | Desktop app | The screen shows before | Loopback dashboard | Decided by |
+|---|---|---|---|---|
+| Say that the corrections of a proposal don't belong together | allowed; press and confirm in Studio's screen for this proposal; only for a proposal that comes from corrections | all its corrections; that they count alone again, and that the rule is not rejected and can come back | refused | T1, T4 with D16, D27 and FR-025 |
+| Say that the corrections of an entry belong together | allowed; one press for this entry | all texts of the entry, each with its project | refused | T1, T4 with D27, D28 and FR-025 |
+| Say that the corrections of an entry do not belong together | allowed; one press for this entry | all texts of the entry, each with its project | refused | T1, T4 with D27, D28 and FR-025 |
+| Write a rule from joined corrections and approve it | allowed; this is "Write a version and approve it" with all its conditions, and an act of its own | as there | refused | T1, T2, T4 with D4, D17, D18, D24 and D27 |
+| Say that a joined group needs no rule | allowed; press and confirm in Studio's screen for this group | all corrections of the group | refused | T1, T4 with D16, D27 and FR-025 |
+| Read corrections, approvals, scan findings and groups | allowed; needs no act for each item | – | refused | T1, T4 with D27 |
+| Read the data of the map, and search rules by words | allowed; needs no act for each item | – | refused | T1, T4 with D27 |
+
+**Limits**
+
+- **FR-024**: Every other new operation of Kiblet stays refused until the operator decides about it (D17). That includes
+  setting aside all reports of one key, managing keys, and asking an agent to write a rule.
+- **FR-025**: A write of this addition needs an explicit act of the person for exactly one item, as FR-004 to FR-006 say.
+  - Nobody else joins or separates: not Studio by itself, not a timer, a start-up, a default or an agent. Studio may say
+    that corrections may look alike, and never that they are the same.
+  - The write names exactly the corrections that were shown and not left out. At least two stay in an entry. Leaving one
+    out sends nothing by itself.
+  - Every text is shown literally and in full, with hidden characters marked, as FR-009 says for a rule.
+  - If the item changed after it was shown, nothing is sent for the new state. After a lost answer nothing is repeated;
+    Studio reads again, and the person decides.
+  - These writes need a sign-in and no fresh proof. If the sign-in has ended, the password window shows the action and the
+    item, as FR-009 says.
+  - If Kiblet's published operation cannot be held to exactly what was shown, the action is not connected, and it comes
+    back to the operator.
+- **FR-026**: A yes for a rule is never part of joining. After joining, writing and approving a rule is a new act.
+- **FR-027**: The page may show private text of several projects at once. Studio keeps the text of corrections and groups,
+  the data of the map and the words of a search only in memory. None of it goes into a log, an event for diagnostics, a
+  diagnostic report, a crash message or a file. Fixtures hold made-up text only.
+
+**Examples**
+
+| Case | Expected answer |
+|---|---|
+| One press "join all" answers three entries | refused (D28; FR-025) |
+| Studio joins two corrections by itself because their texts are the same | refused (FR-025) |
+| The person joins three corrections, and the same press approves a rule from them | refused (FR-026) |
+| The person leaves one of three out and presses "They belong together" | allowed; the write names exactly the two that stayed |
+| The person leaves one of two out | no answer can be sent: at least two stay (FR-025) |
+| A proposal that comes from a decision record gets the answer "These don't belong together" | refused: it does not come from corrections |
+| An entry grew while it was open, and the person presses | nothing is sent; Studio shows the new state (FR-025) |
+| Studio sets aside all reports of one key | refused (FR-024) |
+| A log line holds the text of a correction or the words of a search | refused (FR-027) |
+| The dashboard shows the map | refused (T4 with O2) |
+
+**Accepted risk**
+
+Harmful code in the webview could join or separate corrections, and say that a joined group needs no rule, while the
+person is signed in (up to 12 hours). It cannot approve a rule with that; D4 names the 10 minutes in which it could. The
+operator was told this and accepted it. It adds to FR-019. How long the harm lasts depends on Kiblet:
+
+- Corrections that were separated never come into one group again, and a separated pair is not shown again.
+- Joined corrections can be separated again through a proposal that comes from them. Kiblet's text names no way before
+  there is a proposal.
+- A joined group can reach the number at which a rule is due. That rule still needs its own yes.
+
+The same code can read the texts that the page shows.
+
+**Facts about Kiblet**, read on 2026-12-31 from its public issues. No address exists yet, so #214 checks them again.
+
+| # | Fact | Source |
+|---|---|---|
+| K18 | Agents report corrections of three kinds, and confirm matches inside one project. The owner can read reports and groups in parts. | [Kiblet issue 29](https://github.com/Ocelle-HQ/kiblet/issues/29) |
+| K19 | "These don't belong together" exists only for a proposal that comes from reports. It needs a sign-in like a no. It undoes all matches of the group, also those that the owner joined, and those reports never come into one group again. The rule is not rejected. | Kiblet issues [30](https://github.com/Ocelle-HQ/kiblet/issues/30) and [31](https://github.com/Ocelle-HQ/kiblet/issues/31) |
+| K20 | The owner answers one entry: the reports belong together, or not. Both need a sign-in and no fresh proof. With three or more, the answer can name some of them, at least two. A refused pair is not shown again. The owner can also say that no rule is needed. | Kiblet issue 31 |
+| K21 | A rule from joined reports is written with the act of today: a fresh proof, and a separate yes for public projects. | Kiblet issue 31 |
+| K22 | The owner reads what each rule was made from, level by level, and searches all rules by words. | Kiblet issues [32](https://github.com/Ocelle-HQ/kiblet/issues/32) and [28](https://github.com/Ocelle-HQ/kiblet/issues/28) |
+````
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - A reviewer can tell what Studio may do with corrections and the map (Priority: P1)
+
+A reviewer of #214 takes any new action and finds the sentence that allows or refuses it, for both hosts.
+
+**Why this priority**: no code for these actions may be written before this is settled.
+
+**Independent Test**: go through the seven rows with only the constitution and the record of 029.
+
+**Acceptance Scenarios**:
+
+1. **Given** the extended record, **When** a reviewer looks up a row for the desktop app, **Then** it names the act, what
+   the screen shows before, and the sentences that decide.
+2. **Given** the extended record, **When** a reviewer looks up a row for the dashboard, **Then** it is refused.
+3. **Given** the extended record, **When** a change uses an operation of Kiblet that is in neither table, **Then** it is
+   refused until the operator decides (FR-024 of the addition).
+
+---
+
+### User Story 2 - Only the person joins or separates, one entry at a time (Priority: P1)
+
+The person relies on it that corrections of their projects count together only when they said so.
+
+**Why this priority**: joining by mistake or by a program leads to rules that nobody meant.
+
+**Independent Test**: apply the text to the table "Examples" of the addition.
+
+**Acceptance Scenarios**:
+
+1. **Given** the extended record, **When** one press answers several entries, or Studio joins by itself, or joining also
+   approves a rule, **Then** the text refuses it.
+2. **Given** an entry of three with one left out, **When** the person answers, **Then** the write names exactly the two
+   that stayed.
+
+---
+
+### User Story 3 - The earlier answers stay as they are (Priority: P1)
+
+The operator relies on it that this mission changes no answer of #188.
+
+**Why this priority**: an addition must not loosen the record by accident.
+
+**Independent Test**: take the two edits out of the record; the rest is the record of 2026-12-30, byte for byte.
+
+**Acceptance Scenarios**:
+
+1. **Given** the final commit, **When** the two edits are taken out of the record, **Then** its digest is the one that the
+   guard pinned before this mission.
+2. **Given** the final commit, **When** any part of the record changes, **Then** the guard test fails.
+3. **Given** the final commit, **When** the constitution is compared with the mission base, **Then** it is unchanged.
+
+### Edge Cases
+
+The cases of the rule are in the table "Examples" of the addition. For the mission itself:
+
+- The branch of #190 changes the same `lit` lens and `architecture-review.md`. Whichever lands second merges the texts and
+  updates the guard.
+- #107 may change principle II. It does not touch the record of 029.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+FR-024 to FR-027 are inside the addition and belong to the record of 029. The requirements of this mission are:
+
+- **MR-001**: The record of 029 MUST get the two edits of "The addition", verbatim, and no other change.
+- **MR-002**: The constitution MUST NOT change.
+- **MR-003**: The guard test `tooling/speckit/test/constitution-ii.test.mjs` MUST pin the digest of the extended record, and
+  MUST check that the record without the two edits has the digest from before this mission.
+- **MR-004**: The derived guidance MUST agree with the record at the final commit: the `rust-host`, `lit` and `svelte`
+  lenses in `tooling/speckit/governance/classes.json` name the new writes, which of them need a confirmation, that one
+  press answers one entry, and the limit for private text. `.claude/agents/rust-randy.md` and
+  `tooling/speckit/architecture-review.md` point to the record and change only if a sentence there disagrees with it.
+- **MR-005**: The failing guard comes before the edits (principle VIII).
+- **MR-006**: The change MUST NOT contain product code, dependencies, types, fixtures, screens or mockups. `npm run
+  hygiene` MUST pass on every commit.
+
+### Key Entities
+
+- **Decision record**: `specs/029-constitution-kiblet-boundary/spec.md`, with Addition 1. #214 must follow it.
+- **This spec**: how the record was extended. It is not binding for product code.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: For all 7 actions and both hosts (14 cells), a reviewer points to the sentences named in the last column.
+- **SC-002**: The text answers all 10 examples without a guess, among them the refusals that #213 asks for.
+- **SC-003**: Without the two edits the record has the digest that the guard pinned before this mission.
+- **SC-004**: The guard test, the sync check and the hygiene gate pass at the final commit.
+
+## Assumptions
+
+- Kiblet's issues 28 to 32 were read on 2026-12-31 as web pages through a reading tool that paraphrases. #214 reads them
+  again, together with the published interface.
+- Kiblet's text does not say what a request for joining names, or what happens after a lost answer. The addition therefore
+  states what Studio needs, and sends the action back to the operator if Kiblet cannot do it.
+- Kiblet's drift reports and requests for an exception are not in #213. They stay refused.
+
+## Out of scope
+
+Product code; #210, #211, #212 and #214; changes to Kiblet; rules for other tools; managing keys; setting aside all reports
+of one key; GitHub issue text.
