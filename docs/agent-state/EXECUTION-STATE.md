@@ -728,3 +728,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-31: 029 phase 1 blocked (mission-ui test files uncovered in story-suites). Operator: wait for 032 to land; 029 paused after T000 merge 7576bd92/base 16b7e0dc. Note: duplicate triage 029 (kiblet #188 vs shell-settings).
 - 2026-12-31: 029: waiting needs 031 too (mission-ui suite can't load @spec-kitty), so operator switched to (b): frame tests T048/T049 to #14 as text, T046 into mission-shell/test/shell; planner amend, re-gate plan+tasks.
 - 2026-12-31: 032 phase-1 Andy ARCH-001 (cold-vite hang): operator remediate — timeout task moves into phase 1.
+- 2026-12-31: 028 landing review approved (fbc43a94; main 650f6fc8 merged ddaa47ed, CI 52865949421 green). Retro write; follow-up #215 filed; #193 body updated.
