@@ -72,6 +72,10 @@ export function runAnswers(seed, kinds, turns, counts) {
   const lists = { proposal: new Set(), rule: new Set() };
   const [details, previews, results] = [new Map(), new Map(), new Map()];
   const flags = { own: true, other: false };
+  /** The reads that are under way, by item and by preview: they end under the number that they began with. */
+  const reads = new Map();
+  /** The numbers of the reads that were under way when the person asked for the same. */
+  const joined = new Set();
   let order = 10;
   const log = [];
 
@@ -80,6 +84,13 @@ export function runAnswers(seed, kinds, turns, counts) {
     log.push(JSON.stringify({ status, news, shows, heard, leaves, enters, ...changed }));
     const told = { leaves, enters, details: {}, previews: {}, results: heard, ...changed };
     if (status) told.status = status;
+    for (const [key, each] of [...news.map(({ kind, ...each }) => [`${kind}:${each.id}`, each]), ...shows.map((each) => [`preview:${each.id}`, each])]) {
+      if (each.is === 'reading') reads.set(key, each.order);
+      else if (reads.get(key) === each.order) {
+        reads.delete(key);
+        if (joined.has(each.order)) counts['joined, then ended'] = (counts['joined, then ended'] ?? 0) + 1;
+      }
+    }
     for (const { kind, id, ...each } of news) {
       details.set(`${kind}:${id}`, detailOf(kind, id, each, more));
       told.details[`${kind}:${id}`] = { id, ...each };
@@ -140,10 +151,16 @@ export function runAnswers(seed, kinds, turns, counts) {
   const news = (over = {}) => {
     const { kind, id } = someItem();
     // After a loss the details often show that the answer was stored.
-    const isLost = kind === 'proposal' && results.get(`${kind}:${id}`)?.outcome.is === 'lost';
-    return { kind, id, order: (order += 1), is: isLost && roll(2) === 0 ? one(['approved', 'approved', 'approved-given', 'answered']) : one(CONTENTS[kind]), ...over };
+    const isLost = results.get(`${kind}:${id}`)?.outcome.is === 'lost';
+    const after = kind === 'proposal' ? ['approved', 'approved', 'approved-given', 'answered'] : ['given', 'paused-given', 'a'];
+    return { kind, id, order: orderOf(`${kind}:${id}`), is: isLost && roll(2) === 0 ? one(after) : one(CONTENTS[kind]), ...over };
   };
-  const shows = () => ({ id: someItem().id, order: (order += 1), is: one(['a', 'a', 'a', 'b', 'reading', 'unread']) });
+  /** Half of the reads that are under way end; else a new one begins, with a new number. */
+  const orderOf = (key) => (reads.has(key) && roll(2) === 0 ? reads.get(key) : (order += 1));
+  const shows = () => {
+    const { id } = someItem();
+    return { id, order: orderOf(`preview:${id}`), is: one(['a', 'a', 'a', 'b', 'reading', 'reading', 'unread']) };
+  };
 
   supply({ enters: kinds.map((kind) => `${kind}:1`), news: kinds.map((kind) => ({ kind, id: 1, order: (order += 1), is: 'a' })), shows: [{ id: 1, order: (order += 1), is: 'a' }] });
   compare(null);
@@ -187,6 +204,8 @@ export function runAnswers(seed, kinds, turns, counts) {
       if (actions.length === 0) continue;
       const action = one(actions);
       log.push(`press ${action}`);
+      const under = reads.get(`preview:${model.item.id}`);
+      if (under !== undefined && ['ask-public', 'read-again'].includes(action)) joined.add(under);
       it.press(action);
       expected = model.press(action);
     }

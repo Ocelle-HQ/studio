@@ -38,7 +38,8 @@ export function answersModel({ isForAll = false } = {}) {
   function look() {
     if (modal === null || (isOnItsWay(answer()) && eyes !== null)) return;
     const newest = (supplied, before, again) => {
-      // What the person asked for is being read until something with a greater number is there.
+      // What the person asked for is being read until something with a greater number is there. A read that was under way
+      // already is not marked: it ends under its own number.
       if (before?.isAsked && !(supplied?.order > before.order)) return before;
       // A part that is missing for a moment lets no older one in; without details they are being read, without a preview it is missing.
       if (supplied === undefined) return before ? { ...before, is: again } : null;
@@ -120,6 +121,14 @@ export function answersModel({ isForAll = false } = {}) {
     if (answer() !== undefined && row !== 1 && row !== 3 && (row !== 2 || word() === 'signed-out')) answer().wasShown = true;
   }
 
+  /** A part that the person asks for: it is being read from now on, and what is there with this number does not end that. */
+  const asked = (part) => (part?.is === 'reading' ? part : { order: part?.order ?? 0, is: 'reading', isAsked: true });
+  function askPreview() {
+    // Without details a waiting rule does not show its preview yet, but an old one can be there.
+    const there = eyes.preview ?? world.previews[modal.id];
+    if (!has(there)) eyes = { ...eyes, preview: asked(there), own: undefined, other: undefined };
+  }
+
   const shut = () => {
     modal = null;
     eyes = null;
@@ -134,8 +143,8 @@ export function answersModel({ isForAll = false } = {}) {
       const isEnd = ['lost', 'answered'].includes(each.is) || each.isOver || (NEW_STATE.includes(each.is) && detail.is === 'gone') || (each.is === 'stored' && has(detail));
       if (!isEnd) continue;
       delete answers[item];
-      // A loss in the question about public projects counts as done when the details show the yes.
-      if (each.is === 'lost' && ['given', 'paused-given'].includes(detail.is) && modal?.is === 'public' && key() === item) shut();
+      // A loss in the question about public projects counts as done when the details show the yes and the version counts.
+      if (each.is === 'lost' && detail.is === 'given' && modal?.is === 'public' && key() === item) shut();
       // A lost approval that was stored: the question takes the place of the open modal.
       if (each.is === 'lost' && each.action === 'approve' && detail.is === 'approved' && modal !== null && key() === item) {
         const { id } = modal;
@@ -256,12 +265,13 @@ export function answersModel({ isForAll = false } = {}) {
       } else if (action === 'ask-public') {
         modal = { is: 'public', kind, id, step: 'read' };
         look();
-        if (!has(eyes.preview)) eyes = { ...eyes, preview: { order: eyes.preview?.order ?? 0, is: 'reading', isAsked: true } };
+        askPreview();
         intent = { is: 'read-preview', id };
       } else if (action === 'read-again') {
         const isPreview = row === 14;
-        if (isPreview) eyes = { ...eyes, preview: { order: eyes.preview?.order ?? 0, is: 'reading', isAsked: true }, own: undefined, other: undefined };
-        else eyes = { ...eyes, detail: { order: eyes.detail?.order ?? 0, is: 'reading', isAsked: true } };
+        if (!isPreview) eyes = { ...eyes, detail: asked(eyes.detail) };
+        // To open a waiting rule asks for its preview too.
+        if (isPreview || modal.kind === 'proposal') askPreview();
         intent = isPreview && modal.is === 'public' ? { is: 'read-preview', id } : { is: 'open', kind, id };
       } else if (action === 'go-on') {
         const keeps = !has(eyes.preview) && has(mind.preview) && mind.detail?.id === eyes.detail?.id;
