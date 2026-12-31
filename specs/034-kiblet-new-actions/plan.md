@@ -27,8 +27,9 @@ The constitution does not change.
 
 **Target Platform**: CI and local runs. **Project Type**: governance text and flow tooling.
 
-**Constraints**: the text of the record is the approved text of the spec, verbatim; no present sentence of the record or
-of a lens changes.
+**Constraints**: the text of the record is the text of the addition in `spec.md` as the operator approves it at the plan
+gate, verbatim. Squad round 1 changed sentences that were approved at the spec gate;
+`reviews/plan/round-1/fixes-1.md` lists them. No present sentence of the record or of a lens changes.
 
 **Scale/Scope**: one section in one record, three strings in one JSON file, one test file.
 
@@ -63,13 +64,13 @@ Each lens keeps its present string and gets, after one space, the string below.
 `rust-host`:
 
 ```text
-Addition 1 of that record (corrections and the map): only the actions in its table are added; a write there names exactly what was shown and not left out, at least two parts of an entry, and is sent only after an act of the person for exactly that one item; one press never answers several entries, Studio never joins or separates by itself, and a yes for a rule is never part of joining; if the item is known to have changed, nothing is sent; the text of corrections and groups, the data of the map and the words of a search stay in memory and never reach a log, an event for diagnostics, a diagnostic report, a crash message or a file.
+Addition 1 of that record (corrections and the map): only the actions in its table are added; the new writes are separating the corrections of a proposal, joining or separating an entry, and saying that a joined group needs no rule; each is sent only after an act of the person for exactly that one item: a press and a confirmation in Studio's screen for the first and the last, one press for an entry; one press never answers several entries, Studio never joins or separates by itself, and a yes for a rule is never part of joining; a write names exactly what was shown and not left out, also the corrections inside a group or a proposal (an identifier alone is not enough), and at least two parts of an entry; an action whose published operation cannot be held to exactly that is not connected and goes back to the operator; if the proposal, the entry (also a part that was left out) or the group is known to have changed since it was shown, nothing is sent and the new state is shown; the text of corrections and groups, the text and reason of a proposal that comes from them, a rule written from them until it is sent, the data of the map, and the words and results of a search stay in memory and never reach a log, an event for diagnostics, a diagnostic report, a crash message or a file, and fixtures hold made-up text only.
 ```
 
 `lit` and `svelte`, the same string in both:
 
 ```text
-Addition 1 of that record (corrections and the map): an intent that joins or separates corrections, or says that a joined group needs no rule, comes only from a press of the person for exactly that one item, names exactly what was shown and not left out, and never approves a rule; one press answers one entry; separating the corrections of a proposal and saying that no rule is needed also need a confirmation; before each of these the page shows every text of the item in full with hidden characters marked, and before separating it says that this is lasting; leaving a part out of an entry sends nothing; private text never reaches a log, an event for diagnostics or a file, and fixtures hold made-up text only.
+Addition 1 of that record (corrections and the map): an intent that joins or separates corrections, or says that a joined group needs no rule, comes only from a press of the person for exactly that one item, names exactly what was shown and not left out, and never approves a rule; one press answers one entry; separating the corrections of a proposal and saying that no rule is needed also need a confirmation; before each of these the page shows every text of the item in full with hidden characters marked, and before separating it says that this is lasting; only whole parts of an entry are left out, never one correction of a group, at least two parts stay, and leaving one out sends nothing and needs no confirmation (it is not the leave out of a question); if the proposal, the entry (also a part that was left out) or the group is known to have changed since it was shown, nothing is sent and the new state is shown; the text of corrections and groups, the text and reason of a proposal that comes from them, a rule written from them until it is sent, the data of the map, and the words and results of a search stay in memory and never reach a log, an event for diagnostics, a diagnostic report, a crash message or a file, and fixtures hold made-up text only.
 ```
 
 `rust-randy.md` and `architecture-review.md` stay as they are: their Kiblet sentences point to the record and agree with it.
@@ -83,9 +84,9 @@ Addition 1 of that record (corrections and the map): an intent that joins or sep
 | G13 | the SHA-256 of the record equals the new literal | yes | MR-001, MR-003 |
 | G14 | the record holds edit 1 once and one heading of edit 2; without both edits its SHA-256 is the literal of G13 from before this mission | yes | MR-001, MR-003, SC-003 |
 
-Expected texts are literals in the test. The new digest is computed before the red commit from the record with both edits
-put in, in a temporary copy outside the repository. The header and the names of G8, G13 and G14 say "034" where they mean
-this mission.
+Expected texts are literals in the test. The new digest is computed after the plan gate and before the red
+commit, from the record with both edits put in, in a temporary copy outside the repository. The header and the names of
+G8, G13 and G14 say "034" where they mean this mission.
 
 ### P4. What this does not do
 
@@ -94,6 +95,16 @@ its screens (D29); changing the issue text is GitHub state and left to the opera
 
 The branch of #190 (`claude/kiblet-rules-screens`) changes the beginning of the `lit` lens and adds a row to
 `architecture-review.md`. Whichever lands second merges both texts and updates G8.
+
+### P5. Notes of spec check 2
+
+The spec gate gave them to the plan squad.
+
+| Note | Result |
+|---|---|
+| SPEC-2-01 | K20 says that the effect on a group inside an entry is not known. #214 checks it before it connects that answer for such an entry; the sentence of D29 depends on it. |
+| SPEC-2-02 | MR-004 names both limits, and the `lit` and `svelte` string has them. The string keeps leaving out a part apart from the "leave out" of a question. |
+| SPEC-2-03 | Both refused examples are in the table "Examples". With two more from squad round 1, SC-002 counts 18. |
 
 ## Project Structure
 
