@@ -1,99 +1,109 @@
 ---
-analyzed_at: 2026-12-31T17:48:19Z
-input_digest: sha256:c113834babd1fd350a10caeedae5e7a0591c42708e799245f55fe9cae2a8d7ef
+analyzed_at: 2026-12-31T22:18:04Z
+input_digest: sha256:1e35fbea5c109983bc31aa5967ff6a67016abd4619bbe6c81a604d1fac439e6b
 critical: 0
-high: 2
-medium: 0
-low: 3
+high: 3
+medium: 2
+low: 2
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature `specs/016-desktop-host`, analysed at e917585f (branch `claude/w2-design-hosts-016`; `.specify/feature.json`
+Feature `specs/016-desktop-host`, analysed at 6d6d58db (branch `claude/w2-design-hosts-016`; `.specify/feature.json`
 names `specs/016-desktop-host`). Inputs: spec.md, plan.md, research.md (R1 to R22), data-model.md, contracts/ipc.md,
-contracts/rust-api.md, contracts/ci.md, quickstart.md, tasks.md (T001 to T113), approvals.md,
-`reviews/phase-1/cross-target-probe.md`, the phase-1 records (`base.sha`, `scaffold.sha`, `red-commits`,
-`red-phase.log`, `route.json`) and `.specify/memory/constitution.md`. `.specify/extensions.yml` registers no
+contracts/rust-api.md, contracts/ci.md, quickstart.md, tasks.md (T001 to T115), approvals.md, the phase-1 and phase-2
+records under `reviews/`, and `.specify/memory/constitution.md`. `.specify/extensions.yml` registers no
 `before_analyze` or `after_analyze` hook.
 
-This is the seventh analysis. Since the sixth (2f753ab5) the branch took the drift-fixes gate (ddae5e08), phase 1's
-routing record, scaffold (2a9ccb8f), red commit (e397e0d4) and partial green (892e740f: T007, T008, T013, with T001
-and T002 recorded), the operator's phase-1-scope = (a) gate (8fc43891) and T113 (e917585f), which adds a second
-red/green pair to phase 1 for `ChildGuard::pgid()` and makes T009 depend on it. This analysis checks T113 against the
-story tooling and the code at HEAD, T009's dependency against R15, plan.md, contracts/ci.md and the probe record, and
-phase 1's open tasks (T009 to T012, T014, T015, T113) against what is committed. The settled decisions (A1, T1, I3 a,
-D1 to D6, F1, F2, O1, G1 to G4, drift-fixes, phase-1-scope a) are not re-opened. `origin/main` is at 9013b30b, one
-commit past the branch; it changes only 006's landing records (`specs/006-studio-core-follow-ups/approvals.md`,
-`reviews/landing.json`), nothing this feature reads.
+This is the eighth analysis. Since the seventh (422f5149), phases 1 and 2 were implemented and accepted (phase 1 at the
+operator gate with I16's refusal accepted, `reviews/phase-1/operator-accepted.md`; phase 2 `tdd-check` `pass`). Then
+the pre-phase-3 pass changed the design: 8aa13f88 (I14, U13, I15, I16, I17, phase-1 and phase-2 review notes, T114,
+T115, op 034's scope rule, the **Legs** lines, typecheck script names), 4e6d1e0e (spec Assumption on the landing
+order, G3) and 6d6d58db (operator decision OQ-1 = a: the typecheck wrapper lands in T036's scaffold; T044 keeps only
+the probe). This analysis checks phases 3 to 7 against the code and tooling at HEAD and against op 034 as recorded.
+Operator decisions (A1, T1, I3 a, D1 to D6, F1, F2, O1, G1 to G4, drift-fixes, phase-1-scope a, OQ-1 a) are not
+re-opened.
 
-T113 checked against the code and the tooling:
+**Op 034 as recorded.** Op 034 (#225) is not on `origin/main` (9013b30b). Its design branch
+`origin/claude/034-apps-story-suites` is at df527f9e ("tasks approve by the operator"; fetched read-only for this
+analysis, which updated only that remote-tracking ref). Its tasks re-pinned 016 at 46a422ba. The rules used here are
+from `specs/034-apps-story-suites/` on that ref: contracts/legs-record.md, contracts/exit-mapping.md, plan D3, D5, D7,
+D8 and D10, and the tasks "Re-pin record". They agree with the caller's summary. The `e2e-faults` leg runs `xvfb-run -a
+cargo test -p studio-desktop --features e2e-faults` (D7). A cargo run with zero tests is 0 (014 mapping, unchanged).
+A changed `.rs`, `Cargo.toml` or `build.rs` under `apps/desktop/src-tauri/` that mentions `e2e-faults` is an
+`e2e-faults` input. Without that leg the cargo suite is 2, so the rule fails closed (D7, D8). Both legs need
+`pkg-config --exists webkit2gtk-4.1` and `xvfb-run` wherever the full prerequisites apply (D7).
 
-- Cause: `crates/studio-core/src/supervisor/process.rs:233` is `#[cfg(target_os = "linux")]` above
-  `pub fn pgid(&self) -> i32` (234-236); `crates/studio-core/src/supervisor/mod.rs:704` calls `guard.pgid()` with no
-  `cfg`, and `default_ownership_probe` (mod.rs:100-108) ignores the value off Linux. Reproduced here at HEAD:
-  `RUSTFLAGS='-D warnings' cargo check -p studio-core --lib --frozen --target aarch64-apple-darwin` fails `E0599` at
-  mod.rs:704:26 (cargo 1.98.1, both targets installed).
-- Executable as written: in a scratch copy of HEAD outside the repository, a `cross_target.rs` as T113 step 1
-  describes (cargo from `CARGO`, `RUSTFLAGS=-D warnings`, `--lib --frozen --target <t>`, from the workspace root)
-  gives `cargo test -p studio-workspace-check --test cross_target --frozen` exit 101 with both tests failing on
-  `E0599` (the red-t113.log T113 asks for), and after deleting line 233 alone, exit 0 with both passing. The nested
-  cargo did not block on the outer run's build-directory lock (the two nested checks waited briefly on each other's
-  package-cache lock and finished), so T113's `--target-dir` fallback was not needed there.
-- `red.sh`: T113's reason for not using it is right. `red.sh:20` allows only `phase` or `fix-<round>`; with `phase`,
-  `red.sh:46-47` deletes the existing `phase` line of `red-commits` (today the T006 line for e397e0d4) and writes
-  `red-phase.log` over the first pair's log.
-- `test_pathspec` (`story-config.yml:30`, `:(glob)crates/*/tests/**`): `cross_target.rs` is a test file, so T113's
-  red commit is tests-only; `red-t113.log` is under the feature directory, which every check excludes.
-- Scaffold rules: `scaffold.sh` allows one scaffold per phase, before the first red; T113 adds none and needs none.
-  At the scaffold (2a9ccb8f) the `E0599` stands, so `cross_target.rs` overlaid there fails on its assertion.
-- `tdd-check.sh`: `red-commits` holds only the T006 line, so check 1 re-runs e397e0d4 alone; T113's red commit is
-  not re-run. Its test reaches `tdd-check.sh` only as a final test (`story_test_changes` base..HEAD). See I16: the
-  final-tests-on-base run of phase 1 is refused for another file, so T113's sentence that `tdd-check.sh 1` checks
-  the test mechanically on base does not hold.
-- Routing: `route-implementer.mjs 1` (without `--record`, nothing written) now lists
-  `crates/studio-core/src/supervisor/process.rs` among the phase paths and still gives `implementer-ivan` (`mixed`),
-  the profile of the committed `route.json`. No change.
-- `Gate: rust` order (contracts/ci.md:14-20): the cross-target checks run before `cargo test`, so
-  `plant_windows_rust` and `plant_unix_test_rust` still fail at the cross-target step as declared; `cross_target.rs`
-  runs in the `cargo test` step and is linted by the clippy step (`--all-targets`).
+What holds at HEAD:
 
-T009's dependency on T113 is consistent across tasks.md (T009 "Prerequisites: T002, T113", 158-172; ordering note
-945-946; parallel note 958-959), research R15 "Since 006, phase-1 probe" (research.md:438-454: T113 "before T009
-gates the test files"), plan.md "Decisions during the implementation" (143-149) and phase 1 (266-274), contracts/ci.md
-(31-34: the checks need the library, which compiles only after T113) and the probe record ("Candidate lists for T009
-(valid only once the library compiles for both targets)"). The probe's counts (19 test files on Windows, 6 on macOS)
-match R15. T014 and T015 name T113's test and evidence. T010 to T012 need T009 and T113 before the gate command can
-pass, which the ordering note gives. Nothing else in the open phase-1 tasks conflicts with the committed state:
-`rust-toolchain.toml` has both targets (T008), the root `Cargo.toml` has `default-members` (T007), and
-`crates/studio-workspace-check/tests/` holds `members.rs` and `release_outputs.rs`.
-
-Carried unchanged (drift-fixes gate, ddae5e08: "I14 U13 I15 fixed before phase 3"): I14, U13, I15. Their locations
-are updated to the current line numbers. For I15, the README sentence committed with T013 (892e740f) says the
-`desktop` gate is one "which the desktop host adds", so the README itself no longer names a CI run that does not
-exist; the T013 task text still does. The 034 lane: op 034 (#225) is not on `origin/main`; under G1 a, phases 1 and 2
-proceed and T031 stops phase 3 until it lands. Not a finding.
+- **Resolved: I14, U13, I15, I16, I17.**
+  - I14: T036 (tasks.md:395-405) drops `deps` from phase 3's `build_app` and keeps the contract parameter names. It
+    uses them before `unimplemented!` with no `allow`. T034 (432-447) fixes a repository lint in its own commit and
+    does not report it as D4. T052 adds `deps` in phase 4.
+  - U13: T034 records the resource compiler. T046 (488-497) and contracts/ci.md:54 add `llvm`, and T046 checks
+    `llvm-rc --version`. `llvm-rc` is present here (`/usr/bin/llvm-rc`, Ubuntu 24.04).
+  - I15: T013's text now matches the README.
+  - I16: T113 step 2 (145-156), research R15 (459-462) and Notes (1107-1116) describe the evidence as `red-t113.log`
+    plus the scaffold run, and cite the operator's acceptance.
+  - I17: quickstart §1 names `cross_target.rs` and the targets it needs.
+- **Router.** `route-implementer.mjs N` without `--record` (nothing written) reads phase 3 as 17 paths, among them
+  `apps/desktop/scripts/typecheck.mjs` from T036's new first line, and gives `mixed`, i.e. `implementer-ivan`.
+  `routing.json` has one specialist (`rust-randy`), and phase 3 mixes Rust, TypeScript and CI paths, so that is the
+  expected profile. Phases 4 to 7 route to `implementer-ivan` too (4 `mixed` because T074 names
+  `gates/plants/desktop/plant.json`; 5 to 7 `unmatched`). The router reads only each task's first line, as designed.
+- **Scaffold, red and green order against the story tooling.**
+  - `scaffold.sh` checks only the scaffold commit itself (`sha^..sha`) for test files and allows one scaffold before
+    the first red. T032's fixtures commit before the scaffold is fine: `apps/desktop/ipc-fixtures/**` matches no
+    `test_pathspec` entry, now or under 034. T036's new `apps/desktop/scripts/typecheck.mjs` matches no entry either
+    (`**/*.test.mjs` does not match it, and 034 adds only `apps/desktop/test/**`), so OQ-1 a can be carried out.
+  - T034's lint-fix commit between the scaffold and the red commit is allowed: `red.sh` judges only the red commit's
+    own diff, and `tdd-check`'s scaffold run uses `scaffold.sha`.
+  - The red commit's files (T037 to T040) all match `test_pathspec` (`apps/*/src-tauri/tests/**`, `**/*.test.ts`).
+  - `red.sh` (red.sh:46-47) keeps one `phase` line, and phases 3 to 7 each have one red commit.
+  - In `tdd-check`'s final-tests-on-base run, phase 3's desktop suite (package absent on base) relies on 034's
+    `packageRed`. Its `studio-desktop` leg (overlaid Tauri tests against the placeholder crate) relies on FR-016 per
+    leg: E0432 or E0433 in overlaid files. Phase 2's base run shows how the existing rule counts (`tdd-check.json`
+    `pass`, "rust compile-red").
+  - The `gates/plants/**` changes of T048 and T114 are `test_pathspec` paths that the `node` suite runs
+    (story-suites.mjs:103). They make that suite 1 on base, which counts as red.
+  - See I19 for the `e2e-faults` leg on base.
+- **T114.** The release-outputs assertion prints a `BTreeSet<(String, String)>` with `{:?}`
+  (`crates/studio-workspace-check/tests/release_outputs.rs`, `default_members_build_only_the_dashboard_server_binary`),
+  so `("studio-core", "plant_release_bin_rust")` appears in the planted failure. Gate-proof matches by substring
+  (`scripts/gate-proof/lib.mjs:595`), so the parentheses are literal. The current pattern is still the bare name
+  (`gates/plants/rust/plant.json:72`), as T114 expects.
+- **Typecheck pairs.** T035's script texts (`node scripts/typecheck.mjs`, `node scripts/typecheck.mjs --full`) and
+  T036's tsconfig names and suppression match 034's re-pin record exactly. 034 decides `typecheck:full` from
+  `src/main.ts` at the phase HEAD, so phase 5's base run uses `tsconfig.full.json` without `src/main.ts`. T036 already
+  requires that config not to fail in that case.
+- **Phase 4's base** (phase 3's end) has the `e2e-faults` feature, and phases 4 to 6 opt in to the legs their changes
+  need. Phase 6's opt-in follows 034's SPEC-3-01. Phase 5 changes nothing under `src-tauri/`, so it needs no
+  `e2e-faults` opt-in. Phase 7 changes no crate file.
+- **Spec change 4e6d1e0e** matches plan.md G3 (138) and research.md:15.
 
 No finding conflicts with a constitution MUST.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I16 | Inconsistency | HIGH | tasks.md:144-151 (T113 step 2: "`tdd-check.sh 1` then checks the test mechanically … on base (the crate is new, so the compile-red rule for a crate the phase adds applies)"), 203-209 (T015); research.md:451-454; reviews/phase-1/red-phase.log:16619-16623 (`tests/members.rs`: 2 passed at e397e0d4); tooling/speckit/bin/story-suites.mjs:214-218 (`compileRed`, orphan tests); tooling/speckit/test/story-suites.test.mjs:504-511 ("its binary passes on the scaffold" is refused); .specify/extensions/story/scripts/tdd-check.sh:151-160, 240-245; tooling/speckit/extensions/story/commands/speckit.story.review.md:39 | Phase 1's final tests are `members.rs`, `release_outputs.rs` and (after T113) `cross_target.rs`, all in `studio-workspace-check`, which base (ddae5e08) does not have, so on base every one is an orphan test and the cargo suite gives 2. `compileRed` counts that as red only if each orphan's own test binary fails on the scaffold. `members.rs` (T004, a moved test) passes on the scaffold: the scaffold already lists the crate in `members`, and `red-phase.log` shows both its tests passing at e397e0d4, whose code is the scaffold's. So `compileRed` refuses with "crates/studio-workspace-check/tests/members.rs: its test binary does not fail on the scaffold", `tdd-check.sh 1` reports `fail` ("final tests on base: unusable red evidence (exit 2 …)"), and the phase-1 review treats each problem as blocking. This comes from the first pair (T003, T004) and is independent of T113, but T113 and R15 rely on that same base run as part of T113's red evidence. Also, the scaffold check needs only cargo exit 1 overall, and `release_outputs.rs` already fails there, so it does not by itself show that `cross_target.rs` is red. Inferred from the committed red log, `compileRed`'s code and its unit test; `tdd-check.sh` was not run (it writes `tdd-check.json`, outside this step's scope). | Before the phase-1 review, take an operator decision: either accept this one refusal (moved test `members.rs` green on the scaffold by construction; the phase's red is `release_outputs.rs` at e397e0d4 plus `red-t113.log`) at the phase gate, or change the tooling in its own op (a renamed test whose source exists on base). Do not weaken or rewrite `members.rs`. In T113 step 2 and research.md:451-454, describe T113's mechanical evidence as `red-t113.log` plus `cross_target.rs` listed as a failed binary in `check-final-tests-on-scaffold.log`, without the claim about the base run. Have T015 record the `tdd-check.json` result and the decision. Not blocking T113 or T009 to T015. |
-| I14 | Inconsistency | HIGH | tasks.md:364-390 (T036, `src/commands.rs` "the 13 command signatures of contracts/ipc.md and `unimplemented!("Studio #20: phase 4")` bodies", `build_app(builder, deps)`), 391-399 (T034), 444-466 (T047, T048), 487 (T050), 509 (T052, phase 4 replaces the bodies); contracts/ipc.md:23-35; contracts/ci.md (`desktop` gate cross-target checks and clippy under `-D warnings`) | Phase 3, carried unchanged (drift-fixes: fixed before phase 3). A body that is only `unimplemented!(…)` leaves its parameters unused, and `unused_variables` under `-D warnings` is an error. The scaffold's command stubs (and `deps`, if unused) fail T034's probe and every phase-3 run of the `desktop` gate's cross-target checks and clippy. The probe would then look like a D4 infeasibility. Renaming the parameters is not safe, because Tauri derives the argument keys from the parameter names. | In T036, keep the contracts/ipc.md parameter names and use them before `unimplemented!` (for example `let _ = (target,);`), or put one `#[allow(unused_variables)]` on `src/commands.rs` that phase 4 removes. Say what phase 3's `deps` is and that it is used. In T034, say that a lint in project code is fixed in the scaffold, not reported as D4. |
-| U13 | Underspecification | LOW | tasks.md:391-399 (T034), 437-443 (T046, `desktop-env` apt list); contracts/ci.md `desktop-env` apt list and cross-target checks | Phase 3, carried unchanged. For `*-pc-windows-msvc`, `tauri_build` compiles a Windows resource from `icons/icon.ico`, which on Linux needs a resource compiler (`llvm-rc`) that T046's apt list does not name. The probe can pass locally and T048's first CI run still fail. Rests on documented behaviour, not on a run. | In T034, record which resource compiler the Windows check used. If CI lacks it, add it to T046 and contracts/ci.md before T047. |
-| I15 | Inconsistency | LOW | tasks.md:193-197 (T013, done), 444 (T047), 914 (T105); README.md "Running the tests" (892e740f) | Carried (drift-fixes: fixed before phase 3). T013's task text says that until re-activation "the `desktop` gate runs `apps/desktop`'s tests in CI", a gate added only in phase 3. The committed README sentence describes the gate as one "which the desktop host adds", so only the task text remains. T105 confirms in phase 7. | Reword T013's clause to match the committed README (the gate arrives with phase 3), and keep T105's confirmation. |
-| I17 | Inconsistency | LOW | quickstart.md:7-16 (§1: `cargo test -p studio-workspace-check --frozen  # members, default-members, release outputs (R14)`); tasks.md:76-78 (phase 1 independent test names T113) | Since e917585f, `cargo test -p studio-workspace-check` also runs `cross_target.rs`, which runs nested cargo checks for both extra targets and fails when a target is missing. Quickstart §1 still describes the command as members, default-members and release outputs, and does not say that it needs the two targets from `rust-toolchain.toml`. The "Expected" line ("both cross-target checks warning-free") covers the outcome. | In quickstart §1, add "the `studio-core` library for both extra targets (T113)" to the comment and note that the targets of `rust-toolchain.toml` must be installed. |
+| I18 | Inconsistency | HIGH | tasks.md:328-332 (phase 3 **Legs**), 585-587 (phase 4), 799-802 (phase 5), 911-913 (phase 6), 988-991 (phase 7 "**Legs**: none."), 918 (T092 has "**Legs**:" mid-line), 1102-1103 (Notes); 034 at df527f9e: contracts/legs-record.md:13-19, plan D6, tasks T032 and T049 | Op 034's `legs.sh N` reads the phase's line `**Legs**: studio-desktop[, e2e-faults]`. "A second line, an unknown leg or any other text after `**Legs**:` is malformed" (exit 2), and "no line means no legs". Every 016 Legs line has prose after the leg names: backticks, "and", a parenthesis and sentences, for example `**Legs**: \`studio-desktop\` and \`e2e-faults\` (op 034 story-suite legs, …)`. Phase 7's `none.` is an unknown leg. So `legs.sh 3` (and 4 to 7) exits 2 before the red commit, which stops phase 3. T092's mid-line "(phase 6 **Legs**: …)" is a second line if `legs.sh` does not anchor its match at line start. 034 T049 lists the Legs line as an item that "fails closed with exit 2 until done". | Make each phase's line exactly the grammar (`**Legs**: studio-desktop, e2e-faults` for phases 3, 4 and 6; `**Legs**: studio-desktop` for phase 5). Move the explanations into a separate paragraph that does not start with `**Legs**:`. Remove phase 7's line, so that no line means no legs, and keep the explanation as prose. Rephrase T092's parenthesis without `**Legs**:`. This is a tasks.md edit that the operator approves at a tasks gate; it is not a decision. |
+| I19 | Inconsistency | HIGH | tasks.md:328-332 (phase 3 opts in to `e2e-faults`), 366-373 (T033 adds `[features] e2e-faults = []`), 336-351 (T031), 565-569 (T050); `apps/desktop/src-tauri/Cargo.toml` at HEAD (no `[features]`; phase 3's base); 034 at df527f9e: plan D7 (284-285), D10 (355-358), contracts/exit-mapping.md `e2e-faults` row | Phase 3 must opt in to `e2e-faults`, because T033's `Cargo.toml` mentions the feature (D8 rule 1), and without the leg every run of the phase, `red.sh` included, is 2. `tdd-check` applies HEAD's legs to every run, including the final tests on base. Base is phase 2's end, whose placeholder crate declares no `e2e-faults` feature. So the `e2e-faults` leg's `--features e2e-faults` is refused there. 034 D10 says such a refusal "stays 2" and is never counted as red. 034 D10 assumes "016's design (feature from phase 3, phase 4 base already has it) avoids them, which T031's record confirms per phase". That holds for phase 4 but not phase 3. Result: `tdd-check.sh 3` reports `fail` ("final tests on base: unusable red evidence"), the same kind of predictable refusal as phase 1's I16. No task anticipates it. | Take an operator decision before T036 (not re-opening any earlier one). (a) Accept now that phase 3's base run is refused for this cause alone, have T050 record the `tdd-check.json` reason, and keep the red evidence to `red.sh` at the red commit plus the scaffold run. (b) Add `[features] e2e-faults = []` to the placeholder crate in a commit before `base.sh 3`, so base already has the feature. That is a change outside any phase. (c) Change 034 (014 lane) to count a `--features` refusal on base as red when the feature is absent at base and present at the scaffold, like `packageRed`. Have T031 record which option applies. |
+| U14 | Underspecification | HIGH | tasks.md:336-351 (T031), 464-469 (T041), 488-497 (T046, CI only); quickstart.md:3-5; 034 at df527f9e: plan D7 (272), plan Technical Context (38) | Under 034, both legs need `pkg-config --exists webkit2gtk-4.1` and `xvfb-run` in every worktree where the crate is leg-only. That covers phase 3's scaffold, red commit and HEAD, and every run of phases 4 to 6. A missing prerequisite is exit 2 ("could not start: webkit2gtk-4.1 not found"). In this environment, `pkg-config --exists webkit2gtk-4.1` fails (`xvfb-run` and `llvm-rc` are present), so `red.sh 3 phase` would report 2, not red, at T041. T046 installs the packages for CI only. T031 checks that 034 offers the legs, not that the machine running `red.sh` and `tdd-check` has what they need. Quickstart assumes the `desktop-env` packages but no task checks them. | In T031, check the run environment: `pkg-config --exists webkit2gtk-4.1`, `xvfb-run`, and the other `desktop-env` apt packages Tauri needs to build on Linux. Stop and report if any is missing. Installing them is an environment change for the operator, outside this branch. Record what was found in `reviews/phase-3/story-runner.md`. |
+| U15 | Underspecification | MEDIUM | tasks.md:399-400 (T036 `src/wire.rs`: "every wire type … fields and `serde` derives"), 451-455 (T037 asserts "the resulting `ReadRequest`, `StreamScope` or argument struct"), 473-476 (T042 adds "the mappings to `ReadRequest` and `StreamScope`"), 49-53 (scaffold rule); contracts/ipc.md:64, 192 | T037's request half needs public functions that map a deserialized `ReadParams` or `ScopeWire` to `studio_core::ReadRequest` and `StreamScope` (crates/studio-core/src/routes.rs:135, sse.rs:235). T036 lists only the wire types for the scaffold, and T042 adds the mappings in green. If the red test calls a mapping that does not exist yet, the red commit fails to compile and `red.sh 3 phase` reports 2, not red. The general rule (49-53) lets the scaffold add such signatures, but T036's explicit list does not name them, and nothing says `wire` is a `pub mod` of the library the integration test imports. | In T036, name the public mapping signatures that T037 calls (one for `op` plus `params` to the read request pairs, one for `ScopeWire` to `StreamScope` or its open error), with neutral bodies (for example an `Err` or `StreamScope::All`), and say that `src/lib.rs` exposes `pub mod wire`. |
+| I20 | Inconsistency | MEDIUM | tasks.md:338-339 (T031: 034 "runs … the package's `typecheck` script"), 348-351 (T031 stops if 034 offers "the script names … differently"), 411-418 (T036), 467-469 (T041 "runs the package's `typecheck` script here, through the wrapper"), 1140-1145 (Notes, Decision OQ-1); contracts/ci.md:118-127; plan.md:294-296; 034 at df527f9e: plan D3 "Fixed command" (157-170), tasks "Re-pin record" (38-57) | 034's runner "never runs or parses the package's typecheck script". It requires the script text to equal `node scripts/typecheck.mjs` (or `--full`). It then runs `tsc --noEmit -p tsconfig.json --pretty false` (or `tsconfig.full.json`) itself, applies the `@spec-kitty/*` suppression itself, and checks with `tsc --showConfig` that the tsconfig covers every test file. 016's tasks, plan and contracts/ci.md say instead that the desktop suite runs the wrapper on the scaffold and at the red commit. The outcome is the same, because T035's texts and T036's wrapper match the re-pin pairs, so OQ-1 a stays valid and harmless. But T031's own stop rule compares 034 against this list, so a literal T031 would stop. T031 also does not list 034's precondition (the two pairs and the tsconfig names) as an item to confirm, which 034 T049 asks it to check. | Reword T031's suite item: 034 checks the `typecheck` script text against its fixed pairs (`node scripts/typecheck.mjs` ↔ `tsc --noEmit -p tsconfig.json --pretty false`, and the `--full` pair), runs that argv with the suppression, and checks coverage with `tsc --showConfig`. Add the pairs and tsconfig names as an item T031 confirms. Correct the wording in T041, T036, the OQ-1 note, contracts/ci.md and plan.md the same way, without changing the decision (the wrapper still lands in the scaffold). |
+| I21 | Inconsistency | LOW | plan.md:298-299 (phase 3 delivers "… empty `e2e-faults` feature, release guard, …"); tasks.md:756-761 (T072, phase 4: the release guard in `src/lib.rs`), 320-321 (plan phase 4 plants "the release guard") | Plan phase 3 lists the release guard among its deliverables, but tasks place it in phase 4 (T072), together with its plant (T074). Tasks govern execution. Under 034 a guard in phase 3 would not change its legs (phase 3 already opts in to `e2e-faults`). | Drop "release guard" from plan phase 3's list, or say "release guard (phase 4)". |
+| U16 | Underspecification | LOW | tasks.md:799-802 (phase 5: "If a change of this phase touches such a file, opt in to `e2e-faults` too before the red commit"), 988-991 (phase 7, likewise); 034 at df527f9e: contracts/legs-record.md (record from HEAD's `tasks.md`, written once by `legs.sh` before the red commit; `tdd-check` uses HEAD's record) | The conditional opt-ins in phases 5 and 7 do not say how to opt in. Under 034 the only source is the phase's `**Legs**:` line in `tasks.md`, which the operator approves at the tasks gate, recorded by `legs.sh` before the red commit. A later change needs a `tasks.md` edit and a new record, and the implementer may not write `legs.json` (scope-check). | Say that such a case stops the phase for a `tasks.md` Legs edit, which the operator approves, and a `legs.sh` re-run before the red commit. Or say it is not expected and the phase stops if it occurs. |
 
 **Coverage Summary Table:**
 
 | Requirement Key | Has Task? | Task IDs | Notes |
 |-----------------|-----------|----------|-------|
 | FR-001 tauri-app-registers-elements-mounts-desktop | Yes | T033, T036, T064, T081, T089, T090 | running observation Deferred (F1) |
-| FR-002 full-port-over-commands-and-channels | Yes | T042, T043, T062, T066, T079, T085, T090 | phase-3 command stubs (I14) |
+| FR-002 full-port-over-commands-and-channels | Yes | T042, T043, T062, T066, T079, T085, T090 | scaffold mapping signatures (U15) |
 | FR-003 read-result-shapes | Yes | T055, T066, T079, T085 | |
 | FR-004 channel-carries-raw-changes | Yes | T054, T065, T079 | |
 | FR-005 connection-state-follows-hint | Yes | T055, T079, T085 | |
-| FR-006 ipc-payloads-pinned-both-sides | Yes | T032, T037, T038, T039, T042, T043, T048 | |
+| FR-006 ipc-payloads-pinned-both-sides | Yes | T032, T037, T038, T039, T042, T043, T048 | red evidence through 034 legs (I18, I19, U14) |
 | FR-007 csp-and-exact-capabilities | Yes | T061, T062, T071, T074 | |
 | FR-008 real-webview-e2e-on-linux-ci | Yes | T093 to T100, T111 | Deferred (F1); launcher test active (T111) |
 | FR-009 one-client-and-core-per-project | Yes | T055, T064, T081, T087 | |
@@ -103,13 +113,13 @@ No finding conflicts with a constitution MUST.
 | FR-013 desktop-shellhost-members | Yes | T055 to T058, T066 to T068, T082, T083, T088 | |
 | FR-014 about-licence-zoom-menu | Yes | T056, T058, T068, T069, T073 | built-bundle part Deferred (F1) |
 | FR-015 exit-paths-await-stop | Yes | T059, T060, T064, T070, T072, T074 | |
-| FR-016 job-object-pathext-exit-hook-proof | Yes | T017 to T019, T023 to T026, T029, T030, T034, T047, T059 | runtime on macOS/Windows recorded not run |
-| FR-017 studio-core-cross-target-warning-free | Yes | T002, T008, T113, T009, T010, T028, T030 | library fix and its test in T113; tdd-check base run (I16) |
-| FR-018 workspace-check-out-of-studio-core | Yes | T003, T004, T011, T012 | moved test green on the scaffold (I16) |
-| FR-019 default-members-no-test-binaries | Yes | T005, T007, T015, T028 | |
-| FR-020 tauri-gate-decision | Yes | T010, T011, T014, T034, T046, T047, T048, T049, T074, T109 | lint in the stubs (I14); resource compiler (U13) |
+| FR-016 job-object-pathext-exit-hook-proof | Yes | T017 to T019, T023 to T026, T029, T030, T034, T047, T059 | phase 2 done; runtime on macOS/Windows recorded not run |
+| FR-017 studio-core-cross-target-warning-free | Yes | T002, T008, T113, T009, T010, T028, T030 | phases 1-2 done |
+| FR-018 workspace-check-out-of-studio-core | Yes | T003, T004, T011, T012, T114 | phase 1 done; T114 tightens a plant pattern |
+| FR-019 default-members-no-test-binaries | Yes | T005, T007, T015, T028 | phase 1 done |
+| FR-020 tauri-gate-decision | Yes | T010, T011, T014, T034, T046, T047, T048, T049, T074, T109, T114, T115 | |
 | FR-021 unsigned-installers-workflow | Yes | T036, T073, T103, T104, T106, T112 | Deferred (O1); release-binary test active (T112) |
-| FR-022 readme-gates-and-limits | Yes | T013, T105 | task wording of the `desktop` clause (I15) |
+| FR-022 readme-gates-and-limits | Yes | T013, T105 | |
 | FR-023 shell-packages-unchanged | Yes | T107 | |
 | FR-024 subscription-lifecycle | Yes | T020, T027, T054, T065, T079, T085 | |
 | SC-001 nine-reads-five-changes-e2e | Yes | T096 | Deferred (F1) |
@@ -117,7 +127,7 @@ No finding conflicts with a constitution MUST.
 | SC-003 six-degraded-texts | Yes | T080, T097 | running-app part Deferred (F1) |
 | SC-004 no-process-after-each-exit-path | Yes | T060, T074 | |
 | SC-005 three-unsigned-installers | Yes | T104, T106 | Deferred (O1) |
-| SC-006 rust-gate-budget-and-cross-target | Yes | T010, T012, T014, T109, T113 | T014 notes `cross_target`'s own time |
+| SC-006 rust-gate-budget-and-cross-target | Yes | T010, T012, T014, T109, T113, T115 | T115 CI numbers or not-run record |
 | SC-007 workspace-member-change-no-core-edit | Yes | T004, T005, T015 | |
 | SC-008 ten-switches-one-process | Yes | T055, T098 | data part Deferred (F1) |
 | SC-009 about-text-and-menu-tests | Yes | T056, T058 | |
@@ -126,8 +136,8 @@ No finding conflicts with a constitution MUST.
 
 **Constrained-Field Coverage:**
 
-e917585f and the phase-1 commits did not change data-model.md. The field inventory and task citations are unchanged
-from the sixth analysis. `ChildGuard::pgid` (T113) is a `studio-core` method, not a data-model.md entity field.
+data-model.md is unchanged since the seventh analysis (`git diff 422f5149 HEAD` does not list it), and so are the task
+citations below; T114 and T115 cite no data-model field.
 
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
@@ -144,47 +154,51 @@ from the sixth analysis. `ChildGuard::pgid` (T113) is a `studio-core` method, no
 
 **Constitution Alignment Issues:** none. Notes for the operator:
 
-- Principle VIII (test-first, evidence-based acceptance): T113 keeps the rule. Its red is a test-only commit under
-  `tests/`, a missing target fails and is never skipped, and its evidence is a committed, redacted log. I16 concerns how
-  `tdd-check.sh` counts phase 1's base run. It is not a breach of the principle (the red commits exist and are red),
-  but the review reads a `fail` as blocking, and accepting it is the operator's decision (principle IX).
-- Quality gates (`cargo clippy -- -D warnings`): I14 is where the phase-3 scaffold, as written, would fail them. It
-  is a wording fix in T036.
+- Principle VIII (a check that did not run is never a pass): I19 and U14 are cases where 034 correctly refuses to
+  count, as 2, a leg that could not run. They need a decision or a provisioned environment. Neither weakens the
+  principle.
+- Principle IX (the operator decides): I19 needs an operator choice before phase 3's scaffold. I18, U14, U15, I20,
+  I21 and U16 are edits to tasks.md, plan.md and contracts/ci.md (approved at the tasks gate) or environment
+  provisioning.
 
-**Unmapped Tasks:** none. T113 serves FR-017 and SC-006 (US7). Preconditions and evidence tasks serve the stories of
-their phases, as in the sixth analysis.
+**Unmapped Tasks:** none. T114 serves FR-018 and FR-020 (the rust gate's proof). T115 serves SC-006. Preconditions
+and evidence tasks serve the stories of their phases.
 
 **Metrics:**
 
 - Total requirements: 35 (24 FR, 11 SC; every SC needs buildable work)
-- Total tasks: 113 (T001 to T113)
+- Total tasks: 115 (T001 to T115)
 - Coverage: 100% (35 of 35 requirements with at least one task; the deferred criteria are covered through the
   operator-approved F1/O1 record, A1 a)
 - Ambiguity count: 0
 - Duplication count: 0
 - Critical issues count: 0
 
-**Checks run and not run:** cargo 1.98.1 ran here with both extra targets installed. At HEAD, the `studio-core`
-library check for `aarch64-apple-darwin` fails `E0599` as recorded. In a scratch copy outside the repository, a
-`cross_target.rs` as T113 describes was red (exit 101, `E0599` on both targets) and then green (exit 0) after
-removing `process.rs:233` alone. That copy and its target directory are outside the repository, and nothing in the
-repository was changed. Not run: `tdd-check.sh 1`, `red.sh` and `scaffold.sh`, because they write phase records
-outside this step's scope (I16 is inferred from `red-phase.log`, `compileRed` and its unit test).
-`cargo clippy -p studio-core --all-targets` on Linux was not run (T113 leaves the Linux build unchanged). Also not
-run: the `--all-targets` probe after T113 (T009 re-runs it), pnpm and the hygiene gate. `route-implementer.mjs 1` ran
-without `--record` and wrote nothing.
+**Checks run and not run:**
+
+- Run: `evidence.mjs digest tasks`; `check-prerequisites.sh`; `route-implementer.mjs 3` to `7` without `--record`
+  (nothing written); `git fetch origin claude/034-apps-story-suites` (read-only; it moved the remote-tracking ref from
+  041daffe to df527f9e); `git show` of 034's design files at that ref; `pkg-config --exists webkit2gtk-4.1` (false),
+  `command -v xvfb-run` and `command -v llvm-rc` (present).
+- Read: `scaffold.sh`, `red.sh`, `tdd-check.sh` (header), `story-config.yml`, `story-suites.mjs` (ownership of
+  `gates/plants/**`), `scripts/gate-proof/lib.mjs` (substring match), the release-outputs test, `routing.json`,
+  `phase-paths.mjs`, and the placeholder `apps/desktop/src-tauri/Cargo.toml`.
+- Not run: `red.sh`, `scaffold.sh`, `tdd-check.sh`, `legs.sh` (not on this branch) and any cargo or pnpm build. They
+  write phase records outside this step's scope or need op 034 and webkit2gtk. I18 and I19 are inferred from 034's
+  recorded contracts and the HEAD tree, not from a run.
 
 ### Next Actions
 
-- Resume phase 1: nothing blocks T113 or T009 to T015. Implement T113 (red commit, `red-t113.log`, green), then
-  T009 (re-run the probe, gate), T010 with T011 in one commit, T012, T014, T015.
-- Before the phase-1 review: settle I16 (HIGH). Run `tdd-check.sh 1` as the workflow does. If it refuses `members.rs`
-  as shown here, ask the operator to accept that refusal or to start a tooling op. Reword T113 step 2 and
-  research.md:451-454 to the evidence the tooling gives (`red-t113.log`, `cross_target.rs` among the failed binaries
-  of `check-final-tests-on-scaffold.log`). Have T015 record the result.
-- I17 (LOW): one comment line in quickstart §1. It can be fixed with the I16 rewording.
-- Before phase 3's scaffold (T036), as the drift-fixes gate requires: fix I14 (T036, T034), U13 (T034, T046,
-  contracts/ci.md) and I15 (T013 wording). Phase 3 also waits for op 034 (#225) on `origin/main` (T031, G1).
-- Suggested commands: edit tasks.md (T113 step 2, T015 for I16; T036, T034, T046, T013 for I14, U13, I15),
-  research.md (R15 red-evidence bullet) and quickstart.md §1. Then re-run `/speckit-squad-analyze`. I16 needs an
-  operator decision; the others do not.
+- Phase 3 is held by T031 until op 034 (#225) is on `origin/main` and in this branch. Apart from op 034, three things
+  block phase 3 as written:
+  - I18: every Legs line is malformed for `legs.sh`. Fix this in tasks.md before the phase-3 legs step.
+  - U14: webkit2gtk-4.1 is missing in this environment, so `red.sh 3` would give 2. Provision it, and add the
+    environment check to T031.
+  - I19: `tdd-check.sh 3`'s base run is predictably 2. This needs an operator decision (a, b or c above) before T036.
+    It does not stop the phase from starting, but without a decision the phase-3 review starts from a `fail`.
+- Before T036 (MEDIUM): name the wire mapping signatures in T036 (U15). Reword T031's typecheck item and the OQ-1
+  rationale to 034's fixed-pair model, and add the pairs as a T031 check item (I20).
+- LOW: plan phase 3 "release guard" (I21); how a mid-phase opt-in works (U16).
+- Suggested commands: edit tasks.md (Legs lines, T092, T031, T036, T041, the OQ-1 note, phases 5 and 7 opt-in
+  wording), plan.md (phase 3 list, OQ-1 wording) and contracts/ci.md (OQ-1 wording). Put I19 to the operator. Then
+  re-run `/speckit-squad-analyze`. I19 needs an operator decision; the others do not.
