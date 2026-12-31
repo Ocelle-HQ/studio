@@ -397,8 +397,9 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   and run before anything is removed or pnpm is called: resolve the configured value lexically against
   `apps/desktop/src-tauri`; require the result to be strictly below `apps/desktop` (not `apps/desktop` itself, not
   outside it); `lstat` every existing component from the worktree root down to the directory itself and refuse any
-  symbolic link, then require the `realpath` of the deepest existing component to equal its lexical path inside the
-  worktree; refuse when `git ls-files -- <dir>` in the judged worktree lists any file. Any refusal is 2 with the
+  symbolic link, then require the `realpath` of the deepest existing component to equal the worktree root's own `realpath`
+  joined with that component's relative path (so a worktree under a symlinked parent directory is not refused; T035's
+  green case runs with its worktree under a symlinked temporary directory); refuse when `git ls-files -- <dir>` in the judged worktree lists any file. Any refusal is 2 with the
   matching `could not start: frontendDist refused: <cause>` string of T035 in the suite's `problems` and
   `build_minimal: "failed"` in `prerequisites`, the later keys `"skipped"`; the strings and log lines never carry the
   configured value or the resolved path (FR-017). Only then is the directory removed (`rm -rf` on the checked
