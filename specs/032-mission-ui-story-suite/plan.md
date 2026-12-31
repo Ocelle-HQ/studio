@@ -96,7 +96,9 @@ gained the items above. After squad round 2 fixes: unchanged in outcome; the two
 rule, the hand-run and caller-added log lines and the `gates` FR-018 coverage. After the phase-1 architecture fix
 (ARCH-001): unchanged in outcome; a VIII row for the bounded browser tool runs (D12) and the IX row's no-retry note.
 After execution receipt 3 (ARCH-007, ARCH-008): unchanged in outcome; the bounded-run VIII row also covers an
-interrupted bound helper.
+interrupted bound helper. After the analysis fixes (C1, E10): unchanged in outcome; "Interface for 031" no longer
+offers 031 any route (no `tdd-exempt.md` for a 031 behaviour change), it states the limit only, and the runner-level
+interrupted, missing-status and survivors cases get red tests (D12 "Tests").
 
 ## Design
 
@@ -356,8 +358,9 @@ refused case (spec SC-006).
   `STORY_BROWSER_CACHE` or `PLAYWRIGHT_BROWSERS_PATH`, without which the real-browser fixture tests fail and the node
   suite is not green, and those tests add the per-worktree time the phases record; the effect on other lanes below; CI
   `unit-tests` still dormant, #69 open for it; each browser tool run is bounded by `STORY_BROWSER_TOOL_TIMEOUT`,
-  default 300 s (D12), and until 031 removes the `@spec-kitty/*` imports a flow run that selects mission-ui on the real
-  tree gives `mission-ui.unit` 2 `timeout` in its vite-cold worktree, with warming vite's cache left as follow-up issue #216). `docs/ci.md`: the new `test:story-flow` and `test:scripts` files.
+  default 300 s (D12), and on the real tree at this mission's base a flow run that selects mission-ui gives
+  `mission-ui.unit` 2 `timeout` in its vite-cold worktree, whether removing the `@spec-kitty/*` imports clears it being
+  unproven; warming vite's cache is filed as follow-up issue #216). `docs/ci.md`: the new `test:story-flow` and `test:scripts` files.
 - **Measurements** (phase 3, FR-013, `reviews/phase-3/measurements.md`): cold = first run in a fresh container, warm =
   a later fresh worktree in the same container, both with an empty `node_modules/.vite`; vite's pre-bundle time on
   its own line; browser start, `unit` and `perf` separately; the mission-shell suite whole and its browser start and
@@ -368,7 +371,7 @@ refused case (spec SC-006).
   and mission-shell `unit` for #203), records the worktree count and the time per worktree so the cost of N red
   commits (N + 3 worktrees) can be computed, and judges SC-004 against the warm fresh-worktree figures. It does not
   conclude that a budget is met from runs in which most files did not load. A real-tree browser tool run ended by the
-  D12 bound (the cold `unit` until 031) is recorded as "ended at the bound (`timeout`)" with the bound, its source
+  D12 bound (the cold real-tree `unit`) is recorded as "ended at the bound (`timeout`)" with the bound, its source
   and the cause, never as that tool's time or as a lower bound against SC-004; any worktree or total figure that
   includes it is marked so, and every such run is listed for the phase gate, as the phase-1 evidence (T017c) does.
 
@@ -469,7 +472,9 @@ bound (option a) and left the vite warm-up (option b) out.
   log line `<suite>: <tool>: <k> processes still running after the kill` and does not change the exit (already 2).
   A missing or unreadable status file is 2 with `<suite>: <tool>: unusable: the bound helper wrote no status`; a
   status with `interrupted` is 2 the same way (report and record not read, `cause: null`), logged `<suite>: <tool>:
-  unusable: the bound helper was interrupted (<signal>)`.
+  unusable: the bound helper was interrupted (<signal>)`. The runner starts the helper from its own directory
+  (`$here/story-bound.mjs`, as it finds its other helpers), so a test can run a copy of that directory in which
+  `story-bound.mjs` is a stub that writes a given status (or none) and exits.
 - **Exit mapping.** The runner reads the status file, never the helper's exit code, to tell a timeout from vitest's
   own exit. A timed-out run passes the sentinel code `timeout` to the mapper (as `no-browser` is passed today), and
   the mapper records the tool as `{"exit": 2, "cause": "timeout", "unhandled": [], "files": {}, "outside": []}`
@@ -488,17 +493,24 @@ bound (option a) and left the vite warm-up (option b) out.
   the timeout log line, `tools.unit.cause` `timeout` with no files, `perf` still run and recorded, the runner ending
   within the bound plus the grace period plus a margin, and no stub process left; the default bound logged as `300 s
   (default)`; each unusable value (`0`, `-1`, `1.5`, `abc`, `3601`) 2 before any suite; a flow worktree run
-  (`story_run_tests_at`) passes the caller's value through. Red: `story-bound.mjs` is loaded by the guarded dynamic
+  (`story_run_tests_at`) passes the caller's value through. The runner-level helper outcomes (analysis E10): a stub
+  vitest for `unit` that sends SIGTERM to its parent (the real helper) and then hangs gives suite 2, `tools.unit`
+  `{exit: 2, cause: null, files: {}}` with the report and record it wrote not read, the log line `mission-ui: unit:
+  unusable: the bound helper was interrupted (SIGTERM)`, `perf` still run and recorded, and no stub process left; a
+  stub helper that writes no status gives `tools.unit` 2 with `cause: null` and the log line `mission-ui: unit:
+  unusable: the bound helper wrote no status`; a stub helper that writes `{"timed_out": true, "seconds": 1,
+  "survivors": 2}` gives `tools.unit` 2 `timeout` and, besides the timeout line, the log line `mission-ui: unit: 2
+  processes still running after the kill`, with the runner's exit unchanged (2). Red: `story-bound.mjs` is loaded by the guarded dynamic
   import of T006a; the runner tests give the hanging stub run their own `spawnSync` timeout and kill leftover stub
   processes by the pid files the stubs write, so the red run fails on assertions (exit 1) and leaves nothing running.
 - **Not done here (follow-up only).** Warming vite's dependency cache in the runner before `unit` (option b) is out of
-  scope by the operator's decision; it is filed as GitHub issue #216. The bound does not make the cold real-tree `unit` run end with a verdict of its
-  own: until 031 removes the `@spec-kitty/*` imports, or a later change warms the cache without touching the package
-  config (FR-004), every flow worktree that selects mission-ui on the real tree gives `mission-ui.unit` 2 `timeout`
-  after 300 s instead of hanging. That is visible and fail-closed, but it is not usable mission-ui red or green
-  evidence for 031 on the real tree; the phase-1 evidence (T017c) records it, and the D9 known-limitation bullet
-  carries it. What 031 gets, and its route for the phase that removes the imports, is in "Interface for 031"
-  (ARCH-007, execution receipt 3).
+  scope by the operator's decision; it is filed as GitHub issue #216, a follow-up only and a precondition of nothing in
+  this mission. The bound does not make the cold real-tree `unit` run end with a verdict of its own: on the real tree
+  at this mission's base, every flow worktree that selects mission-ui gives `mission-ui.unit` 2 `timeout` after 300 s
+  instead of hanging, and whether removing the `@spec-kitty/*` imports clears the hang is unproven. That is visible
+  and fail-closed, but it is not usable mission-ui red or green evidence on the real tree; the phase-1 evidence
+  (T017c) records it, and the D9 known-limitation bullet carries it. The limit for 031 is stated in "Interface for
+  031" (ARCH-007, execution receipt 3; analysis C1), which names no route for 031.
 
 ### Effect on other lanes until #203 and 031 land (operator: R1 = b as specced before the flip)
 
@@ -548,20 +560,17 @@ outcomes and record shape below; it does not mean a usable mission-ui `unit` ver
   browser-start failure is 2 with a cause (`no-browser`, `launch-failed`, `disconnected`); a browser tool run that
   reaches its bound (`STORY_BROWSER_TOOL_TIMEOUT`, default 300 s) is 2 with tool cause `timeout` (D12); `STORY_BROWSER_CACHE`
   defaults only to `PLAYWRIGHT_BROWSERS_PATH`; tool keys `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`.
-- **What 031 gets on the real tree** (operator: ARCH-007 = remediate by route (a), execution receipt 3, decided by
-  human:MOES-Media). This mission delivers a fail-closed mission-ui flow, not one that is usable in every worktree. A
-  mission-ui `unit` run gives usable evidence (0, 1, or 2 for a named file cause) only when vite's dependency cache in
-  that worktree is warm. Otherwise (every fresh flow worktree, D6) it gives `mission-ui.unit` 2 `timeout` after the
-  bound (D12). `red.sh` records a red commit only at exit 1, and `countBase` and `moduleRed` refuse a `timeout` tool
-  (D7), so such a run is neither red nor green evidence. Whether removing the `@spec-kitty/*` imports clears the cold
-  hang is unproven (`reviews/phase-1/architecture-1.json`).
-- **031's route for the phase that removes the `@spec-kitty/*` imports.** 031 chooses, and records the choice in its
-  own plan, one of:
-  1. land the vite warm-up follow-up (GitHub issue #216, D12 "Not done here") on `main` first, so its mission-ui
-     flow runs start vite-warm; or
-  2. a `tdd-exempt.md` record for that phase, naming this limitation (`mission-ui.unit` 2 `timeout` in a vite-cold
-     worktree) as the reason red and green cannot be recorded.
-  Neither is a 032 task.
+- **What 031 gets on the real tree: the limit** (operator: ARCH-007 = remediate, execution receipt 3; analysis C1 =
+  defer to 031's own approved plan, spec Context "The limit on the real tree"; both decided by human:MOES-Media). This
+  mission delivers a fail-closed mission-ui flow, not one that is usable in every worktree. A mission-ui `unit` run
+  gives usable evidence (0, 1, or 2 for a named file cause) only when vite's dependency cache in that worktree is warm.
+  In a vite-cold worktree (every fresh flow worktree, D6) it gives `mission-ui.unit` 2 `timeout` after the bound
+  (D12). `red.sh` records a red commit only at exit 1, and `countBase` and `moduleRed` refuse a `timeout` tool (D7),
+  so such a run is neither red nor green evidence. Whether removing the `@spec-kitty/*` imports clears the cold hang
+  is unproven (`reviews/phase-1/architecture-1.json`). This plan states the limit only: it names no route for how 031
+  handles its phase that removes the imports and makes no claim about how 031 meets constitution VIII; that is 031's
+  own approved plan's choice. Nothing in this mission depends on the vite warm-up follow-up (issue #216, D12 "Not
+  done here").
 
 ## Research notes
 

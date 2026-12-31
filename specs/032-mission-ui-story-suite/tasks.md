@@ -178,7 +178,15 @@ because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping
   not read), `perf` still run and recorded with `cause: null`, the runner ending within bound + grace + a margin, and
   no stub process left; unset → log `browser tool bound: 300 s (default)`; each of `0`, `-1`, `1.5`, `abc`, `3601` →
   2 before any suite with the log naming the variable and the range; a flow worktree run (`story_run_tests_at`)
-  passes the caller's `STORY_BROWSER_TOOL_TIMEOUT` through to the runner. Every runner test with a hanging stub gives
+  passes the caller's `STORY_BROWSER_TOOL_TIMEOUT` through to the runner. The runner-level helper outcomes T017b maps
+  (plan D12 "Tests"; analysis E10): a stub vitest for `unit` that writes a passing report and record, then sends
+  SIGTERM to its parent (the real helper) and hangs: runner exit 2, `tools.unit` `{exit: 2, cause: null, files: {}}`
+  (report and record not read), log `mission-ui: unit: unusable: the bound helper was interrupted (SIGTERM)`, `perf`
+  still run and recorded, no stub process left; with a copy of the runner's directory whose `story-bound.mjs` is a
+  stub that writes no status and exits: `tools.unit` 2 with `cause: null` and log `mission-ui: unit: unusable: the
+  bound helper wrote no status`; with a stub helper that writes `{"timed_out": true, "seconds": 1, "survivors": 2}`:
+  `tools.unit` 2 `timeout`, the timeout log line and also `mission-ui: unit: 2 processes still running after the
+  kill`, runner exit 2. Every runner test with a hanging stub gives
   `spawnSync` its own timeout and, in `after`, kills leftover stub processes by the pid files the stubs write, so the
   red run (no bound yet) ends with assertion failures and leaves nothing running.
 - [ ] T017b [US3] Implement the bound in `tooling/speckit/bin/story-bound.mjs`, `tooling/speckit/bin/story-test.sh` and `package.json`
@@ -202,8 +210,9 @@ because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping
   through the runner with the default bound: record (redacted, plan D1 "Redaction") that it ends, `mission-ui.unit` 2
   `timeout` after about 300 s, `perf` and its result, no vitest or browser process left, and the wall time; list the
   run's total time for the phase gate marked as including a run ended at the bound, never judged as a time or a lower
-  bound against SC-004 (plan D9, as T038 does; analysis I12), and that this is not usable mission-ui evidence for 031
-  on the real tree until the cold hang goes (vite warm-up is a follow-up, issue #216; plan "Interface for 031"). Modifies:
+  bound against SC-004 (plan D9, as T038 does; analysis I12), and that this is not usable mission-ui red or green
+  evidence on the real tree (plan "Interface for 031", which states the limit only; vite warm-up is filed as
+  follow-up issue #216). Modifies:
   `specs/032-mission-ui-story-suite/reviews/phase-1/real-tree-run.md`,
   `specs/032-mission-ui-story-suite/reviews/phase-1/measurements.md`.
 
@@ -342,15 +351,15 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
   suites section (five suites, shared inputs, browser projects selected only by their own tests, the D-1 flag and #203
   precondition) and the known-limitation bullet (CI `unit-tests` still dormant, #69 open for its bullet 1; node-suite
   runs need the cache; each browser tool run is bounded by `STORY_BROWSER_TOOL_TIMEOUT`, whole seconds from 1 to 3600,
-  default 300 s (plan D12); until 031 removes the `@spec-kitty/*` imports, a flow run that selects mission-ui on the
-  real tree gives `mission-ui.unit` 2 `timeout` in its vite-cold worktree; warming vite's cache is follow-up issue
-  #216);
+  default 300 s (plan D12); on the real tree at this mission's base, a flow run that selects mission-ui gives
+  `mission-ui.unit` 2 `timeout` in its vite-cold worktree, and whether removing the `@spec-kitty/*` imports clears it
+  is unproven; warming vite's cache is filed as follow-up issue #216);
   `docs/ci.md` (`test:story-flow` files); story-config prose, then sync the `.specify` copy and run sync-check.
 - [ ] T038 [US6] Measure (plan D9, FR-013): a throwaway phase range against the real mission-ui in fresh worktrees;
   record the worktree count (N + 3 with a scaffold, N + 2 without; SPEC-4-04), time per worktree, loaded-file counts,
   `test:scripts` time and `test:story-flow` time, as lower bounds, against SC-004's targets; mission-shell `unit` on the
   real tree as "not started (#203)"; a real-tree browser tool run that reaches its bound (plan D12) as "ended at the
-  bound (`timeout`)" with the bound, its source and the cause (the cold vite hang until 031), never as a time or a
+  bound (`timeout`)" with the bound, its source and the cause (the cold vite hang on the real tree), never as a time or a
   lower bound against SC-004, and the worktree's figures that include it marked so; any figure above a SC-004 target
   and every run ended at the bound are listed for the phase gate (as T017c does). Adds:
   `specs/032-mission-ui-story-suite/reviews/phase-3/measurements.md`.
@@ -362,10 +371,10 @@ the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted
 `PLAYWRIGHT_BROWSERS_PATH` finds nothing (SC-005, analysis E7). A variable is grepped only when it is set and
 non-empty (an empty pattern matches every line); at least one of the two must be set and non-empty, otherwise the
 checkpoint does not pass; `reviews/phase-3/measurements.md` records which variables were checked, by name, never by
-value. What 031 gets (plan "Interface for 031", execution receipt 3 ARCH-007 = remediate): the stable runner
-interface of phases 1-3, with usable mission-ui evidence only in a worktree whose vite cache is warm; otherwise
-`mission-ui.unit` 2 `timeout`. For its phase that removes the `@spec-kitty/*` imports, 031 chooses between landing the
-vite warm-up follow-up (issue #216) first and a `tdd-exempt.md` record; neither is a 032 task.
+value. What 031 gets (plan "Interface for 031", execution receipt 3 ARCH-007 = remediate, analysis C1 = defer to
+031's own approved plan): the stable runner interface of phases 1-3, with usable mission-ui evidence only in a
+worktree whose vite cache is warm; in a vite-cold worktree, `mission-ui.unit` 2 `timeout`. 032 states this limit
+only and names no route for how 031 handles its phase that removes the `@spec-kitty/*` imports.
 
 ---
 

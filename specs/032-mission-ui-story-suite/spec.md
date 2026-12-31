@@ -118,6 +118,25 @@ remediate, decided by human:MOES-Media, relayed by orchestrator session_01PdRUzL
 Requirements this amendment changed: US3 (scenario 6), FR-019 (new), the Edge Cases and SC-003 (the timeout and
 bound cases).
 
+After the analysis of 2026-12-31 (findings C1, I13, U4 and L10) the operator amended it again (2026-12-31, C1 = defer
+to 031's own approved plan, spec amendments option (i), decided by human:MOES-Media, relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck):
+
+- **The limit on the real tree.** On the real tree at this mission's base, a mission-ui `unit` run gives usable
+  evidence (0, 1, or 2 for a named file cause) only in a worktree whose vite dependency cache is warm. In a vite-cold
+  worktree, which every fresh flow worktree is, it gives `mission-ui.unit` 2 "unusable: tool timed out" at the bound
+  (FR-019), with no per-file result; such a run is neither red nor green evidence. Whether removing the
+  `@spec-kitty/*` imports ends the cold hang is unproven. This spec states that limit only. It makes no claim about how
+  031 meets constitution VIII for its own phases and names no route for them; that is for 031's own plan. Warming
+  vite's cache is a filed follow-up (issue #216), not a precondition of this mission or of anything in it.
+- **A run ended at the bound in the cost records** is recorded as "ended at the bound (`timeout`)" with the bound and
+  its source, never as a time or as a lower bound against SC-004 (FR-013, US6).
+- **An interrupted bound.** If what bounds a browser tool run is itself interrupted before the run ends, it ends the
+  run's process tree and the tool is 2 (FR-019).
+
+Requirements this amendment changed: the Context (this block), US1 and US4 ("Why this priority"), US6 (scenarios 1 and
+3), FR-013 and FR-019.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A mission-ui phase gets real red and green evidence (Priority: P1)
@@ -127,8 +146,10 @@ red commit, then makes them pass. `red.sh` records the red commit with exit 1 be
 Chromium and failed on an assertion, and `tdd-check` re-runs the red commit, the final tests on base and on the
 scaffold, and HEAD with the same suite, so the phase passes on evidence and not on hand-run claims.
 
-**Why this priority**: it is the reason for the mission. Without it, 031 (and every later mission-ui change) cannot
-satisfy constitution VIII under the flow.
+**Why this priority**: it is the reason for the mission: a mission-ui phase's red and green evidence is recorded by
+the flow, not claimed from hand runs. On the real tree at this mission's base, a mission-ui `unit` run gives that
+evidence only in a worktree whose vite cache is warm; in a vite-cold worktree it is 2 at the bound (FR-019; Context,
+"The limit on the real tree").
 
 **Independent Test**: a fixture repository with a minimal browser-mode package laid out like mission-ui; a red commit
 with one failing `unit` test, a green commit; `red.sh` and `tdd-check` give exit 1 and `pass`.
@@ -213,8 +234,10 @@ Until 031 removes the `@spec-kitty/*` imports, most of mission-ui's test files (
 unusable (2) without installing those packages and without any stand-in, stub, alias or mock for them; a file that
 loads may pass, and the suite is still 2.
 
-**Why this priority**: 031 phase 1 relies on this classification (its runner-setup exemption), and a missing package
-read as red would fake test-first evidence (spec 014 US2).
+**Why this priority**: a missing package read as red would fake test-first evidence (spec 014 US2). On the real tree
+at this mission's base, a mission-ui `unit` run in a vite-cold worktree (every fresh flow worktree) ends at the bound
+as 2 "unusable: tool timed out" with no per-file classification (FR-019); the per-file classification shows only in a
+run whose vite cache is warm, and in `perf` (Context, "The limit on the real tree").
 
 **Independent Test**: the standing test is a fixture whose browser test imports an absent bare package: exit 2. In
 addition, once, the mission-ui suite is run on the real tree at this mission's base commit and the result (exit 2,
@@ -319,14 +342,16 @@ commits (each red commit, base, scaffold and HEAD).
    dependency pre-bundling, `unit` and `perf` is measured and recorded separately, cold and warm. Cold is the first
    run in a fresh container; warm is a later fresh worktree in the same container. Both start with an empty
    `node_modules/.vite`, as every flow worktree does; a run in a checkout with a filled vite cache is not a warm
-   figure.
+   figure. A tool run that ends at its bound (FR-019) has no figure of its own: it is recorded as in scenario 3.
 2. **Given** a fresh worktree, **When** the mission-shell suite runs with its `unit` project selected, **Then** the
    wall time of the whole suite and of its browser start and `unit` project is measured and recorded, cold and warm
    as in scenario 1.
 3. **Given** a full `tdd-check` of a throwaway mission-ui phase range against the real `packages/mission-ui`, **When**
    it completes, **Then** its total wall time, the number of worktrees and the wall time and loaded-file count of each
    worktree are recorded against the budget of SC-004; while the real tree cannot load every file, the figures are
-   recorded as lower bounds.
+   recorded as lower bounds. A browser tool run that ends at its bound (FR-019) is recorded as "ended at the bound
+   (`timeout`)" with the bound and its source, never as that tool's time or as a lower bound against SC-004; a
+   worktree or total figure that includes it is marked so, and every such run is reported at the phase gate.
 
 ---
 
@@ -515,8 +540,11 @@ case.
   start, vite's dependency pre-bundling, `unit` and `perf` separately; for the mission-shell suite with `unit` selected,
   the whole suite and its browser start and `unit` project; and per `tdd-check` of a throwaway mission-ui phase range
   against the real `packages/mission-ui`, with the number of worktrees and each worktree's wall time and loaded-file
-  count. Each figure names the tree it ran on and, while files fail to load, is recorded as a lower bound. The records
-  go in this feature's `reviews/phase-N/measurements.md` with the environment named.
+  count. Each figure names the tree it ran on and, while files fail to load, is recorded as a lower bound. A browser
+  tool run ended by the FR-019 bound is not a figure: it MUST be recorded as "ended at the bound (`timeout`)" with the
+  bound in seconds and its source, and MUST NEVER be recorded as that tool's time or as a lower bound against SC-004;
+  any worktree or total figure that includes it MUST be marked so, and every such run MUST be reported at the phase
+  gate. The records go in this feature's `reviews/phase-N/measurements.md` with the environment named.
 - **FR-014**: Spec 014's artefacts MUST be amended so no superseded requirement reads as binding: FR-002, FR-005,
   FR-008's covered list and its "Not covered" list (FR-008 above), open question 1 and the appendix in `spec.md` get a
   note pointing here; `contracts/exit-mapping.md`, `contracts/story-suites.md` and `data-model.md` are updated (or
@@ -589,6 +617,11 @@ case.
   result file. A timed-out run MUST NEVER count as 0 or 1, whatever report or record it left, and MUST NEVER be
   retried or given a longer bound by the runner (spec 014 FR-010). *Operator decision ARCH-001 = remediate,
   2026-12-31, decided by human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.*
+  If the process that enforces the bound is itself interrupted (SIGINT, SIGTERM or SIGHUP) before the run ends, it
+  MUST end the run's whole process tree in the same way, and the runner MUST record the tool as 2, logged with the
+  signal, without reading any report or record the run left; an interrupted run MUST NEVER count as 0 or 1.
+  *Operator decision on analysis finding L10 (spec amendments option (i)), 2026-12-31, decided by human:MOES-Media,
+  relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.*
 
 ### Key Entities
 

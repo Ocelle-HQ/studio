@@ -47,3 +47,9 @@
   svelte-check TS2307). US8 and SC-003/SC-006 carry a fixture per case.
 - The real-tree missing-package run (SC-002, US4, FR-006) is evidence recorded once at the mission's base commit;
   the standing test is the absent-bare-package fixture.
+- The analysis amendment of 2026-12-31 (C1 = defer to 031's own approved plan, spec amendments option (i), decided by
+  human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck) states the real-tree limit in the
+  Context, US1 and US4 (usable mission-ui `unit` evidence only with a warm vite cache, else 2 at the bound), with no
+  claim about how 031 meets constitution VIII and no route for 031; FR-013 and US6 record a run ended at the bound as
+  "ended at the bound (`timeout`)", never as a time or a lower bound against SC-004; FR-019 covers an interrupted bound
+  (process tree ended, tool 2).
