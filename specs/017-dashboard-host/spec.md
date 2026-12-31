@@ -345,7 +345,7 @@ dashboard against `studio-stub` and the printed URL serves the shell. Deferred (
   A degraded hint wins over the adapter's own transport state. A stream `refused` change does not change the state.
 - **FR-015**: The web entry MUST register the `mission-ui` elements, then mount the shell with `mode: 'dashboard'`
   and the HTTP adapter, use hash routing, replace the history entry for a `routeChanged` fired synchronously in mount,
-  `setRoute` or `setClient` (or flagged `replace` by mission 009, when present), skip a route equal to the current
+  `setRoute` or `setClient` or flagged `replace` by mission 009's `routeChanged`, skip a route equal to the current
   one, and set the degraded copy of the FR-009 table through `setCopy` whenever the cause reported by the host status
   stream changes. The macOS copy is shown when the cause is "service not found" and the host status stream reports a
   macOS host, on any architecture; in every other case the cause's own copy is shown. The entry MUST pass the shell a
@@ -366,8 +366,9 @@ dashboard against `studio-stub` and the printed URL serves the shell. Deferred (
   refused; first-event latency (SC-003); end-to-end in a browser (Deferred (A1): the browser run). Stub scenarios
   MUST be selected at stub start-up, not through stub headers. Stub code changes only where a test needs one.
 - **FR-018**: The dashboard web package's relation to `Gate: unit-tests` MUST be decided on purpose: its unit tests
-  join the gate through a `test` script, as the README note from mission 016 describes. The server crate MUST build
-  and test in the Rust gate shape mission 016 sets (`default-members`, `Gate: rust`), within the gates' budgets.
+  join the gate through a `test` script, as the README's `Gate: unit-tests` row on `main` describes (every workspace
+  package's `test`). The server crate MUST build and test in `Gate: rust` as it is on `main` (a workspace member,
+  `cargo test --workspace`), within the gates' budgets.
 - **FR-019**: The README MUST document running the dashboard against `studio-stub` and a service, its options, the
   loopback-only rule, and the platform limits (unsigned service binaries; no native macOS x64 binary at rc.5).
 - **FR-020**: `packages/mission-ui` and `packages/mission-shell` MUST be unchanged by this mission (#18).
@@ -413,13 +414,13 @@ dashboard against `studio-stub` and the printed URL serves the shell. Deferred (
 
 ## Assumptions
 
-- Missions 005 (PR #95) and 006 (PR #91) are on `main` before this mission's first code commit; 006 provides
-  `classify`, the stream generation and `SupervisorPanicked`. If 006 slips, the operator decides whether to wait or
-  to accept a local matcher with a sunset (triage 017).
-- Mission 016 (#20) lands first and sets the `Gate: rust`, `default-members` and `Gate: unit-tests` shape; this
-  mission follows it and rebases onto it.
-- Mission 009 (PR #68) is used if on `main` (explicit `ShellOptions`, `routeChanged` with `replace`); otherwise the
-  synchronous-call rule alone applies.
+- Missions 005 (PR #95) and 006 (PR #91) are on `main`; 006 provides `classify`, the stream generation and
+  `SupervisorPanicked`.
+- Mission 016 (#20) is not a prerequisite (operator decision G3 a, gate drift-main): this mission uses the
+  `Gate: rust` and `Gate: unit-tests` shape as it is on `main` and adds the dashboard web package to the README's
+  `Gate: unit-tests` row.
+- Mission 009 (PR #68) is on `main` (explicit `ShellOptions`, `routeChanged` with `replace`); the entry uses the
+  `replace` flag together with the synchronous-call rule.
 - Real-service wiring, install convention and liveness are #22; the pin stays `service-v0.1.0-rc.5` (research 025
   §7). The rc.5 service's own Host and Origin rules match this proxy's (research 025 §7: no change needed).
 - Fonts, tokens and the bundle's CSP content are #15; the server serves the bundle with the headers the plan states.

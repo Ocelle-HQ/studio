@@ -6,7 +6,7 @@ choice (for the stub, any existing directory).
 ## Prerequisites
 
 - Rust toolchain from `rust-toolchain.toml`; Node 22.22.2 and pnpm 11.18.0; `pnpm install --frozen-lockfile`.
-- Missions 005, 006 and 016 on `main`.
+- Missions 005, 006, 009 and 014 and op 034 (#225) on `main` (016 is not a prerequisite, operator decision G3 a).
 
 ## Build
 

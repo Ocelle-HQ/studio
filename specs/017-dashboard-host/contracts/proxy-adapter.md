@@ -117,6 +117,8 @@ is echoed.
 
 `apps/dashboard/fixtures/` (research D-13): `local-answers.json`, `status-messages.json`, `read-outcomes.json`,
 `stream-outcomes.json`, `sse-frames.json`, `join-rule.json`. Rust: `apps/dashboard/server/tests/fixtures.rs` (server
-side of the first two, and every `sse-frames.json` case through `FrameReader`), `apps/dashboard/server/tests/events.rs`
+side of the first two, and every `sse-frames.json` case through `FrameReader`, frame-level fields only: `event`,
+`id`, `data` and the reader error; the `Change` sequence and stream action are checked by the TypeScript
+side), `apps/dashboard/server/tests/events.rs`
 (the `relay` cases of `sse-frames.json`). TypeScript: `apps/dashboard/web/test/unit/fixtures.test.ts` (adapter side of
 all six).

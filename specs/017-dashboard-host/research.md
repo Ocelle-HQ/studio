@@ -131,7 +131,8 @@ response carries `X-Studio-Generation: <n>`, the `CoreStatus.generation` of the 
   service writes whole frames). The stub sees the drop on its next write; the tests run it with `--heartbeat-ms 100`,
   so its open-stream gauge (D-10) drops within the 2 s bound with margin.
 - **Generation**: the relay records the `CoreStatus.generation` of the `ServerState` ready pair it forwarded to (for
-  a real core equal to the forwarded endpoint's `ServiceEndpoint::generation()`), and `tokio::select!`s between the
+  a real core the supervisor's generation, which its endpoint also carries; the relay never reads
+  `ServiceEndpoint::generation()`, which is 0 for a test's `loopback` endpoint), and `tokio::select!`s between the
   upstream body, the downstream sender and the server's status `watch`; when the watched generation differs from the
   recorded one (restart, possibly on a new port) or the status leaves ready, it ends the response. 006's
   `ChangeStream::generation` belongs to the parsed-stream API, which the relay does not use.
@@ -260,6 +261,11 @@ changes every start).
 - **Send log**: `--send-log` (off by default) records, for each stream response, the wall-clock time (`SystemTime`, ms
   since the Unix epoch) at which its first frame was written to the body.
 
+The two options are fields of a new `Additions` struct (deriving `Default`: no capacity, no send log) passed to a new
+`app_with(fixtures, options, additions)`; `Options` and `app(fixtures, options)` are unchanged and `app` uses
+`Additions::default()`, because `Options` is built as a struct literal in `crates/studio-stub/tests/common/mod.rs` and
+`crates/studio-core/tests/common/mod.rs`, which a new field would stop compiling.
+
 The counter and gauge are read at `GET /__stub/stats` as `{ "requests": n, "openStreams": n }`, the send log at
 `GET /__stub/sent` as `{ "streams": [{ "seq": n, "firstFrameAtMs": t }] }`. The stub's tests
 (`crates/studio-stub/tests/stats.rs`, `tests/send_log.rs`) pin each.
@@ -345,7 +351,9 @@ host, and `setCopy` takes one text per degraded kind).
   adapter's latest status → action (`open`, `refused`, `backoff`, `wait-for-ready`, `reconnect-now`), including the
   races of D-06 (a `connected` status before and after a local `503`; a generation message and a relay end for one
   restart → one `resync`);
-- `sse-frames.json`: byte chunks → expected `Change` sequence and stream action (continue, end-and-reconnect), with
+- `sse-frames.json`: byte chunks → expected frames (`event`, `id`, `data` per frame, and the reader error
+  `too-large` or `malformed` if any), which the Rust test checks, and expected `Change` sequence and stream action
+  (continue, end-and-reconnect), which the TypeScript test checks, with
   cases marked `relay` that the Rust relay test also runs (a frame split across chunks with a pause, several frames in
   one chunk, comments, CRLF and CR line ends, `id` reset per frame, a data-less frame, an id containing NUL, an empty
   `id:`, a frame over 1 MiB);
@@ -354,7 +362,10 @@ host, and `setCopy` takes one text per degraded kind).
 
 Rust tests: `tests/fixtures.rs` checks the server's side of `local-answers.json` and `status-messages.json` (it
 produces exactly those answers and messages) and runs every `sse-frames.json` case through `studio_core::sse::FrameReader`
-(the reader the core uses), so the contract's framing rules are the core's; `tests/events.rs` runs the `relay` cases
+(the reader the core uses), so the contract's framing rules are the core's. `FrameReader::feed` returns frames, and
+the core's frame-to-item step is private (`relay` in `crates/studio-core/src/sse.rs`), so the Rust test asserts the
+frame-level fields only and the `Change` sequence and stream action are asserted on the TypeScript side;
+`tests/events.rs` runs the `relay` cases
 through the relay. TypeScript: `test/unit/fixtures.test.ts` checks the adapter's side of all six. A field changed on
 one side only fails one of them.
 
@@ -373,7 +384,9 @@ Rust toolchain, the repository's node action with install, a build step `cargo b
 studio-stub` (both without the `test-seams` feature, D-16), then one `id: gate` step running the plant's `ciCommand`:
 `pnpm --filter @ocelle/studio-dashboard-web typecheck && pnpm --filter @ocelle/studio-dashboard-web test && pnpm
 --filter @ocelle/studio-dashboard-web test:integration`. `typecheck` is `svelte-check --tsconfig ./tsconfig.json
---fail-on-warnings`, as `packages/mission-shell` uses it (it passes in `Gate: mission-shell` although mission-ui is
+--fail-on-warnings --output human-verbose`, the flags `packages/mission-shell`'s `typecheck` script uses (or the
+command op 034, #225, specifies for the dashboard web suite if it
+differs) (it passes in `Gate: mission-shell` although mission-ui is
 unresolved); the workspace `typecheck` gate is dormant, so this is the package's only typecheck. No bundle build and
 no Playwright install. No Rust target cache and no pnpm store cache (docs/ci.md policy). The budget and measured time
 go into `docs/ci.md`.
@@ -386,8 +399,13 @@ studio-stub`, which the proof runs after the overlays):
 - an overlay on `apps/dashboard/server/src/events.rs` that holds each relayed chunk until the next one arrives, built
   into the binary by `prepare` and caught by `test/integration/latency.test.ts` (D-10).
 
-The proof matrix gains `dashboard` with the Rust toolchain step (its condition becomes `matrix.gate == 'rust' ||
-matrix.gate == 'dashboard'`) and a timeout of about twice its measured leg; `all` needs `dashboard`.
+The proof matrix gains `dashboard` in its `gate` list and an `include` entry carrying every key the other entries
+carry (`.github/workflows/ci.yml` proof-leg; the test "ci.yml: every proof-leg entry sets jobs and deadline_ms ..." of
+`scripts/gate-proof/gate-proof.test.mjs` pins `jobs: 1` and `deadline_ms: ''` for every gate but `hygiene`):
+`timeout` of about twice its measured leg, `pnpm: 'true'`, `fetch: ''`, `install: 'true'`, `jobs: 1`,
+`deadline_ms: ''`. Both proof-leg steps conditioned on `matrix.gate == 'rust'` today, "Install the pinned Rust
+toolchain" and "Fetch locked crates", become `matrix.gate == 'rust' || matrix.gate == 'dashboard'`, since the plant's
+`prepare` runs `cargo build --locked`. `all` needs `dashboard`.
 
 The upstream-header plant (an overlay that makes the proxy relay `Origin` upstream) belongs to `Gate: rust`, whose
 `cargo test --workspace` runs `tests/security.rs` and `tests/forwarding.rs`, which fail on it: it is added to
@@ -408,7 +426,8 @@ The web package's `test` script (unit tests) also makes it a member of `Gate: un
 `gates/dormant.json`; until then `Gate: dashboard` runs it (so it is never dead coverage). The pull request that
 re-activates `unit-tests` removes `pnpm --filter @ocelle/studio-dashboard-web test` from Gate: dashboard's step and
 plant `ciCommand` (and moves the `sse.ts` plant to `gates/plants/unit-tests/`) in the same change; docs/ci.md "Dormant
-gates" gains this step. The README note from 016 gains this package. The server crate's tests run in `Gate: rust`
+gates" gains this step. The README's `Gate: unit-tests` row, as it is on `main`,
+gains this package. The server crate's tests run in `Gate: rust`
 (`cargo test --workspace`); the bundle is not needed there (D-08).
 
 **Rationale**: FR-017, FR-018; binaries plus Node do not fit the pnpm-free rust gate; the proof leg runs only a
@@ -445,8 +464,11 @@ seams)` with `Seams { platform: Platform, core: CoreSource }`:
 - `Platform { macos: bool }` defaults to `cfg!(target_os = "macos")`;
 - `CoreSource::Real` starts a `Core`; `CoreSource::Scripted(ScriptedCore)` is a test-driven handle: the test holds a
   sender of `CoreStatus` and publishes, when it chooses, any status, in particular `Ready { endpoint:
-  ServiceEndpoint::loopback(port) }` with a chosen `CoreStatus.generation` in front of an in-process stub or a raw fake
-  upstream (D-05), and `Stopped` with any degraded reason.
+  ServiceEndpoint::loopback(port).expect(..) }` with a chosen `CoreStatus.generation` in front of an in-process stub
+  or a raw fake upstream (D-05), and `Stopped` with any degraded reason. `ServiceEndpoint::loopback` returns
+  `Result<Self, EndpointError>`, refuses port 0 and always gives generation 0 (`crates/studio-core/src/endpoint.rs`),
+  so the test passes the stub's bound port and the server takes the generation it sends in `X-Studio-Generation` and
+  compares in the `/events` relay only from `CoreStatus.generation`, never from `endpoint.generation()`.
 
 `Gate: rust` enables the feature for the crate's own tests through a self dev-dependency in
 `apps/dashboard/server/Cargo.toml` (`[dev-dependencies] studio-dashboard = { path = ".", features = ["test-seams"] }`),
@@ -550,6 +572,14 @@ sets `document.documentElement.dataset.theme = 'light'` before mounting (the onl
 themes; recorded here so #15 changes one line). The mount container's layout comes from a linked stylesheet
 `src/layout.css` with layout properties only; `index.html` has no inline script, no `<style>` and no `style=`, so the
 CSP of D-04 holds.
+
+**Out of scope, mission 030** (operator decision G4 a, gate drift-main): the `ShellHost` settings members that
+mission 030 (`specs/030-tool-vocabulary`) declares, and `studio_core::settings`, are not part of 017; they land with
+#79/#80. Also noted, not decided here: 017's degraded banner cause `supervisor-panicked` (FR-009 table,
+`contracts/degraded-copy.md`) and 030's mapping of the core's health to a tool reason (030 FR-015, FR-016), whose
+vocabulary has no `supervisor-panicked` and puts that case under `crashing`,
+differ; the alignment is pending #217, and 017
+keeps its seven causes until then.
 
 **Rationale**: FR-015 as amended; without the members `sk-open-link` opens nothing, copy always reports manual and
 refocus never refreshes in the dashboard.

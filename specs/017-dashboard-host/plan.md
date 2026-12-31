@@ -9,14 +9,16 @@ notes SPEC-2-01 and SPEC-2-02 are taken up as design decisions D-11 and D-12 (re
 operator decisions relayed by the same orchestrator session on 2026-12-22: F-1 option A (dormant `dashboard-e2e`),
 K1 a (seventh cause `pin-unreadable`), K2 b (version skew out of scope), K3 a (host members in `src/host.ts`), K4 a
 (`Sec-Fetch-Site` rule), K5 a (`test-seams` Cargo feature); the spec amendments these need (FR-004 and US2-3, FR-009
-and SC-006, FR-015) are made in the spec without re-recording the spec gate, as the operator allowed.
+and SC-006, FR-015) are made in the spec without re-recording the spec gate, as the operator allowed. Gate
+drift-main (recorded at 0e4b076, relayed by the same orchestrator session): G1 a (phase 1 waits for op 034, #225),
+G3 a (016 is not a prerequisite), G4 a (030's `ShellHost` settings members stay out of scope, D-19).
 
 **Names**: post-005 names throughout (`studio-core`/`studio_core`, `studio-stub`, `studio-dashboard`,
 `STUDIO_MISSION_STATUS_SERVICE`, `X-Studio-Stub-*`) and mission 006's API (`studio_core::classify`, `RouteMatch`,
 `DegradedReason::SupervisorPanicked`, `Actual::PinUnreadable`). From the core as it is: `ContractClient::forward`,
-`ServiceEndpoint::generation()`, `CoreStatus.generation`, `studio_core::sse::FrameReader`. Missions 005, 006, 016 and
-014 (with its apps/desktop suites follow-up op) land before this mission's first code commit; see "Dependencies and
-landing order".
+`CoreStatus.generation`, `studio_core::sse::FrameReader`. Missions 005, 006, 009 and 014 are on `main`; op 034 (#225),
+the 014 follow-up op that adds the `apps/*` suites, lands before this mission's first code commit; see "Dependencies
+and landing order".
 
 ## Summary
 
@@ -48,13 +50,13 @@ Playwright end-to-end test form the dormant gate `dashboard-e2e` until #9 to #14
 TypeScript (repository `tsconfig.base.json`) on Node 22.22.2 / pnpm 11.18.0 for `apps/dashboard/web`.
 
 **Primary Dependencies**: Rust: `studio-core` (path), the workspace pins already in `Cargo.toml` (`axum =0.8.9`,
-`hyper =1.13.0`, `hyper-util =0.1.21`, `tokio =1.54.1`, `http-body-util =0.1.5`, `tower =0.5.3`, `serde`,
-`serde_json`), and `http` and `bytes`, which phase 1 adds to `[workspace.dependencies]` in the root `Cargo.toml` as
-exact pins of the versions `Cargo.lock` already holds through `axum`/`hyper` (today `=1.5.0` and `=1.12.1`); no new
-crate, meaning `Cargo.lock` gains no package entry, error types are hand-written (no `thiserror`), and `tokio`'s
-`test-util` is a dev-dependency feature only (research D-01 "No new crate", D-09). Feature `test-seams` (non-default,
-research D-16). Dev: `studio-stub` (path, as a library) and `studio-dashboard` itself with `test-seams`.
-TypeScript: the workspace's `vite`, `@sveltejs/vite-plugin-svelte 6.2.4`, `svelte 5.57.1`, `svelte-check` (as
+`hyper =1.13.1`, `hyper-util =0.1.21`, `tokio =1.54.1`, `http-body-util =0.1.5`, `tower =0.5.3`, `serde`, `serde_json`),
+and `http` and `bytes`, which phase 1 adds to `[workspace.dependencies]` in the root `Cargo.toml` as exact pins of the
+versions `Cargo.lock` already holds through `axum`/`hyper` (today `=1.5.0` and `=1.12.1`); no new crate, meaning
+`Cargo.lock` gains no package entry, error types are hand-written (no `thiserror`), and `tokio`'s `test-util` is a
+dev-dependency feature only (research D-01 "No new crate", D-09). Feature `test-seams` (non-default, research D-16).
+Dev: `studio-stub` (path, as a library) and `studio-dashboard` itself with `test-seams`. TypeScript: the workspace's
+`vite`, `@sveltejs/vite-plugin-svelte 6.2.4`, `svelte 5.60.2` (op 033, #219), `svelte-check` (as
 `packages/mission-shell` pins it), `lit 3.3.3`, `vitest 4.1.11`, `@playwright/test 1.62.1` (exact pins already in the
 lockfile); `@moes-media/mission-shell`, `@moes-media/mission-ui` (`workspace:*`). No new npm dependency.
 
@@ -63,12 +65,12 @@ lockfile); `@moes-media/mission-shell`, `@moes-media/mission-ui` (`workspace:*`)
 **Testing**: `cargo test -p studio-dashboard` (integration tests in `apps/dashboard/server/tests/`, built with
 `test-seams`, each starting `studio-stub` in-process as a library or a raw fake upstream, a scripted core, and the
 server on port 0); `cargo test -p studio-stub` (the stub additions); `pnpm --filter @ocelle/studio-dashboard-web
-typecheck` (`svelte-check --fail-on-warnings`); `pnpm --filter @ocelle/studio-dashboard-web test` (vitest, Node
-environment: routes, adapter, parser, sharing, stream outcomes, backoff, status client, reducer, copy, routing, entry,
-host members, fixtures); `pnpm --filter @ocelle/studio-dashboard-web test:integration` (vitest against the real
-`studio-dashboard` and `studio-stub` binaries through a run-time launcher: latency, sharing, reconnect, degraded
-causes, recovery, shutdown); `pnpm --filter @ocelle/studio-dashboard-web e2e` (Playwright, Chromium: the browser run of
-SC-001; dormant gate `dashboard-e2e`).
+typecheck` (`svelte-check --fail-on-warnings --output human-verbose`, mission-shell's flags); `pnpm --filter
+@ocelle/studio-dashboard-web test` (vitest, Node environment: routes, adapter, parser, sharing, stream outcomes,
+backoff, status client, reducer, copy, routing, entry, host members, fixtures); `pnpm --filter
+@ocelle/studio-dashboard-web test:integration` (vitest against the real `studio-dashboard` and `studio-stub` binaries
+through a run-time launcher: latency, sharing, reconnect, degraded causes, recovery, shutdown); `pnpm --filter
+@ocelle/studio-dashboard-web e2e` (Playwright, Chromium: the browser run of SC-001; dormant gate `dashboard-e2e`).
 
 **Target Platform**: Linux, macOS and Windows hosts for the server (loopback IPv4); evergreen Chromium, Firefox and
 WebKit for the bundle. CI runs Linux only (ubuntu-24.04, Chromium).
@@ -97,7 +99,7 @@ added to `Gate: rust`, README and `docs/ci.md` sections.
 | Principle | Check | Result |
 |---|---|---|
 | I. Screens perform no I/O | All I/O is in `apps/dashboard/web` (adapter, entry, host members) and `apps/dashboard/server`. No file under `packages/*` changes (FR-020); the shell receives the adapter through its port and the host through `ShellHost`. | Pass |
-| II. Explicit host and app boundaries | Server binds `127.0.0.1` only with no widening option (FR-002, D-02); own Host allowlist, Origin check and fetch metadata rule (FR-003, FR-004, D-03); reads Spec Kitty state only through the pinned contract via `studio-core`; never reads the project's files (FR-001). Test seams compile only with a non-default feature (D-16). No responsibility moves across a boundary: the hosts sit where #18 puts them; not architectural. | Pass |
+| II. Explicit host and app boundaries | Server binds `127.0.0.1` only with no widening option (FR-002, D-02); own Host allowlist, Origin check and fetch metadata rule (FR-003, FR-004, D-03); reads Spec Kitty state only through the pinned contract via `studio-core`; never reads the project's files (FR-001), reads no Spec Kit file and does not use the Spec Kit reader (#34). Test seams compile only with a non-default feature (D-16). No responsibility moves across a boundary: the hosts sit where #18 puts them; not architectural. | Pass |
 | III. Rust and frontend contracts stay compatible | The proxy-to-adapter interface (local answers, degraded marker and generation, status messages, SSE framing, stream outcomes, join rule) is one contract (`contracts/`), pinned by six `apps/dashboard/fixtures/*.json` files read by a Rust test and a TypeScript test (FR-016, D-13); the framing cases also run through the core's `FrameReader`, and the adapter reads the service contract's route table. No change to `contracts/` at the repository root (the service contract) or to the port. | Pass |
 | IV. Accessibility, keyboard and visual regression | No screen, element or shell view state changes; the shell's existing banner renders the copy; the host members follow the shell README's host interface, except its SHOULD to show an external link's destination before opening it, knowingly not followed (operator decision L1, D-19: the new tab's address bar shows the URL first, and a confirm step would be a new UI surface). No new story or baseline. `index.html` sets `lang` and a title. | Pass (no new UI surface) |
 | V. Ocelle design-system conventions | No CSS beyond the mount container's layout in a linked stylesheet; `data-theme` set to the one value until #15; tokens and fonts are #15. | Pass |
@@ -106,7 +108,7 @@ added to `Gate: rust`, README and `docs/ci.md` sections.
 | VIII. Test-first | Every phase starts with failing tests: Rust in `tests/` of `apps/dashboard/server` and `crates/studio-stub`, TypeScript in `apps/dashboard/web/test/`; no phase relies on inline `#[cfg(test)]` modules, so no `tdd-exempt.md` is expected. SC-003 is measured, not asserted by inspection. | Pass |
 | IX. Independent review | Class `cross-runtime-contract`; squad and review lenses from `review-plan.mjs`. | Pass |
 | X. Signed-off, conventional commits | As always. | Pass |
-| Quality gates | New `Gate: dashboard` with plants and a budget in `docs/ci.md`; dormant `dashboard-e2e` with its plant and a reason naming #9 to #14; one plant added to `Gate: rust`; the server's tests join `Gate: rust` within its 5-minute budget; web unit tests join `Gate: unit-tests` through a `test` script (FR-018): the root `test` script is `pnpm -r ... test`, so an `apps/*` package with a `test` script joins that gate, which mission 016 (#20, folding #27) documents in the README (triage 007 item 3, `triage/007-workspace-checks-fold.md` on branch `claude/w1-design-rust`). | Pass |
+| Quality gates | New `Gate: dashboard` with plants and a budget in `docs/ci.md`; dormant `dashboard-e2e` with its plant and a reason naming #9 to #14; one plant added to `Gate: rust`; the server's tests join `Gate: rust` within its 5-minute budget; web unit tests join `Gate: unit-tests` through a `test` script (FR-018): the root `test` script is `pnpm -r ... test`, so an `apps/*` package with a `test` script joins that gate, which the README's `Gate: unit-tests` row on `main` describes (`pnpm -r --no-bail --workspace-concurrency=1 test`); 016 (#20) is not a prerequisite (operator decision G3 a). | Pass |
 
 Re-check after Phase 1: the contracts add one host-owned path (`/__studio/status`) and two response headers
 (`X-Studio-Dashboard`, `X-Studio-Generation`); both are on the dashboard's own origin, never forwarded and never relayed
@@ -115,23 +117,27 @@ feature-gated seam and a seventh degraded cause; no principle changes its result
 
 ## Dependencies and landing order
 
-- **014 (`specs/014-story-test-ts-suites`, branch `claude/tooling-story-test-suites`) and its apps/desktop suites
-  follow-up op** (operator decision T1, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on 2026-12-22): both
-  on `main` before phase 1. 014 makes `story-test.sh` run vitest suites selected by changed paths under the 0/1/2 exit
-  contract; the follow-up op adds the dashboard web suite. TypeScript red and green evidence comes from that suite
-  through `red.sh` and `tdd-check.sh`; tasks T001 checks the op's rules (scaffold-added modules on base, test helpers
-  as test files, the integration leg and the dormant e2e spec) and stops for the operator if they differ.
-- **005 (PR #95)**: names. **006 (PR #91)**: `classify`/`RouteMatch` (path filter, FR-005), `SupervisorPanicked`
-  (FR-009 panic row), `Actual::PinUnreadable` (FR-009 pin-unreadable row; today the supervisor reports an unreadable
-  pin as cannot-execute). The relay compares `CoreStatus.generation` (equal to the forwarded endpoint's
-  `ServiceEndpoint::generation()`), which exists on `main`. If 006 slips, the operator decides (triage 017): wait, or a
-  local matcher with a sunset.
-- **016 (#20)** lands first: its `Gate: rust` / `default-members` decision and its README `Gate: unit-tests` note.
-  This plan does not depend on which 016 option is chosen: the server has no compile-time dependency on the bundle
-  (D-08), so it builds and tests in `Gate: rust` either way and is a default member in both variants. This mission
-  rebases onto 016 and adds the dashboard web package to that README note (FR-018).
-- **009 (PR #68)**: if on `main`, the entry reads `routeChanged`'s `replace` flag; otherwise the synchronous-call rule
-  alone (FR-015, D-15).
+- **014 (`specs/014-story-test-ts-suites`) and op 034 (#225)** (operator decision T1, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck on 2026-12-22; operator decision G1 a, gate drift-main): 014 is on `main`; op 034,
+  the 014 follow-up op that adds the `apps/*` vitest suites, is not yet, and phase 1 waits for it. 014 makes
+  `story-test.sh` run vitest suites selected by changed paths under the 0/1/2 exit contract; op 034 adds the dashboard
+  web suite. TypeScript red and green evidence comes from that suite through `red.sh` and `tdd-check.sh`; task T001
+  checks op 034's rules (scaffold-added modules on base, test helpers as test files, the integration leg and the
+  dormant e2e spec; an owner for `apps/dashboard/fixtures/*.json` that selects both `cargo` and the dashboard web
+  suite; zero integration tests not exit 2, which mission-shell's model maps to 2; `test/integration/launcher.ts`
+  matched by `test_pathspec`) and stops for the operator if they differ.
+- **005 (PR #95)**: names. **006 (PR #91)**, on `main`: `classify`/`RouteMatch` (path filter, FR-005; an unsafe target
+  is `RouteMatch::NoMatch` because `classify` applies the pass-through's own check first), `SupervisorPanicked`
+  (FR-009 panic row), `Actual::PinUnreadable` (FR-009 pin-unreadable row: the core reports an unreadable pin as a
+  contract mismatch with `Actual::PinUnreadable`, `crates/studio-core/src/facade.rs`). The relay compares
+  `CoreStatus.generation`, the only generation the server reads (it never reads `ServiceEndpoint::generation()`, which
+  is 0 for a `loopback` endpoint).
+- **016 (#20)**: not a prerequisite (operator decision G3 a, gate drift-main). The server has no compile-time
+  dependency on the bundle (D-08), so it builds and tests in `Gate: rust` whichever option 016 takes, and nothing here
+  depends on that option. Phase 7 adds the dashboard web package to the README `Gate: unit-tests` row as it is on
+  `main` (FR-018).
+- **009 (PR #68)**, on `main`: the entry reads `routeChanged`'s `replace` flag (`routeChanged(route, change?: {
+  replace })`), together with the synchronous-call rule (FR-015, D-15).
 - **#102 (retry control, deferred by the operator)**: the dashboard never calls `retry()` and offers no retry control
   in this mission (spec Assumptions). A degraded (stopped) core recovers by restarting the dashboard, and the copy
   says so (FR-009 table, `contracts/degraded-copy.md`); the core's own restarts within its policy recover with no
@@ -175,7 +181,7 @@ apps/dashboard/
 │   │   ├── bind.rs                  # loopback-only bind step (FR-002)
 │   │   ├── serve.rs                 # accept loop, hyper http1::Builder with timer and header_read_timeout (D-20)
 │   │   ├── guard.rs                 # Host allowlist, Origin check, Sec-Fetch-Site rule, method rule (FR-003–FR-005)
-│   │   ├── route.rs                 # bundle | status | read | stream | no-match (classify + safe-target rule)
+│   │   ├── route.rs                 # bundle | status | read | stream | no-match (classify; unsafe is NoMatch)
 │   │   ├── proxy.rs                 # reads: forward(), header allowlist, body cap, deadline (FR-006, FR-007)
 │   │   ├── events.rs                # /events relay: boundaries, keep-alive, frame cap, generation, disconnect (FR-008)
 │   │   ├── status.rs                # status pump, HostStatus → StatusMessage; /__studio/status (FR-021)
@@ -249,7 +255,9 @@ both sides' fixture tests in one phase. Every phase starts with its red tests.
    empty files and green in this phase. The behaviour each fixture pins is asserted against it in the phase that
    builds it (local answers: 3; status messages and SSE frames through `FrameReader`: 4; the TypeScript side of all
    six: 5).
-2. **Stub additions** (Rust, `crates/studio-stub`). Prerequisites: none. Modifies `crates/studio-stub/src/lib.rs`,
+2. **Stub additions** (Rust, `crates/studio-stub`). Prerequisites: none. Modifies `crates/studio-stub/src/lib.rs`
+   (a separate `Additions` struct and `app_with`, leaving `Options` and `app` unchanged so the `Options` struct
+   literals in `crates/studio-stub/tests/common/mod.rs` and `crates/studio-core/tests/common/mod.rs` keep compiling),
    `crates/studio-stub/src/main.rs`; adds `crates/studio-stub/tests/stats.rs` (request counter including
    guard-refused requests, open-stream gauge decremented on body drop, `--stream-capacity` answering `503
    stream_capacity_reached`), `crates/studio-stub/tests/send_log.rs`. Red: those two files.
