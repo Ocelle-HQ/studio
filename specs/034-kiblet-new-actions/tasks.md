@@ -37,11 +37,11 @@ the guard pins both.
 
 ### Green
 
-- [ ] T003 [P] [US1] [US2] [US3] Put the two edits of "The addition" into
+- [X] T003 [P] [US1] [US2] [US3] Put the two edits of "The addition" into
   `specs/029-constitution-kiblet-boundary/spec.md`, byte for byte, as plan.md P1 says. Nothing else in the file changes.
-- [ ] T004 [P] [US1] [US2] In `tooling/speckit/governance/classes.json` add to the lenses `rust-host`, `lit` and `svelte`,
+- [X] T004 [P] [US1] [US2] In `tooling/speckit/governance/classes.json` add to the lenses `rust-host`, `lit` and `svelte`,
   after the present string and one space, the exact string of plan.md P2 for that lens. Nothing else in the file changes.
-- [ ] T005 Run the guard and `npm run hygiene`, then `pnpm test:scripts`; all pass. Check quickstart.md steps 2, 5 and 6.
+- [X] T005 Run the guard and `npm run hygiene`, then `pnpm test:scripts`; all pass. Check quickstart.md steps 2, 5 and 6.
   Commit T003 and T004 with the ticked tasks (`docs(governance): …`, signed off).
 
 **Checkpoint**: ready for `tdd-check.sh 1`, the architecture receipt and the phase review.
