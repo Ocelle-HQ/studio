@@ -18,7 +18,7 @@ Red test is TypeScript in the Node `logic` project; no Rust, so no `tdd-exempt.m
   importer to 5.60.2 and removes the `svelte@5.57.1` package and snapshot entries; no exception entry, no
   `minimumReleaseAgeExclude`, no stand-in. `test:logic` and `typecheck` pass. Prerequisites: T001. Modifies:
   `packages/mission-shell/package.json`, `pnpm-lock.yaml`.
-- [ ] T003 Evidence: run `pnpm install --frozen-lockfile`, `pnpm --filter @moes-media/mission-shell typecheck`,
+- [X] T003 Evidence: run `pnpm install --frozen-lockfile`, `pnpm --filter @moes-media/mission-shell typecheck`,
   `pnpm --filter @moes-media/mission-shell test:logic` and `pnpm --filter @moes-media/mission-shell exec vitest run
   --project unit`; record that no `Missing "./internal/init-operations"` unhandled error appears and the per-file
   result, listing files that fail only on stale `@spec-kitty/*` imports as out of scope. If Playwright's Chromium
