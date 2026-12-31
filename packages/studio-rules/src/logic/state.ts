@@ -1,0 +1,224 @@
+// The state of the screen and the words for it (specs/030 data-model.md "Session"): the types of the step function, and
+// what is read from one session without changing it. No browser is needed.
+//
+// What was on the screen is in the session: its `shown`, `status` and `lists` change only with a `data` event, before the
+// next render. So a press in the same moment as a change is judged, and sends its facts, as the person saw them.
+import type {
+  Detail,
+  FocusTarget,
+  ItemKind,
+  ProposalDetail,
+  Refusal,
+  Result,
+  RuleDetail,
+  RulesIntent,
+  RulesStatus,
+  RulesView,
+  RuleVersion,
+  Sent,
+  Session,
+  Subject,
+} from '../types.ts';
+import type { Item } from './differences.ts';
+
+/** What the host supplies. */
+export interface ScreenData {
+  status: RulesStatus;
+  view: RulesView | null;
+}
+
+/** What a person can press. Tiles, tabs and closing are events of their own. */
+export type Action =
+  | 'approve'
+  /** "Approve without the public project". */
+  | 'approve-without'
+  | 'reject'
+  | 'confirm-reject'
+  | 'stop'
+  | 'confirm-stop'
+  /** "Give it to public projects" in an approved rule: asks what they would get. */
+  | 'ask-public'
+  /** The same words in the public-projects modal: the yes. */
+  | 'give-to-public'
+  /** "Write it as a new rule". Phase 5 connects it to the form; until then this does nothing. */
+  | 'write-new'
+  | 'back'
+  | 'go-on'
+  | 'read-again'
+  | 'retry'
+  | 'check-address'
+  | 'sign-in'
+  | 'see-rules'
+  | 'open-message'
+  | 'close-message';
+
+export type SessionEvent =
+  /** `status` or `view` has a new value. `focused`: the tile that has the focus, or gets it when the dialog has closed. */
+  | { is: 'data'; focused?: Item | null }
+  | { is: 'choose-tab'; tab: Session['tab'] }
+  | { is: 'open-item'; kind: ItemKind; id: string }
+  /** `message`: the number of the result whose message is closed or opened. */
+  | { is: 'press'; action: Action; message?: number }
+  /** Escape or the close button of the modal, and "Private projects only" and "Not now". */
+  | { is: 'close' };
+
+export interface OfRule extends Item {
+  rule: string | null;
+}
+
+export interface Tile extends OfRule {
+  text: string;
+}
+
+/** An answer with what is needed to follow it. */
+export interface Followed extends Sent {
+  /** The last word about it; null as long as the host said nothing. */
+  result: Result | null;
+  rule: string | null;
+  /** Whether public projects lost a version with it (FR-040). */
+  takenAway: boolean;
+}
+
+/** A settled result that still decides. */
+export interface Standing extends Followed {
+  result: Result;
+  signedInAgain: boolean;
+  /** The open modal has shown it. */
+  isShown: boolean;
+  /** Its modal was closed, but what was read before it is old: it counts as being read again. */
+  isOver: boolean;
+}
+
+/** The session with what the function needs from one step to the next. */
+export interface ScreenSession extends Session {
+  /** The status that is on the screen; null before the first data. */
+  status: RulesStatus | null;
+  waitingFor: Record<string, Followed>;
+  standing: Record<string, Standing>;
+  /** Whether there was a `view` already: results that come with the first one were there before the screen. */
+  isStarted: boolean;
+  /** The tiles of the chosen tab, in the order on the page. */
+  tiles: Tile[];
+  /** The tiles when the tile of the open item was last among them. */
+  around: Tile[];
+  /** Each item that was in a list: null while it is there, else the number of its newest details when it left. */
+  lists: Record<string, number | null>;
+  /** The items that were gone after a loss: nobody can tell how they were answered. */
+  unsure: string[];
+  /** The rule that the open modal is about, as its tile has it; the public-projects modal can stand for a waiting one. */
+  from: OfRule | null;
+  /** The version of the public-projects modal, for as long as it has no details. */
+  given: RuleVersion | null;
+  /** The newest content that the open modal showed, for showing only: no answer may read it. */
+  last: ProposalDetail | RuleDetail | null;
+}
+
+export interface Step {
+  session: ScreenSession;
+  intent: RulesIntent | null;
+  /** Where the focus goes when the control that has it goes away, or when the modal closes. */
+  focus: FocusTarget | null;
+}
+
+export const START_LINE: FocusTarget = { is: 'start-line' };
+export const SELECTED_TAB: FocusTarget = { is: 'selected-tab' };
+
+export function createSession(): ScreenSession {
+  return {
+    tab: 'proposals',
+    modal: null,
+    shown: null,
+    agreed: null,
+    standing: {},
+    waitingFor: {},
+    handled: {},
+    drafts: {},
+    messages: [],
+    later: [],
+    opener: null,
+    status: null,
+    isStarted: false,
+    tiles: [],
+    around: [],
+    lists: {},
+    unsure: [],
+    from: null,
+    given: null,
+    there: [],
+    last: null,
+  };
+}
+
+export const keyOf = (subject: Subject): string => (subject.kind === 'form' ? `form:${subject.rule ?? ''}` : `${subject.kind}:${subject.id}`);
+
+export function without<T>(record: Record<string, T>, key: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([each]) => each !== key));
+}
+
+/** Items with high priority first; everything else keeps its place in the data (FR-003). */
+export function inOrder<T extends { priority: string }>(items: readonly T[]): T[] {
+  return [...items.filter(({ priority }) => priority === 'P0'), ...items.filter(({ priority }) => priority !== 'P0')];
+}
+
+export function tilesOf(tab: Session['tab'], view: RulesView | null): Tile[] {
+  if (view === null) return [];
+  if (tab === 'questions') return 'items' in view.questions ? view.questions.items.map(({ id, title }) => ({ kind: 'question', id, rule: null, text: title })) : [];
+  const list = view[tab];
+  const kind = tab === 'rules' ? 'rule' : 'proposal';
+  return 'items' in list ? inOrder(list.items).map(({ id, rule, text }) => ({ kind, id, rule, text })) : [];
+}
+
+/** What the open modal is about; null for none and for a form. The public-projects modal is about an approved rule. */
+export function openItem({ modal }: Pick<ScreenSession, 'modal'>): Item | null {
+  if (modal?.is === 'item') return modal;
+  return modal?.is === 'public' ? { kind: 'rule', id: modal.version } : null;
+}
+
+/** The result that stands for the open item. */
+export function standingOf(session: Pick<ScreenSession, 'modal' | 'standing'>): Standing | null {
+  const item = openItem(session);
+  return item === null ? null : (session.standing[keyOf(item)] ?? null);
+}
+
+/** The tabs and the messages are on the screen, with no modal before them. */
+export const hasTabs = ({ modal, status }: ScreenSession): boolean => modal === null && status === 'ready';
+
+/** The refusal of a result, by what the screen does with it: a reason that it does not know is the general one. */
+export function refusalOf({ outcome }: Result): Refusal | null {
+  if (outcome.is !== 'refused') return null;
+  const { refusal } = outcome;
+  return KNOWN_REFUSALS.has(refusal.why) ? refusal : { why: 'something-else' };
+}
+
+const KNOWN_REFUSALS: ReadonlySet<Refusal['why']> = new Set([
+  'answered', 'question-answered', 'newer-version', 'record-changed', 'rule-ended', 'replaced-not-in-force', 'reach', 'separate-yes', 'wait',
+]);
+
+/** Whether nobody knows if the answer arrived. Everything that the screen does not know counts as that. */
+export const isLost = ({ outcome }: Result): boolean => !['sent', 'proof', 'no-proof', 'refused', 'stored', 'not-stored', 'signed-out'].includes(outcome.is);
+
+export const NEW_STATE = new Set<Refusal['why'] | undefined>(['newer-version', 'record-changed']);
+
+/** The details are there: read, or read and gone. */
+export const isThere = (detail: Detail | null): detail is Detail => detail !== null && detail.content !== 'reading' && detail.content !== 'unread';
+
+/** The version that a refusal names; null for every other result. */
+export function nextOf(result: Result): Item | null {
+  const refusal = refusalOf(result);
+  return refusal?.why === 'newer-version' ? { kind: refusal.next.kind, id: refusal.next.id } : null;
+}
+
+/** What opens for an item: while the refusal of a newer version decides, that version. */
+export function targetOf(standing: ScreenSession['standing'], item: Item): { key: string; item: Item } {
+  const own = keyOf(item);
+  const moved = Object.values(standing).find(({ result, isOver }) => !isOver && refusalOf(result)?.why === 'newer-version' && keyOf(result.subject) === own);
+  const next = moved === undefined ? null : nextOf(moved.result);
+  return next === null ? { key: own, item } : { key: keyOf(next), item: next };
+}
+
+/** Whether the tile of this item says that its last answer did not count (US3-8). */
+export function isNotAnswered({ standing }: ScreenSession, item: Item): boolean {
+  const { key } = targetOf(standing, item);
+  const own = standing[key];
+  return own !== undefined && !own.isOver && own.result.outcome.is !== 'stored';
+}

@@ -332,6 +332,8 @@ export interface Session {
   messages: Message[];
   /** Held back while another modal is open or no tabs are shown. */
   later: Message[];
+  /** The messages that were there at the person's last action, by the `order` of their result. */
+  there: number[];
   opener: FocusTarget | null;
 }
 
@@ -353,7 +355,7 @@ export interface Snapshot {
   preview: Preview | null;
   /** Form only: the chosen project. */
   project: Project | null;
-  /** The public flag of each project in the preview, by id; null if `view.projects` does not have it. */
+  /** The public flag of each project in the preview and of the rule's own project, by id; null: not in `view.projects`. */
   publicNow: Record<string, boolean | null>;
 }
 
@@ -365,6 +367,8 @@ export type Modal =
 /** A message about a result that arrived while its modal was closed, or about one that was stored. */
 export interface Message {
   subject: Subject;
+  /** What opens from it. After `newer-version` this is the version to look at now. */
+  opens: Subject;
   about: string;
   result: Result;
 }

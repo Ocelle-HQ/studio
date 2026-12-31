@@ -6,7 +6,7 @@ import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import * as words from '../../defaults/words.ts';
-import type { Action, SessionEvent } from '../../logic/session.ts';
+import type { Action, SessionEvent } from '../../logic/state.ts';
 import type { RulesStatus, RulesView } from '../../types.ts';
 import { exactText } from './exact-text.ts';
 

@@ -15,47 +15,59 @@ import * as words from '../../defaults/words.ts';
 import { numberOf } from '../../logic/count.ts';
 import { dateText } from '../../logic/dates.ts';
 import { plainText, shortened } from '../../logic/hidden.ts';
-import { inOrder } from '../../logic/session.ts';
-import type { ScreenSession } from '../../logic/session.ts';
-import type { List, Message, Proposal, RulesView } from '../../types.ts';
+import { needsPublicYes } from '../../logic/publicreach.ts';
+import { inOrder, isNotAnswered } from '../../logic/state.ts';
+import type { ScreenSession } from '../../logic/state.ts';
+import type { ItemKind, List, Message, Proposal, RulesView, RuleVersion } from '../../types.ts';
 import { exactText } from './exact-text.ts';
-import { hiddenFields } from './proposal-parts.ts';
+import { resultSays } from './answer-parts.ts';
+import { hiddenFields } from './content-parts.ts';
 import { readingState } from './state-parts.ts';
 import type { Act, Announce } from './state-parts.ts';
 
-const place = ({ project }: Proposal): TemplateResult => (project === null ? html`${words.ALL_PROJECTS}` : exactText(project.name, 'brackets'));
+const place = ({ project }: RuleVersion): TemplateResult => (project === null ? html`${words.ALL_PROJECTS}` : exactText(project.name, 'brackets'));
 
-function tags(item: Proposal): TemplateResult {
+type Tag = readonly ['neutral' | 'info' | 'warning' | 'danger', string];
+
+/** The tags of a waiting or an approved rule. */
+function tagsOf(kind: ItemKind, item: RuleVersion | Proposal, session: ScreenSession): Tag[] {
   const { marked, unmarked } = hiddenFields(item);
-  return html`${item.priority === 'P0' ? html`<ocelle-pill-tag slot="tags" status="danger">${words.HIGH_PRIORITY}</ocelle-pill-tag>` : nothing}
-    ${item.hasVersionInForce === null
-      ? nothing
-      : item.hasVersionInForce
-        ? html`<ocelle-pill-tag slot="tags" status="info">${words.TAG_CHANGE}</ocelle-pill-tag>`
-        : html`<ocelle-pill-tag slot="tags" status="neutral">${words.TAG_NEW}</ocelle-pill-tag>`}
-    ${item.project?.public === true ? html`<ocelle-pill-tag slot="tags" status="warning">${words.TAG_PUBLIC}</ocelle-pill-tag>` : nothing}
-    ${marked.length + unmarked.length > 0 ? html`<ocelle-pill-tag slot="tags" status="warning">${words.TAG_CHECK}</ocelle-pill-tag>` : nothing}`;
+  const tags: (Tag | false)[] = [
+    isNotAnswered(session, { kind, id: item.id }) && ['danger', words.TAG_NOT_ANSWERED],
+    item.priority === 'P0' && ['danger', words.HIGH_PRIORITY],
+    'hasVersionInForce' in item && item.hasVersionInForce !== null && (item.hasVersionInForce ? ['info', words.TAG_CHANGE] : ['neutral', words.TAG_NEW]),
+    item.project?.public === true && ['warning', words.TAG_PUBLIC],
+    kind === 'rule' && needsPublicYes(item) && ['info', item.project === null ? words.ONLY_PRIVATE : words.NO_PROJECT_YET_TAG],
+    marked.length + unmarked.length > 0 && ['warning', words.TAG_CHECK],
+  ];
+  return tags.filter((tag) => tag !== false);
 }
 
-function tile(item: Proposal, view: RulesView, act: Act): TemplateResult {
+function tile(kind: 'proposal' | 'rule', item: RuleVersion | Proposal, session: ScreenSession, view: RulesView, act: Act): TemplateResult {
   const { pieces, cut } = shortened(item.text);
+  const when = kind === 'proposal' ? dateText(item.proposedAt, view.now, view.timeZone) : item.answer === null ? '' : `${words.APPROVED_ON} ${dateText(item.answer.at, view.now, view.timeZone)}`;
   return html`<ocelle-action-row
     layout="card"
     row-id=${item.id}
+    data-kind=${kind}
     label=${plainText(pieces)}
     ?data-high=${item.priority === 'P0'}
-    @ocelle-action-row-activate=${() => act({ is: 'open-item', kind: 'proposal', id: item.id })}
-    >${exactText(pieces, 'brackets')}<span slot="description" data-ends
-      ><span>${place(item)}</span> <span data-date>${dateText(item.proposedAt, view.now, view.timeZone)}</span></span
-    >
-    ${cut ? html`<span slot="description">${words.SHORTENED}</span>` : nothing} ${tags(item)}</ocelle-action-row
+    @ocelle-action-row-activate=${() => act({ is: 'open-item', kind, id: item.id })}
+    >${exactText(pieces, 'brackets')}<span slot="description" data-ends><span>${place(item)}</span> <span data-date>${when}</span></span>
+    ${cut ? html`<span slot="description">${words.SHORTENED}</span>` : nothing}
+    ${tagsOf(kind, item, session).map(([status, name]) => html`<ocelle-pill-tag slot="tags" status=${status}>${name}</ocelle-pill-tag>`)}</ocelle-action-row
   >`;
 }
+
+const tilesOf = <T extends RuleVersion>(kind: 'proposal' | 'rule', items: readonly T[], session: ScreenSession, view: RulesView, act: Act): TemplateResult =>
+  html`<div data-mosaic-frame>
+    <div data-mosaic>${repeat(inOrder(items), ({ rule }) => rule, (item) => tile(kind, item, session, view, act))}</div>
+  </div>`;
 
 const again = (act: Act): TemplateResult =>
   html`<ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action: 'retry' })}>${words.TRY_AGAIN}</ocelle-button>`;
 
-function proposals(list: List<Proposal>, view: RulesView, act: Act, announce: Announce): TemplateResult {
+function proposals(session: ScreenSession, list: List<Proposal>, view: RulesView, act: Act, announce: Announce): TemplateResult {
   if (!('items' in list)) return withoutItems('proposals', list, act, announce);
   if (list.items.length === 0) {
     return html`<ocelle-empty-state variant="panel">
@@ -65,9 +77,7 @@ function proposals(list: List<Proposal>, view: RulesView, act: Act, announce: An
       <ocelle-button slot="actions" @ocelle-button-activate=${() => act({ is: 'press', action: 'see-rules' })}>${words.SEE_APPROVED}</ocelle-button>
     </ocelle-empty-state>`;
   }
-  return html`<div data-mosaic-frame>
-    <div data-mosaic>${repeat(inOrder(list.items), ({ rule }) => rule, (item) => tile(item, view, act))}</div>
-  </div>`;
+  return tilesOf('proposal', list.items, session, view, act);
 }
 
 function withoutItems(tab: ScreenSession['tab'], list: List<unknown>, act: Act, announce: Announce): TemplateResult {
@@ -76,30 +86,39 @@ function withoutItems(tab: ScreenSession['tab'], list: List<unknown>, act: Act, 
     <div data-actions>${again(act)}</div></ocelle-notice>`;
 }
 
-function rules(view: RulesView, act: Act, announce: Announce): TemplateResult | typeof nothing {
+function rules(session: ScreenSession, view: RulesView, act: Act, announce: Announce): TemplateResult {
   if (!('items' in view.rules)) return withoutItems('rules', view.rules, act, announce);
-  // The tiles of approved rules follow in phase 4.
-  if (view.rules.items.length > 0) return nothing;
+  if (view.rules.items.length > 0) return tilesOf('rule', view.rules.items, session, view, act);
   return html`<ocelle-empty-state variant="panel">
     <h2 slot="heading">${words.NO_APPROVED_RULES}</h2>
     <p>${words.NO_APPROVED_RULES_MORE}</p>
   </ocelle-empty-state>`;
 }
 
-function messageText({ result }: Message): string {
-  if (result.action === 'reject') return words.REJECTED_MESSAGE;
-  const version = result.outcome.is === 'stored' ? result.outcome.version : null;
-  return version?.appliesToPublicProject === true && version.publicApproval === null ? words.APPROVED_NOT_PUBLIC : words.APPROVED_MESSAGE;
+/** What a stored answer did. `isGiven`: another message says that public projects have the rule now. */
+function doneText({ action, outcome }: Message['result'], isGiven: boolean): string {
+  if (action === 'reject') return words.REJECTED_MESSAGE;
+  if (action === 'stop') return words.STOPPED_MESSAGE;
+  if (action === 'give-to-public') return words.GIVEN_MESSAGE;
+  const version = outcome.is === 'stored' ? outcome.version : null;
+  if (isGiven || !needsPublicYes(version)) return words.APPROVED_MESSAGE;
+  return version.project === null ? words.APPROVED_NOT_PUBLIC : words.APPROVED_NOT_YET;
 }
 
-function message(each: Message, act: Act): TemplateResult {
-  const { pieces } = shortened(each.about);
-  return html`<ocelle-notice announce tone="success"><strong slot="heading">${messageText(each)}</strong>
+function message(each: Message, all: readonly Message[], view: RulesView, act: Act): TemplateResult {
+  const { result, about } = each;
+  const { order, outcome } = result;
+  const { pieces } = shortened(about);
+  const button = (action: 'close-message' | 'open-message', name: string): TemplateResult =>
+    html`<div data-actions><ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action, message: order })}>${name}</ocelle-button></div>`;
+  const isDone = outcome.is === 'stored';
+  const isGiven = all.some((other) => other.result.action === 'give-to-public' && other.result.outcome.is === 'stored' && other.about === about);
+  const [heading, more] = isDone ? [doneText(result, isGiven), nothing] : resultSays(result, view);
+  return html`<ocelle-notice announce tone=${isDone ? 'success' : outcome.is === 'proof' ? 'neutral' : 'warning'}><strong slot="heading">${heading}</strong>
     <div data-stack>
       <div>${exactText(pieces, 'brackets')}</div>
-      <div data-actions>
-        <ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action: 'close-message', message: each.result.order })}>${words.CLOSE_MESSAGE}</ocelle-button>
-      </div>
+      ${more === nothing ? nothing : html`<div>${more}</div>`}
+      ${isDone ? button('close-message', words.CLOSE_MESSAGE) : outcome.is === 'proof' ? nothing : button('open-message', words.OPEN_RULE)}
     </div></ocelle-notice
   >`;
 }
@@ -124,7 +143,7 @@ const outOfDate = (act: Act, announce: boolean): TemplateResult =>
 export function mosaic(session: ScreenSession, view: RulesView, act: Act, announce: Announce): TemplateResult {
   const isOld = [view.proposals, view.rules, view.questions].some(({ state }) => state === 'out-of-date');
   return html`<div data-stack>
-    ${repeat(session.messages, ({ result }) => result.order, (each) => message(each, act))}
+    ${repeat(session.messages, ({ result }) => result.order, (each) => message(each, session.messages, view, act))}
     ${isOld ? outOfDate(act, announce('out of date')) : nothing}
     <ocelle-tabs
       label=${words.TABS_LABEL}
@@ -134,8 +153,8 @@ export function mosaic(session: ScreenSession, view: RulesView, act: Act, announ
       <ocelle-tab value="proposals">${label(words.TAB_WAITING, view.proposals)}</ocelle-tab>
       <ocelle-tab value="rules">${label(words.TAB_APPROVED, view.rules)}</ocelle-tab>
       <ocelle-tab value="questions">${label(words.TAB_QUESTIONS, view.questions)}</ocelle-tab>
-      <ocelle-tab-panel>${proposals(view.proposals, view, act, announce)}</ocelle-tab-panel>
-      <ocelle-tab-panel>${rules(view, act, announce)}</ocelle-tab-panel>
+      <ocelle-tab-panel>${proposals(session, view.proposals, view, act, announce)}</ocelle-tab-panel>
+      <ocelle-tab-panel>${rules(session, view, act, announce)}</ocelle-tab-panel>
       <ocelle-tab-panel>${'items' in view.questions ? nothing : withoutItems('questions', view.questions, act, announce)}</ocelle-tab-panel>
     </ocelle-tabs>
   </div>`;

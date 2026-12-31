@@ -8,8 +8,8 @@ export interface Piece {
   text: string;
 }
 
-/** By property: a property does not miss what no list names. */
-const HIDDEN = /^[\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}\p{Zl}\p{Zp}]$/u;
+/** By property: a property does not miss what no list names. `Cn`: Unicode gives this number no meaning. */
+const HIDDEN = /^[\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cn}]$/u;
 /** Signs without ink that have none of these properties. */
 const BLANK_SIGNS: ReadonlySet<string> = new Set(['\u2800', '\u{1D159}', '\u{16FE4}']);
 /** Signs of `Cf` that a person sees. */

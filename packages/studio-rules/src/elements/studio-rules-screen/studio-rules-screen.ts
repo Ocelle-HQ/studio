@@ -7,13 +7,19 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import * as words from '../../defaults/words.ts';
 import type { Item } from '../../logic/differences.ts';
-import { createSession, offers, step } from '../../logic/session.ts';
-import type { ScreenSession, SessionEvent, Step } from '../../logic/session.ts';
+import { offers } from '../../logic/offers.ts';
+import { step } from '../../logic/session.ts';
+import { createSession } from '../../logic/state.ts';
+import type { ScreenSession, SessionEvent, Step } from '../../logic/state.ts';
 import type { FocusTarget, RulesIntent, RulesStatus, RulesView } from '../../types.ts';
 import { copyExactText, exactTextStyles } from './exact-text.ts';
 import { mosaicLayoutStyles } from './mosaic-layout.ts';
 import { mosaic } from './mosaic-parts.ts';
-import { proposalModal, proposalStyles } from './proposal-parts.ts';
+import type { ModalParts } from './answer-parts.ts';
+import { modalStyles } from './content-parts.ts';
+import { proposalModal } from './proposal-parts.ts';
+import { publicModal } from './public-parts.ts';
+import { ruleModal } from './rule-parts.ts';
 import { screenState, stateStyles } from './state-parts.ts';
 import type { Announce } from './state-parts.ts';
 
@@ -26,6 +32,9 @@ import type { Announce } from './state-parts.ts';
  * @fires {CustomEvent<OpenItemDetail>} studio-rules-open-item - The person opens an item or reads it again.
  * @fires {CustomEvent<RuleApproveDetail>} studio-rule-approve - The person approves a waiting rule.
  * @fires {CustomEvent<RuleVersionDetail>} studio-rule-reject - The person confirms a rejection.
+ * @fires {CustomEvent<RuleVersionDetail>} studio-rule-stop - The person confirms that an approved rule is stopped.
+ * @fires {CustomEvent<RuleVersionDetail>} studio-rule-read-public-preview - The person asks what public projects would get.
+ * @fires {CustomEvent<RuleGiveToPublicDetail>} studio-rule-give-to-public - The person gives an approved rule to public projects.
  * @fires {CustomEvent<NoDetail>} studio-rules-retry - "Try again".
  * @fires {CustomEvent<NoDetail>} studio-rules-check-address - "Check the address".
  * @fires {CustomEvent<NoDetail>} studio-rules-sign-in - "Sign in again".
@@ -48,7 +57,7 @@ export class StudioRulesScreen extends LitElement {
     exactTextStyles,
     stateStyles,
     mosaicLayoutStyles,
-    proposalStyles,
+    modalStyles,
   ];
 
   /** The state of the whole screen. */
@@ -125,6 +134,15 @@ export class StudioRulesScreen extends LitElement {
       case 'studio-rule-reject':
         this.dispatchEvent(new CustomEvent('studio-rule-reject', options));
         break;
+      case 'studio-rule-stop':
+        this.dispatchEvent(new CustomEvent('studio-rule-stop', options));
+        break;
+      case 'studio-rule-read-public-preview':
+        this.dispatchEvent(new CustomEvent('studio-rule-read-public-preview', options));
+        break;
+      case 'studio-rule-give-to-public':
+        this.dispatchEvent(new CustomEvent('studio-rule-give-to-public', options));
+        break;
       case 'studio-rules-retry':
         this.dispatchEvent(new CustomEvent('studio-rules-retry', options));
         break;
@@ -141,8 +159,9 @@ export class StudioRulesScreen extends LitElement {
   #focusedTile(): Item | null {
     const target = this.#afterDialog;
     if (this.#inDialog !== null && target?.is === 'tile' && target.subject.kind !== 'form') return target.subject;
-    const id = (this.renderRoot as ShadowRoot | undefined)?.activeElement?.closest('ocelle-action-row')?.getAttribute('row-id');
-    return id == null ? null : { kind: 'proposal', id };
+    const row = (this.renderRoot as ShadowRoot | undefined)?.activeElement?.closest<HTMLElement>('ocelle-action-row');
+    const id = row?.getAttribute('row-id');
+    return id == null ? null : { kind: row?.dataset['kind'] as Item['kind'], id };
   }
 
   protected override updated(): void {
@@ -158,7 +177,10 @@ export class StudioRulesScreen extends LitElement {
     const root = this.renderRoot;
     const inDialog = this.#session.modal !== null ? 'ocelle-dialog ' : '';
     if (target.is === 'start-line') return root.querySelector(`${inDialog}[data-start]`);
-    if (target.is === 'tile') return [...root.querySelectorAll<HTMLElement>('ocelle-action-row')].find((row) => row.getAttribute('row-id') === (target.subject as Item).id) ?? null;
+    if (target.is === 'tile') {
+      const { kind, id } = target.subject as Item;
+      return [...root.querySelectorAll<HTMLElement>('ocelle-action-row')].find((row) => row.dataset['kind'] === kind && row.getAttribute('row-id') === id) ?? null;
+    }
     if (target.is === 'action') return root.querySelector(`[data-action="${target.action}"]`);
     return root.querySelector('ocelle-tab[aria-selected="true"]');
   }
@@ -198,12 +220,18 @@ export class StudioRulesScreen extends LitElement {
     };
   }
 
+  #modal(session: ScreenSession, view: RulesView): ModalParts | null {
+    const { modal } = session;
+    if (modal?.is === 'public') return publicModal(session, view, this.#act);
+    return modal?.is === 'item' && modal.kind === 'rule' ? ruleModal(session, view, this.#act) : proposalModal(session, view, this.#act);
+  }
+
   protected override render(): TemplateResult {
     const { status, view } = this;
     const isMosaic = status === 'ready' && view !== null;
     const isReading = !isMosaic && (status === 'ready' || status === 'loading');
     const shown = this.#session.modal !== null ? this.#session : this.#inDialog;
-    const modal = shown === null || view === null ? null : proposalModal(shown, view, this.#act);
+    const modal = shown === null || view === null ? null : this.#modal(shown, view);
     return html`<div data-page>
         <ocelle-page-header><h1 slot="heading">${words.PAGE_TITLE}</h1>${isReading ? nothing : html`<p slot="description">${words.PAGE_DESCRIPTION}</p>`}</ocelle-page-header>
         <div data-content>${isMosaic ? mosaic(this.#session, view, this.#act, this.#announcer()) : screenState(status, view, this.#act, this.#announcer())}</div>

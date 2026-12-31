@@ -1,12 +1,12 @@
 // Public reach (specs/030 data-model.md "The public statement", "What public projects lose"). No browser is needed.
-import type { Ending, Preview, RuleVersion, Session } from '../types.ts';
+import type { Ending, Preview, ProposalDetail, RuleVersion, Session } from '../types.ts';
 
 /** What was on the screen, and what the person went on with. */
 type Seen = Pick<Session, 'shown' | 'agreed'>;
 
 /**
  * The public flag of the version's own project, as the person saw it last. It comes with the preview; while that is not
- * there, the one that the person went on with counts. Undefined if the preview does not name the project.
+ * there, the one that the person went on with counts. Undefined while there was no preview yet.
  */
 export function flagNow({ project }: RuleVersion, { shown, agreed }: Seen): boolean | null | undefined {
   const seen = typeof shown?.preview?.content === 'object' ? shown : agreed;
@@ -33,15 +33,30 @@ export function carriesStatement(version: RuleVersion, inForce: RuleVersion | nu
   return wantsStatement(version, inForce) && preview !== null && typeof preview.content !== 'string';
 }
 
-/** The versions that public projects get today and lose with a yes that does not cover them (FR-040). */
+/**
+ * The versions that public projects get today and lose with this yes (FR-040). `flag` is the public flag of the project of
+ * the new version. Not lost is what is only for that project, if the yes covers it, or if the project is private.
+ */
 export function publicLoss(
-  _version: RuleVersion,
+  { project }: RuleVersion,
   inForce: RuleVersion | null,
   ends: readonly Ending[],
   carries: boolean,
+  flag: boolean | null | undefined,
 ): RuleVersion[] {
-  if (carries) return [];
+  const isOwn = (each: RuleVersion): boolean => project !== null && each.project?.id === project.id;
   return [inForce, ...ends.map((ending) => ending.version)].filter(
-    (each): each is RuleVersion => each !== null && each.publicApproval !== null && each.appliesToPublicProject,
+    (each): each is RuleVersion =>
+      each !== null && each.publicApproval !== null && each.appliesToPublicProject && !(isOwn(each) && (carries || flag === false)),
   );
+}
+
+/** Whether public projects would get this approved version only with a yes of their own (FR-037). */
+export const needsPublicYes = (version: RuleVersion | null): version is RuleVersion =>
+  version !== null && version.appliesToPublicProject && version.publicApproval === null;
+
+/** What "Approve" covers, as the person sees it: whether it carries the statement, and what public projects lose. */
+export function reachOf({ version, inForce, ends }: ProposalDetail, seen: Seen, without: boolean): { carries: boolean; lost: RuleVersion[] } {
+  const carries = !without && carriesStatement(asNow(version, seen), inForce, seen.shown?.preview ?? null);
+  return { carries, lost: publicLoss(version, inForce, ends, carries, flagNow(version, seen)) };
 }

@@ -1,7 +1,7 @@
 // The data of the stories. All of it is made up. Hidden characters are escapes.
 import type { RulesArgs, Step, Story } from '../../../gallery/steps.ts';
 import { markText, shortened } from '../../logic/hidden.ts';
-import type { Detail, List, Preview, Proposal, ProposalDetail, PublicVariant, RulesView, RuleVersion } from '../../types.ts';
+import type { Detail, List, Preview, Proposal, ProposalDetail, PublicVariant, Refusal, Result, RuleDetail, RulesView, RuleVersion } from '../../types.ts';
 
 /** Nothing was read yet. */
 export const firstReading: RulesArgs = { status: 'loading', view: null };
@@ -53,12 +53,15 @@ export const dates: RuleVersion = {
 };
 
 const YES = { yes: true, by: 'Ada', at: '2026-12-03T09:00:00Z' };
+/** What is approved was proposed before that. */
+const PROPOSED = '2026-12-02T13:30:00Z';
 export const datesNow: RuleVersion = {
   ...dates,
   id: 'v-dates-1',
   number: 1,
   state: 'in-force',
   text: 'Dates are written as 2026-12-30.',
+  proposedAt: PROPOSED,
   answer: YES,
   publicApproval: { by: 'Ada', at: '2026-12-03T09:00:00Z' },
   hiddenCharacters: [],
@@ -72,6 +75,7 @@ export const formats: RuleVersion = {
   text: 'Never use two date formats in one project.',
   reason: 'Readers lose time when dates look different on each page.',
   project: null,
+  proposedAt: PROPOSED,
   answer: YES,
 };
 
@@ -152,4 +156,46 @@ const wordsOfTile = (text: string): string =>
 export const opened = (version: RuleVersion, view: RulesView, ...steps: Step[]): Story => ({
   args: { status: 'ready', view },
   steps: [{ press: wordsOfTile(version.text) }, ...steps],
+});
+
+const FOR_ALL = { by: 'Ada', at: '2026-12-12T09:10:00Z' };
+/** Approved rules, as in RUL-07: public projects have the first; the second and the third wait for a yes for them. */
+export const approvedFirst: RuleVersion = {
+  ...formats,
+  id: 'v-errors-3',
+  rule: 'r-messages',
+  number: 3,
+  text: 'An error message says what the reader can do next.',
+  reason: 'Readers wrote to us because they did not know how to go on.',
+  priority: 'P0',
+  appliesToPublicProject: true,
+  answer: { yes: true, by: 'Ada', at: '2026-12-12T09:00:00Z' },
+  publicApproval: FOR_ALL,
+};
+export const approvedForAll: RuleVersion = { ...formats, appliesToPublicProject: true };
+export const approvedForOne: RuleVersion = { ...dates, number: 1, id: 'v-dates-1', state: 'in-force', text: 'Dates are written as 30 December 2026.', proposedAt: PROPOSED, answer: YES, hiddenCharacters: [] };
+export const approvedPrivate: RuleVersion = { ...ordinary, id: 'v-commits-1', rule: 'r-commits', state: 'in-force', text: 'A commit does one thing, and its first line says which.', reason: 'A change that did three things could not be taken back in part.', proposedAt: PROPOSED, answer: YES };
+export const approvedRules = [approvedForAll, approvedFirst, approvedForOne, approvedPrivate];
+
+/** A result; the number 9 is newer than the details and the preview of a story. */
+export const resultOf = (version: RuleVersion, action: Result['action'], outcome: Result['outcome'], order = 9): Result => ({
+  subject: { kind: action === 'stop' || action === 'give-to-public' ? 'rule' : 'proposal', id: version.id },
+  action,
+  order,
+  outcome,
+});
+export const refused = (refusal: Refusal): Result['outcome'] => ({ is: 'refused', refusal });
+
+/** Approved rules, one of them with its details, and with its public preview if it is given. */
+export const oneApproved = (version: RuleVersion, content: Partial<RuleDetail> | 'reading' | 'unread' | 'gone' = {}, previews: Preview[] = []): RulesView =>
+  viewOf({
+    rules: read([version]),
+    details: [{ kind: 'rule', id: version.id, order: 5, content: typeof content === 'string' ? content : { version, waiting: null, ...content } }],
+    previews,
+  });
+
+/** A story that opens the tile of this approved rule first. */
+export const openedRule = (version: RuleVersion, view: RulesView, ...steps: Step[]): Story => ({
+  args: { status: 'ready', view },
+  steps: [{ press: `Approved ${'items' in view.rules ? view.rules.items.length : ''}` }, { press: wordsOfTile(version.text) }, ...steps],
 });

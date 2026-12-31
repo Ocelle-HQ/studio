@@ -55,6 +55,27 @@
               "description": "The person confirms a rejection."
             },
             {
+              "name": "studio-rule-stop",
+              "type": {
+                "text": "CustomEvent<RuleVersionDetail>"
+              },
+              "description": "The person confirms that an approved rule is stopped."
+            },
+            {
+              "name": "studio-rule-read-public-preview",
+              "type": {
+                "text": "CustomEvent<RuleVersionDetail>"
+              },
+              "description": "The person asks what public projects would get."
+            },
+            {
+              "name": "studio-rule-give-to-public",
+              "type": {
+                "text": "CustomEvent<RuleGiveToPublicDetail>"
+              },
+              "description": "The person gives an approved rule to public projects."
+            },
+            {
               "name": "studio-rules-retry",
               "type": {
                 "text": "CustomEvent<NoDetail>"
