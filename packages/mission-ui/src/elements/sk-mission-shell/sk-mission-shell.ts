@@ -154,13 +154,15 @@ export class SkMissionShell extends LitElement {
       min-height: 0;
       min-width: 0;
     }
-    [data-body][data-tier='expanded'][data-layout='project'] {
+    [data-body][data-tier='expanded'][data-layout='project'],
+    [data-body][data-tier='expanded'][data-layout='settings'] {
       grid-template-columns: var(--sk-layout-context-sidebar-width) minmax(0, 1fr);
     }
     [data-body][data-tier='expanded'][data-layout='mission'] {
       grid-template-columns: var(--sk-layout-personal-rail-width) var(--sk-layout-context-sidebar-width) minmax(0, 1fr);
     }
-    [data-body][data-tier='collapsed'][data-layout='project'] {
+    [data-body][data-tier='collapsed'][data-layout='project'],
+    [data-body][data-tier='collapsed'][data-layout='settings'] {
       grid-template-columns: var(--sk-layout-personal-rail-width) minmax(0, 1fr);
     }
     [data-body][data-tier='collapsed'][data-layout='mission'] {
@@ -369,7 +371,7 @@ export class SkMissionShell extends LitElement {
   @property({ type: Boolean, reflect: true })
   flush = false;
 
-  /** Which regions render: `project`, `mission`, or `picker` (top bar and one content column, no navigation at any tier). Unknown values fall back to `project`. */
+  /** Which regions render: `project`, `mission`, `picker` (top bar and one content column, no navigation at any tier) or `settings` (no navigation, head or footer of the frame's own; the `sidebar-section` slot is the sidebar's content at every tier, labelled "Settings sidebar"). Unknown values fall back to `project`. */
   @property({ reflect: true })
   layout: ShellLayout = 'project';
 
@@ -599,7 +601,7 @@ export class SkMissionShell extends LitElement {
   protected override render(): TemplateResult {
     const tier = this.tier;
     if (this.layout === 'picker') return this.renderPicker(tier);
-    const layout: ShellLayout = this.layout === 'mission' ? 'mission' : 'project';
+    const layout: ShellLayout = this.layout === 'mission' || this.layout === 'settings' ? this.layout : 'project';
     const sidebarItems = [...this.navItems, ...(this.footerItem ? [this.footerItem] : [])];
     const marking = resolveMarking(
       this.current,

@@ -121,8 +121,9 @@ describe('settings module graph (research R1, R2)', () => {
     expect(shellFiles.filter((file) => file.startsWith('ui/') || file.endsWith('.svelte'))).toEqual([]);
     // mission-ui only through the deep contract path, and only the contract modules.
     expect([...graph.deep]).toEqual(['@moes-media/mission-ui/src/contract/settings/index']);
-    expect(uiFiles.length).toBeGreaterThanOrEqual(7);
     expect(uiFiles.filter((href) => !href.startsWith(CONTRACT.href))).toEqual([]);
+    // Exactly the contract's runtime modules: `export type * from './types.js'` is erased, so types.ts is not reached.
+    expect(uiFiles.map((href) => href.slice(CONTRACT.href.length)).sort()).toEqual(['canonical.ts', 'constants.ts', 'decode.ts', 'index.ts', 'rules.ts', 'validate.ts']);
     expect([...graph.bare].filter((s) => s === 'lit' || s.startsWith('lit/') || s.startsWith('@spec-kitty/') || s.startsWith('@moes-media/mission-ui') || s === 'svelte' || s.startsWith('svelte/'))).toEqual([]);
     expect([...graph.files].filter((href) => href.includes('/elements/'))).toEqual([]);
   });

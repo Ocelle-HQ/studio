@@ -146,16 +146,27 @@ function renderMissionHead(mission: ShellMission | null, onBack: SidebarContext[
     </sk-section-header>`;
 }
 
-/** The sidebar head (expanded sidebar, drawer and flyout share it): project or mission, with its divider below. */
-export function renderHead(ctx: SidebarContext): TemplateResult {
+/** The accessible name of the sidebar region (expanded sidebar, flyout and drawer share it). */
+export function sidebarLabel(layout: ShellLayout): string {
+  if (layout === 'mission') return 'Mission sidebar';
+  return layout === 'settings' ? 'Settings sidebar' : 'Project sidebar';
+}
+
+/**
+ * The sidebar head (expanded sidebar, drawer and flyout share it): project or mission, with its divider below. None in
+ * layout `settings`.
+ */
+export function renderHead(ctx: SidebarContext): TemplateResult | typeof nothing {
+  if (ctx.layout === 'settings') return nothing;
   return html`<div data-head>${ctx.layout === 'mission' ? renderMissionHead(ctx.mission, ctx.onBack) : renderProjectHead(ctx.project)}</div>`;
 }
 
 /**
- * The sidebar footer, or `nothing` when there is none. The mission footer is the prototype's progress text; the library
- * has no progress element yet, so no bar is drawn.
+ * The sidebar footer, or `nothing` when there is none (always none in layout `settings`). The mission footer is the
+ * prototype's progress text; the library has no progress element yet, so no bar is drawn.
  */
 export function renderFooter(ctx: SidebarContext): TemplateResult | typeof nothing {
+  if (ctx.layout === 'settings') return nothing;
   if (ctx.layout === 'mission') {
     const progress = ctx.mission?.progress;
     if (!progress || progress.total <= 0) return nothing;
@@ -176,8 +187,9 @@ export function renderFooter(ctx: SidebarContext): TemplateResult | typeof nothi
   return item ? html`<div slot="footer" data-footer>${navItem(item, markFor('sidebar', item.id, ctx.marking), false)}</div>` : nothing;
 }
 
-/** The section navigation, shared by the expanded sidebar and the drawer. */
-export function renderSectionNav(ctx: SidebarContext): TemplateResult {
+/** The section navigation, shared by the expanded sidebar and the drawer. None in layout `settings` (no empty landmark). */
+export function renderSectionNav(ctx: SidebarContext): TemplateResult | typeof nothing {
+  if (ctx.layout === 'settings') return nothing;
   return html`<nav data-nav aria-label="Section navigation">
     ${ctx.items.map((item) => navItem(item, markFor('sidebar', item.id, ctx.marking), false))}
   </nav>`;
@@ -185,7 +197,7 @@ export function renderSectionNav(ctx: SidebarContext): TemplateResult {
 
 /** Expanded tier: the library sidebar (complementary landmark) with head, one navigation and the slotted sections. */
 export function renderSidebar(ctx: SidebarContext): TemplateResult {
-  return html`<sk-context-sidebar label=${ctx.layout === 'mission' ? 'Mission sidebar' : 'Project sidebar'}>
+  return html`<sk-context-sidebar label=${sidebarLabel(ctx.layout)}>
     <div slot="header">${renderHead(ctx)}</div>
     ${renderSectionNav(ctx)}
     <slot name="sidebar-section" @slotchange=${ctx.onSectionSlotChange}></slot>
@@ -193,8 +205,12 @@ export function renderSidebar(ctx: SidebarContext): TemplateResult {
   </sk-context-sidebar>`;
 }
 
-/** Collapsed tier: a LOCAL icon column (G-15), a navigation of compact items. No tree, no complementary landmark. */
+/**
+ * Collapsed tier: a LOCAL icon column (G-15), a navigation of compact items. No tree, no complementary landmark. In
+ * layout `settings` the column keeps its grid cell but holds no item and is no navigation landmark.
+ */
 export function renderIconColumn(ctx: SidebarContext): TemplateResult {
+  if (ctx.layout === 'settings') return html`<div data-icon-column></div>`;
   const footer = ctx.layout === 'project' ? ctx.footerItem : null;
   return html`<nav data-icon-column aria-label="Section navigation">
     ${ctx.items.map((item) => navItem(item, markFor('sidebar', item.id, ctx.marking), true))}

@@ -21,6 +21,8 @@
   import PipelineScreen from './screens/PipelineScreen.svelte';
   import ProjectsScreen from './screens/ProjectsScreen.svelte';
   import WorkPackageScreen from './screens/WorkPackageScreen.svelte';
+  import { createSettingsSession } from '../settings/session';
+  import SettingsPlaceholder from './SettingsPlaceholder.svelte';
   import { mirrorSnapshot } from './shell-state.svelte';
   import Trees from './Trees.svelte';
 
@@ -35,10 +37,14 @@
     'work-packages': WorkPackageScreen,
     artifacts: ArtifactScreen,
     projects: ProjectsScreen,
+    settings: SettingsPlaceholder,
   } as const;
 
   // The controller takes the options once, at creation; later changes of `client`, `route` and `copy` are forwarded below.
-  const controller = untrack(() => createShellController({ ...options, afterRender: () => tick() }));
+  // The settings session is created beside it from the same host and passed as the controller-only `settingsPort`
+  // (029 research R2), so a Svelte host that renders MissionShell gets Settings exactly as mountShell does.
+  const settingsSession = untrack(() => createSettingsSession(options.host ?? {}));
+  const controller = untrack(() => createShellController({ ...options, afterRender: () => tick(), settingsPort: settingsSession }));
   const mirror = mirrorSnapshot(controller);
   let lastClient = untrack(() => options.client);
   let lastRoute = untrack(() => options.route);
@@ -49,10 +55,10 @@
     controller.setRoute(route);
   }
 
-  export function setClient(client: MissionStatusClient | null, route?: string): void {
+  export function setClient(client: MissionStatusClient | null, route?: string, projectId?: string): void {
     lastClient = client;
     if (route !== undefined) lastRoute = route;
-    controller.setClient(client, route);
+    controller.setClient(client, route, projectId);
   }
 
   export function setCopy(copy: ShellCopyOverrides): void {
@@ -69,7 +75,8 @@
     // none, so the new project opens at its default route, as the handle's setClient does (ARCH-001).
     if (client !== lastClient) {
       const route = untrack(() => options.route);
-      setClient(client, route !== lastRoute ? route : undefined);
+      // The project identity goes with its client (029 research R4).
+      setClient(client, route !== lastRoute ? route : undefined, untrack(() => options.projectId));
     }
   });
   $effect(() => {
@@ -93,6 +100,7 @@
   onDestroy(() => {
     mirror.release();
     controller.destroy();
+    settingsSession.destroy();
   });
 
   const snapshot = $derived(mirror.snapshot);

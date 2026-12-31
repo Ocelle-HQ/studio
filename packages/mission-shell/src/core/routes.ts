@@ -15,13 +15,27 @@ export type Destination =
   | { readonly screen: 'drift'; readonly missionId?: string }
   | { readonly screen: 'pipeline'; readonly missionId: string }
   | { readonly screen: 'work-packages'; readonly missionId: string; readonly wpId?: string }
-  | { readonly screen: 'artifacts'; readonly missionId: string; readonly path?: string };
+  | { readonly screen: 'artifacts'; readonly missionId: string; readonly path?: string }
+  | { readonly screen: 'settings'; readonly section: SettingsSection; readonly tool?: string };
 
 /** The settings sections, in sidebar order (contracts/settings-routes.md). */
 export type SettingsSection = 'general' | 'appearance' | 'tools' | 'diagnostics' | 'project' | 'dashboard-layout';
 
+/** The settings sections, in sidebar order: the first is the provisional landing section of a non-canonical route. */
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['general', 'appearance', 'tools', 'diagnostics', 'project', 'dashboard-layout'];
+
+/** The sections whose route may name one tool (FR-003). */
+const TOOL_SECTIONS: readonly SettingsSection[] = ['tools', 'diagnostics'];
+
+/**
+ * The syntax of a tool segment. Core checks only this; whether the id is a known tool is the controller's question,
+ * through the settings port (research R3).
+ */
+export const TOOL_SEGMENT_PATTERN = '^[a-z][a-z0-9-]{0,63}$';
+const TOOL_SEGMENT = new RegExp(TOOL_SEGMENT_PATTERN, 'u');
+
 export type Screen = Destination['screen'];
-export type Layout = 'project' | 'mission' | 'picker';
+export type Layout = 'project' | 'mission' | 'picker' | 'settings';
 
 /** The layout each screen is shown in. */
 export const LAYOUT: Readonly<Record<Screen, Layout>> = {
@@ -32,6 +46,7 @@ export const LAYOUT: Readonly<Record<Screen, Layout>> = {
   'work-packages': 'mission',
   artifacts: 'mission',
   projects: 'picker',
+  settings: 'settings',
 };
 
 // Copied character for character from contracts/spec-kitty/mission-status/schemas/{MissionId,WpId,ArtifactPath}.yaml;
@@ -66,6 +81,9 @@ export function isWellFormed(value: string): boolean {
   return !LONE_SURROGATE.test(value);
 }
 
+const isSettingsSection = (value: string): value is SettingsSection => (SETTINGS_SECTIONS as readonly string[]).includes(value);
+const isToolSegment = (value: string): boolean => TOOL_SEGMENT.test(value);
+
 function isArtifactPath(value: string): boolean {
   if (!isWellFormed(value)) return false;
   const length = [...value].length;
@@ -91,6 +109,11 @@ export function isValidDestination(destination: Destination): boolean {
       return isMissionId(destination.missionId) && (destination.wpId === undefined || isWpId(destination.wpId));
     case 'artifacts':
       return isMissionId(destination.missionId) && (destination.path === undefined || isArtifactPath(destination.path));
+    case 'settings':
+      return (
+        isSettingsSection(destination.section) &&
+        (destination.tool === undefined || (TOOL_SECTIONS.includes(destination.section) && isToolSegment(destination.tool)))
+      );
   }
 }
 
@@ -118,6 +141,8 @@ export function formatRoute(destination: Destination): string {
       return `/missions/${destination.missionId}/work-packages${destination.wpId === undefined ? '' : `/${destination.wpId}`}`;
     case 'artifacts':
       return `/missions/${destination.missionId}/artifacts${destination.path === undefined ? '' : `/${encodeURIComponent(destination.path)}`}`;
+    case 'settings':
+      return `/settings/${destination.section}${destination.tool === undefined ? '' : `/${destination.tool}`}`;
   }
 }
 
@@ -157,16 +182,37 @@ function parseKnown(segments: readonly string[], mode: ShellMode): Destination |
  * misses its contract pattern or an artifact path that misses `ArtifactPath` is unknown, and unknown parses to
  * Missions. `/projects` is Missions on the dashboard (FR-015).
  *
+ * A route under `/settings` never parses to Missions: a non-canonical settings route gives a provisional destination
+ * (contracts/settings-routes.md). For an unknown section, an extra or empty segment, a trailing slash or bad
+ * percent-encoding that is the first section, `{ screen: 'settings', section: 'general' }`, which the controller
+ * re-resolves to the landing section of the offer; a tool segment that fails the tool syntax gives its section without a
+ * tool. A syntactically valid tool id is kept; the controller checks that it is a known tool.
+ *
  * A well-formed Mission id that does not exist is not a routing concern: it parses normally and its reads produce the
  * refusal or `not-found` view (controller, IC-03).
  *
  * Null-client rules, which this pure module does not apply (the controller does, IC-03 and IC-04; data-model
- * "Destination", research R-10): with `client = null` the only desktop destination is `projects`, and on the
- * dashboard the project layout shows the shell `error` "No project is open." with no reads and no throw. The default
- * route is `/missions`, or `/projects` with a null client on the desktop.
+ * "Destination", research R-10): with `client = null` the only desktop destination is `projects` (settings
+ * destinations excepted, 029 research R4), and on the dashboard the project layout shows the shell `error` "No project
+ * is open." with no reads and no throw. The default route is `/missions`, or `/projects` with a null client on the
+ * desktop.
  */
 export function parseRoute(route: string, mode: ShellMode): Destination {
   return normaliseRoute(route, mode).destination;
+}
+
+/** The result of normalising a route string. */
+export interface NormalisedRoute {
+  readonly destination: Destination;
+  /** The canonical route of `destination`. */
+  readonly route: string;
+  /** Whether the input already was that route (and, for a settings route, needs no re-resolution). */
+  readonly canonical: boolean;
+  /**
+   * Settings routes only, absent otherwise: `landing` when the controller resolves the landing section of the offer,
+   * `section` when the parsed section stands and its tool segment failed the syntax (contracts/settings-routes.md).
+   */
+  readonly settings?: 'landing' | 'section';
 }
 
 /**
@@ -174,13 +220,38 @@ export function parseRoute(route: string, mode: ShellMode): Destination {
  * `routeChanged(route, { replace: true })` exactly when `canonical` is false for a host-set route; this module fires
  * nothing. An unknown route is non-canonical (its canonical form is `/missions`).
  */
-export function normaliseRoute(
-  route: string,
-  mode: ShellMode,
-): { destination: Destination; route: string; canonical: boolean } {
+export function normaliseRoute(route: string, mode: ShellMode): NormalisedRoute {
+  const settings = route.startsWith('/') ? parseSettings(route.slice(1).split('/')) : null;
+  if (settings !== null) {
+    const canonicalRoute = formatRoute(settings.destination);
+    return settings.marker === undefined
+      ? { destination: settings.destination, route: canonicalRoute, canonical: canonicalRoute === route }
+      : { destination: settings.destination, route: canonicalRoute, canonical: false, settings: settings.marker };
+  }
   const destination = parseDecoded(route, mode) ?? MISSIONS;
   const canonicalRoute = formatRoute(destination);
   return { destination, route: canonicalRoute, canonical: canonicalRoute === route };
+}
+
+const SETTINGS_LANDING: { destination: Destination; marker: 'landing' } = {
+  destination: { screen: 'settings', section: 'general' },
+  marker: 'landing',
+};
+
+/** A route whose first segment decodes to `settings`: its pure result, or `null` for any other route. */
+function parseSettings(raw: readonly string[]): { destination: Destination; marker?: 'landing' | 'section' } | null {
+  if (decode(raw[0] ?? '') !== 'settings') return null;
+  const segments: string[] = [];
+  for (const segment of raw.slice(1)) {
+    const decoded = decode(segment);
+    if (decoded === null || decoded === '') return SETTINGS_LANDING;
+    segments.push(decoded);
+  }
+  const [section, tool, ...rest] = segments;
+  if (section === undefined || !isSettingsSection(section) || rest.length > 0) return SETTINGS_LANDING;
+  if (tool === undefined) return { destination: { screen: 'settings', section } };
+  if (!TOOL_SECTIONS.includes(section)) return SETTINGS_LANDING;
+  return isToolSegment(tool) ? { destination: { screen: 'settings', section, tool } } : { destination: { screen: 'settings', section }, marker: 'section' };
 }
 
 function parseDecoded(route: string, mode: ShellMode): Destination | null {

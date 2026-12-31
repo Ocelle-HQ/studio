@@ -131,7 +131,7 @@ against the scaffold. The `settings` layout frame tests are not written here: th
 
 ### Entry check for Phase 1
 
-- [ ] T001 Record the landed 030 commit and diff it against research R1. Run
+- [X] T001 Record the landed 030 commit and diff it against research R1. Run
   `.specify/extensions/story/scripts/base.sh 1` first. Then: `git log --format='%H %s' -1` on 030's squash commit on
   `main`; read the landed `packages/mission-shell/src/settings/host-settings.ts`,
   `packages/mission-shell/src/core/late-results.ts`, `packages/mission-ui/src/contract/settings/index.ts`, 030's
@@ -151,7 +151,7 @@ against the scaffold. The `settings` layout frame tests are not written here: th
 
 ### Scaffold for Phase 1
 
-- [ ] T050 Scaffold commit (signatures only, no test file, no behaviour; tasks header "Story tooling rules"): create
+- [X] T050 Scaffold commit (signatures only, no test file, no behaviour; tasks header "Story tooling rules"): create
   `packages/mission-shell/src/controller/settings-port.ts` (types only, the phase 1 members of `data-model.md`
   `SettingsPort`), `packages/mission-shell/src/settings/sections.ts` (its exports, no table entries),
   `packages/mission-shell/src/settings/session.ts` (`createSettingsSession` with its signature, returning a port
@@ -168,13 +168,13 @@ against the scaffold. The `settings` layout frame tests are not written here: th
 
 ### Tests (red) for Phase 1
 
-- [ ] T002 [P] [US2] Create `packages/mission-shell/test/logic/settings-routes.test.ts`: the settings grammar of
+- [X] T002 [P] [US2] Create `packages/mission-shell/test/logic/settings-routes.test.ts`: the settings grammar of
   `contracts/settings-routes.md` (every section, `settings/tools/<tool>`, `settings/diagnostics[/<tool>]`), the
   `settings` marker results for non-canonical forms, a syntactically invalid tool segment resolving like an unknown
   id, parse → format round trips, and the malformed-route corpus falling back (`data-model.md` `Destination`).
   Prerequisites: T050.
   Adds: `packages/mission-shell/test/logic/settings-routes.test.ts`.
-- [ ] T003 [P] [US1] [US2] Create `packages/mission-shell/test/logic/settings-navigation.test.ts` with a fake
+- [X] T003 [P] [US1] [US2] Create `packages/mission-shell/test/logic/settings-navigation.test.ts` with a fake
   `SettingsPort`: enter Settings from each destination, close back to the return destination, Back and Forward,
   `returnPoint` set on arrival from outside and cleared on arriving elsewhere, close to the project picker when no
   project is open (`closeLabel` `projects`), one `routeChanged` per change and none on replace, the synchronous
@@ -184,12 +184,12 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   `actionPressed`; FR-033).
   Prerequisites: T050.
   Adds: `packages/mission-shell/test/logic/settings-navigation.test.ts`.
-- [ ] T004 [P] [US2] Create `packages/mission-shell/test/logic/settings-offer.test.ts`: the section-to-capability
+- [X] T004 [P] [US2] Create `packages/mission-shell/test/logic/settings-offer.test.ts`: the section-to-capability
   table (`data-model.md` section-to-capability table), the `settings.inDevelopment` switch, `actionMounted` false
   for an empty or pending offer, the offer recomputed on `setClient` (FR-008), no port → empty offer and fallback.
   Prerequisites: T050.
   Adds: `packages/mission-shell/test/logic/settings-offer.test.ts`.
-- [ ] T005 [P] [US2] Create `packages/mission-shell/test/logic/settings-composition.test.ts`: the real
+- [X] T005 [P] [US2] Create `packages/mission-shell/test/logic/settings-composition.test.ts`: the real
   `createSettingsSession` with `createShellController` on 030's `createSettingsFixtureHost` and on
   `createControllableSettingsHost`: capabilities absent, throwing or malformed → empty offer (US2 AS5); held then
   granted, held then empty (US2 AS7); the offer changing on `setClient` (FR-008); the controllable host holding,
@@ -200,12 +200,12 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   condition set), entering Settings gives layout `settings` with the offered application sections and no fallback.
   Prerequisites: T050.
   Adds: `packages/mission-shell/test/logic/settings-composition.test.ts`.
-- [ ] T006 [P] [US2] Create `packages/mission-shell/test/logic/settings-module-graph.test.ts`: walk the runtime
+- [X] T006 [P] [US2] Create `packages/mission-shell/test/logic/settings-module-graph.test.ts`: walk the runtime
   import graph from `src/settings/session.ts` (skip `import type`), assert it reaches mission-ui only through the
   deep contract path and no `src/ui/**` module; planted type-only and runtime edges as controls (research R1, R2).
   Prerequisites: T050.
   Adds: `packages/mission-shell/test/logic/settings-module-graph.test.ts`.
-- [ ] T007 [US1] [US2] Make the research R13 amendments, and only those, each of one of FR-004's three kinds (this mission uses kinds 1
+- [X] T007 [US1] [US2] Make the research R13 amendments, and only those, each of one of FR-004's three kinds (this mission uses kinds 1
   and 2 only):
   `packages/mission-shell/test/logic/routes.test.ts` (layout keys gain `settings`; the layout literal gains
   `settings: 'settings'`); `packages/mission-shell/test/shell/entry.test.ts` (`Destination['screen']` gains
@@ -217,7 +217,7 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   Modifies: `packages/mission-shell/test/logic/routes.test.ts`, `packages/mission-shell/test/shell/entry.test.ts`.
 - T048 Removed (story-runner amendment, operator option b, 2026-12-31). The `settings` layout frame tests for T009
   are not written in this mission; they are `handoff-14.md` § A, for #14 to write and run. The ID is not reused.
-- [ ] T008 Commit T002–T007 alone, signed off: `test(029-shell-settings-tools): phase 1 red — settings
+- [X] T008 Commit T002–T007 alone, signed off: `test(029-shell-settings-tools): phase 1 red — settings
   routes and navigation`. Run `.specify/extensions/story/scripts/red.sh 1 phase`; check `"red":true` and
   `"recorded":true` and that `red-phase.log` shows the five new files failing on assertions against the scaffold,
   not on a missing module or a typo. The commit changes no file in `packages/mission-ui/test/`. Record in the phase
@@ -228,7 +228,7 @@ against the scaffold. The `settings` layout frame tests are not written here: th
 
 ### Implementation for Phase 1
 
-- [ ] T009 [US2] Add the `settings` destination to `packages/mission-shell/src/core/routes.ts`: the member, its
+- [X] T009 [US2] Add the `settings` destination to `packages/mission-shell/src/core/routes.ts`: the member, its
   sections and optional tool, `LAYOUT.settings`, parse and format per `contracts/settings-routes.md`, the `settings`
   marker results (`data-model.md` `Destination`). Widen `Screen` and `Layout` in
   `packages/mission-ui/src/shell-types.ts` and accept layout `settings` in
@@ -252,7 +252,7 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   `packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`,
   `packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts`, `packages/mission-ui/custom-elements.json`,
   `packages/mission-shell/src/generated/elements.d.ts`. Adds: `packages/mission-ui/CHANGELOG.md`.
-- [ ] T010 [US2] Complete `packages/mission-shell/src/controller/settings-port.ts` (types only; phase 1 members
+- [X] T010 [US2] Complete `packages/mission-shell/src/controller/settings-port.ts` (types only; phase 1 members
   `isKnownTool`, `offer`, `onOfferChange`, `subscribe`, `destroy`; `data-model.md` `SettingsPort`) and
   `packages/mission-shell/src/settings/sections.ts` (the section-to-capability table, from 030's constants imported
   by the deep contract path), both scaffolded by T050. `settings-port.ts` takes any 030 vocabulary type only with
@@ -261,7 +261,7 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   `test/logic/settings-surface.test.ts` passing unchanged.
   Prerequisites: T009.
   Modifies: `packages/mission-shell/src/controller/settings-port.ts`, `packages/mission-shell/src/settings/sections.ts`.
-- [ ] T011 [US1] [US2] Extend `packages/mission-shell/src/controller/shell-controller.ts` and
+- [X] T011 [US1] [US2] Extend `packages/mission-shell/src/controller/shell-controller.ts` and
   `packages/mission-shell/src/controller/snapshot.ts`: the controller-only `settingsPort` option, the
   `settings.inDevelopment` and `projectId` options, `setClient(client, route?, projectId?)`, settings navigation
   (enter, close target, return point, Back and Forward through the existing `navigate`/`setRoute`/`routeChanged`),
@@ -271,7 +271,7 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   Prerequisites: T010.
   Modifies: `packages/mission-shell/src/controller/shell-controller.ts`,
   `packages/mission-shell/src/controller/snapshot.ts`.
-- [ ] T012 [US2] Implement, over T050's scaffold, `packages/mission-shell/src/settings/session.ts` (`createSettingsSession`, offer part:
+- [X] T012 [US2] Implement, over T050's scaffold, `packages/mission-shell/src/settings/session.ts` (`createSettingsSession`, offer part:
   capabilities read once through 030's `safeCapabilities`, `isKnownTool`, `offer`, `onOfferChange`) and
   `packages/mission-shell/src/client/settings-controllable.ts` (`createControllableSettingsHost`, complete in this
   phase: the answer of every settings member (capabilities, snapshot, inventory, test, browse, apply, reset, rescan)
@@ -281,7 +281,7 @@ against the scaffold. The `settings` layout frame tests are not written here: th
   uses it unchanged.
   Prerequisites: T010.
   Modifies: `packages/mission-shell/src/settings/session.ts`, `packages/mission-shell/src/client/settings-controllable.ts`.
-- [ ] T013 [US1] [US2] Wire the shell: `ShellOptions` gains `settings` and `projectId` in
+- [X] T013 [US1] [US2] Wire the shell: `ShellOptions` gains `settings` and `projectId` in
   `packages/mission-shell/src/ui/options.ts` (`contracts/shell-options.md`); `setClient` forwards `projectId` in
   `packages/mission-shell/src/ui/mount.ts`; `packages/mission-shell/src/ui/MissionShell.svelte` creates the session,
   passes it as `settingsPort`, destroys it on unmount, and renders the settings path with
