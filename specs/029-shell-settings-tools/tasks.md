@@ -581,7 +581,7 @@ and is not touched.
   `data-model.md` controller settings state `tools`).
   Prerequisites: T033.
   Modifies: both files.
-- [ ] T035 Verify and record: the quickstart CI-gated checks green; the SC-008 diff with the real base sha; no
+- [X] T035 Verify and record: the quickstart CI-gated checks green; the SC-008 diff with the real base sha; no
   supplementary or "not run" items for this phase beyond those already listed. Commit, signed off.
   Prerequisites: T034.
   Adds: `specs/029-shell-settings-tools/reviews/phase-3/evidence.md`.
