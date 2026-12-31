@@ -140,6 +140,14 @@ session_01PdRUzLLMTUsYhrGHpfXHck), after this branch took in `main` 36397b6:
   mission's degraded cause `supervisor-panicked` stays its own cause (FR-011, contracts/ipc.md), while 030 maps a
   supervisor panic to `crashing`.
 
+## Decisions during the implementation
+
+- **phase-1-scope: option a** (operator decision taken during phase 1, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck). Phase 1's probe found the `studio-core` library failing `E0599` for both extra
+  targets: `ChildGuard::pgid()` (`crates/studio-core/src/supervisor/process.rs`) is `#[cfg(target_os = "linux")]`,
+  while `Supervisor::probe_owner` (mission 006) calls it on every target. Phase 1 fixes it: the `cfg` is removed, with
+  no Linux behaviour change, as a second red/green pair before the test files are gated (R15, tasks T113, T009).
+
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design (below the table).*
@@ -189,13 +197,15 @@ crates/
 ├── studio-core/
 │   ├── Cargo.toml                           # [target.'cfg(windows)'] windows-sys
 │   ├── src/discovery.rs                     # pathext_resolve (cfg-independent), Windows search
-│   ├── src/supervisor/process.rs            # Job Object owned by the child guard, suspended start, reap_actions
+│   ├── src/supervisor/process.rs            # ChildGuard::pgid() on every target (phase 1); Job Object owned by
+│                                            # the child guard, suspended start, reap_actions
 │   ├── src/sse.rs                           # ChangeStream::is_live
 │   └── tests/                               # common/ Unix helpers gated; Linux-only files gated; pathext.rs,
 │                                            # reap_actions.rs new; workspace.rs removed
 ├── studio-stub/                             # per-project scenarios (malformed frame/data/body, unknown event,
 │                                            # sequencing, pid-and-child)
-└── studio-workspace-check/                  # NEW, publish = false: tests/members.rs (#27), tests/release_outputs.rs
+└── studio-workspace-check/                  # NEW, publish = false: tests/members.rs (#27), tests/release_outputs.rs,
+                                             # tests/cross_target.rs (studio-core library, both extra targets)
 apps/desktop/
 ├── package.json                             # @ocelle/studio-desktop: build, build:minimal, typecheck(:full), test, e2e
 ├── index.html                               # lang="en", <title>; module script src/entry.ts
@@ -256,7 +266,12 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    branch (R1).** First the recorded `--keep-going` probe for both targets, which records the failing cross-target
    checks (R15). Red commit: the `studio-workspace-check` tests (`tests/members.rs`, `tests/release_outputs.rs`)
    after a scaffold commit that adds the empty `crates/studio-workspace-check` crate (neither `ci.yml` nor a
-   cross-target check is a test the story runner can record). The phase delivers: Unix-only helpers in
+   cross-target check is a test the story runner can record). The probe found the `studio-core` library itself
+   failing both targets (`E0599`: `ChildGuard::pgid()` is Linux-only, `Supervisor::probe_owner` from 006 calls it on
+   every target); under the operator's decision phase-1-scope = (a) the phase fixes it with a second red/green pair
+   before the test files are gated: red `crates/studio-workspace-check/tests/cross_target.rs` (the library's
+   cross-target check as a test), green the `cfg` removed in `crates/studio-core/src/supervisor/process.rs`, no
+   Linux behaviour change (R15, T113). The phase delivers: Unix-only helpers in
    `crates/studio-core/tests/common/` (`claims.rs` gated identically in its byte-for-byte copy
    `crates/studio-core/examples/support/claims.rs`, which `tests/packaging.rs` compares, or gated at both
    `mod claims;` sites instead) and the Linux-only test files and examples gated (R15);

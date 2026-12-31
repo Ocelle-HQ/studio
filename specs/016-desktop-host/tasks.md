@@ -63,6 +63,8 @@ nothing about who implements a phase.
 - **Unchanged packages** (FR-023): no commit touches `packages/mission-ui` or `packages/mission-shell`.
   `tooling/speckit/governance/classes.json` is also unchanged (decision D3; the routing gap is #125).
 - **Commits**: conventional, signed off (DCO), one red commit per phase (plus `fix-<round>` reds in review fixes).
+  Phase 1 has a second red commit, T113's, added by the operator's decision phase-1-scope = (a); `red.sh` does not
+  record it (T113 says why and what its red evidence is).
 
 ---
 
@@ -72,9 +74,9 @@ nothing about who implements a phase.
 `studio-core`, `studio-core` checked warning-free for Windows and Apple silicon, and `Gate: rust` running all of it
 pnpm-free within its budget.
 
-**Independent test**: `cargo test -p studio-workspace-check --frozen` passes and fails when a member is removed or a
-`[[bin]]` is added to a default member; the exact `Gate: rust` command of contracts/ci.md passes; its seven plants
-fail as declared (quickstart §1).
+**Independent test**: `cargo test -p studio-workspace-check --frozen` passes and fails when a member is removed, a
+`[[bin]]` is added to a default member or the `studio-core` library stops compiling for either extra target (T113); the
+exact `Gate: rust` command of contracts/ci.md passes; its seven plants fail as declared (quickstart §1).
 
 ### Preconditions, probe and scaffold
 
@@ -123,6 +125,36 @@ fail as declared (quickstart §1).
 - [X] T008 [P] [US7] In `rust-toolchain.toml` add `targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin"]` with
   a comment citing Studio #20 (cross-target `check` only, no linker); confirm
   `scripts/hygiene/rust-toolchain.test.mjs` and `node scripts/hygiene` checks still pass (research R15)
+- [ ] T113 [US7] `crates/studio-core/src/supervisor/process.rs`: remove the `#[cfg(target_os = "linux")]` attribute on
+  `ChildGuard::pgid()` so the method exists on every target, as its `pgid` field already does; no other line of the file
+  changes and Linux behaviour is unchanged. Cause (`reviews/phase-1/cross-target-probe.md`): `Supervisor::probe_owner`
+  (`crates/studio-core/src/supervisor/mod.rs`, mission 006) calls `guard.pgid()` on every target, so the `studio-core`
+  library fails `E0599` for `x86_64-pc-windows-msvc` and `aarch64-apple-darwin`; `default_ownership_probe` already
+  ignores the value off Linux. Operator decision phase-1-scope = (a): fixed in phase 1 (FR-017, research R15). A second
+  red/green pair in phase 1, after the first pair (T004–T006 red at e397e0d, T007–T008 green):
+  1. **Red**: add `crates/studio-workspace-check/tests/cross_target.rs` (no new dependency; the cargo from `CARGO` or
+     `PATH`, as `release_outputs.rs` does): one test per target that runs `cargo check -p studio-core --lib --frozen
+     --target <t>` with `RUSTFLAGS=-D warnings` (the flags of `Gate: rust`'s cross-target checks, so in the gate's
+     target directory it reuses their artifacts) from the workspace root, and asserts exit 0, putting cargo's stderr in
+     the failure message. A missing target is a failure whose message names `rust-toolchain.toml` and `rustup target
+     add`, never a skip: the targets are part of the pinned toolchain since T008, and a check that did not run is not a
+     pass (constitution VIII). If the nested cargo blocks on the outer run's build-directory lock, pass `--target-dir`
+     under `CARGO_TARGET_TMPDIR` instead and say so in T015's evidence. Commit it alone, signed off, tests only:
+     `test(016): phase 1 red — studio-core library for Windows and Apple silicon`.
+  2. **Red evidence**, not recorded with `red.sh`: its label `phase` would replace the T006 line of
+     `reviews/phase-1/red-commits` (and overwrite `red-phase.log`), and `fix-<round>` labels are kept for review
+     rounds. At the red commit run `cargo test -p studio-workspace-check --test cross_target --frozen` and save the
+     output, redacted, as `specs/016-desktop-host/reviews/phase-1/red-t113.log`: it must fail on assertions only
+     (cargo exit 101, both tests failed), each failure showing `E0599` for `pgid` at
+     `crates/studio-core/src/supervisor/mod.rs`. `tdd-check.sh 1` then checks the test mechanically: as a final test
+     file of the phase it must fail against the scaffold commit (`scaffold.sha`, where the `E0599` still stands, exit 1)
+     and on base (the crate is new, so the compile-red rule for a crate the phase adds applies), and pass at HEAD.
+  3. **Green**: the attribute removal above, then the test passes; confirm `cargo test -p studio-core --frozen` and
+     `cargo clippy -p studio-core --all-targets --frozen -- -D warnings` stay green on Linux. Commit
+     `fix(016): studio-core ChildGuard::pgid on every target`, signed off, with `red-t113.log`.
+  Prerequisites: T008 (the targets in `rust-toolchain.toml`). Paths: adds
+  `crates/studio-workspace-check/tests/cross_target.rs` and `specs/016-desktop-host/reviews/phase-1/red-t113.log`;
+  modifies `crates/studio-core/src/supervisor/process.rs`
 - [ ] T009 [US7] Gate the Unix-only helpers in `crates/studio-core/tests/common/` (`claims.rs` and the Linux-only
   helpers of `mod.rs`) with `#[cfg(target_os = "linux")]` or `#[cfg(unix)]` as each needs, and gate each test file of
   T002's Linux-only list with a file-level `#![cfg(...)]`; an example of that list keeps a `main` on every target (its
@@ -133,7 +165,10 @@ fail as declared (quickstart §1).
   (`crates/studio-core/tests/common/mod.rs` and `crates/studio-core/examples/studio-fake-service/main.rs`); either way
   `cargo test -p studio-core --test packaging --frozen` stays green. If T002 lists a `studio-stub` library file, gate
   its Unix-only items the same way (attributes only). Only attributes (and the stub `main`) change, no
-  assertion (FR-017, research R15). Prerequisites: T002. Paths: modifies `crates/studio-core/tests/common/mod.rs`, both
+  assertion (FR-017, research R15). T002's probe on the phase base stopped at the library's `E0599`, so its Linux-only
+  list is the "Candidate lists for T009" of `reviews/phase-1/cross-target-probe.md` (taken with T113's change applied
+  locally): after T113, re-run T002's probe command for both targets, confirm the list (and record any difference in
+  T015's evidence), then gate. Prerequisites: T002, T113. Paths: modifies `crates/studio-core/tests/common/mod.rs`, both
   `claims.rs` copies or `crates/studio-core/examples/studio-fake-service/main.rs`, and the files of T002's Linux-only
   list (including `crates/studio-stub/src/lib.rs` only if T002 lists it)
 - [ ] T010 [US7] In `.github/workflows/ci.yml` set the `rust` job's gate step to the exact `Gate: rust` command of
@@ -160,15 +195,17 @@ fail as declared (quickstart §1).
   #9–#14, that `apps/desktop` joins it on its re-activation, and that until then the `desktop` gate runs
   `apps/desktop`'s tests in CI (principle VIII: a dormant gate is not described as a CI run) (FR-022 first half,
   US7-7, analysis I13)
-- [ ] T014 [US7] Measure the rust job and its proof leg (clean run plus seven plants, at least three runs); in
+- [ ] T014 [US7] Measure the rust job and its proof leg (clean run plus seven plants, at least three runs), with
+  T113's `cross_target` test in its `cargo test` step, and note that test's own time; in
   `docs/ci.md` record the new rust gate command, the measured timings, the leg timeout re-sized to about 2× the
   measured p95 (and set it in `ci.yml`'s proof-leg matrix), and the "Rust caching" re-evaluation against the
   2-minute line with the numbers (contracts/ci.md, SC-006)
 - [ ] T015 [US7] Write `specs/016-desktop-host/reviews/phase-1/evidence.md` (redacted): the origin/main SHA and
   prerequisite checks of T001, quickstart §1 output (`cargo test -p studio-workspace-check`,
   `cargo build --release --frozen && ls target/release` listing with no stub, fake-service or desktop binary), both
-  cross-target checks clean, the packaging parity test of T009 green, the measured numbers of T014, the plant results of
-  T012 (SC-006, SC-007)
+  cross-target checks clean, T113's red commit SHA with `red-t113.log` and its green commit with the `cross_target`
+  test passing, T009's confirmation of the Linux-only list, the packaging parity test of T009 green, the measured
+  numbers of T014, the plant results of T012 (SC-006, SC-007)
 
 **Checkpoint**: `Gate: rust` is the new command, green, inside its budget, and proven by seven plants.
 
@@ -905,11 +942,12 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
   phase 5 needs 3 and 4 (the commands it calls); phase 6 needs 5; phase 7 needs 3 and 4. Outside the branch: 005,
   006 and 014 before phase 1 (T001); op 034 (#225) before phase 3 (T031).
 - **Within a phase**: preconditions → (fixtures, phase 3) → scaffold → red commit → green → plants → measurements →
-  evidence. In phase 3 the fixtures commit (T032) precedes every type (T036), and the cross-target probe (T034)
-  follows the scaffold commit (T036), before the red commit (analysis U10). In phase 4 the `src/lib.rs` edits
-  (T070, T071, T072) run in that order, and T073 follows T071 (`tauri.conf.json`). A change to a gate step and to its
-  plants' `ciCommand` is one commit (T010 with T011, T047 with T048, T074, T090, T111, T112), so no commit leaves the
-  hygiene gate's `gate-proof.test.mjs` red (analysis I7, I12).
+  evidence. Phase 1 has a second red/green pair (T113, operator decision phase-1-scope = (a)) after its first green
+  (T007, T008) and before T009. In phase 3 the fixtures commit (T032) precedes every type (T036), and the cross-target
+  probe (T034) follows the scaffold commit (T036), before the red commit (analysis U10). In phase 4 the `src/lib.rs`
+  edits (T070, T071, T072) run in that order, and T073 follows T071 (`tauri.conf.json`). A change to a gate step and to
+  its plants' `ciCommand` is one commit (T010 with T011, T047 with T048, T074, T090, T111, T112), so no commit leaves
+  the hygiene gate's `gate-proof.test.mjs` red (analysis I7, I12).
 - **User stories**: US7 is phases 1, 3 (gate) and 7; US6 is phases 2 and 4; US1 runs through phases 2–6; US2, US3 and
   US4 are phases 4 and 5 (and 6 for US2, US3); US5 is phases 4, 6 and 7. No story is complete before phase 5 (P1
   stories) or phase 7; US7's installer half (FR-021, US7-4, SC-005) is deferred by the spec's plan-gate amendment
@@ -917,7 +955,8 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
 
 ## Parallel opportunities
 
-- Phase 1: T004 ∥ T005 (red); T008 ∥ T013 alongside T007, T009–T011.
+- Phase 1: T004 ∥ T005 (red); T008 ∥ T013 alongside T007; T113 (red commit, then green) after T008 and before T009;
+  then T009–T011.
 - Phase 2: T018 ∥ T019 ∥ T020 ∥ T021 (red); T027 ∥ T028 ∥ T029 alongside the supervisor chain T023 → T024 → T025 →
   T026.
 - Phase 3: T037 ∥ T038 ∥ T039 ∥ T040 (red); T045 ∥ T046 ∥ T110 alongside T042–T044; T047 and T048 in one
@@ -955,9 +994,14 @@ coverage accepts the dormant entry; the README lists every limit of quickstart �
   `ciCommand` by T111 and T112 (analysis C4); the vitest project over `test/` does not reach them.
 - **Red commits** (plan.md phases 1 and 3, research R15, aligned after the analysis, finding I4). Phase 1 records the
   failing cross-target checks with the probe (T002) before the cfg gates fix them (T009); its red commit is the
-  `studio-workspace-check` tests (T004–T006), because neither `.github/workflows/ci.yml` nor a cross-target check is
-  a test file under `test_pathspec`. Phase 3 commits the hand-written fixtures alone before either side's types (T032);
-  its red commit is both sides' fixture tests (T037–T041).
+  `studio-workspace-check` tests (T004–T006), because neither `.github/workflows/ci.yml` nor a cross-target check is a
+  test file under `test_pathspec`. The phase-1 probe found the `studio-core` library itself failing both targets
+  (`E0599`, `ChildGuard::pgid`, from mission 006); under the operator's decision phase-1-scope = (a) T113 fixes it in
+  phase 1 with a second red commit, `crates/studio-workspace-check/tests/cross_target.rs`, which wraps the library's
+  cross-target check in a test. `red.sh` cannot record a second `phase` red without replacing the first, so its evidence
+  is `red-t113.log` plus `tdd-check.sh`'s final-tests runs against the scaffold and base (T113). Phase 3 commits the
+  hand-written fixtures alone before either side's types (T032); its red commit is both sides' fixture tests
+  (T037–T041).
 - **`exit_paths` red evidence.** `exit_paths.rs` is compiled only with `e2e-faults`; its red and green evidence comes
   from op 034's opt-in `e2e-faults` leg (T063), and the `desktop` gate runs it from phase 4 on, after T074 adds it
   to the gate's `ciCommand` (phase 3's command cannot name the target before `tests/exit_paths.rs` exists, analysis

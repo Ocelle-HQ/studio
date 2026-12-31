@@ -28,14 +28,19 @@ pnpm-free, no apt, timeout 5 min. The three existing plants change their `ciComm
 | a Windows-only warning in `studio-core` | cross-target check (Windows) | `plant_windows_rust` |
 | a `studio-core` test file using `std::os::unix` without its `cfg` gate | cross-target check (`--all-targets`) | `plant_unix_test_rust` |
 
-Timing: the cross-target checks add an estimated 60–90 s cold (re-estimated from the probe of R15; measured in
-phase 1). The rust job was 84 s (`docs/ci.md`), so it will pass the "revisit if the rust job passes 2 minutes" line:
-phase 1 measures the job and its leg (clean run plus seven plants), re-sizes the leg timeout (6 min today) to about
-2× the measured p95, and records in `docs/ci.md` "Rust caching" whether the rust job now takes a cache, with the
-numbers. Both the rust job and its proof leg run `cargo fetch --locked` over the whole `Cargo.lock`, which phase 2
-(`windows-sys`) and phase 3 (the Tauri tree) grow, so phase 3 re-measures the job and its leg with the same method
-(T109) and records the numbers; a later phase that changes `Cargo.lock` repeats it. A p95 past the job's 5-minute
-budget stops the run for a report (SC-006).
+Cross-target proof of the library (R15, "Since 006, phase-1 probe"): the checks above need the `studio-core`
+library to compile for both targets, which it does only after phase 1's T113 (`ChildGuard::pgid()` on every target).
+The `cargo test` step also runs `crates/studio-workspace-check/tests/cross_target.rs`, which checks that library for
+both targets with the same `RUSTFLAGS`, so in the same target directory it reuses the artifacts of the checks above.
+
+Timing: the cross-target checks add an estimated 60–90 s cold (re-estimated from the probe of R15; measured in phase 1,
+with the `cross_target` test's own time noted). The rust job was 84 s (`docs/ci.md`), so it will pass the "revisit if
+the rust job passes 2 minutes" line: phase 1 measures the job and its leg (clean run plus seven plants), re-sizes the
+leg timeout (6 min today) to about 2× the measured p95, and records in `docs/ci.md` "Rust caching" whether the rust job
+now takes a cache, with the numbers. Both the rust job and its proof leg run `cargo fetch --locked` over the whole
+`Cargo.lock`, which phase 2 (`windows-sys`) and phase 3 (the Tauri tree) grow, so phase 3 re-measures the job and its
+leg with the same method (T109) and records the numbers; a later phase that changes `Cargo.lock` repeats it. A p95 past
+the job's 5-minute budget stops the run for a report (SC-006).
 
 ## `Gate: desktop` (job `desktop`, new, active from phase 3)
 

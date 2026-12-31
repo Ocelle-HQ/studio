@@ -425,7 +425,7 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   - phase 1 records the failing cross-target checks with that probe before the cfg gates fix them; its red commit
     is the `studio-workspace-check` tests (`members.rs`, `release_outputs.rs`), because neither `ci.yml` nor a
     cross-target check is a test file the story runner can record (tasks.md Notes, "Red commits and
-    `test_pathspec`").
+    `test_pathspec`"). The library's own check gets a second red commit (below, "Since 006, phase-1 probe").
 - **Since 006 (drift check against `main` 36397b6)**: `claims.rs` exists twice, byte for byte, as
   `crates/studio-core/tests/common/claims.rs` (included by `tests/common/mod.rs`) and
   `crates/studio-core/examples/support/claims.rs` (included by the `studio-fake-service` example through
@@ -435,6 +435,23 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   the probe covers the examples as well as the test files, and a gate inside `claims.rs` is made in both copies
   identically, or the gate goes on the `mod claims;` sites (`tests/common/mod.rs` and the example's `main.rs`)
   instead; either way the packaging parity test stays green (tasks T002, T009).
+- **Since 006, phase-1 probe** (`ddae5e0`, `reviews/phase-1/cross-target-probe.md`): the probe above was taken
+  before 006, when the `studio-core` library compiled for both targets. On the phase-1 base it does not:
+  `ChildGuard::pgid()` (`crates/studio-core/src/supervisor/process.rs`) is `#[cfg(target_os = "linux")]`, and
+  `Supervisor::probe_owner` (`src/supervisor/mod.rs`, 006) calls it on every target, so the library fails `E0599` on
+  both and `--keep-going` checks no test file or example. The `pgid` field exists on every target and
+  `default_ownership_probe` ignores the value off Linux. Operator decision phase-1-scope = (a) (plan.md "Decisions
+  during the implementation"): phase 1 removes the `cfg`, with no Linux behaviour change (T113), before T009 gates
+  the test files. With that change applied locally, the library, the `studio-stub` library and both examples check
+  clean with `-D warnings` on both targets; 19 test files fail on Windows (`common/claims.rs` and the Linux-only
+  helpers of `common/mod.rs`) and 6 on macOS (the Linux-only helpers), which T009 gates or keeps portable from the
+  probe's candidate lists, confirmed by re-running the probe after T113.
+  - Red evidence: `crates/studio-workspace-check/tests/cross_target.rs` runs
+    `cargo check -p studio-core --lib --frozen --target <t>` with `RUSTFLAGS=-D warnings` for both targets and fails
+    on the `E0599` before T113, a test the story runner can run. A missing target fails it (no skip). `red.sh`
+    records one `phase` red per phase, so this second red commit is evidenced by its redacted run log
+    (`reviews/phase-1/red-t113.log`) and checked by `tdd-check.sh`'s final-tests runs against the scaffold and base
+    (tasks T113).
 - **Timing**: re-estimated at +60–90 s cold for both targets (std plus the dependency tree checked twice), replacing
   the earlier +40 s; measured in phase 1 (contracts/ci.md).
 - **Rationale**: compile proof for FR-016 and the Q4 answer.
