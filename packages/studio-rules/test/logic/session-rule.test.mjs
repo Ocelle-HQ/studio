@@ -388,6 +388,31 @@ test('giving it to public projects came back lost: "Read it again" asks for the 
   }
 });
 
+test('the same, and the version with that yes is not in force: nobody can tell if it counts, so the modal stays and no message comes', () => {
+  const ended = (of) => ({ ...of, state: 'ended', publicApproval: PUBLIC_YES });
+  const lost = (it, of) => {
+    it.press('give-to-public');
+    it.supply({ results: [result(of, 'give-to-public', 11, { is: 'lost' })] });
+    it.press('read-again');
+    it.taken();
+    it.supply({ details: [ruleDetail(ended(of), 13)] });
+    assert.ok(it.offer() !== null, 'the modal stays');
+  };
+  // After an approval these are the first details; an approved rule had others, so the change comes first.
+  const after = askedAfter();
+  lost(after, waits);
+  assertOffer(after, 12, []);
+  after.close();
+  assert.deepEqual(after.messages(), [`7: ${waits.text}`], 'only the message about the approval');
+  const from = asked();
+  lost(from, own);
+  assertOffer(from, 11, ['go-on']);
+  from.press('go-on');
+  assertOffer(from, 12, []);
+  from.close();
+  assert.deepEqual(from.messages(), []);
+});
+
 test('the same, and the new details have no yes for public projects: one more try is possible', () => {
   const it = asked();
   it.press('give-to-public');
@@ -487,6 +512,41 @@ test('"Give it to public projects": a preview that is there is shown at once, an
   assertOffer(failed, 14, [], 'the same failure again');
   failed.supply({ previews: [preview(own, 8, 'unread')] });
   assertOffer(failed, 14, ['read-again'], 'this read failed too');
+});
+
+test('"Give it to public projects" while the preview is being read: what comes under its own number ends that read', () => {
+  for (const [what, content, row, actions] of [['content', undefined, 15, ['give-to-public']], ['a failure', 'unread', 14, ['read-again']]]) {
+    const it = openedRule(own, {}, { previews: [preview(own, 6, 'reading')] });
+    it.press('ask-public');
+    assert.deepEqual(it.taken(), [READ(own)]);
+    assertOffer(it, 14, [], 'it is being read');
+    it.supply({ previews: [preview(own, 6, content)] });
+    assertOffer(it, row, actions, `the first press, ${what}`);
+
+    // The question is closed while read 9 is under way, and asked again.
+    const again = openedRule(own, {}, { previews: [preview(own, 3, 'unread')] });
+    again.press('ask-public');
+    again.supply({ previews: [preview(own, 9, 'reading')] });
+    again.close();
+    again.open(own, 'rule');
+    again.press('ask-public');
+    again.taken();
+    assertOffer(again, 14, [], 'it is still being read');
+    again.supply({ previews: [preview(own, 9, content)] });
+    assertOffer(again, row, actions, `closed and asked again, ${what}`);
+  }
+});
+
+test('"Read it again" in the question: the read that follows ends under its own number, with content and with a failure', () => {
+  for (const [content, row, actions] of [[undefined, 15, ['give-to-public']], ['unread', 14, ['read-again']]]) {
+    const it = asked('unread');
+    it.press('read-again');
+    it.taken();
+    it.supply({ previews: [preview(own, 9, 'reading')] });
+    assertOffer(it, 14, []);
+    it.supply({ previews: [preview(own, 9, content)] });
+    assertOffer(it, row, actions, content);
+  }
 });
 
 // ---- a lost approval that was stored ----
@@ -706,9 +766,10 @@ test('the question remembers whether public projects lost a rule with the approv
 
 test('in random sequences the screen offers and sends exactly what data-model.md says, for approved rules and the question', () => {
   const counts = {};
-  for (let seed = 1; seed <= 800; seed += 1) runAnswers(seed, ['rule'], 40, counts);
+  for (let seed = 1; seed <= 1000; seed += 1) runAnswers(seed, ['rule'], 40, counts);
   for (let seed = 1; seed <= 400; seed += 1) runAnswers(seed, ['proposal', 'rule'], 60, counts);
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15]) assert.ok(counts[`R${row}`] > 50, `row ${row} of an approved rule came up: ${JSON.stringify(counts)}`);
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, '10a', 11, '11a', 12, 14, 15]) assert.ok(counts[`U${row}`] > 50, `row ${row} of the question came up: ${JSON.stringify(counts)}`);
   assert.ok(counts.stop > 300 && counts['give-to-public'] > 500, JSON.stringify(counts));
+  assert.ok(counts['joined, then ended'] > 20, `a read that was under way at the press ended: ${JSON.stringify(counts)}`);
 });

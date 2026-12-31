@@ -725,6 +725,34 @@ test('a change that came while an answer was on its way and the modal was closed
 
 // ---- the preview and the public flags ----
 
+test('row 10: "Read it again" asks for the preview too, so an old failure of it does not count as the present one', () => {
+  for (const [what, previews] of [['a failure', [preview(own, 3, 'unread')]], ['none', []]]) {
+    const it = screen(view({ ...waiting(own), details: [detail(own, 4, 'unread')], previews }));
+    it.open(own);
+    assert.deepEqual([it.row(), it.actions()], [10, ['read-again']], what);
+    it.press('read-again');
+    it.taken();
+    it.supply({ details: [detail(own, 8)] });
+    assert.deepEqual([it.row(), it.actions()], [14, ['reject']], `${what}: the preview is being read`);
+    it.supply({ previews: [preview(own, 9, 'unread')] });
+    assert.deepEqual([it.row(), it.actions()], [14, ['read-again', 'reject']], `${what}: this read failed too`);
+    it.supply({ previews: [preview(own, 10)] });
+    assertAnswers(it, what);
+  }
+});
+
+test('row 10: a preview that is being read when "Read it again" is pressed ends under its own number', () => {
+  for (const content of [undefined, 'unread']) {
+    const it = screen(view({ ...waiting(own), details: [detail(own, 4, 'unread')], previews: [preview(own, 5, 'reading')] }));
+    it.open(own);
+    it.press('read-again');
+    it.taken();
+    it.supply({ details: [detail(own, 8)], previews: [preview(own, 5, content)] });
+    if (content === undefined) assertAnswers(it, 'with content');
+    else assert.deepEqual([it.row(), it.actions()], [14, ['read-again', 'reject']], 'with a failure');
+  }
+});
+
 test('row 14: no yes without the preview; "Read it again" is not offered while it is read', () => {
   const it = screen(view(waiting(own)));
   it.open(own);

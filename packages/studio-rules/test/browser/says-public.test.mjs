@@ -178,8 +178,10 @@ for (const which of ['one', 'all']) {
           await asked(page, 11);
           await press(page, 'Go on with the new state');
         }
+        // It is not in force: nobody can say who has it, and no yes can come.
         await news(15, { version: { ...of, state: 'paused' } });
-        await asked(page, 11);
+        now = await check(page, 11, NAMES[which], TITLE, true);
+        assertSilent(now.text, 'row 11, not in force', 'What public projects get', ...HAS);
         await press(page, 'Go on with the new state');
         now = await named(page, 12);
         assertSays(now.text, 'row 12', 'Studio does not know the state of this rule', 'paused');
@@ -235,7 +237,8 @@ test('the question for one project whose flag is private or not known: what is s
       assert.equal((await look(page)).title, QUESTION.one, 'the question is back');
       await flag(null);
       const now = await look(page);
-      assertSays(now.text, 'row 11', 'This rule has changed', 'docs-site is not in the list of projects any more.');
+      assertSays(now.text, 'row 11', 'This rule has changed', 'docs-site is not in the list of projects any more.', mine.text);
+      assertSilent(now.text, 'row 11', 'What public projects get', 'These projects get this', 'Anyone can read', ...HAS);
       assert.deepEqual([now.line, now.title, now.actions], [line(NAMES.one), TITLE, ['Go on with the new state', 'Not now']]);
       await press(page, 'Go on with the new state');
       await isUnknown(page);
@@ -354,19 +357,27 @@ test('public projects lost a rule with the approval: what is said at the closing
       await supply(page, { view: { ...next, details: [ruleDetail({ ...of, publicApproval: PUBLIC_YES }, 12)] } });
       await only(which === 'one' ? 'others' : null, 'row 10a, given');
       await supply(page, { view: { ...next, details: [ruleDetail({ ...of, appliesToPublicProject: false }, 13)] } });
-      await only('over', 'row 10a, no public project');
+      await only(which === 'one' ? 'others' : 'over', 'row 10a, no public project');
       await supply(page, { view: { ...next, details: [ruleDetail({ ...of, publicApproval: PUBLIC_YES }, 14)] } });
+      if (which === 'one') {
+        // The project is private now and can have the new rule: only the others are left without one.
+        await supply(page, { view: { ...next, details: [ruleDetail(of, 15)], projects: projects({ [DOCS_SITE.id]: false }) } });
+        await only('others', 'row 10a, private');
+      }
       await supply(page, { view: { ...next, details: [ruleDetail(of, 15)] } });
       if ((await look(page)).text.includes('This rule has changed')) await press(page, 'Go on with the new state');
       if (which === 'one') {
         await supply(page, { view: { ...next, details: [ruleDetail(of, 15)], projects: projects({ [DOCS_SITE.id]: null }) } });
-        await only('one', 'row 11');
+        // Row 11a follows, so no yes can come.
+        await only('others', 'row 11');
         await press(page, 'Go on with the new state');
-        await only('over', 'row 11a');
+        await only('others', 'row 11a');
         return;
       }
       await press(page, 'Give it to public projects');
       await only(null, 'row 1: the yes is out');
+      await supply(page, { view: { ...next, results: [...next.results, result(of, 'give-to-public', 20, { is: 'no-proof' })], details: [ruleDetail({ ...of, state: 'ended' }, 21)] } });
+      assertSilent((await look(page)).text, 'row 11, not in force', STAY.all, STAY.one);
     });
   }
 });
