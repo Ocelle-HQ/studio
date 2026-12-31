@@ -1,7 +1,7 @@
 {
   "feature": "specs/028-hygiene-leg-cpu",
   "followed_up": [],
-  "head": null,
+  "head": "b6c2fe5df9b7f4510ce8dd4ff32f722327578248",
   "landing": {
     "commits": [
       "fcb2f1017a5a97a00cd98b3f473483e4a32b57d5",
@@ -87,5 +87,5 @@
     }
   },
   "pr": 193,
-  "squash": null
+  "squash": "73d11f5284df33b21c2d3fae855f74bb275d20e6"
 }
