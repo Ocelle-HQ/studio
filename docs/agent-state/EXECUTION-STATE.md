@@ -735,3 +735,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-31: 028 final b6c2fe5d CI 52876771111 green 24/24, all gates, Sonar OK, hygiene leg 221949 ms; landing-status 0; summary posted 8240462533; #193 marked ready. Operator merges.
 - 2026-12-31: 032 analysis C1 (VIII, 031 route 2): operator defers to 031's approved runner-setup exemption; 032 states limit only. Spec amend authorised, check 6 9d2bf378.
 - 2026-12-31: 006 main merge found SupervisorPanicked vs 030 FR-016 exhaustive match: operator A unavailable/crashing, follow-up #217; round 6 + fix. 032 re-gates spec f51e40c3, plan 1a521d20, tasks ba2a3375. 029 phase-2 ARCH-001 remediate 16a2fa11 (section switch focuses content).
+- 2026-12-31: 032 phase-1 stale partial architecture round (re-gates staled receipt 1): operator recovery (1), Renata r1 binds receipt 1, then fix-1.
