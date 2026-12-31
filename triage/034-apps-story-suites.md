@@ -9,7 +9,9 @@ in_scope: [225, 152]
 out_of_scope: [69, 220]
 semver: none
 spec_prompt: "Mission per triage 034 for #225 (with #152): give tooling/speckit/bin/story-test.sh, story-suites.mjs and tdd-check.sh, under spec 014's 0/1/2 exit contract and path selection, an apps/desktop vitest suite and an apps/dashboard/web vitest suite (each with its package typecheck), test_pathspec entries for their test helpers, the dashboard integration leg and the dormant e2e spec handling that 017's T001 lists, FR-018-style counting for modules and packages a phase's scaffold adds (the package absent on base included), and a cargo suite scoped to default-members with an opt-in studio-desktop leg (build:minimal first, webkit2gtk present) and an opt-in e2e-faults leg (xvfb-run), each opt-in documented in story-test.sh's header and docs/development-workflow.md; record a problems[] entry for every vitest tool that runs no tests or fails at tool level (#152), mission-shell logic included; amend spec 014 accordingly; no new required CI job; must be on main before 016 phase 3 (T031) and 017 phase 1 (T001)."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-31T16:12:25Z
 ---
 # Triage 034: story test suites for apps/* (desktop, dashboard web) and the desktop cargo legs
 
