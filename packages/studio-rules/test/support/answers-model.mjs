@@ -10,7 +10,8 @@
 // and of another one in the preview.
 // With `isForAll` each rule is for all projects: then the first flag is that of one more project in the preview.
 
-const NONE = ['reading', 'unread', 'gone'];
+/** Without content. 'away' is only on the screen: a preview that was there and that the host took away; it is missing. */
+const NONE = ['reading', 'unread', 'gone', 'away'];
 const has = (part) => part !== null && part !== undefined && !NONE.includes(part.is);
 const isThere = (part) => has(part) || part?.is === 'gone';
 const NEW_STATE = ['newer-version', 'record-changed'];
@@ -46,7 +47,7 @@ export function answersModel({ isForAll = false } = {}) {
     const detail = newest(world.details[key()], eyes?.detail, 'reading');
     // A waiting rule for a project that the details call public needs the preview, and so does the question about public projects.
     const needs = modal.is === 'public' || (modal.kind === 'proposal' && !isForAll && (has(detail) || eyes?.preview != null));
-    const preview = needs ? newest(world.previews[modal.id], eyes?.preview, 'unread') : null;
+    const preview = needs ? newest(world.previews[modal.id], eyes?.preview, 'away') : null;
     eyes = { detail, preview, own: has(preview) ? world.own : undefined, other: has(preview) ? world.other : undefined };
     mind ??= { detail: null, preview: null };
     if (NEW_STATE.includes(word())) return;
