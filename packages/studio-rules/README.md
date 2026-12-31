@@ -16,12 +16,21 @@ package itself.
   copy event does not reach the element.
 - **One step function.** `step()` (`src/logic/session.ts`) takes the state, an event and the data, and gives the next
   state. `state.ts` has the types, `offers.ts` which answers a modal offers, `arrival.ts` and `results.ts` what new data
-  does, and `messages.ts` the messages above the tabs. The imports go one way: `state.ts` imports none of the others.
+  does, `messages.ts` the messages above the tabs, and `tocome.ts` what may still be promised. The imports go one way:
+  `state.ts` imports none of the others.
 - **What a yes covers.** The session holds what was on the screen. A yes names exactly that, and none is offered after a
   difference until the person goes on with the new state. A press is judged by what was shown, not by newer data.
+- **What may still be promised.** A sentence, a heading or a tag speaks of a yes, or of something that is still to come,
+  only while that can come. `canCome()` and `awaitsPublicYes()` (`src/logic/tocome.ts`) decide it for every modal, message
+  and tile. A new sentence of this kind also goes into the list in `test/browser/to-come.test.mjs`; its test fails until
+  it is there.
 - **Read again.** After "Read it again", and after "Give it to public projects" without a preview, the details or the
-  preview count as being read until `view` has them with a greater `order`. An older `unread` does not end this. A
+  preview count as being read until `view` has them with a greater `order`. An older `unread` does not end this; a read
+  that was under way already ends under its own `order`. "Read it again" in a waiting rule asks for its preview too. A
   preview that `view` does not have any more is missing, which is not a failure.
+- **What the host does.** All duties are in `specs/030-kiblet-rules-screens/contracts/intents.md`. Two are easy to miss.
+  When an item is opened, supply its details as `reading` at once: an old `unread` is shown until then. When the public
+  flag of a project changes, supply lists and details again: an approved rule shows what its details say.
 - **The number for other places.** `waitingCount()` gives the number of waiting items, or `null` while it is not known.
 - **Words.** Every word on the screen that is not data is in `src/defaults/words.ts`.
 - **Logic without a browser.** `src/logic/` uses only TypeScript that Node can strip, so its tests import it directly.

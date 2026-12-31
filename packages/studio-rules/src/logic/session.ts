@@ -24,6 +24,7 @@ import {
   tilesOf,
   without,
 } from './state.ts';
+import { noteNewest } from './tocome.ts';
 import type { Action, Followed, OfRule, ScreenData, ScreenSession, SessionEvent, Step } from './state.ts';
 
 export { offers } from './offers.ts';
@@ -107,12 +108,26 @@ function send(session: ScreenSession, action: Sent['action'], version: RuleVersi
 }
 
 /** What is asked for again is being read from this moment on, so a second press finds nothing to press. */
-function readingAgain(session: ScreenSession, item: Item, isPreview: boolean): ScreenSession {
+function readingAgain(session: ScreenSession, item: Item, view: RulesView | null, isDetail: boolean, isPreview: boolean): ScreenSession {
   const { shown, awaited } = session;
   if (shown === null) return session;
-  const order = (isPreview ? shown.preview : shown.detail)?.order ?? -Infinity;
-  if (isPreview) return { ...session, awaited: { ...awaited, preview: order }, shown: { ...shown, preview: { version: item.id, order, content: 'reading' } } };
-  return { ...session, awaited: { ...awaited, detail: order }, shown: { ...shown, detail: { kind: item.kind, id: item.id, order, content: 'reading' } } };
+  const { detail } = shown;
+  // Without details it is not known if the preview is needed, so it is not shown yet; an old one can be there.
+  const preview = shown.preview ?? view?.previews.find((each) => each.version === item.id) ?? null;
+  const next: ScreenSession = { ...session, awaited: { ...awaited }, shown: { ...shown } };
+  // A read that is under way ends under its own number. Content that is there stays.
+  if (isPreview && !hasContent(preview) && preview?.content !== 'reading') {
+    const order = preview?.order ?? -Infinity;
+    next.awaited.preview = order;
+    next.shown = { ...shown, preview: { version: item.id, order, content: 'reading' } };
+  }
+  // It is not offered while the details are being read.
+  if (isDetail) {
+    const order = detail?.order ?? -Infinity;
+    next.awaited.detail = order;
+    next.shown = { ...(next.shown ?? shown), detail: { kind: item.kind, id: item.id, order, content: 'reading' } };
+  }
+  return next;
 }
 
 function pressOnPage(session: ScreenSession, action: Action, message: number | undefined, view: RulesView | null): Step {
@@ -153,7 +168,7 @@ function pressAnswer(session: ScreenSession, shown: Snapshot, action: Action, vi
       const next = view === null ? asked : show(asked, view);
       return {
         // Content that is there is shown at once; anything else is being read from now on.
-        session: hasContent(next.shown?.preview ?? null) ? next : readingAgain(next, { kind: 'rule', id: version.id }, true),
+        session: readingAgain(next, { kind: 'rule', id: version.id }, view, false, true),
         intent: { name: 'studio-rule-read-public-preview', detail: { version: version.id } },
         focus: START_LINE,
       };
@@ -189,7 +204,7 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
       isPreview && session.modal.is === 'public'
         ? { name: 'studio-rule-read-public-preview', detail: { version: item.id } }
         : { name: 'studio-rules-open-item', detail: { kind: item.kind, id: item.id } };
-    return { session: readingAgain(session, item, isPreview), intent, focus: START_LINE };
+    return { session: readingAgain(session, item, view, !isPreview, isPreview || item.kind === 'proposal'), intent, focus: START_LINE };
   }
   if (action !== 'go-on') return pressAnswer(session, shown, action, view);
   const standing = standingOf(session);
@@ -209,7 +224,7 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
 /** The next state after an event, at most one intent, and where the focus goes. */
 export function step(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {
   const next = stepOf(before, event, data);
-  return { ...next, session: noteShown(next.session) };
+  return { ...next, session: noteNewest(noteShown(next.session), data.view, before) };
 }
 
 function stepOf(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {

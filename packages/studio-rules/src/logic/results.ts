@@ -5,7 +5,7 @@ import { hasContent, proposalContent, versionIn } from './differences.ts';
 import type { Item } from './differences.ts';
 import { withoutOld, withoutThis } from './messages.ts';
 import { offers } from './offers.ts';
-import { needsPublicYes, reachOf } from './publicreach.ts';
+import { needsPublicYes, publicYesInForce, reachOf } from './publicreach.ts';
 import { isLost, isThere, keyOf, NEW_STATE, NOTHING_AWAITED, nextOf, openItem, refusalOf, standingOf, tilesOf, without } from './state.ts';
 import type { Followed, ScreenSession, Standing } from './state.ts';
 
@@ -112,7 +112,7 @@ export function settle(session: ScreenSession, view: RulesView): ScreenSession {
     if (!isLost(result)) continue;
     if (detail.content === 'gone') next = { ...next, unsure: { ...next.unsure, [key]: standing.action } };
     const version = versionIn({ detail, preview: null, project: null, publicNow: {} });
-    if (next.modal?.is === 'public' && keyOf({ kind: 'rule', id: next.modal.version }) === key && version !== null && version.publicApproval !== null) {
+    if (next.modal?.is === 'public' && keyOf({ kind: 'rule', id: next.modal.version }) === key && publicYesInForce(version) !== null) {
       next = takeStored(next, standing, { ...result, outcome: { is: 'stored', version } }, true);
     }
     const answer = version?.answer ?? null;

@@ -8,6 +8,7 @@ import { proposalContent } from '../../logic/differences.ts';
 import { offers } from '../../logic/offers.ts';
 import { asNow, flagNow, publicLoss, reachOf, wantsStatement } from '../../logic/publicreach.ts';
 import type { ScreenSession } from '../../logic/state.ts';
+import { canCome } from '../../logic/tocome.ts';
 import type { ProposalDetail, RulesView, RuleVersion, Snapshot } from '../../types.ts';
 import { answerState, buttons, confirmation, whyOf, withoutText } from './answer-parts.ts';
 import type { ModalParts } from './answer-parts.ts';
@@ -140,7 +141,7 @@ function loses(lost: readonly RuleVersion[], version: RuleVersion, carries: bool
 }
 
 /** Everything that the modal shows of the rule: its first line, and what follows after the state. `isOpen`: a yes can still come. */
-function contentParts(given: RuleVersion, content: ProposalDetail | null, seen: Seen, view: RulesView, isOpen = true): [Part, Part] {
+function contentParts(given: RuleVersion, content: ProposalDetail | null, seen: Seen, view: RulesView, isOpen: boolean): [Part, Part] {
   // The details can still call a project public that is not any more.
   const now = (each: RuleVersion): RuleVersion => asNow(each, seen);
   const version = now(given);
@@ -170,14 +171,14 @@ function contentParts(given: RuleVersion, content: ProposalDetail | null, seen: 
 function isVisible(session: ScreenSession, view: RulesView): boolean {
   const [now, before] = [session.shown, session.agreed].map((each) => {
     const content = proposalContent(each);
-    return content === null ? null : JSON.stringify(contentParts(content.version, content, { ...session, shown: each }, view));
+    return content === null ? null : JSON.stringify(contentParts(content.version, content, { ...session, shown: each }, view, canCome('proposal', content.version, null)));
   });
   return now !== before;
 }
 
-function title(content: ProposalDetail | null, has: boolean | null): string {
+function title(content: ProposalDetail | null, has: boolean | null, isOpen: boolean): string {
   if (content !== null) return content.inForce === null ? words.TITLE_NEW : words.TITLE_CHANGE;
-  return has === null ? words.TITLE_WAITING : has ? words.TITLE_CHANGE : words.TITLE_NEW;
+  return has === null ? (isOpen ? words.TITLE_WAITING : words.TITLE_RULE) : has ? words.TITLE_CHANGE : words.TITLE_NEW;
 }
 
 /** The parts of the dialog; null while it is not known what the item is. */
@@ -191,9 +192,8 @@ export function proposalModal(session: ScreenSession, view: RulesView, act: Act)
   const footer = buttons(session, act);
   if (step !== 'read' && version !== undefined) return { label: words.REJECT_QUESTION, body: confirmation(words.REJECT_MORE, version), footer };
   const state = answerState(session, view, words.OF_WAITING, () => isVisible(session, view));
-  if (version === undefined) return { label: words.TITLE_WAITING, body: withoutText(state), footer };
-  // In rows 7 and 8 no yes can come any more.
-  const row = offers(session)?.row;
-  const [first, rest] = contentParts(version, content, session, view, row !== 7 && row !== 8);
-  return { label: title(content, tile?.hasVersionInForce ?? null), footer, body: html`<div data-modal>${first} ${state} ${rest}</div>` };
+  const isOpen = canCome('proposal', content?.version ?? null, offers(session)?.row ?? null);
+  if (version === undefined) return { label: title(null, null, isOpen), body: withoutText(state), footer };
+  const [first, rest] = contentParts(version, content, session, view, isOpen);
+  return { label: title(content, tile?.hasVersionInForce ?? null, isOpen), footer, body: html`<div data-modal>${first} ${state} ${rest}</div>` };
 }

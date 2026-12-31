@@ -18,7 +18,8 @@ import { plainText, shortened } from '../../logic/hidden.ts';
 import { needsPublicYes } from '../../logic/publicreach.ts';
 import { inOrder, isNotAnswered } from '../../logic/state.ts';
 import type { ScreenSession } from '../../logic/state.ts';
-import type { ItemKind, List, Message, Proposal, Result, RulesView, RuleVersion } from '../../types.ts';
+import { canCome } from '../../logic/tocome.ts';
+import type { ItemKind, List, Message, Proposal, RulesView, RuleVersion } from '../../types.ts';
 import { exactText } from './exact-text.ts';
 import { answeredBy, resultSays } from './answer-parts.ts';
 import { hiddenFields } from './content-parts.ts';
@@ -38,7 +39,7 @@ function tagsOf(kind: ItemKind, item: RuleVersion | Proposal, session: ScreenSes
     item.priority === 'P0' && ['danger', words.HIGH_PRIORITY],
     'hasVersionInForce' in item && item.hasVersionInForce !== null && (item.hasVersionInForce ? ['info', words.TAG_CHANGE] : ['neutral', words.TAG_NEW]),
     item.project?.public === true && ['warning', words.TAG_PUBLIC],
-    kind === 'rule' && needsPublicYes(item) && ['info', item.project === null ? words.ONLY_PRIVATE : words.NO_PROJECT_YET_TAG],
+    kind === 'rule' && needsPublicYes(item) && canCome('rule', item, null) && ['info', item.project === null ? words.ONLY_PRIVATE : words.NO_PROJECT_YET_TAG],
     marked.length + unmarked.length > 0 && ['warning', words.TAG_CHECK],
   ];
   return tags.filter((tag) => tag !== false);
@@ -96,36 +97,30 @@ function rules(session: ScreenSession, view: RulesView, act: Act, announce: Anno
   </ocelle-empty-state>`;
 }
 
-/** What a stored answer did. `isGiven`: another message says that public projects have the rule now. */
-function doneText({ action, outcome }: Message['result'], isGiven: boolean): string {
-  if (action === 'reject') return words.REJECTED_MESSAGE;
-  if (action === 'stop') return words.STOPPED_MESSAGE;
-  if (action === 'give-to-public') return words.GIVEN_MESSAGE;
-  const version = outcome.is === 'stored' ? outcome.version : null;
-  if (isGiven || !needsPublicYes(version)) return words.APPROVED_MESSAGE;
-  return version.project === null ? words.APPROVED_NOT_PUBLIC : words.APPROVED_NOT_YET;
-}
-
-/** Whether another message says that this approved version was given to public projects. Two rules can have the same text, so the version counts. */
-const isGivenBy = ({ subject }: Result, all: readonly Message[]): boolean =>
-  subject.kind === 'proposal' &&
-  all.some(({ result: { action, outcome, subject: other } }) => action === 'give-to-public' && outcome.is === 'stored' && other.kind === 'rule' && other.id === subject.id);
-
 /** What the message about a stored answer says. After a loss it names who approved it: that can have been somebody else. */
-function doneSays({ result, answer }: Message, isGiven: boolean, view: RulesView): Part {
-  if (answer === undefined || result.outcome.is !== 'stored') return html`${doneText(result, isGiven)}`;
-  return html`${answeredBy(answer, view)}${isGiven ? nothing : html` ${result.outcome.version?.project == null ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}`}`;
+function doneSays({ result: { action, outcome }, answer, known }: Message, view: RulesView): Part {
+  if (action === 'reject') return html`${words.REJECTED_MESSAGE}`;
+  if (action === 'stop') return html`${words.STOPPED_MESSAGE}`;
+  const can = known?.can;
+  if (action === 'give-to-public') return html`${can?.count === false ? words.APPROVED_FOR_PUBLIC : words.GIVEN_MESSAGE}`;
+  const by = answer === undefined ? null : answeredBy(answer, view);
+  if (can?.publicYes === true) {
+    const isAll = (known?.version ?? (outcome.is === 'stored' ? outcome.version : null))?.project == null;
+    if (by === null) return html`${isAll ? words.APPROVED_NOT_PUBLIC : words.APPROVED_NOT_YET}`;
+    return html`${by} ${isAll ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}`;
+  }
+  return by ?? html`${can?.count === false ? words.APPROVED_ONLY : words.APPROVED_MESSAGE}`;
 }
 
-function message(each: Message, all: readonly Message[], view: RulesView, act: Act): TemplateResult {
+function message(each: Message, view: RulesView, act: Act): TemplateResult {
   const { result, about } = each;
   const { order, outcome } = result;
   const { pieces } = shortened(about);
   const button = (action: 'close-message' | 'open-message', name: string): TemplateResult =>
     html`<div data-actions><ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action, message: order })}>${name}</ocelle-button></div>`;
   const isDone = outcome.is === 'stored';
-  const [heading, more] = isDone ? [doneSays(each, isGivenBy(result, all), view), nothing] : resultSays(result, view);
-  return html`<ocelle-notice announce tone=${isDone ? 'success' : outcome.is === 'proof' ? 'neutral' : 'warning'}><strong slot="heading">${heading}</strong>
+  const [heading, more] = isDone ? [doneSays(each, view), nothing] : resultSays(result, view, each.known?.can.answer === false ? [] : null);
+  return html`<ocelle-notice ?announce=${each.isOld !== true} tone=${isDone ? 'success' : outcome.is === 'proof' ? 'neutral' : 'warning'}><strong slot="heading">${heading}</strong>
     <div data-stack>
       <div>${exactText(pieces, 'brackets')}</div>
       ${more === nothing ? nothing : html`<div>${more}</div>`}
@@ -154,7 +149,7 @@ const outOfDate = (act: Act, announce: boolean): TemplateResult =>
 export function mosaic(session: ScreenSession, view: RulesView, act: Act, announce: Announce): TemplateResult {
   const isOld = [view.proposals, view.rules, view.questions].some(({ state }) => state === 'out-of-date');
   return html`<div data-stack>
-    ${repeat(session.messages, ({ result }) => result.order, (each) => message(each, session.messages, view, act))}
+    ${repeat(session.messages, ({ result }) => result.order, (each) => message(each, view, act))}
     ${isOld ? outOfDate(act, announce('out of date')) : nothing}
     <ocelle-tabs
       label=${words.TABS_LABEL}

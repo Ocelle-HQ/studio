@@ -10,9 +10,10 @@ import { dateText } from '../../logic/dates.ts';
 import { versionIn } from '../../logic/differences.ts';
 import { offers } from '../../logic/offers.ts';
 import type { Row } from '../../logic/offers.ts';
-import { needsPublicYes, publicYesInForce } from '../../logic/publicreach.ts';
+import { flagNow, publicYesInForce } from '../../logic/publicreach.ts';
 import { isLost, openItem, refusalOf, standingOf } from '../../logic/state.ts';
 import type { Action, ScreenSession } from '../../logic/state.ts';
+import { awaitsPublicYes, canCome, flagIn } from '../../logic/tocome.ts';
 import type { Answer, Refusal, Result, RulesView, RuleVersion } from '../../types.ts';
 import { hiddenInText, isHidden, warning, wordForWord } from './content-parts.ts';
 import type { Part } from './content-parts.ts';
@@ -114,6 +115,15 @@ function goneSays(session: ScreenSession, view: RulesView, of: Of): Said {
 /** The own version of the question about public projects. */
 const versionOf = ({ shown, given }: ScreenSession): RuleVersion | null => versionIn(shown) ?? given;
 
+/** What is said of a state that is not one that waits or counts. */
+const stateSays = (version: RuleVersion | null, of: Of): Said => [of.STATE_NOT_KNOWN, exactText(version?.state ?? '')];
+
+/** The version that the open modal is about. */
+const ownVersion = (session: ScreenSession): RuleVersion | null => (session.modal?.is === 'public' ? versionOf(session) : versionIn(session.shown));
+
+/** Whether that version waits (P) or is in force (R, U), or is not known. */
+const isOpenState = (session: ScreenSession): boolean => canCome(openItem(session)?.kind === 'proposal' ? 'proposal' : 'rule', ownVersion(session), null);
+
 /** What the row says; null: nothing beside the result. */
 function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVisible: () => boolean): Said | null {
   const { shown } = session;
@@ -132,7 +142,9 @@ function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVi
     case 7: {
       const version = versionIn(shown);
       if (item?.kind !== 'proposal' || version?.answer == null) return null;
-      const isOpen = version.answer.yes && version.state === 'in-force' && needsPublicYes(version);
+      // While no preview gave the flag of its project, the list of projects does.
+      const flag = flagNow(version, session);
+      const isOpen = version.answer.yes && awaitsPublicYes(version, flag === undefined ? flagIn(version, view) : flag);
       return [words.ALREADY_ANSWERED, html`${answeredBy(version.answer, view)}${isOpen ? html` ${version.project === null ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}` : nothing}`];
     }
     case 8:
@@ -155,15 +167,19 @@ function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVi
       return [words.DETAILS_UNREAD, nothing];
     case 11: {
       const changed = changedProjects(session);
+      const isOpen = isOpenState(session);
+      // Without the parts about a yes nothing else shows what is new.
+      const [state, name] = stateSays(ownVersion(session), of);
       return [
         words.IT_CHANGED,
-        html`${of.IT_CHANGED_MORE}
-        ${changed.length === 0 && !isVisible() ? html`<div>${words.CHANGE_NOT_SHOWN}</div>` : nothing}
+        html`${isOpen ? of.IT_CHANGED_MORE : words.OF_APPROVED.IT_CHANGED_MORE}
+        ${isOpen ? nothing : html`<div>${state} ${name}</div>`}
+        ${isOpen && changed.length === 0 && !isVisible() ? html`<div>${words.CHANGE_NOT_SHOWN}</div>` : nothing}
         ${changed.map(({ name, flag }) => html`<div>${exactText(name)} ${flag === null ? words.IS_NOT_KNOWN_NOW : flag ? words.IS_PUBLIC_NOW : words.IS_PRIVATE_NOW}</div>`)}`,
       ];
     }
     case 12:
-      return [of.STATE_NOT_KNOWN, exactText(versionIn(shown)?.state ?? '')];
+      return stateSays(ownVersion(session), of);
     case 13:
       return [of.TEXT_MISSING, nothing];
     case 14:
@@ -184,14 +200,16 @@ function rowKey(row: Row, { shown }: ScreenSession, result: Result | undefined):
 /** Texts from Kiblet in the notices, by the field they belong to: they get their warning before the notice (FR-009). */
 function hiddenHere(row: Row, session: ScreenSession, result: Result | undefined, isNamed: boolean): Part {
   const refusal = result === undefined ? null : refusalOf(result);
-  const version = session.modal?.is === 'public' ? versionOf(session) : versionIn(session.shown);
+  const version = ownVersion(session);
   const by = [
     refusal?.why === 'answered' ? refusal.answer.by : refusal?.why === 'question-answered' ? refusal.by : '',
     row === 7 && openItem(session)?.kind === 'proposal' ? (version?.answer?.by ?? '') : '',
     session.modal?.is === 'public' ? (session.modal.answer?.by ?? '') : '',
   ];
+  // The other modals name the state in the warning about the whole rule.
+  const isStateShown = session.modal?.is === 'public' && (row === 12 || (row === 11 && !isOpenState(session)));
   const names = [...(row === 11 ? changedProjects(session).map(({ name }) => name) : []), ...(isNamed ? [version?.project?.name ?? ''] : [])];
-  const marked = [...(by.some(isHidden) ? ['answer'] : []), ...(row === '10a' && isHidden(publicYesInForce(version)?.by ?? '') ? ['publicApproval'] : []), ...(names.some(isHidden) ? ['project'] : [])];
+  const marked = [...(by.some(isHidden) ? ['answer'] : []), ...(row === '10a' && isHidden(publicYesInForce(version)?.by ?? '') ? ['publicApproval'] : []), ...(names.some(isHidden) ? ['project'] : []), ...(isStateShown && isHidden(version?.state ?? '') ? ['state'] : [])];
   return warning({ marked, unmarked: [] });
 }
 

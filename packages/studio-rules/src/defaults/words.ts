@@ -112,6 +112,8 @@ export const CLOSE = 'Close';
 export const TITLE_NEW = 'New rule';
 export const TITLE_CHANGE = 'Change to a rule';
 export const TITLE_WAITING = 'Rule that waits for you';
+/** The same when it does not wait any more, and nothing more is known of it. */
+export const TITLE_RULE = 'Rule';
 export const PROPOSED_BY = 'Proposed by';
 export const A_PERSON = 'a person';
 
@@ -317,6 +319,9 @@ export const NOT_TAKEN = 'Kiblet did not take your answer';
 
 // ---- the short message ----
 
+/** When nobody can say that agents get it now. */
+export const APPROVED_ONLY = 'Approved.';
+export const APPROVED_FOR_PUBLIC = 'Approved for public projects.';
 export const APPROVED_MESSAGE = 'Approved. Your agents get it from now on.';
 export const NOT_PUBLIC_YET = 'Public projects do not get it yet. It can be given to them in the tab "Approved".';
 export const NOT_YET_ONE = 'No project gets it yet, because the project is public. It can be given to it in the tab "Approved".';

@@ -19,7 +19,8 @@ export const modalStyles = css`
     gap: var(--ocelle-space-4);
     container-type: inline-size;
   }
-  /* Room between the frame of the focus and the line. The negative margin, as wide as the frame, keeps the line in place. */
+  /* Room between the frame of the focus and the line. The negative margin
+     takes most of that room back: the line still moves by one pixel. */
   [data-modal] > [data-start] {
     margin: var(--ocelle-focus-offset-inset);
     padding: var(--ocelle-space-1);

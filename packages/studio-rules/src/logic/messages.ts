@@ -5,7 +5,7 @@ import type { ScreenSession } from './state.ts';
 
 export const isShort = ({ result }: Message): boolean => result.outcome.is === 'stored';
 
-/** Without the messages about an answer that has a newer word now. A short message stays: what it says is still true. */
+/** Without the messages about an answer that has a newer word now. A short message stays, and says only what is still true (`tocome.ts`). */
 export const withoutOld = (messages: Message[], key: string): Message[] => messages.filter((each) => isShort(each) || keyOf(each.subject) !== key);
 
 /** Without the message of this result; a short one stays. */
