@@ -65,14 +65,17 @@ leaves ready, and on host stop. It drops the upstream within 2 s of a browser di
 a frame boundary. Upstream non-`200` answers (`400`, `404`, `409` `StreamRefusal`, `503` `stream_capacity_reached`,
 others) are relayed as a read response.
 
-**Adapter framing** (FR-012), the rules of `studio_core::sse::FrameReader`, which the Rust fixture test runs on the
-same cases: the parser is byte-fed, UTF-8, splits lines on `\n`, `\r\n` or `\r`, ignores comment lines (`:`), and
-dispatches on an empty line. Each frame starts with no `event`, no `id` and no `data`: the `id` is **per frame** (never
-carried from an earlier frame); an `id:` line with an empty value clears the frame's id; an `id` containing NUL is
-ignored; a frame with no `data` line is skipped; a frame larger than **1 MiB** is malformed. `event` names
-`status-transition`, `mission-lifecycle`, `log-truncated` map to the port's `Change` kinds; any other name is ignored.
-Malformed (end the stream; reconnect with `resync`, resume after the last good cursor): `data` not JSON, a frame over
-1 MiB, or a mission-scoped `status-transition`/`mission-lifecycle` frame without `id`.
+**Adapter framing** (FR-012), the rules of `studio_core::sse::FrameReader`, which the Rust fixture test runs on the same
+cases: the parser is byte-fed, UTF-8, skips one UTF-8 BOM (`EF BB BF`) only at the very start of the stream (also when
+it is split across chunks; a BOM anywhere else is part of its line, and a partial BOM at the start is kept as line
+bytes), splits lines on `\n`, `\r\n` or `\r`, ignores comment lines (`:`), and dispatches on an empty line. Each frame
+starts with no `event`, no `id` and no `data`: the `id` is **per frame** (never carried from an earlier frame); an `id:`
+line with an empty value clears the frame's id; an `id` containing NUL is ignored; a frame with no `data` line is
+skipped; a frame larger than **1 MiB** is malformed. `event` names `status-transition`, `mission-lifecycle`,
+`log-truncated` map to the port's `Change` kinds; any other name is ignored. Malformed (end the stream; reconnect with
+`resync`, resume after the last good cursor): a line that is not valid UTF-8, a frame over 1 MiB, `data` not JSON, or a
+mission-scoped `status-transition`/`mission-lifecycle` frame without `id`. Frames completed before the malformed point
+are delivered first, also when they arrived in the same chunk (as `FrameReader::feed_partial` keeps them).
 
 **Stream outcome** (adapter), in order:
 

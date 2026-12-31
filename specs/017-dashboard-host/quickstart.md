@@ -37,7 +37,7 @@ stream changes appearing without a reload (US1).
 
 | Scenario | Command | Expected |
 |---|---|---|
-| Security rules (US2, SC-002) | `cargo test -p studio-dashboard --test security --test forwarding` | foreign Host/Origin `403`, cross-site `Sec-Fetch-Site` `403` (navigation to a bundle path allowed), no-match `404`, non-GET `405`, unsafe target and bundle traversal `404`, upstream headers exactly `Host` + `Accept` on a request whose stub record matches its path and query, stub request counter unchanged on every refusal |
+| Security rules (US2, SC-002) | `cargo test -p studio-dashboard --test security --test forwarding` | foreign Host/Origin `403`, cross-site `Sec-Fetch-Site` `403` (navigation to a bundle path allowed), no-match `404`, non-GET `405`, unsafe target and bundle traversal `404`, upstream headers exactly `Host` + `Accept` on a request whose stub record matches its path and query (the stub's opt-in query recording, research D-10), stub request counter unchanged on every refusal |
 | Read limits (US2-7) | `cargo test -p studio-dashboard --test limits` | `502`/`504` `transport` before the body, abort after it |
 | CLI and bind (FR-001, FR-002, US5-2) | `cargo test -p studio-dashboard --test cli` | `bind_loopback` refuses non-`127.0.0.1`; `--host` exits 2; missing or non-directory project root exits 2; port in use exits 1 naming the port; `--help` lists exactly four options |
 | Relay, status, shutdown (FR-008, FR-010, FR-021) | `cargo test -p studio-dashboard --test events --test status --test shutdown --test serve` | keep-alive only at frame boundaries, upstream dropped within 2 s, relay ends on a generation change, more than 64 transitions handled, both streams end on shutdown, partial header closed |

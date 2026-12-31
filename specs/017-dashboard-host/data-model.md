@@ -25,9 +25,9 @@ metadata rule reads the class only for its bundle-navigation exception.
 | Field | Meaning |
 |---|---|
 | `bound_port` | the listening port; used by the Host and Origin allowlists |
-| `core` | `CoreSource` (real `studio_core::Core`, or, with the `test-seams` feature only, scripted, D-16) |
+| `core` | `CoreSource`: `Real` (a real `studio_core::Core`, always compiled), or, with the `test-seams` feature only, `Scripted(ScriptedCore)` (D-16) |
 | `status` | `watch` of the latest `HostStatus`, published by the status pump (below) |
-| `platform` | `{ macos: bool }` |
+| `platform` | `Platform { macos: bool }`, always compiled; `serve` uses `Platform::default()` (`cfg!(target_os = "macos")`), only `serve_with_seams` takes another (D-16) |
 | `shutdown` | `watch` that every relay and status stream selects on (D-20) |
 
 `HostStatus` = the `StatusMessage` plus `ready: Option<(ServiceEndpoint, u64)>`, the ready endpoint and its

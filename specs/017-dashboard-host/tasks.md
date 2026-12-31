@@ -101,9 +101,15 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
   file by (b), so overlaid from HEAD in the final-tests-on-base run), and that the leg builds `studio-dashboard` and
   `studio-stub` in every worktree it runs in (the red commit, base and scaffold with the final tests overlaid, HEAD)
   before it runs them, or else how it covers those files without running them; (c2) that a run selecting the
-  dashboard web suite while `test/integration/` holds no `*.test.ts` file (phase 6, after T056) is not exit 2 for
-  zero tests collected (mission-shell's suite maps zero tests to exit 2, `tooling/speckit/bin/story-test.sh` header,
-  so op 034 must make zero integration tests a non-2 outcome for this leg); (c3) how the dormant
+  dashboard web suite while no `apps/dashboard/web/test/integration/**/*.test.ts` file exists is not exit 2 for zero
+  integration tests collected, whether or not `apps/dashboard/web/vitest.integration.config.ts` exists (the leg is
+  skipped or counts as 0 in both cases; mission-shell's suite maps zero tests to exit 2,
+  `tooling/speckit/bin/story-test.sh` header, so op 034 must make zero integration tests a non-2 outcome for this
+  leg). The runs this covers: phase 1's red commit, base and HEAD (T007; no config, and on base no
+  `apps/dashboard/web` at all), phase 5's red commit, base and HEAD (T055; no config), phase 6's final-tests-on-base
+  run (T065; no config on the phase 6 base) and its red commit and HEAD (config from T056, no integration test), and
+  phase 7's red commit of T082 (T081; config from phase 6, and no `test/integration/**/*.test.ts` yet, since
+  T066–T071 come after it); (c3) how the dormant
   `test/e2e/**/*.spec.ts` is kept both from failing at HEAD and from being `uncovered`: neither vitest config collects
   it and Playwright is not run, and the package typecheck covers it with a log line saying its runtime assertions did
   not run, as 014 FR-002 does for mission-shell's dormant browser-mode `unit` project. Phase 7's final-tests-on-base
@@ -179,7 +185,10 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
     before and after a local `503`; a generation message and a relay end for one restart give one `resync`);
   - `sse-frames.json`: the cases of research D-13 (a frame split across chunks with a pause, several frames in one
     chunk, comments, CRLF and CR line ends, `id` reset per frame, a data-less frame, an `id` containing NUL, an empty
-    `id:`, a frame over 1 MiB, an unknown event name, non-JSON `data`, a mission-scoped frame without `id`), with the
+    `id:`, a frame over 1 MiB, an unknown event name, non-JSON `data`, a mission-scoped frame without `id`, a leading
+    UTF-8 BOM (skipped, also split across chunks), a BOM not at the start of the stream (kept as part of its line), a
+    line that is not valid UTF-8, and good frames followed in the same chunk by a frame over 1 MiB and by a line that
+    is not valid UTF-8 (the earlier frames delivered, then the error)), with the
     ones the relay also runs marked `"relay": true`; each expected result has the frame-level fields (frames with
     `event`, `id`, `data`, and the reader error if any) and the `Change` sequence and stream action;
   - `join-rule.json`: the join rule of data-model.md `SharedStream` (cases cite `SharedStream.startCursor`,
@@ -196,8 +205,10 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
 - [ ] T005 [US1] [US2] [US3] [US4] Fill the six files `apps/dashboard/fixtures/{local-answers,status-messages,
   read-outcomes,stream-outcomes,sse-frames,join-rule}.json` with every case T003 requires, values taken from
   contracts/proxy-adapter.md §2–§6, contracts/status-stream.md and data-model.md (`Local answer`, `StatusMessage`,
-  `SharedStream`); byte chunks in `sse-frames.json` as arrays of strings with an explicit `\r`/`\n`, and the over-1 MiB
-  frame as a generator descriptor (`{"repeat": "a", "count": 1048577}`) both readers expand. Both T003 and T004 pass
+  `SharedStream`); byte chunks in `sse-frames.json` as arrays of strings with an explicit `\r`/`\n` (encoded as
+  UTF-8), the over-1 MiB frame as a generator descriptor (`{"repeat": "a", "count": 1048577}`), and bytes a JSON string
+  cannot carry (a BOM split across chunks, a line that is not valid UTF-8) as a byte descriptor (`{"hex": "efbb"}`),
+  both descriptors expanded by both readers. Both T003 and T004 pass
   (FR-016)
 - [ ] T006 [US1] Add `apps/dashboard/fixtures/README.md`: one paragraph per file naming the readers (T003, T004 and the
   later phases' behaviour tests), and the rule that a field changed on one side only fails one of them (research D-13)
@@ -215,25 +226,29 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
 
 ## Phase 2: Stub additions (Priority: P1) — User Story 2, User Story 3 (FR-017, SC-002, SC-003, SC-004)
 
-**Goal**: `studio-stub` gains the request counter, the open-stream gauge, `--stream-capacity` and `--send-log`, each
-selected at start-up, with no request value in any answer (research D-10).
+**Goal**: `studio-stub` gains the request counter, the open-stream gauge, `--stream-capacity`, `--send-log` and the
+opt-in query recording of `/__stub/last-request`, each selected at start-up; the new routes answer no request value
+(research D-10).
 
-**Independent test**: `cargo test -p studio-stub --test stats --test send_log` passes and fails on the phase base;
-the stub's existing tests are unchanged and pass.
+**Independent test**: `cargo test -p studio-stub --test stats --test send_log --test last_request_query` passes and
+fails on the phase base; the stub's existing tests are unchanged and pass.
 
 ### Scaffold
 
 - [ ] T008 [US2] [US3] Scaffold commit (no test file): in `crates/studio-stub/src/lib.rs` leave `Options` and
-  `app(fixtures, options)` unchanged and add a separate `pub struct Additions { pub stream_capacity: Option<usize>,
-  pub send_log: bool }` deriving `Default` (no capacity, no send log), a `pub fn app_with(fixtures: Fixtures, options:
-  Options, additions: Additions) -> Router`, with `app` delegating to it with `Additions::default()`, and the routes
-  `GET /__stub/stats` and `GET /__stub/sent` answering `{"requests":0,"openStreams":0}` and `{"streams":[]}`; in
-  `crates/studio-stub/src/main.rs` parse `--stream-capacity <n>` and `--send-log` into an `Additions` and call
-  `app_with`; record `scaffold.sh 2` (research D-10). Why a separate struct: `Options` is built as a struct literal in
-  `crates/studio-stub/tests/common/mod.rs` and `crates/studio-core/tests/common/mod.rs`, so new fields on it would
-  stop both helpers compiling, and a scaffold commit may not touch a test file; a `Default` on `Options` alone would
-  not help either, since those literals have no `..Default::default()`. With `Additions` no existing test changes.
-  Prerequisites: none. Paths: modifies `crates/studio-stub/src/lib.rs`, `crates/studio-stub/src/main.rs`
+      `app(fixtures, options)` unchanged and add a separate `pub struct Additions { pub stream_capacity: Option<usize>,
+      pub send_log: bool, pub record_query: bool }` deriving `Default` (no capacity, no send log, no query recording;
+      `record_query` has no command-line option, only the in-process tests of T016 set it), a `pub fn app_with(fixtures:
+      Fixtures, options: Options, additions: Additions) -> Router`, with `app` delegating to it with
+      `Additions::default()`, and the routes `GET /__stub/stats` and `GET /__stub/sent` answering
+      `{"requests":0,"openStreams":0}` and `{"streams":[]}`; in `crates/studio-stub/src/main.rs` parse
+      `--stream-capacity <n>` and `--send-log` into an `Additions` and call `app_with`; the scaffold accepts
+      `record_query` but does not act on it, so `/__stub/last-request` keeps today's `{ method, path, headers }` entry;
+      record `scaffold.sh 2` (research D-10). Why a separate struct: `Options` is built as a struct literal in
+      `crates/studio-stub/tests/common/mod.rs` and `crates/studio-core/tests/common/mod.rs`, so new fields on it would
+      stop both helpers compiling, and a scaffold commit may not touch a test file; a `Default` on `Options` alone would
+      not help either, since those literals have no `..Default::default()`. With `Additions` no existing test changes.
+      Prerequisites: none. Paths: modifies `crates/studio-stub/src/lib.rs`, `crates/studio-stub/src/main.rs`
 
 ### Red tests (commit alone, then `red.sh 2 phase`)
 
@@ -250,6 +265,15 @@ the stub's existing tests are unchanged and pass.
   per stream response in order with `seq` and `firstFrameAtMs` (ms since the Unix epoch, within the test's own
   before/after wall-clock bracket of the first frame's arrival); without `--send-log` the list stays empty (research
   D-10, SC-003)
+- [ ] T083 [P] [US2] Write `crates/studio-stub/tests/last_request_query.rs` (FR-006, FR-017, research D-10), each stub
+  built in-process with `studio_stub::app_with`: with `Additions { record_query: true, ..Additions::default() }`, after
+  `GET /api/v1/missions/abc/artifacts?limit=5&cursor=a%2Fb` the `/__stub/last-request` entry has `path`
+  `/api/v1/missions/abc/artifacts` and `query` `"limit=5&cursor=a%2Fb"` (the raw query as received: no leading `?`,
+  not decoded), and after `GET /api/v1/project` with no query it has `"query": null`; with `Additions::default()` the
+  entry after the same query request is exactly `{ "method", "path", "headers" }` with no `query` key (the shape
+  `crates/studio-stub/tests/guard.rs` pins through `app`, which stays unchanged). Against T008's scaffold the
+  `record_query: true` cases fail on their assertions (exit 1). Prerequisites: T008. Paths: adds
+  `crates/studio-stub/tests/last_request_query.rs`
 
 ### Green
 
@@ -258,8 +282,13 @@ the stub's existing tests are unchanged and pass.
   starts and decremented in the body's `Drop`; the capacity check before the stream starts (research D-10)
 - [ ] T012 [US1] Implement the send log in `crates/studio-stub/src/lib.rs`: record `SystemTime` of the first frame
   written per stream response when `send_log` is set (research D-10)
-- [ ] T013 [P] [US2] Document the four additions in `crates/studio-stub/README.md` (options, `/__stub/stats`,
-  `/__stub/sent`), citing Studio #21
+- [ ] T084 [US2] Implement the query recording in `crates/studio-stub/src/lib.rs`: when `Additions.record_query` is
+  set, the `record` layer adds `"query"` to the `/__stub/last-request` entry, the raw `req.uri().query()` or `null`;
+  when it is not set, the entry is unchanged (research D-10). T083 passes and `crates/studio-stub/tests/guard.rs`
+  passes unchanged. Prerequisites: T083 (red commit), T008. Paths: modifies `crates/studio-stub/src/lib.rs`
+- [ ] T013 [P] [US2] Document the additions in `crates/studio-stub/README.md` (the options `--stream-capacity` and
+  `--send-log`, `/__stub/stats`, `/__stub/sent`, and the library-only `Additions.record_query` with the `query` field
+  it adds to `/__stub/last-request`), citing Studio #21
 
 ### Evidence
 
@@ -283,18 +312,25 @@ test seams only under `test-seams`.
   `pub struct Config` (fields of data-model.md `Config.project_root`, `Config.port`, `Config.web_root`,
   `Config.read_limits`, `Config.header_read_timeout`), `ReadLimits` and `Config::from_args` returning a usage error
   type; `bind.rs` with `pub fn bind_loopback(addr: SocketAddr) -> Result<TcpListener, BindError>` and
-  `BindError::NotLoopback`; `route.rs` with `pub enum RequestClass` (data-model.md `RequestClass`); `seams.rs` behind
-  `#[cfg(feature = "test-seams")]` with `Seams`, `Platform`, `CoreSource`, `ScriptedCore` (research D-16);
+  `BindError::NotLoopback`; `route.rs` with `pub enum RequestClass` (data-model.md `RequestClass`); `seams.rs`, an
+  always-compiled module, with `pub struct Platform { pub macos: bool }` (default `cfg!(target_os = "macos")`) and
+  `pub enum CoreSource` with the variant `Real`, both used by the plain server (data-model.md `ServerState.core`,
+  `ServerState.platform`; `map_status`, T031), and, each behind `#[cfg(feature = "test-seams")]` and nothing else
+  behind it, `Seams`, `ScriptedCore` and the variant `CoreSource::Scripted(ScriptedCore)` (research D-16);
   `guard.rs`, `proxy.rs`, `degraded.rs`, `bundle.rs`, `serve.rs` as empty modules with the function signatures the
   later tasks fill; `lib.rs` with `pub async fn serve(config: Config, shutdown: impl Future<Output = ()>) ->
-  Result<(), ServeError>` and, under `test-seams`, `serve_with_seams(config, shutdown, seams)`, both
-  `unimplemented!("Studio #21: serve")`, plus a `Started` handle or callback reporting the bound port (needed for
-  port 0); `main.rs` calling `Config::from_args`. Record `scaffold.sh 3`
+  Result<(), ServeError>` and, under `#[cfg(feature = "test-seams")]`, `serve_with_seams(config, shutdown, seams)`,
+  both `unimplemented!("Studio #21: serve")`, plus a `Started` handle or callback reporting the bound port (needed for
+  port 0); `main.rs` calling `Config::from_args`. Both `cargo build -p studio-dashboard` (no feature) and `cargo build
+  -p studio-dashboard --features test-seams` compile. Record `scaffold.sh 3`. Prerequisites: phases 1 and 2. Paths:
+  modifies `apps/dashboard/server/src/lib.rs`, `apps/dashboard/server/src/main.rs`; adds
+  `apps/dashboard/server/src/{config,bind,route,seams,guard,proxy,degraded,bundle,serve}.rs`
 
 ### Red tests (commit alone, then `red.sh 3 phase`)
 
 - [ ] T016 [P] [US2] [US4] Write `apps/dashboard/server/tests/common/mod.rs`: start an in-process `studio-stub` on
-  port 0 (through `studio_stub::app_with`, T008); start the server through `serve_with_seams` on port 0 with a
+  port 0 (through `studio_stub::app_with` with `Additions { record_query: true, ..Additions::default() }`, T008,
+  T084, so `/__stub/last-request` reports the query); start the server through `serve_with_seams` on port 0 with a
   `ScriptedCore` publishing `Ready { endpoint: ServiceEndpoint::loopback(port).expect("bound stub port is not 0") }`
   (`loopback` returns `Result<Self, EndpointError>`, refuses port 0 and always gives generation 0, so `port` is the
   stub's bound port, never 0) and a chosen `CoreStatus.generation`, and a way to start a second stub and publish a new
@@ -323,16 +359,17 @@ test seams only under `test-seams`.
   - every refusal leaves the stub's request counter unchanged; every local answer carries
     `application/problem+json`, `X-Studio-Dashboard` and the security headers of research D-04 and echoes no request
     value
-- [ ] T018 [P] [US2] Write `apps/dashboard/server/tests/forwarding.rs` (FR-006, US2-5, research D-04): an allowed `GET`
-  carrying `Origin`, `Forwarded`, `X-Forwarded-For`, `Cookie`, `Authorization`, `Last-Event-ID` and
-  `Sec-Fetch-Site: same-origin` reaches the stub with the stub's `200` body; the stub's `last-request` path and query
-  equal the request's (checked first), and its header set is exactly `Host: 127.0.0.1:<service port>` plus `Accept`
-  (the browser's, or the default when absent); the relayed response has only `Content-Type`, `Content-Length`,
-  `Cache-Control` plus the security headers, and no `X-Studio-Dashboard` or `X-Studio-Generation`; a declared refusal
-  status from upstream is relayed unchanged; after a restart on a new port (the scripted core publishes `Ready` with
-  a second stub's endpoint and a greater generation), the next read reaches the second stub (its request counter
-  rises and its `last-request` shows the read) and the first stub's counter does not change (FR-009 "current ready
-  endpoint", spec Edge Cases "The service restarts on a new port")
+- [ ] T018 [P] [US2] Write `apps/dashboard/server/tests/forwarding.rs` (FR-006, US2-5, research D-04, D-10;
+      prerequisites: T016, T084 (phase 2, the stub's query recording); adds that file only): an allowed `GET` with a
+      query string, carrying `Origin`, `Forwarded`, `X-Forwarded-For`, `Cookie`, `Authorization`, `Last-Event-ID` and
+      `Sec-Fetch-Site: same-origin` reaches the stub with the stub's `200` body; the stub's `last-request` `path` and
+      `query` (T084) equal the request's path and raw query (checked first), and its header set is exactly `Host:
+      127.0.0.1:<service port>` plus `Accept` (the browser's, or the default when absent); the relayed response has only
+      `Content-Type`, `Content-Length`, `Cache-Control` plus the security headers, and no `X-Studio-Dashboard` or
+      `X-Studio-Generation`; a declared refusal status from upstream is relayed unchanged; after a restart on a new port
+      (the scripted core publishes `Ready` with a second stub's endpoint and a greater generation), the next read
+      reaches the second stub (its request counter rises and its `last-request` shows the read) and the first stub's
+      counter does not change (FR-009 "current ready endpoint", spec Edge Cases "The service restarts on a new port")
 - [ ] T019 [P] [US2] Write `apps/dashboard/server/tests/limits.rs` with small `Config.read_limits` against the raw fake
   upstream (FR-007, US2-7, research D-05): a slow head → `504 transport`; an oversized `Content-Length` → `502
   transport`; an oversized chunked body before any byte relayed → `502 transport`; a slow body after some bytes and an
@@ -378,7 +415,9 @@ test seams only under `test-seams`.
 - [ ] T029 [US2] [US4] Implement `apps/dashboard/server/src/seams.rs` and `apps/dashboard/server/src/lib.rs`:
   `ServerState` (data-model.md
   `ServerState.bound_port`, `ServerState.core`, `ServerState.status`, `ServerState.platform`, `ServerState.shutdown`),
-  `serve` with the real platform and a real `studio_core::Core`, `serve_with_seams` under `test-seams` only; a minimal
+  `serve` with `Platform::default()` and `CoreSource::Real` (a real `studio_core::Core`), `serve_with_seams`, `Seams`,
+  `ScriptedCore` and `CoreSource::Scripted` under `test-seams` only, `Platform` and `CoreSource::Real` always compiled
+  (research D-16); a minimal
   status watch fed from the core so reads know ready/not-ready (the full pump is phase 4). `main` never references a
   seam and reads no environment variable of its own (research D-16)
 
@@ -438,9 +477,13 @@ passes; each new test fails on the phase base.
   the deadline (short deadline through the library); a second trigger changes nothing
 - [ ] T035 [US3] [US4] Add to `apps/dashboard/server/tests/fixtures.rs` the tests `status_messages_produced` (every
   `status-messages.json` case through `map_status`, data-model.md `StatusMessage.state`, `StatusMessage.cause`) and
-  `sse_frames_framing` (every `sse-frames.json` case through `studio_core::sse::FrameReader::feed`, asserting
+  `sse_frames_framing` (every `sse-frames.json` case through one `studio_core::sse::FrameReader` per case, each chunk
+  in order through `FrameReader::feed_partial` into one frame list, stopping at the first error; asserting
   frame-level fields only: the frames' `event`, `id` (`IdField`) and `data`, and `FrameError::TooLarge` or
-  `FrameError::Malformed` where the case expects the stream to end). `feed` returns `Frame`s, not `Change`s, and the
+  `FrameError::Malformed` where the case expects the stream to end). `feed_partial`, not `feed`: on an error `feed`
+  drops the frames completed earlier in the same chunk, while the adapter delivers them before it ends the stream
+  (contracts/proxy-adapter.md §4), so only `feed_partial` gives the one expected frame list both readers share.
+  `FrameReader` returns `Frame`s, not `Change`s, and the
   core's frame-to-item step (`relay` in `crates/studio-core/src/sse.rs`) is private, so the expected `Change` sequence
   and stream action of each case are asserted on the TypeScript side only (T048) (FR-016, research D-13)
 
@@ -496,8 +539,9 @@ on the phase base.
   contracts/proxy-adapter.md §3 with a fake `fetch`, including `application/json; charset=utf-8`, a network error, a
   body read failure; abort through `signal` rejects with `AbortError` and nothing else rejects (FR-011)
 - [ ] T043 [P] [US3] Write `apps/dashboard/web/test/unit/sse.test.ts`: the framing rules of contracts/proxy-adapter.md
-  §4 "Adapter framing" fed byte by byte and in arbitrary chunks, UTF-8 split across chunks, `id` per frame never carried
-  over, unknown event names ignored, the malformed cases (FR-012, US3-7, US3-9)
+  §4 "Adapter framing" fed byte by byte and in arbitrary chunks, UTF-8 split across chunks, a leading BOM skipped and
+  a later one kept, `id` per frame never carried over, unknown event names ignored, the malformed cases with the frames
+  completed before them delivered (FR-012, US3-7, US3-9)
 - [ ] T044 [P] [US3] Write `apps/dashboard/web/test/unit/streams.test.ts` (FR-013, US3-1 to US3-5, US3-8, research D-06,
   D-07): one connection per distinct scope (data-model.md `SharedStream.key`: empty and absent `missionId` share);
   last listener leaving aborts (`SharedStream.listeners`, `SharedStream.phase` `closed`); the join rule
@@ -730,7 +774,8 @@ integration config the phase's integration tests need is already on the phase ba
 ## Parallel opportunities
 
 - Phase 1: T003 ∥ T004.
-- Phase 2: T009 ∥ T010; T013 beside T011–T012.
+- Phase 2: T009 ∥ T010 ∥ T083; T013 beside T011, T012 and T084 (these three edit `crates/studio-stub/src/lib.rs`, so
+  one after another).
 - Phase 3: T016–T021 in parallel (T022 after T016); T023 ∥ T024 ∥ T028 once the red commit is in, then T025 → T026
   → T027 → T029.
 - Phase 4: T032 ∥ T033 ∥ T034, then T035; T036 before T037 (the relay watches the status), T038 last.

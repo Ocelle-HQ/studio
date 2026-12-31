@@ -188,7 +188,7 @@ apps/dashboard/
 │   │   ├── degraded.rs              # local 503 answers with marker and generation (FR-009)
 │   │   ├── bundle.rs                # path resolver, static files from --web-root, missing-bundle answer (D-08)
 │   │   ├── shutdown.rs              # signal futures per OS, ordered shutdown (D-20)
-│   │   └── seams.rs                 # #[cfg(feature = "test-seams")] Seams, Platform, CoreSource, ScriptedCore (D-16)
+│   │   └── seams.rs                 # Platform, CoreSource::Real; test-seams only: Seams, ScriptedCore, CoreSource::Scripted (D-16)
 │   └── tests/                       # Rust integration tests (in-process studio-stub or fake upstream + server on port 0)
 │       ├── common/mod.rs            # start helpers, scripted core, fake upstream, temporary bundle directory
 │       ├── fixtures.rs  security.rs  forwarding.rs  limits.rs  cli.rs  serve.rs
@@ -219,8 +219,8 @@ apps/dashboard/
 │       └── e2e/                     # Playwright, Chromium (dormant gate dashboard-e2e)
 └── fixtures/                        # six shared proxy-adapter fixtures (FR-016), read by Rust and TS tests
 
-crates/studio-stub/src/{lib.rs,main.rs}  # + request counter, open-stream gauge, --stream-capacity, --send-log (D-10)
-crates/studio-stub/tests/{stats.rs,send_log.rs}
+crates/studio-stub/src/{lib.rs,main.rs}  # + counter, gauge, --stream-capacity, --send-log, last-request query (D-10)
+crates/studio-stub/tests/{stats.rs,send_log.rs,last_request_query.rs}
 .github/workflows/ci.yml                 # + Gate: dashboard job, proof-leg matrix entry with Rust toolchain, all.needs
 gates/plants/dashboard/                  # plants proving Gate: dashboard fails (adapter id carry-over, relay hold)
 gates/plants/dashboard-e2e/              # plant of the dormant dashboard-e2e gate
@@ -260,15 +260,18 @@ both sides' fixture tests in one phase. Every phase starts with its red tests.
    literals in `crates/studio-stub/tests/common/mod.rs` and `crates/studio-core/tests/common/mod.rs` keep compiling),
    `crates/studio-stub/src/main.rs`; adds `crates/studio-stub/tests/stats.rs` (request counter including
    guard-refused requests, open-stream gauge decremented on body drop, `--stream-capacity` answering `503
-   stream_capacity_reached`), `crates/studio-stub/tests/send_log.rs`. Red: those two files.
+   stream_capacity_reached`), `crates/studio-stub/tests/send_log.rs`, `crates/studio-stub/tests/last_request_query.rs`
+   (with `Additions.record_query` the `/__stub/last-request` entry carries the raw `query`, or `null`; without it the
+   entry is unchanged, so `crates/studio-stub/tests/guard.rs` is untouched). Red: those three files.
 3. **Server: request rules, reads, seams, serve loop** (Rust, `apps/dashboard/server`). Prerequisites: 1, 2. Modifies
    `src/main.rs`, `src/lib.rs`; adds `src/config.rs`, `src/bind.rs`, `src/serve.rs`, `src/guard.rs`, `src/route.rs`,
-   `src/proxy.rs`, `src/degraded.rs`, `src/bundle.rs`, `src/seams.rs`, `tests/common/mod.rs`, `tests/security.rs`
-   (Host, Origin, `Sec-Fetch-Site`, method, unsafe target, bundle resolver; stub request counter unchanged on every
-   refusal), `tests/forwarding.rs` (stub's `200` body and `last-request` path and query match before the header
-   check), `tests/limits.rs` (each D-05 read branch against a fake upstream), `tests/cli.rs` (bind, unknown options,
-   `--help`, project root exits 2, port in use exits 1), `tests/serve.rs` (partial header closed). Red: those files and
-   the `local-answers.json` test of `tests/fixtures.rs`.
+   `src/proxy.rs`, `src/degraded.rs`, `src/bundle.rs`, `src/seams.rs`, `tests/common/mod.rs`, `tests/security.rs` (Host,
+   Origin, `Sec-Fetch-Site`, method, unsafe target, bundle resolver; stub request counter unchanged on every refusal),
+   `tests/forwarding.rs` (stub's `200` body and `last-request` path and query match before the header check; the query
+   through phase 2's `Additions.record_query`, which `tests/common/mod.rs` sets), `tests/limits.rs` (each D-05 read
+   branch against a fake upstream), `tests/cli.rs` (bind, unknown options, `--help`, project root exits 2, port in use
+   exits 1), `tests/serve.rs` (partial header closed). Red: those files and the `local-answers.json` test of
+   `tests/fixtures.rs`.
 4. **Server: status stream, events relay, shutdown** (Rust, `apps/dashboard/server`). Prerequisites: 3. Modifies
    `src/lib.rs`, `src/main.rs`; adds `src/status.rs`, `src/events.rs`, `src/shutdown.rs`, `tests/status.rs` (mapping
    rows incl. macOS, pin-unreadable and panic via the scripted core; more than 64 transitions; pump end),

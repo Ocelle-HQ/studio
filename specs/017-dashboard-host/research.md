@@ -249,7 +249,8 @@ changes every start).
 
 ## D-10 Stub additions and the first-event latency harness (SC-003)
 
-**Decision**: `studio-stub` gains, each selected at start-up (FR-017), with no request value in any answer:
+**Decision**: `studio-stub` gains, each selected at start-up (FR-017), with no request value in any answer of the new
+routes:
 
 - **Request counter**: every request that reaches the stub's router, including those its own guard refuses, except
   `/__stub/*`, increments a counter.
@@ -260,11 +261,22 @@ changes every start).
   (`docs/research/025-phase-4-upstream-status.md` §2).
 - **Send log**: `--send-log` (off by default) records, for each stream response, the wall-clock time (`SystemTime`, ms
   since the Unix epoch) at which its first frame was written to the body.
+- **Query recording** (I1 of the drift analysis): `/__stub/last-request` records only the path today, so the query
+  half of `tests/forwarding.rs` (FR-006: the server forwards the path and query unchanged) has nothing to read.
+  `Additions.record_query` (off by default, no command-line option: only the in-process server tests set it) adds
+  `"query"` to the entry, the raw query as received (no leading `?`, not decoded) or `null`. Off, the entry stays
+  exactly `{ method, path, headers }`, the shape `crates/studio-stub/tests/guard.rs` pins, so no existing test
+  changes. It echoes a request value as the existing entry already does for the path and the headers (F-28); it is a
+  test diagnostic of the stub, not of the dashboard. Pinned by `crates/studio-stub/tests/last_request_query.rs`.
+  Checking the query through a query-dependent stub body instead was not chosen: only `missionId` and `streamCursor`
+  change the stub's answers, so the body cannot show that the whole query string arrived unchanged.
 
-The two options are fields of a new `Additions` struct (deriving `Default`: no capacity, no send log) passed to a new
-`app_with(fixtures, options, additions)`; `Options` and `app(fixtures, options)` are unchanged and `app` uses
-`Additions::default()`, because `Options` is built as a struct literal in `crates/studio-stub/tests/common/mod.rs` and
-`crates/studio-core/tests/common/mod.rs`, which a new field would stop compiling.
+The capacity, the send log and the query recording are the three fields of a new `Additions` struct (deriving `Default`:
+no capacity, no send log, no query recording) passed to a new `app_with(fixtures, options, additions)`; the first two
+are also the stub options `--stream-capacity` and `--send-log`. `Options` and `app(fixtures, options)` are unchanged and
+`app` uses `Additions::default()`, because `Options` is built as a struct literal in
+`crates/studio-stub/tests/common/mod.rs` and `crates/studio-core/tests/common/mod.rs`, which a new field would stop
+compiling.
 
 The counter and gauge are read at `GET /__stub/stats` as `{ "requests": n, "openStreams": n }`, the send log at
 `GET /__stub/sent` as `{ "streams": [{ "seq": n, "firstFrameAtMs": t }] }`. The stub's tests
@@ -356,13 +368,17 @@ host, and `setCopy` takes one text per degraded kind).
   (continue, end-and-reconnect), which the TypeScript test checks, with
   cases marked `relay` that the Rust relay test also runs (a frame split across chunks with a pause, several frames in
   one chunk, comments, CRLF and CR line ends, `id` reset per frame, a data-less frame, an id containing NUL, an empty
-  `id:`, a frame over 1 MiB);
+  `id:`, a frame over 1 MiB), plus cases for `FrameReader`'s other rules: a leading UTF-8 BOM skipped (also split
+  across chunks) and a later BOM kept in its line, a line that is not valid UTF-8, and good frames followed in the same
+  chunk by an error (the earlier frames are kept);
 - `join-rule.json`: shared-stream state (start cursor, resume cursor, delivered flag) + joining cursor → delivered
   items, including "before the first event" and "after `log-truncated`".
 
 Rust tests: `tests/fixtures.rs` checks the server's side of `local-answers.json` and `status-messages.json` (it
 produces exactly those answers and messages) and runs every `sse-frames.json` case through `studio_core::sse::FrameReader`
-(the reader the core uses), so the contract's framing rules are the core's. `FrameReader::feed` returns frames, and
+(the reader the core uses), so the contract's framing rules are the core's. It feeds each case's chunks through
+`FrameReader::feed_partial`, which keeps the frames completed before an error in the same chunk (`feed` drops them),
+as the adapter does. `FrameReader` returns frames, and
 the core's frame-to-item step is private (`relay` in `crates/studio-core/src/sse.rs`), so the Rust test asserts the
 frame-level fields only and the `Change` sequence and stream action are asserted on the TypeScript side;
 `tests/events.rs` runs the `relay` cases
@@ -462,6 +478,10 @@ real `studio_core::Core`. With it, and only with it, the library also compiles `
 seams)` with `Seams { platform: Platform, core: CoreSource }`:
 
 - `Platform { macos: bool }` defaults to `cfg!(target_os = "macos")`;
+- what the feature gates: only `Seams`, `ScriptedCore`, the variant `CoreSource::Scripted` and `serve_with_seams`.
+  `Platform` and `CoreSource` with its `Real` variant are always compiled, because the plain server holds them
+  (data-model.md `ServerState.core`, `ServerState.platform`) and `map_status` takes a `Platform`; `serve` uses
+  `Platform::default()` and `CoreSource::Real`;
 - `CoreSource::Real` starts a `Core`; `CoreSource::Scripted(ScriptedCore)` is a test-driven handle: the test holds a
   sender of `CoreStatus` and publishes, when it chooses, any status, in particular `Ready { endpoint:
   ServiceEndpoint::loopback(port).expect(..) }` with a chosen `CoreStatus.generation` in front of an in-process stub
