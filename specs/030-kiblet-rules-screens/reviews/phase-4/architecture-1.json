@@ -1,0 +1,92 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 4,
+  "base": "b517e365c93232743d1d8e522bb38eca1c073f94",
+  "head": "5c0506622ba234f207a47484ffd0eef760b98459",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. The diff base..head changes only packages/studio-rules and the feature's own directory. The step function is split into state, offers, messages, modal, results, arrival and session in src/logic; I read every relative import: they go one way and there is no circle (state.ts takes only types from differences.ts). offers() alone decides what may be pressed, and both press() and the buttons use it. The element parts import logic, never the other way. studio-rules-screen.ts is still the only file that dispatches. No I/O (lint:no-io exit 0)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md; FR-009 to FR-020, FR-037, FR-040. The three new events have the names and exact fields of the contract and are in the manifest. No view or intent type changed; types.ts only adds 'there' to the internal Session and changes a comment. index.ts exports every type a host needs; the session stays internal. The correction of data-model.md agrees with FR-014, FR-017, FR-018, FR-040, US4-4 and US4-5: a yes can only cover less by the flag, and a loss is named also with the statement or an unknown project. ARCH-008 and ARCH-009 of phase 3 are fixed in answer-parts.ts hiddenHere() and publicreach.ts publicLoss(). Not kept: FR-037 in the question about public projects (ARCH-001)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md phases 4 and 5. Order of commits: base, data model, test support, scaffold record, red tests, red record, green. Phase 5 can start: form subjects have keys, results for them are handled, 'write-new' is an action without effect until then, and openItem() gives null for a form. Its tasks still name only the files from before the split (ARCH-005)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; contracts/story-catalogue.md. No workspace member, dependency, lockfile entry, pin or installed Spec Kit copy changed. package.json is as before. The manifest equals the generated one (manifest:check exit 0). The story files are found by pattern and the catalogue test passes. The list of modules in plan.md is not up to date (ARCH-005)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. Twelve changes to the logic in a disposable copy, each run with the session tests, were all caught: flags not compared, old results taken, numbers from before the answer taken, a stored answer that frees the tile, older details taken, a loss ended by an old read, new data shown while an answer is out, a preview taken before it was seen, the answered state forgotten, a confirmation that stays, a newer version taken over, the own flag ignored. The random sequences caught all but the third, which an explicit test holds. The model shares no code with the screen, but in the places of ARCH-006 it follows rules that data-model.md does not have, and it has the same gap as ARCH-001, so it cannot find that one."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone of the head, Node 22.24.0, pnpm 11.18.0, Chromium 159.0.8154.112: pnpm --filter @ocelle/studio-rules check exit 0 with 521 logic and 460 browser tests (12 for the layout, 448 others), none skipped, in 146 s; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check, test:terminology and hygiene exit 0. ARCH-003 of phase 3: the first cut of D10 is made and works, 79 stories take less than 42 did (217 s in round 3 of phase 3); the time for D10 is still to be measured in phase 5. One page for many stories: each showing has a new element and a copy of its data, and the page refuses to go on if its own markup or style sheets differ; I found no state that leaks. Limits: the test-first check and my own probes ran at the same time, so the times are no measure; it was committed after this head (8e5a0f1) and its result is not judged here; CI pins Node 22.22.2; only Chromium ran; test:scripts, test:story-flow, the Cargo suites and the gate-proof legs were not run."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The question about public projects offers its yes also when the details on the screen say that public projects have the rule already, or that the rule does not count any more. FR-037 asks only for a version without that approval. It says nothing of the approval: with details that come first after an approval there is not even row 11, because they are taken over silently.",
+      "evidence": "packages/studio-rules/src/logic/offers.ts:93-97, publicRow() never reads the version of the details; packages/studio-rules/src/logic/results.ts:36-46 opens the question with agreed null and given. Browser probe 1: open an approved rule, 'Give it to public projects', new details with publicApproval, 'Go on with the new state': the modal says only that the change is in details that are not shown, then offers 'Give it to public projects', and the press sends studio-rule-give-to-public. Browser probe 2: approve, the question opens, the first details of the rule have publicApproval: the yes is offered at once without a word. Logic probe 3: details with the state 'stopped', 'Go on': the yes is offered and sent. data-model.md, 'Which answers a modal offers', has no row for the first case and limits row 12 to P and R.",
+      "remedy": "Add the case to data-model.md: when the details of U show the approval for public projects, or that the version applies to none, the question is over, says so and offers only closing; let row 12 apply to U when it has details. It must come before row 11 or not depend on it, so that first details count too. Start with failing tests for the three sequences, and teach the model the same from the text."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "'This rule changed while it was open' is also shown when the modal was closed when the refusal arrived. The sentence is then not true. US3-1 asks only to say that it changed.",
+      "evidence": "packages/studio-rules/src/defaults/words.ts:220 and packages/studio-rules/src/elements/studio-rules-screen/answer-parts.ts:117-121. Browser probe: approve, close, the refusal 'newer-version' arrives with the details of the next version, open it from the message: the modal says 'There is a newer version of this rule' and 'This rule changed while it was open'. packages/studio-rules/test/browser/every-story.test.mjs:13, 75 and 160, answers.test.mjs:136, proposal.test.mjs and covered.test.mjs hold the sentence.",
+      "remedy": "Use words that are true in both cases, such as 'This rule changed', or choose the sentence by whether the modal was open, and change the tests first."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "A message can say 'Approved. Your agents get it from now on.' for a rule that public projects do not have yet. Whether another message gave it to public projects is decided by the text of the rule, and two rules can have the same text. FR-037 asks the message to name what is still missing. The tile still says 'Private projects only'.",
+      "evidence": "packages/studio-rules/src/elements/studio-rules-screen/mosaic-parts.ts:115, other.about === about. Browser probe: rule A waits, rule B with the same text is approved without public projects; approve A and close, give B to public projects and close, both results arrive in one update: the message of A says 'Approved. Your agents get it from now on.'",
+      "remedy": "Compare the version of the result, not the text, with a failing test for two rules with the same text."
+    },
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "After a lost approval that was stored, nobody asks about public projects or names it. US3-4 says that it counts as done, and FR-037 asks after every approval. The open modal says only that the rule was already answered; if it was closed, its message goes away without a word. The rule can still be given from the tab 'Approved', and its tile says so.",
+      "evidence": "packages/studio-rules/src/logic/results.ts, settle(): only the public-projects modal goes on to takeStored(). Logic probe: approve a rule for all projects, 'lost', then details with the answer yes: row 7, no question; the same after closing, then 'gone': no message is left. data-model.md, row 7, describes it this way.",
+      "remedy": "Decide it in data-model.md together with ARCH-001: at least name in row 7 that public projects still need a yes, if the details say that the version applies to one."
+    },
+    {
+      "id": "ARCH-005",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The split of the step function is not in the plan of the next phase. T057 and T058 name form.ts and session.ts, but the rows, the ends of results, openItem() and the comparison of a form are now in offers.ts, results.ts, state.ts, modal.ts, arrival.ts and differences.ts.",
+      "evidence": "tasks.md:194-195; plan.md:370-376 lists neither the new logic modules nor content-parts.ts and answer-parts.ts; packages/studio-rules/src/logic/state.ts openItem() and offers.ts offers() return null for a form today. Also for phase 5: a message about a question can be opened already and would get the modal of a waiting rule (session.ts openMessage()).",
+      "remedy": "Correct the paths of T057 to T060 and the list in plan.md before phase 5 starts, and give phase 5 a test that a message about a question opens the question."
+    },
+    {
+      "id": "ARCH-006",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Some rules that keep a second yes away are only in the code and in the model of the tests, not in data-model.md, although the model says that it follows that text alone. They are sound, but nobody can check them against an approved text.",
+      "evidence": "packages/studio-rules/test/support/answers-model.mjs:77, 80, 125 and 212 and packages/studio-rules/src/logic/offers.ts:61-66: a stored answer decides until newer details are there (row 8, or row 9 after 'give-to-public'), and after 'rule-ended' was closed the item counts as being read until newer details are there. data-model.md:267-277 has no line for 'stored' and says that 'rule-ended' ends when the modal closes.",
+      "remedy": "Add these two rules to the table 'When a settled result stops deciding' and to rows 8 and 9."
+    }
+  ]
+}
