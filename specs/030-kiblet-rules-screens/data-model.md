@@ -779,6 +779,28 @@ A draft is made when the form opens. It is dropped when the save is stored, or w
 result is awaited. While a save has no known result, every way into a form opens that form again. Any edit sets
 `charactersSeen` to false.
 
+A new rule starts with the first project of the list, normal priority and nothing written. "Write it as a new rule" takes
+over the words, the project, the priority, the kinds and the files, but not the source and the links. If a draft of a new rule
+has a save without a known result, that draft opens instead. A text of only white space counts as empty; empty lines in
+kinds and files are left out.
+
+**Cases of the form.**
+
+- The version that the form was opened with is `gone`, left its list, was answered by somebody else or has a state that does
+  not wait and is not in force: the form says so, in the words of row 7, 8 or 12, keeps what was written and offers only
+  "Write it as a new rule" and closing. Rows 1 to 6 are read before this. A lost save is checked first.
+- Row 13 also applies to the text of a rule that this one goes against or replaces in part: no saving while it is missing.
+- In rows 1 to 4 the fields are locked, because a save is out or may have arrived. In all other rows they can be changed.
+- Escape while the check for hidden characters is open closes the form, like Escape in the form.
+- If the way into a form names another rule than the one whose save has no known result, the form with that save opens: there
+  is never a second save beside it.
+- A refusal that does not fit a save (`answered`, `question-answered`, `record-changed`) counts as `something-else`.
+- If the screen starts with a result of a form and has no draft, the form is empty, and the result decides as usual: after a
+  loss only "Check if it was saved" is offered.
+- If the sign-in ends while a lost save is checked, the save stays lost.
+
+Tests: each of these cases.
+
 A text field turns every carriage return into a line feed as soon as it gets the value. So the draft keeps the original
 of `text`, `reason`, kinds and files until the person edits that field. Opening the form or changing only the priority
 saves them character for character. If the original has a carriage return, the form says at that field that editing
