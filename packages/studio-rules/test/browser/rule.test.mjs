@@ -4,28 +4,21 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { sameItem } from '../../src/logic/differences.ts';
 import { sentEvents, startGallery, supply } from '../support/gallery.mjs';
-import {
-  DOCS_SITE,
-  PUBLIC_YES,
-  STARTER_KIT,
-  WEBSHOP,
-  approved,
-  changesOf,
-  detail,
-  forDocs,
-  hiddenIn,
-  preview,
-  projects,
-  proposal,
-  publicVersion,
-  read,
-  result,
-  ruleDetail,
-  variant,
-  version,
-  view,
-} from '../support/data.mjs';
-import { atRest, count, marksOf, modal, modalText, openRule, openScreen, openTile, press, selectedTab, showApproved, tiles } from '../support/screen.mjs';
+import * as dataHelpers from '../support/data.mjs';
+import { DOCS_SITE, STARTER_KIT, WEBSHOP, approved, detail, preview, projects, proposal, publicVersion, read, result, variant, version, view } from '../support/data.mjs';
+import * as screenHelpers from '../support/screen.mjs';
+import { atRest, count, modal, modalText, openScreen, openTile, press, selectedTab, tiles } from '../support/screen.mjs';
+
+// The base of this phase does not have all helpers. So the new ones are looked up when a test uses them, not while the file
+// loads: there each test runs, and fails for what the screen does not do.
+const { PUBLIC_YES } = dataHelpers;
+const forDocs = (...of) => dataHelpers.forDocs(...of);
+const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
+const changesOf = (...of) => dataHelpers.changesOf(...of);
+const hiddenIn = (...of) => dataHelpers.hiddenIn(...of);
+const marksOf = (...of) => screenHelpers.marksOf(...of);
+const openRule = (...of) => screenHelpers.openRule(...of);
+const showApproved = (...of) => screenHelpers.showApproved(...of);
 
 let gallery;
 before(async () => {
@@ -46,7 +39,7 @@ const lastSent = async (page) => {
   return [name, sent];
 };
 
-const own = forDocs();
+const own = approved({ id: 'v-dates-2', rule: 'r-dates', number: 2, text: publicVersion().text, project: { ...DOCS_SITE }, appliesToPublicProject: true });
 const forAll = approved({ appliesToPublicProject: true });
 const open = (of, use, content = {}, more = {}) => openRule(gallery, view({ rules: read([of]), details: [ruleDetail(of, 5, content)], ...more }), of, use);
 
@@ -184,7 +177,7 @@ test('stopping while a version waits: the confirmation shows its whole text and 
   const long = `${'A long text that waits. '.repeat(60)}The last word.`;
   await open(own, async (page) => {
     await press(page, 'Stop this rule');
-    includes(await modalText(page), own.text, 'It goes away too', 'The last word.');
+    includes(await modalText(page), own.text, 'A newer version waits. It goes away too.', 'The last word.');
   }, { waiting: { id: 'v-dates-3', version: publicVersion({ id: 'v-dates-3', text: long }) } });
 });
 
@@ -264,7 +257,8 @@ test('after an approval the question follows by itself; what public projects los
       await supply(page, { view: next });
       const first = await modal(page);
       assert.equal(first?.title, 'Give this rule to public projects too?');
-      includes(first.text, 'You approved it.', of.text, 'What public projects get could not be read');
+      includes(first.text, 'You approved it.', of.text, 'What public projects get is not here yet');
+      lacks(first.text, 'could not be read');
       assert.deepEqual(first.actions, ['Read it again', 'Private projects only']);
       await supply(page, { view: { ...next, previews: [preview(of, 10, 'reading')] } });
       const reading = await modal(page);
@@ -273,7 +267,7 @@ test('after an approval the question follows by itself; what public projects los
       await supply(page, { view: { ...next, previews: [preview(of, 10)] } });
       const { text, actions } = await modal(page);
       assert.deepEqual(actions, ['Give it to public projects', 'Private projects only']);
-      assert.equal(text.includes('public projects stay without the rule they lost'), publicApproval !== null, text);
+      assert.equal(text.includes('If you do not give it to them, public projects stay without the rule they lost.'), publicApproval !== null, text);
       assert.equal((await sentEvents(page)).length, before, 'the screen sends nothing by itself');
       await press(page, 'Give it to public projects');
       assert.deepEqual(await lastSent(page), ['studio-rule-give-to-public', { version: of.id, shown: { detail: null, preview: 10 } }]);
@@ -282,7 +276,8 @@ test('after an approval the question follows by itself; what public projects los
 });
 
 test('"Read it again" in the question asks for the preview', async () => {
-  await asked(own, 'unread', async (page) => {
+  await asked(own, 'unread', async (page, data) => {
+    await supply(page, { view: { ...data, previews: [preview(own, 8, 'unread')] } });
     const before = (await sentEvents(page)).length;
     await press(page, 'Read it again');
     const sent = (await sentEvents(page)).slice(before);
@@ -324,7 +319,7 @@ test('a private project of the preview becomes public: the modal names it and of
   await asked(forAll, [variant(forAll, { projects: [DOCS_SITE, WEBSHOP].map(named) })], async (page, data) => {
     await supply(page, { view: { ...data, projects: projects({ [WEBSHOP.id]: true }) } });
     const { text, actions } = await modal(page);
-    includes(text, 'This rule changed while it was open', 'webshop is public now.');
+    includes(text, 'This rule has changed', 'webshop is public now.');
     lacks(text, 'The change is in details that are not shown here.');
     assert.deepEqual(actions, ['Go on with the new state', 'Private projects only']);
     await press(page, 'Go on with the new state');
@@ -345,10 +340,10 @@ test('a changed project with a hidden character in its name: the warning is befo
   }
   const mine = forDocs({ project: { ...DOCS_SITE, name: 'docs\u200B-site' } });
   await asked(mine, [], async (page, data) => {
-    await supply(page, { view: { ...data, projects: projects({ [DOCS_SITE.id]: false }) } });
+    await supply(page, { view: { ...data, projects: projects({ [DOCS_SITE.id]: null }) } });
     const words = await modalText(page);
-    includes(words, WARNING, 'is private now.');
-    assert.ok(words.indexOf(WARNING) < words.indexOf('is private now.'), words);
+    includes(words, WARNING, 'is not in the list of projects any more.');
+    assert.ok(words.indexOf(WARNING) < words.indexOf('is not in the list of projects any more.'), words);
   });
 });
 
@@ -380,7 +375,7 @@ test('each part of an approved rule that is compared is visible: the words of th
       return modalText(page);
     };
     const words = await wordsFor(base);
-    lacks(words, 'This rule changed while it was open');
+    lacks(words, 'This rule has changed');
     const unseen = [];
     let compared = 0;
     for (const [path, changed] of changesOf(base)) {

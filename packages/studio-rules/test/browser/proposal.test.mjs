@@ -688,7 +688,8 @@ const PUBLIC_YES = { by: 'Ada', at: '2026-12-04T09:00:00Z' };
 test('US2-12, FR-040: what public projects lose, with the rule itself', async () => {
   const inForce = approved({ rule: own.rule, project: null, appliesToPublicProject: true, publicApproval: PUBLIC_YES, text: 'Dates have to sort.' });
   await open(async (page) => {
-    includes(await modalText(page), 'Public projects lose a rule with your yes', 'Dates have to sort.', 'They get the new one only after a separate yes.');
+    includes(await modalText(page), 'Public projects lose a rule with your yes', 'Dates have to sort.', 'Only the project of this rule gets the new one, after a separate yes. The others lose the old one.');
+    lacks(await modalText(page), 'They get the new one');
   }, own, { inForce }, undefined, { has: true });
   await open(async (page) => {
     const words = await modalText(page);
@@ -753,7 +754,7 @@ for (const content of ['reading', 'unread']) {
     await open(async (page, data) => {
       const next = version({ text: 'The newest text.', reason: 'The newest reason.' });
       await supply(page, { view: { ...data, details: [detail(next, 9)] } });
-      includes(await modalText(page), 'This rule changed while it was open', next.text);
+      includes(await modalText(page), 'This rule has changed', next.text);
       await supply(page, { view: { ...data, details: [detail(plain, 10, content)] } });
       const { text, actions } = await modal(page);
       includes(text, next.text, next.reason);
@@ -782,7 +783,7 @@ test('a project of the preview becomes public or private: the modal names it and
     await theOne(page, 'button', 'Approve');
     await supply(page, { view: { ...data, projects: projects({ [WEBSHOP.id]: true }) } });
     const { text, actions } = await modal(page);
-    includes(text, 'This rule changed while it was open', 'webshop is public now.');
+    includes(text, 'This rule has changed', 'webshop is public now.');
     lacks(text, 'docs-site is');
     assert.deepEqual(actions, ['Go on with the new state']);
     await press(page, 'Go on with the new state');

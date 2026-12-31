@@ -10,7 +10,7 @@ const NO_MOSAIC = [/Waiting for you/, /Nothing waits/, /No approved rules/, /Que
 const NO_YES = /\bApprove\b/;
 const HIDDEN = 'This rule has a character you cannot see';
 const WARNING = new RegExp(HIDDEN);
-const CHANGED = /changed while it was open/;
+const CHANGED = /This rule has changed/;
 /**
  * One row for each story: its id, the words that must be visible, and what must not be; the number of its tiles, and how
  * often a mark is in its modal, where that counts. Each phase adds its rows.
@@ -72,7 +72,7 @@ const CATALOGUE = [
   { id: 'waiting-gone', words: ['This rule no longer waits for you'], not: [NO_YES, /Reject/] },
   { id: 'waiting-details-reading', words: ['The rest is being read'], not: [NO_YES, /Reject/, /Read it again/] },
   { id: 'waiting-details-unread', words: ['The details could not be read', 'Read it again'], not: [NO_YES, /Reject/] },
-  { id: 'waiting-changed', words: ['This rule changed while it was open', 'Go on with the new state'], not: [NO_YES, /Reject/] },
+  { id: 'waiting-changed', words: ['This rule has changed', 'Go on with the new state'], not: [NO_YES, /Reject/] },
   { id: 'waiting-unknown-state', words: ['Studio does not know the state of this rule', 'paused'], not: [NO_YES, /Reject/] },
   { id: 'waiting-text-missing', words: ['Studio cannot show this rule.', 'so you cannot approve this one', 'Reject'], not: [NO_YES] },
   { id: 'waiting-preview-missing', words: ['What the public project gets could not be read', 'Read it again', 'Reject'], not: [NO_YES] },
@@ -90,7 +90,7 @@ const CATALOGUE = [
   { id: 'fixture-tabs', words: ['3 tabs'], not: [WARNING] },
   { id: 'fixture-right-to-left', words: ['\u05DB\u05EA\u05D1\u05D5'], not: [WARNING] },
   { id: 'fixture-very-long-text', words: ['the very last word.', 'Approve'], not: [WARNING] },
-  { id: 'fixture-takes-away', words: ['Public projects lose a rule with your yes', 'They get the new one only after a separate yes.', 'Approve'] },
+  { id: 'fixture-takes-away', words: ['Public projects lose a rule with your yes', 'Only the project of this rule gets the new one, after a separate yes.', 'Approve'] },
   { id: 'fixture-right-to-left-hidden-first', words: [HIDDEN, 'zero-width space', '\u05DB\u05EA\u05D1\u05D5'] },
   { id: 'fixture-direction-override', words: [HIDDEN, 'right-to-left override'] },
   { id: 'fixture-stray-isolate-end', words: [HIDDEN, 'pop directional isolate'] },
@@ -98,7 +98,7 @@ const CATALOGUE = [
   // Phase 4: how an answer went (US3), in the open modal.
   { id: 'waiting-proof', words: ['Studio asks for your password in its own window'], not: [NO_YES, /Reject/, /on its way/] },
   { id: 'waiting-lost', words: ['Studio does not know if your answer arrived', 'Read it again'], not: [NO_YES, /Reject/] },
-  { id: 'waiting-no-proof', words: ['Nothing was sent to your agents', 'Approve', 'Reject'] },
+  { id: 'waiting-no-proof', words: ['Nothing was sent to your agents', 'Your answer did not count. You can answer again.', 'Approve', 'Reject'] },
   { id: 'waiting-signed-in-again', words: ['Your answer was not stored.', 'Approve', 'Reject'], not: [/has ended/] },
   { id: 'refused-newer-version-waiting', words: ['There is a newer version of this rule', 'Read it again'], not: [NO_YES, /Reject/] },
   {
@@ -141,7 +141,7 @@ const CATALOGUE = [
   { id: 'approved-private-only', words: ['Do not get it yet', 'Give it to public projects', 'Stop this rule'] },
   { id: 'approved-one-public-project', words: ['The project is public, so it does not get this rule yet.', 'Give it to public projects', 'Stop this rule'] },
   { id: 'approved-confirm-stop', words: ['Stop this rule?', 'No project gets it any more.', 'A commit does one thing', 'Stop this rule', 'Back'], not: [/goes away too/] },
-  { id: 'approved-confirm-stop-waiting', words: ['Stop this rule?', 'It goes away too', 'also in files and logs.', 'Back'] },
+  { id: 'approved-confirm-stop-waiting', words: ['Stop this rule?', 'A newer version waits. It goes away too.', 'also in files and logs.', 'Back'] },
   // The question about public projects (US4-3 to US4-5, RUL-06).
   {
     id: 'public-ask',
@@ -157,7 +157,7 @@ const CATALOGUE = [
   { id: 'public-taken-away', words: ['public projects stay without the rule they lost', 'Private projects only'] },
   { id: 'public-reading', words: ['What public projects get is being read', 'Private projects only'], not: [/Give it to public projects/, /Read it again/] },
   { id: 'public-unread', words: ['What public projects get could not be read', 'Read it again', 'Private projects only'], not: [/Give it to public projects/] },
-  { id: 'public-changed', words: ['This rule changed while it was open', 'webshop is public now.', 'Go on with the new state'], not: [/Give it to public projects/] },
+  { id: 'public-changed', words: ['This rule has changed', 'webshop is public now.', 'Go on with the new state'], not: [/Give it to public projects/] },
   { id: 'public-characters', words: [HIDDEN, 'Look at: the rule.', 'zero-width space', 'Give it to public projects'], marks: { 'zero-width space': 1 } },
 ];
 /** The number of stories after this phase. It is written out, so that an empty list fails. */

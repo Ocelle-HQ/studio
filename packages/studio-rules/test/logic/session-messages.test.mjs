@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dice, screen } from '../support/session.mjs';
-import { detail, five, forDocs, proposal, publicVersion, read, refused, result, version, view } from '../support/data.mjs';
+import { detail, five, forDocs, preview, proposal, publicVersion, read, refused, result, version, view } from '../support/data.mjs';
 
 const [, first, second, third, fourth] = five();
 const OPEN = (of) => ({ name: 'studio-rules-open-item', detail: { kind: 'proposal', id: of.id } });
@@ -251,6 +251,74 @@ test('an approval after closing that public projects do not have yet: the messag
   assert.equal(it.session.messages[0].result.outcome.version.publicApproval, null);
 });
 
+test('a loss that the open modal could not show, because the sign-in had ended, has its message after closing', () => {
+  const it = start();
+  it.open(first);
+  it.press('approve');
+  it.supply({ status: 'signed-out', results: [heard(first, 9, LOST)] });
+  assert.equal(it.row(), 2);
+  it.close();
+  it.supply({ status: 'ready' });
+  assert.deepEqual(it.messages(), [`9: ${first.text}`]);
+});
+
+// ---- a lost approval that is settled after closing ----
+
+const forEveryone = publicVersion({ project: null });
+const EVE = { yes: true, by: 'Eve', at: '2026-12-30T09:40:00Z' };
+/** Two waiting rules; the approval of the first was lost after closing, and that of the second is on its way. */
+function lostAfterClosing(of = forEveryone) {
+  const it = screen(view({ proposals: read([proposal(of), second]), details: [detail(of, 1), detail(second, 2)], previews: [preview(of, 3)] }));
+  for (const each of [of, second]) {
+    it.open(each);
+    it.press('approve');
+    it.close();
+  }
+  it.taken();
+  it.supply({ results: [heard(of, 9, LOST)] });
+  assert.deepEqual(it.messages(), [`9: ${of.text}`]);
+  return it;
+}
+const settled = (of, over = {}) => ({ details: [detail({ ...of, state: 'in-force', answer: EVE, ...over }, 12)] });
+
+test('lost, then approved after all, and public projects still need a yes: a short message takes the place of the loss', () => {
+  for (const of of [forEveryone, publicVersion()]) {
+    const it = lostAfterClosing(of);
+    it.tab('proposals');
+    it.supply(settled(of));
+    assert.deepEqual([it.messages(), it.offer(), it.taken()], [[`9: ${of.text}`], null, []]);
+    it.supply({ results: [heard(second, 14, STORED)] });
+    assert.deepEqual(it.messages(), [`9: ${of.text}`, `14: ${second.text}`], 'it is new: the next one does not take its place without an action');
+    it.press('open-message', { message: 9 });
+    assert.deepEqual([it.offer(), it.taken()], [null, []], 'it says nothing that went wrong');
+    it.press('close-message', { message: 9 });
+    assert.deepEqual(it.messages(), [`14: ${second.text}`]);
+  }
+});
+
+test('the same while another modal is open: the short message waits for it', () => {
+  const it = lostAfterClosing();
+  it.open(second);
+  it.supply(settled(forEveryone));
+  assert.deepEqual(it.messages(), []);
+  assert.equal(it.session.modal.is, 'item', 'the question does not take the place of another rule');
+  it.close();
+  assert.deepEqual(it.messages(), [`9: ${forEveryone.text}`]);
+});
+
+test('lost, and nothing is left to do: the message goes, and no short one comes', () => {
+  for (const [what, over] of [
+    ['public projects have it', { publicApproval: { by: 'Eve', at: EVE.at } }],
+    ['a no', { state: 'rejected', answer: { ...EVE, yes: false } }],
+    ['not in force', { state: 'ended' }],
+    ['it applies to none', { appliesToPublicProject: false }],
+  ]) {
+    const it = lostAfterClosing();
+    it.supply(settled(forEveryone, over));
+    assert.deepEqual(it.messages(), [], what);
+  }
+});
+
 // ---- the focus ----
 
 test('a result after closing moves the focus only if its tile had it and is gone', () => {
@@ -278,6 +346,15 @@ test('the list changes twice while a modal is open: the focus goes to the tile t
   last.supply({ proposals: read([first, second]) });
   last.close();
   assert.deepEqual(last.focus, TILE(second));
+});
+
+test('the order of the tiles changes while a modal is open, then its tile goes: the focus follows the new order', () => {
+  const it = start();
+  it.open(second);
+  it.supply({ proposals: read([first, fourth, second, third]) });
+  it.supply({ proposals: read([first, fourth, third]) });
+  it.close();
+  assert.deepEqual(it.focus, TILE(third));
 });
 
 // ---- random sequences ----

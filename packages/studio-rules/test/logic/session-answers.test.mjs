@@ -199,6 +199,31 @@ test('lost: "Read it again" asks for the item once, and not again while it is re
   assertOffer(it, 11, ['go-on'], 'a change is still a change');
 });
 
+for (const [what, start, row, of] of [
+  ['a loss', () => answered({ is: 'lost' }), 4, plain],
+  ['a newer version', () => answered(NEWER), 5, next],
+  ['details that could not be read', () => {
+    const it = opened();
+    it.supply({ details: [detail(plain, 8, 'unread')] });
+    return it;
+  }, 10, plain],
+]) {
+  test(`"Read it again" after ${what}: it is being read until a greater number is there; if that fails too, the action comes back`, () => {
+    const it = start();
+    assertOffer(it, row, ['read-again']);
+    for (const order of [20, 21]) {
+      it.press('read-again');
+      assert.deepEqual(it.taken(), [OPEN(of)]);
+      const during = row === 10 ? 9 : row;
+      assertOffer(it, during, []);
+      it.supply({});
+      assertOffer(it, during, [], 'the host supplies the same again');
+      it.supply({ details: [detail(of, order, 'unread')] });
+      assertOffer(it, row, ['read-again']);
+    }
+  });
+}
+
 test('lost, and the new details show the answer: it counts as done', () => {
   const it = answered({ is: 'lost' });
   it.supply({ details: [detail(version({ state: 'in-force', answer: { ...ANSWER, yes: true } }), 12)] });
@@ -407,6 +432,21 @@ test('an answer to the newer version was lost before the refusal of the old one 
   assertOffer(it, 4, ['read-again']);
 });
 
+test('the newer version has an old result of its own that is over: the refusal counts', () => {
+  const it = screen(view({ ...waiting(plain, next), details: [detail(plain, 5), detail(next, 6)] }));
+  it.open(next);
+  it.press('approve');
+  it.supply({ results: [result(next, 'approve', 9, refused('rule-ended'))] });
+  it.close();
+  it.open(plain);
+  it.press('approve');
+  it.close();
+  it.supply({ results: [result(next, 'approve', 9, refused('rule-ended')), result(plain, 'approve', 10, NEWER)] });
+  it.press('open-message', { message: 10 });
+  it.taken();
+  assertOffer(it, 11, ['go-on']);
+});
+
 test('the modal of an item never moves to another version by data alone', () => {
   const it = opened();
   it.supply({ ...waiting(next), details: [detail(plain, 5), detail(next, 8)] });
@@ -531,7 +571,7 @@ test('the screen appears later, and an answer was stored: no message, and the ti
 
 test('in random sequences the screen offers and sends exactly what data-model.md says', () => {
   const counts = {};
-  for (let seed = 1; seed <= 800; seed += 1) runAnswers(seed, ['proposal'], 40, counts);
+  for (let seed = 1; seed <= 1000; seed += 1) runAnswers(seed, ['proposal'], 40, counts);
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) assert.ok(counts[`P${row}`] > 100, `row ${row} came up: ${JSON.stringify(counts)}`);
-  assert.ok(counts.approve > 500 && counts.reject > 300, JSON.stringify(counts));
+  assert.ok(counts.approve > 500 && counts.reject > 300 && counts['U by a loss'] > 50, JSON.stringify(counts));
 });

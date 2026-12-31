@@ -4,8 +4,16 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startGallery, supply } from '../support/gallery.mjs';
-import { approved, detail, five, forDocs, preview, proposal, publicVersion, read, refused, result, ruleDetail, version, view } from '../support/data.mjs';
-import { atRest, focusTab, focused, openRule, openScreen, openTile, press, selectedTab, theOne } from '../support/screen.mjs';
+import * as dataHelpers from '../support/data.mjs';
+import { approved, detail, five, preview, proposal, publicVersion, read, result, version, view } from '../support/data.mjs';
+import * as screenHelpers from '../support/screen.mjs';
+import { atRest, focusTab, focused, openScreen, openTile, press, selectedTab, theOne } from '../support/screen.mjs';
+
+// The base of this phase does not have all helpers. So the new ones are looked up when a test uses them, not while the file
+// loads: there each test runs, and fails for what the screen does not do.
+const refused = (...of) => dataHelpers.refused(...of);
+const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
+const openRule = (...of) => screenHelpers.openRule(...of);
 
 let gallery;
 before(async () => {
@@ -294,15 +302,15 @@ test('new data takes no focus from outside of the screen', async () => {
 // ---- how an answer went, approved rules and public projects (phase 4) ----
 
 for (const [what, outcome] of [
-  ['a proof is needed', { is: 'proof' }],
-  ['the proof was not given', { is: 'no-proof' }],
-  ['it was lost', { is: 'lost' }],
-  ['it was refused', refused('rule-ended')],
+  ['a proof is needed', () => ({ is: 'proof' })],
+  ['the proof was not given', () => ({ is: 'no-proof' })],
+  ['it was lost', () => ({ is: 'lost' })],
+  ['it was refused', () => refused('rule-ended')],
 ]) {
   test(`an answer comes back, ${what}: the start line`, async () => {
     await openSecond(async (page, data) => {
       await press(page, 'Approve');
-      await supply(page, { view: { ...data, results: [result(second, 'approve', 9, outcome)] } });
+      await supply(page, { view: { ...data, results: [result(second, 'approve', 9, outcome())] } });
       await assertStart(page, 'modal', 'Claude Code');
     });
   });
@@ -336,12 +344,12 @@ test('newer data settles a message while its button has the focus: the selected 
   });
 });
 
-const mine = forDocs();
+const mine = approved({ id: 'v-dates-2', rule: 'r-dates', number: 2, text: publicVersion().text, project: publicVersion().project, appliesToPublicProject: true });
 const other = approved();
-const rulesData = view({ rules: read([mine, other]), details: [ruleDetail(mine, 5)], previews: [preview(mine, 6)] });
+const rulesData = () => view({ rules: read([mine, other]), details: [ruleDetail(mine, 5)], previews: [preview(mine, 6)] });
 
 test('"Stop this rule": the start line of the confirmation; Back and Escape: "Stop this rule" again', async () => {
-  await openRule(gallery, rulesData, mine, async (page) => {
+  await openRule(gallery, rulesData(), mine, async (page) => {
     for (const leave of [() => press(page, 'Back'), () => page.keyboard.press('Escape').then(() => atRest(page))]) {
       await press(page, 'Stop this rule');
       await assertStart(page, 'modal', 'No project gets it any more.');
@@ -354,10 +362,10 @@ test('"Stop this rule": the start line of the confirmation; Back and Escape: "St
 
 for (const reducedMotion of ['reduce', 'no-preference']) {
   test(`a rule is stopped: the tile that took its place, in the tab "Approved", ${reducedMotion}`, async () => {
-    await openRule(gallery, rulesData, mine, async (page) => {
+    await openRule(gallery, rulesData(), mine, async (page) => {
       await press(page, 'Stop this rule');
       await press(page, 'Stop this rule');
-      await supply(page, { view: { ...rulesData, rules: read([other]), results: [stored(mine, 'stop')] } });
+      await supply(page, { view: { ...rulesData(), rules: read([other]), results: [stored(mine, 'stop')] } });
       await assertTile(page, other);
       assert.ok((await selectedTab(page)).startsWith('Approved'));
     }, { reducedMotion });
@@ -379,7 +387,7 @@ for (const reducedMotion of ['reduce', 'no-preference']) {
 }
 
 test('the question from an approved rule: its start line; "Not now": the tile of the rule', async () => {
-  await openRule(gallery, rulesData, mine, async (page) => {
+  await openRule(gallery, rulesData(), mine, async (page) => {
     await press(page, 'Give it to public projects');
     await assertStart(page, 'modal', 'No project gets the rule yet.');
     await press(page, 'Not now');

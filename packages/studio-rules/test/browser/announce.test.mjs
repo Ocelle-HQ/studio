@@ -4,8 +4,17 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startGallery, supply } from '../support/gallery.mjs';
-import { approved, detail, five, forDocs, preview, read, refused, result, ruleDetail, view } from '../support/data.mjs';
-import { announced, atRest, hears, modalText, openRule, openScreen, openTile, press } from '../support/screen.mjs';
+import * as dataHelpers from '../support/data.mjs';
+import { approved, detail, five, preview, read, result, view } from '../support/data.mjs';
+import * as screenHelpers from '../support/screen.mjs';
+import { announced, atRest, hears, modalText, openScreen, openTile, press } from '../support/screen.mjs';
+
+// The base of this phase does not have all helpers. So the new ones are looked up when a test uses them, not while the file
+// loads: there each test runs, and fails for what the screen does not do.
+const refused = (...of) => dataHelpers.refused(...of);
+const forDocs = (...of) => dataHelpers.forDocs(...of);
+const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
+const openRule = (...of) => screenHelpers.openRule(...of);
 
 let gallery;
 before(async () => {
@@ -250,7 +259,7 @@ for (const [status, words] of [
 // ---- in the open modal ----
 
 for (const [words, change] of [
-  ['This rule changed while it was open', { view: { ...DATA, details: [detail({ ...first, reason: 'Another one.' }, 9)] } }],
+  ['This rule has changed', { view: { ...DATA, details: [detail({ ...first, reason: 'Another one.' }, 9)] } }],
   ['This rule no longer waits for you', { view: { ...DATA, details: [detail(first, 9, 'gone')] } }],
   ['The details could not be read', { view: { ...DATA, details: [detail(first, 9, 'unread')] } }],
   ['Studio cannot reach your Kiblet', { status: 'offline' }],
@@ -277,7 +286,7 @@ test('a second change is announced too', async () => {
   await opened(async (page) => {
     for (const [index, reason] of ['Second.', 'Third.'].entries()) {
       await supply(page, { view: { ...DATA, details: [detail({ ...first, reason }, 9 + index)] } });
-      const wanted = 'This rule changed while it was open';
+      const wanted = 'This rule has changed';
       await page.waitForFunction(([words, number]) => globalThis.rulesSaid.filter((each) => each.includes(words)).length === number, [wanted, index + 1], { timeout: 4000 }).catch(() => {});
       assert.equal((await announced(page)).filter((each) => each.includes(wanted)).length, index + 1);
     }
@@ -290,10 +299,10 @@ test('a result for another rule does not announce the state of the open one agai
     await openTile(page, second.text);
     const changed = { ...BOTH, details: [detail(first, 5), detail({ ...second, reason: 'Another one.' }, 9)] };
     await supply(page, { view: changed });
-    await hearsTimes(page, { 'This rule changed while it was open': 1 });
+    await hearsTimes(page, { 'This rule has changed': 1 });
     await supply(page, { view: { ...changed, results: [result(first, 'approve', 10, STORED)] } });
-    await hearsTimes(page, { 'This rule changed while it was open': 1 });
-    assert.ok((await modalText(page)).includes('This rule changed while it was open'));
+    await hearsTimes(page, { 'This rule has changed': 1 });
+    assert.ok((await modalText(page)).includes('This rule has changed'));
   });
 });
 
@@ -340,17 +349,17 @@ test('the sign-in ended with the answer, and then the whole screen says so as we
 // ---- how an answer went (phase 4) ----
 
 const RESULTS = [
-  ['a proof is needed', { is: 'proof' }, 'Studio asks for your password in its own window'],
-  ['the proof was not given', { is: 'no-proof' }, 'Nothing was sent to your agents'],
-  ['lost', { is: 'lost' }, 'Studio does not know if your answer arrived'],
-  ['refused', refused('reach'), 'This rule counts in fewer places than the rule it replaces'],
-  ['a refusal that nobody knows', refused('something-new'), 'Kiblet did not take your answer'],
+  ['a proof is needed', () => ({ is: 'proof' }), 'Studio asks for your password in its own window'],
+  ['the proof was not given', () => ({ is: 'no-proof' }), 'Nothing was sent to your agents'],
+  ['lost', () => ({ is: 'lost' }), 'Studio does not know if your answer arrived'],
+  ['refused', () => refused('reach'), 'This rule counts in fewer places than the rule it replaces'],
+  ['a refusal that nobody knows', () => refused('something-new'), 'Kiblet did not take your answer'],
 ];
 test('each result in the open modal is announced once', async () => {
   for (const [, outcome, words] of RESULTS) {
     await opened(async (page) => {
       await press(page, 'Approve');
-      await supply(page, { view: { ...DATA, results: [result(first, 'approve', 9, outcome)] } });
+      await supply(page, { view: { ...DATA, results: [result(first, 'approve', 9, outcome())] } });
       await hearsTimes(page, { [words]: 1 });
     });
   }
@@ -362,7 +371,7 @@ test('each result after closing is announced once, with the rule that it is abou
       await press(page, 'Approve');
       await page.keyboard.press('Escape');
       await atRest(page);
-      await supply(page, { view: { ...DATA, results: [result(first, 'approve', 9, outcome)] } });
+      await supply(page, { view: { ...DATA, results: [result(first, 'approve', 9, outcome())] } });
       await hearsTimes(page, { [words]: 1, [first.text]: 1 });
     });
   }

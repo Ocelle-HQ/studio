@@ -3,7 +3,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { carriesStatement, publicLoss, wantsStatement } from '../../src/logic/publicreach.ts';
-import { DOCS_SITE, PUBLIC_YES, STARTER_KIT, WEBSHOP, approved, preview, publicVersion, version } from '../support/data.mjs';
+import * as dataHelpers from '../support/data.mjs';
+import { DOCS_SITE, STARTER_KIT, WEBSHOP, approved, preview, publicVersion, version } from '../support/data.mjs';
+
+// The base of this phase does not have it yet; there the tests still run, and fail for what the screen does not do.
+const { PUBLIC_YES } = dataHelpers;
 
 const own = publicVersion();
 const there = preview(own, 7);

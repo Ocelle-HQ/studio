@@ -232,9 +232,14 @@ test('an approved rule that left its list no longer counts, until newer details 
 for (const [what, start, of] of [['from an approved rule', asked, own], ['after an approval', askedAfter, waits]]) {
   test(`the question about public projects ${what}, row 14: missing, being read, unread`, () => {
     const it = start === asked ? openedRule() : askedAfter({ isRead: false });
-    if (start === asked) it.press('ask-public');
-    it.taken();
-    assertOffer(it, 14, ['read-again'], 'missing');
+    if (start === asked) {
+      it.press('ask-public');
+      it.press('ask-public');
+      assert.deepEqual(it.taken(), [READ(of)], 'one press asks once');
+      assertOffer(it, 14, [], 'asked for: it is being read before the host says anything');
+      it.supply({});
+      assertOffer(it, 14, [], 'an update without a preview changes nothing');
+    } else assertOffer(it, 14, ['read-again'], 'missing');
     it.supply({ previews: [preview(of, 8, 'reading')] });
     assertOffer(it, 14, [], 'being read');
     it.supply({ previews: [preview(of, 8, 'unread')] });
@@ -242,6 +247,8 @@ for (const [what, start, of] of [['from an approved rule', asked, own], ['after 
     it.press('read-again');
     it.press('read-again');
     assert.deepEqual(it.taken(), [READ(of)], 'one intent for the preview, not for the item');
+    it.supply({ previews: [preview(of, 8, 'unread')] });
+    assertOffer(it, 14, [], 'the failure from before does not end the new read');
     it.supply({ previews: [preview(of, 9)] });
     assertOffer(it, 15, ['give-to-public'], 'the first preview is no change');
   });
@@ -383,6 +390,176 @@ test('a newer version instead of the yes for public projects: the modal of that 
   }
 });
 
+// ---- when the question is over (rows 10a, 11a and 12) ----
+
+const yesFor = (of) => ({ ...of, state: 'in-force', publicApproval: PUBLIC_YES });
+for (const [what, start, of] of [['from an approved rule', asked, own], ['after an approval', askedAfter, waits]]) {
+  test(`${what}: the details say that public projects have the rule already, before and after "Go on": no yes is offered or sent`, () => {
+    const it = start();
+    it.taken();
+    it.supply({ details: [ruleDetail(yesFor(of), 12)] });
+    assertOffer(it, '10a', []);
+    const later = start();
+    later.taken();
+    later.supply({ details: [ruleDetail({ ...of, state: 'in-force', reason: 'Another one.' }, 12)] });
+    if (later.row() === 11) later.press('go-on');
+    assertOffer(later, 15, ['give-to-public']);
+    later.supply({ details: [ruleDetail(yesFor(of), 13)] });
+    assertOffer(later, '10a', [], 'also when details were there before');
+    later.supply({ details: [ruleDetail({ ...of, state: 'in-force', reason: 'Another one.' }, 14)] });
+    assertOffer(later, 15, ['give-to-public'], 'what was agreed is back: the question too');
+    later.supply({ details: [ruleDetail({ ...of, state: 'in-force', reason: 'A third one.' }, 15)] });
+    assertOffer(later, 11, ['go-on'], 'something else is a change');
+  });
+
+  test(`${what}: the version applies to no public project: the question is over`, () => {
+    const it = start();
+    it.taken();
+    it.supply({ details: [ruleDetail({ ...of, state: 'in-force', appliesToPublicProject: false }, 12)] });
+    assertOffer(it, '10a', []);
+  });
+
+  test(`${what}: the rule is not in force: its state, also with an approval for public projects`, () => {
+    for (const publicApproval of [null, PUBLIC_YES]) {
+      const it = start();
+      it.taken();
+      it.supply({ details: [ruleDetail({ ...of, state: 'ended', publicApproval }, 12)] });
+      if (it.row() === 11) it.press('go-on');
+      assertOffer(it, 12, []);
+    }
+  });
+
+  test(`${what}: the rule was stopped: row 8, also while its tile is still there`, () => {
+    for (const rules of [[], [{ ...of, state: 'in-force' }]]) {
+      const it = start();
+      it.taken();
+      it.supply({ rules: read(rules), details: [ruleDetail(of, 12, 'gone')] });
+      assertOffer(it, 8, []);
+    }
+  });
+}
+
+test('the own project is private or not known from the start: the question is over at once', () => {
+  for (const [value, row] of [[false, '10a'], [null, '11a']]) {
+    const it = openedRule(own, {}, flag(DOCS_SITE, value));
+    it.press('ask-public');
+    it.supply({ previews: [preview(own, 6)] });
+    it.taken();
+    assertOffer(it, row, []);
+    it.supply(flag(DOCS_SITE, true));
+    assertOffer(it, 11, ['go-on'], 'public now: a change, then the question');
+    it.press('go-on');
+    assertOffer(it, 15, ['give-to-public']);
+  }
+});
+
+test('"Give it to public projects": a preview that is there is shown at once, and an old failure does not end the read', () => {
+  const there = openedRule(own, {}, { previews: [preview(own, 3)] });
+  there.press('ask-public');
+  assert.deepEqual(there.taken(), [READ(own)]);
+  assertOffer(there, 15, ['give-to-public']);
+  const failed = openedRule(own, {}, { previews: [preview(own, 3, 'unread')] });
+  failed.press('ask-public');
+  assert.deepEqual(failed.taken(), [READ(own)]);
+  assertOffer(failed, 14, []);
+  failed.supply({});
+  assertOffer(failed, 14, [], 'the same failure again');
+  failed.supply({ previews: [preview(own, 8, 'unread')] });
+  assertOffer(failed, 14, ['read-again'], 'this read failed too');
+});
+
+// ---- a lost approval that was stored ----
+
+const EVE = { yes: true, by: 'Eve', at: '2026-12-30T09:40:00Z' };
+const byEve = (of, over = {}) => ({ ...of, state: 'in-force', answer: EVE, ...over });
+/** The approval of a waiting rule was lost; `isClosed`: its modal was closed and opened again before the details came. */
+function lostApproval(of = waits, { details = {}, isClosed = false } = {}) {
+  const it = screen(view({ proposals: read([proposal(of)]), details: [detail(of, 5, details)] }));
+  it.open(of);
+  it.press('approve');
+  it.supply({ results: [result(of, 'approve', 9, { is: 'lost' })] });
+  if (isClosed) {
+    it.close();
+    it.open(of);
+  } else it.press('read-again');
+  it.taken();
+  return it;
+}
+
+for (const isClosed of [false, true]) {
+  test(`a lost approval was stored: the question takes the place of the modal${isClosed ? ', which was opened again' : ''}; it names who approved it`, () => {
+    const it = lostApproval(waits, { isClosed });
+    const now = byEve(waits, { reason: 'As it was read.' });
+    it.supply({ proposals: read([]), rules: read([now]), details: [detail(now, 12)] });
+    assert.deepEqual([it.session.modal?.is, it.session.modal?.version, it.session.modal?.approved, it.session.modal?.takenAway], ['public', waits.id, EVE, false]);
+    assert.deepEqual([it.focus, it.taken(), it.messages()], [START, [], []], 'nothing is sent by itself, and the message waits');
+    assertOffer(it, 14, ['read-again']);
+    it.supply({ previews: [preview(waits, 13)] });
+    assertOffer(it, 15, ['give-to-public']);
+    it.close();
+    assert.deepEqual(it.messages(), [`9: ${waits.text}`]);
+    it.press('close-message', { message: 9 });
+    assert.deepEqual(it.messages(), [], 'it is a short message');
+  });
+}
+
+test('a lost approval was stored: whether public projects lost a rule is as it was when the approval was sent', () => {
+  const inForce = approved({ rule: waits.rule, appliesToPublicProject: true, publicApproval: PUBLIC_YES });
+  for (const [details, takenAway] of [[{ inForce }, true], [{ inForce: { ...inForce, publicApproval: null } }, false]]) {
+    const it = lostApproval(waits, { details });
+    it.supply({ details: [detail(byEve(waits), 12)] });
+    assert.deepEqual([it.session.modal?.is, it.session.modal?.takenAway], ['public', takenAway]);
+  }
+});
+
+for (const [what, of, now] of [
+  ['a no', waits, byEve(waits, { state: 'rejected', answer: { ...EVE, yes: false } })],
+  ['public projects have their yes', waits, byEve(waits, { publicApproval: PUBLIC_YES })],
+  ['it applies to no public project', version(), byEve(version())],
+  ['it is not in force', waits, byEve(waits, { state: 'ended' })],
+]) {
+  test(`no question after a lost approval: ${what}`, () => {
+    const it = lostApproval(of);
+    it.supply({ details: [detail(now, 12)] });
+    assertOffer(it, 7, []);
+    it.close();
+    assert.deepEqual(it.messages(), []);
+  });
+}
+
+test('no question: nothing was lost, a rejection was lost, or the loss was there before the screen', () => {
+  const start = () => screen(view({ proposals: read([proposal(waits)]), details: [detail(waits, 5)] }));
+  const quiet = start();
+  quiet.open(waits);
+  const refusedOnce = start();
+  refusedOnce.open(waits);
+  refusedOnce.press('approve');
+  refusedOnce.supply({ results: [result(waits, 'approve', 9, { is: 'no-proof' })] });
+  const rejected = start();
+  rejected.open(waits);
+  rejected.press('reject');
+  rejected.press('confirm-reject');
+  rejected.supply({ results: [result(waits, 'reject', 9, { is: 'lost' })] });
+  const before = screen(view({ proposals: read([proposal(waits)]), details: [detail(waits, 5)], results: [result(waits, 'approve', 9, { is: 'lost' })] }));
+  before.open(waits);
+  for (const [name, it] of Object.entries({ quiet, refusedOnce, rejected, before })) {
+    it.taken();
+    it.supply({ details: [detail(byEve(waits), 12)] });
+    assertOffer(it, 7, [], name);
+  }
+});
+
+test('"Approve without the public project": what public projects lose with it is remembered for the question', () => {
+  const ends = [{ id: 'v-same', version: approved({ id: 'v-same', rule: 'r-same', project: { ...DOCS_SITE }, appliesToPublicProject: true, publicApproval: PUBLIC_YES }), waiting: null }];
+  const it = screen(view({ proposals: read([proposal(ownAfter)]), details: [detail(ownAfter, 5, { ends })], previews: [preview(ownAfter, 6)] }));
+  it.open(ownAfter);
+  it.press('approve');
+  it.supply({ results: [result(ownAfter, 'approve', 9, refused('separate-yes'))] });
+  it.press('approve-without');
+  it.supply({ results: [result(ownAfter, 'approve', 12, { is: 'stored', version: ownStored })] });
+  assert.deepEqual([it.session.modal?.is, it.session.modal?.takenAway], ['public', true]);
+});
+
 // ---- the public flags belong to the preview ----
 
 const withPrivate = [variant(own, { projects: [DOCS_SITE, WEBSHOP] })];
@@ -437,11 +614,18 @@ for (const [what, content] of [
   ['has only a part for later projects', [variant(own, { projects: [] })]],
 ]) {
   for (const value of [false, null]) {
-    test(`the preview ${what}, and the project of the rule is ${value === null ? 'not in the list any more' : 'private now'}: a change`, () => {
+    test(`the preview ${what}, and the project of the rule is ${value === null ? 'not in the list any more: a change, then nothing to give' : 'private now: the question is over'}; back again: it is asked`, () => {
       for (const it of [asked(content), askedForOne(content)]) {
         assertOffer(it, 15, ['give-to-public']);
         it.supply(flag(DOCS_SITE, value));
-        assertOffer(it, 11, ['go-on']);
+        if (value === null) {
+          assertOffer(it, 11, ['go-on']);
+          it.press('go-on');
+          assertOffer(it, '11a', []);
+          it.supply(flag(DOCS_SITE, true));
+          assertOffer(it, 11, ['go-on'], 'another change');
+          it.press('go-on');
+        } else assertOffer(it, '10a', []);
         it.supply(flag(DOCS_SITE, true));
         assertOffer(it, 15, ['give-to-public']);
         it.supply(flag(STARTER_KIT, false));
@@ -466,9 +650,9 @@ test('the question remembers whether public projects lost a rule with the approv
 
 test('in random sequences the screen offers and sends exactly what data-model.md says, for approved rules and the question', () => {
   const counts = {};
-  for (let seed = 1; seed <= 600; seed += 1) runAnswers(seed, ['rule'], 40, counts);
+  for (let seed = 1; seed <= 800; seed += 1) runAnswers(seed, ['rule'], 40, counts);
   for (let seed = 1; seed <= 400; seed += 1) runAnswers(seed, ['proposal', 'rule'], 60, counts);
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15]) assert.ok(counts[`R${row}`] > 50, `row ${row} of an approved rule came up: ${JSON.stringify(counts)}`);
-  for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15]) assert.ok(counts[`U${row}`] > 50, `row ${row} of the question came up: ${JSON.stringify(counts)}`);
+  for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, '10a', 11, '11a', 12, 14, 15]) assert.ok(counts[`U${row}`] > 50, `row ${row} of the question came up: ${JSON.stringify(counts)}`);
   assert.ok(counts.stop > 300 && counts['give-to-public'] > 500, JSON.stringify(counts));
 });

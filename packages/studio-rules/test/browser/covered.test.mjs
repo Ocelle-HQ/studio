@@ -5,8 +5,17 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { sameItem } from '../../src/logic/differences.ts';
 import { sentEvents, startGallery, supply } from '../support/gallery.mjs';
-import { DOCS_SITE, PUBLIC_YES, STARTER_KIT, WEBSHOP, approved, changesOf, detail, hiddenIn, preview, projects, proposal, publicVersion, read, variant, version, view } from '../support/data.mjs';
-import { count, marksOf, modal, modalText, openScreen, openTile, press, theOne } from '../support/screen.mjs';
+import * as dataHelpers from '../support/data.mjs';
+import { DOCS_SITE, STARTER_KIT, WEBSHOP, approved, detail, preview, projects, proposal, publicVersion, read, variant, version, view } from '../support/data.mjs';
+import * as screenHelpers from '../support/screen.mjs';
+import { count, modal, modalText, openScreen, openTile, press, theOne } from '../support/screen.mjs';
+
+// The base of this phase does not have all helpers. So the new ones are looked up when a test uses them, not while the file
+// loads: there each test runs, and fails for what the screen does not do.
+const { PUBLIC_YES } = dataHelpers;
+const changesOf = (...of) => dataHelpers.changesOf(...of);
+const hiddenIn = (...of) => dataHelpers.hiddenIn(...of);
+const marksOf = (...of) => screenHelpers.marksOf(...of);
 
 let gallery;
 before(async () => {
@@ -47,10 +56,10 @@ test('the projects of a preview are named when they are not only the project of 
     await theOne(page, 'button', 'Approve');
     includes(await modalText(page), 'webshop');
     await supply(page, { view: { ...data, projects: projects({ [WEBSHOP.id]: false }) } });
-    includes(await modalText(page), 'This rule changed while it was open', 'webshop is private now.');
+    includes(await modalText(page), 'This rule has changed', 'webshop is private now.');
     await press(page, 'Go on with the new state');
     const words = await modalText(page);
-    lacks(words, 'This rule changed while it was open');
+    lacks(words, 'This rule has changed');
     includes(words, 'webshop');
     await theOne(page, 'button', 'Approve');
   }, [variant(own, { projects: [DOCS_SITE, WEBSHOP].map(named) })]);
@@ -208,7 +217,7 @@ test('each part that the comparison counts as a change is visible: the words of 
         if (actions.includes('Go on with the new state')) await press(page, 'Go on with the new state');
       }
       const words = await modalText(page);
-      lacks(words, 'This rule changed while it was open');
+      lacks(words, 'This rule has changed');
       return words;
     };
     const before = await wordsFor(base);
@@ -252,7 +261,7 @@ test('a change without a visible part says so; one that can be seen, and one of 
       order += 1;
       await supply(page, { view: dataOf(order, over, flags) });
       const words = await modalText(page);
-      includes(words, 'This rule changed while it was open', 'Read it before you answer.');
+      includes(words, 'This rule has changed', 'Read it before you answer.');
       assert.equal(words.includes(NOT_SHOWN_HERE), isSaid, words);
       await supply(page, { view: dataOf((order += 1)) });
       await theOne(page, 'button', 'Approve');
@@ -386,7 +395,7 @@ for (const [what, flag, says, place] of [
       await openTile(page, '');
       includes(await modalText(page), 'The project is public, so everyone can read the rule there.', 'docs-site, a public project', 'Public project');
       await supply(page, { view: { ...data, projects: projects({ [DOCS_SITE.id]: flag }) } });
-      includes(await modalText(page), 'This rule changed while it was open', says);
+      includes(await modalText(page), 'This rule has changed', says);
       await press(page, 'Go on with the new state');
       const { text, facts } = await modal(page);
       assert.equal(facts['Counts for'], place);

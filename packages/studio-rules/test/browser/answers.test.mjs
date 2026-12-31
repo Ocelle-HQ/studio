@@ -3,8 +3,19 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { sentEvents, startGallery, supply } from '../support/gallery.mjs';
-import { DOCS_SITE, PUBLIC_YES, STARTER_KIT, approved, detail, five, forDocs, preview, proposal, publicVersion, read, refused, result, ruleDetail, version, view } from '../support/data.mjs';
-import { atRest, count, modal, modalText, openRule, openScreen, openTile, press, showApproved, tiles } from '../support/screen.mjs';
+import * as dataHelpers from '../support/data.mjs';
+import { DOCS_SITE, STARTER_KIT, approved, detail, five, preview, proposal, publicVersion, read, result, version, view } from '../support/data.mjs';
+import * as screenHelpers from '../support/screen.mjs';
+import { atRest, count, modal, modalText, openScreen, openTile, press, tiles } from '../support/screen.mjs';
+
+// The base of this phase does not have all helpers. So the new ones are looked up when a test uses them, not while the file
+// loads: there each test runs, and fails for what the screen does not do.
+const { PUBLIC_YES } = dataHelpers;
+const refused = (...of) => dataHelpers.refused(...of);
+const forDocs = (...of) => dataHelpers.forDocs(...of);
+const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
+const openRule = (...of) => screenHelpers.openRule(...of);
+const showApproved = (...of) => screenHelpers.showApproved(...of);
 
 let gallery;
 before(async () => {
@@ -22,17 +33,17 @@ const lacks = (text, ...parts) => {
 };
 const WARNING = 'This rule has a character you cannot see';
 const next = version({ id: 'v-tests-2', number: 2, text: 'A newer text.' });
-const NEWER = refused('newer-version', { next: { kind: 'proposal', id: next.id } });
-const NOBODY_SAID = refused('something-new');
+const NEWER = () => refused('newer-version', { next: { kind: 'proposal', id: next.id } });
+const NOBODY_SAID = () => refused('something-new');
 
-/** A yes went out for the first rule, and `outcome` came back while its modal was open, or after closing. */
+/** A yes went out for the first rule, and `outcome()` came back while its modal was open, or after closing. */
 const answered = (outcome, use, { isClosed = false, more = {} } = {}) =>
   openScreen(gallery, { view: DATA }, async (page) => {
     await openTile(page, first.text);
     await press(page, 'Approve');
     if (isClosed) await page.keyboard.press('Escape');
     await atRest(page);
-    const data = { ...DATA, results: [result(first, 'approve', 9, outcome)], ...more };
+    const data = { ...DATA, results: [result(first, 'approve', 9, outcome())], ...more };
     await supply(page, { view: data });
     return use(page, data);
   });
@@ -41,23 +52,23 @@ const above = (page) => page.locator('studio-rules-screen ocelle-notice:visible'
 /** By result: the words that must be there, and the actions of the modal. */
 const BOTH = ['Approve', 'Reject'];
 const RESULTS = [
-  ['a proof is needed', { is: 'proof' }, ['Studio asks for your password in its own window'], []],
-  ['the proof was not given', { is: 'no-proof' }, ['Nothing was sent to your agents'], BOTH],
-  ['lost', { is: 'lost' }, ['Studio does not know if your answer arrived'], ['Read it again']],
-  ['the check failed', { is: 'not-checked' }, ['Studio does not know if your answer arrived', 'Checking it did not work.'], ['Read it again']],
+  ['a proof is needed', () => ({ is: 'proof' }), ['Studio asks for your password in its own window'], []],
+  ['the proof was not given', () => ({ is: 'no-proof' }), ['Nothing was sent to your agents', 'Your answer did not count.', 'You can answer again.'], BOTH],
+  ['lost', () => ({ is: 'lost' }), ['Studio does not know if your answer arrived'], ['Read it again']],
+  ['the check failed', () => ({ is: 'not-checked' }), ['Studio does not know if your answer arrived', 'Checking it did not work.'], ['Read it again']],
   ['a newer version', NEWER, ['There is a newer version of this rule'], ['Read it again']],
-  ['the record changed', refused('record-changed'), ['The decision record changed'], ['Read it again']],
-  ['stopped or replaced', refused('rule-ended'), ['This rule was stopped or replaced'], ['Write it as a new rule']],
-  ['answered already, yes', refused('answered', { answer: { yes: true, by: 'Eve', at: '2026-12-30T09:40:00Z' } }), ['This rule was already answered', 'Approved by Eve, Today, 10:40.'], []],
-  ['answered already, no', refused('answered', { answer: { yes: false, by: 'Eve', at: '2026-12-29T09:40:00Z' } }), ['This rule was already answered', 'Rejected by Eve, 29 December, 10:40.'], []],
-  ['the question was answered', refused('question-answered', { yes: true, by: 'Eve', at: '2026-12-29T09:40:00Z' }), ['This question was already answered', 'Eve'], []],
-  ['a replaced rule does not count any more', refused('replaced-not-in-force'), ['A rule that this one replaces does not count any more'], ['Write it as a new rule', 'Reject']],
-  ['it counts in fewer places', refused('reach'), ['This rule counts in fewer places than the rule it replaces'], ['Reject']],
-  ['wait, in seconds', refused('wait', { seconds: 30 }), ['Kiblet needs a short break before your next try', 'Try again in 30 seconds.'], BOTH],
-  ['wait, in minutes', refused('wait', { seconds: 200 }), ['Try again in 4 minutes.'], BOTH],
-  ['another refusal', refused('something-else'), ['Kiblet did not take your answer', 'Your answer was not stored.'], BOTH],
+  ['the record changed', () => refused('record-changed'), ['The decision record changed'], ['Read it again']],
+  ['stopped or replaced', () => refused('rule-ended'), ['This rule was stopped or replaced'], ['Write it as a new rule']],
+  ['answered already, yes', () => refused('answered', { answer: { yes: true, by: 'Eve', at: '2026-12-30T09:40:00Z' } }), ['This rule was already answered', 'Approved by Eve, Today, 10:40.'], []],
+  ['answered already, no', () => refused('answered', { answer: { yes: false, by: 'Eve', at: '2026-12-29T09:40:00Z' } }), ['This rule was already answered', 'Rejected by Eve, 29 December, 10:40.'], []],
+  ['the question was answered', () => refused('question-answered', { yes: true, by: 'Eve', at: '2026-12-29T09:40:00Z' }), ['This question was already answered', 'Eve'], []],
+  ['a replaced rule does not count any more', () => refused('replaced-not-in-force'), ['A rule that this one replaces does not count any more'], ['Write it as a new rule', 'Reject']],
+  ['it counts in fewer places', () => refused('reach'), ['This rule counts in fewer places than the rule it replaces'], ['Reject']],
+  ['wait, in seconds', () => refused('wait', { seconds: 30 }), ['Kiblet needs a short break', 'Your answer was not stored.', 'Try again in 30 seconds.'], BOTH],
+  ['wait, in minutes', () => refused('wait', { seconds: 200 }), ['Try again in 4 minutes.'], BOTH],
+  ['another refusal', () => refused('something-else'), ['Kiblet did not take your answer', 'Your answer was not stored.'], BOTH],
   ['a refusal that nobody knows', NOBODY_SAID, ['Kiblet did not take your answer'], BOTH],
-  ['an outcome that nobody knows', { is: 'something-new' }, ['Studio does not know if your answer arrived'], ['Read it again']],
+  ['an outcome that nobody knows', () => ({ is: 'something-new' }), ['Studio does not know if your answer arrived'], ['Read it again']],
 ];
 for (const [what, outcome, words, actions] of RESULTS) {
   test(`${what}: its sentence and its actions, in the modal and above the tabs`, async () => {
@@ -73,7 +84,7 @@ for (const [what, outcome, words, actions] of RESULTS) {
       const notices = await above(page);
       assert.equal(notices.length, 1, JSON.stringify(notices));
       includes(notices[0], ...words, first.text);
-      const isProof = outcome.is === 'proof';
+      const isProof = outcome().is === 'proof';
       assert.equal(await count(page, 'button', 'Open this rule'), isProof ? 0 : 1);
       const marked = (await tiles(page)).filter(({ text }) => text.includes('Not answered'));
       assert.deepEqual(marked.map(({ id }) => id), isProof ? [] : [first.id], 'the tag is on this tile and on no other');
@@ -82,7 +93,7 @@ for (const [what, outcome, words, actions] of RESULTS) {
 }
 
 test('the sign-in ended with the answer: sign in again; then it says that nothing was stored, and the answers are back', async () => {
-  await answered({ is: 'signed-out' }, async (page) => {
+  await answered(() => ({ is: 'signed-out' }), async (page) => {
     await supply(page, { status: 'signed-out' });
     assert.deepEqual((await modal(page)).actions, ['Sign in again']);
     await supply(page, { status: 'ready' });
@@ -98,7 +109,7 @@ test('the sign-in ended with the answer: sign in again; then it says that nothin
 });
 
 test('a proof was needed and was given: the answer is on its way again, and nothing is sent', async () => {
-  await answered({ is: 'proof' }, async (page, data) => {
+  await answered(() => ({ is: 'proof' }), async (page, data) => {
     const before = (await sentEvents(page)).length;
     await supply(page, { view: { ...data, results: [result(first, 'approve', 12, { is: 'sent' })] } });
     const open = await modal(page);
@@ -109,7 +120,7 @@ test('a proof was needed and was given: the answer is on its way again, and noth
 });
 
 test('lost: "Read it again" sends its event; if the rule is gone then, the modal says that nobody can tell how it was answered', async () => {
-  await answered({ is: 'lost' }, async (page, data) => {
+  await answered(() => ({ is: 'lost' }), async (page, data) => {
     await press(page, 'Read it again');
     const { name, detail: sent } = (await sentEvents(page)).at(-1);
     assert.deepEqual([name, sent], ['studio-rules-open-item', { kind: 'proposal', id: first.id }]);
@@ -133,7 +144,7 @@ test('a newer version: the modal shows it and what happened, and its yes is for 
     await answered(NEWER, async (page) => {
       if (isClosed) await press(page, 'Open this rule');
       const open = await modal(page);
-      includes(open.text, next.text, 'There is a newer version of this rule', 'This rule changed while it was open');
+      includes(open.text, next.text, 'There is a newer version of this rule', 'This rule has changed');
       lacks(open.text, first.text);
       assert.deepEqual(open.actions, ['Go on with the new state']);
       await press(page, 'Go on with the new state');
@@ -162,15 +173,15 @@ test('the name of who answered has a hidden character: its mark, and the warning
     includes(words, WARNING, 'who answered it', 'right-to-left override');
     assert.ok(words.indexOf(WARNING) < words.indexOf('Approved by'), words);
   };
-  await answered(refused('answered', { answer }), check);
-  await answered(refused('question-answered', answer), async (page) => {
+  await answered(() => refused('answered', { answer }), check);
+  await answered(() => refused('question-answered', answer), async (page) => {
     const words = await modalText(page);
     assert.ok(words.includes(WARNING) && words.indexOf(WARNING) < words.indexOf('Answered with yes by'), words);
   });
 });
 
 test('"Open this rule" sends its event, and the message is gone after closing', async () => {
-  await answered(refused('reach'), async (page) => {
+  await answered(() => refused('reach'), async (page) => {
     const before = (await sentEvents(page)).length;
     await press(page, 'Open this rule');
     const sent = (await sentEvents(page)).slice(before);
@@ -230,7 +241,7 @@ test('it needs a separate yes: what public projects lose without it is said, and
     const open = await modal(page);
     includes(open.text, 'Public projects need a yes of their own for this rule', 'The project is public. Studio asks you about it next.');
     lacks(open.text, 'everyone can read the rule there');
-    includes(await lost(page), 'Rule v-same.', 'Rule v-starter.', 'They get the new one only after a separate yes.');
+    includes(await lost(page), 'Rule v-same.', 'Rule v-starter.', 'Only the project of this rule gets the new one, after a separate yes. The others lose the old one.');
     assert.deepEqual(open.actions, ['Approve without the public project', 'Reject']);
     await press(page, 'Approve without the public project');
     assert.deepEqual((await sentEvents(page)).at(-1).detail, { version: own.id, publicStatement: false, shown: { detail: 5, preview: null } });
@@ -286,7 +297,7 @@ test('no state of an answer has a field to fill in or asks to type a password, i
     const words = await page.evaluate(() => globalThis.rulesGallery.words());
     assert.doesNotMatch(words, /(type|enter|give|fill in|write) (your|the|a) password/i, what);
   };
-  for (const [what, outcome] of [...RESULTS, ['signed-out', { is: 'signed-out' }], ['separate-yes', refused('separate-yes')]]) {
+  for (const [what, outcome] of [...RESULTS, ['signed-out', () => ({ is: 'signed-out' })], ['separate-yes', () => refused('separate-yes')]]) {
     await answered(outcome, (page) => check(page, what));
     await answered(outcome, (page) => check(page, `${what}, closed`), { isClosed: true });
   }
