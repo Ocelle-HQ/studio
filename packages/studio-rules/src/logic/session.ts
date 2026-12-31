@@ -12,6 +12,7 @@ import { reachOf } from './publicreach.ts';
 import { isLoss, leave, namesOf, noteShown } from './results.ts';
 import {
   hasTabs,
+  highest,
   keyOf,
   NEW_STATE,
   NOTHING_AWAITED,
@@ -24,7 +25,7 @@ import {
   tilesOf,
   without,
 } from './state.ts';
-import { cutMessages } from './tocome.ts';
+import { cutMessages, noteKnown } from './tocome.ts';
 import type { Action, Followed, OfRule, ScreenData, ScreenSession, SessionEvent, Step } from './state.ts';
 
 export { offers } from './offers.ts';
@@ -32,9 +33,6 @@ export { createSession } from './state.ts';
 
 /** These end when the person goes on with a changed state. */
 const UNTIL_GOING_ON = new Set<Refusal['why'] | undefined>([...NEW_STATE, 'replaced-not-in-force', 'reach', 'separate-yes']);
-
-const highest = (view: RulesView | null): number =>
-  view === null ? -Infinity : Math.max(-Infinity, ...[...view.details, ...view.previews, ...view.results].map(({ order }) => order));
 
 function close(session: ScreenSession): Step {
   const { modal, opener, from } = session;
@@ -224,7 +222,7 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
 /** The next state after an event, at most one intent, and where the focus goes. */
 export function step(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {
   const next = stepOf(before, event, data);
-  return { ...next, session: cutMessages(noteShown(next.session), data.view, before) };
+  return { ...next, session: cutMessages(noteKnown(noteShown(next.session), data.view, before), data.view, before) };
 }
 
 function stepOf(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {

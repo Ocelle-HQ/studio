@@ -89,6 +89,13 @@ export interface Standing extends Followed {
   isOver: boolean;
 }
 
+/** One thing that stays known of a version, and the number of what said so last (data-model.md). */
+export interface Known {
+  /** `proposal`: it can still be answered. `rule`: it counts. `public`: a yes for public projects can still come to it. */
+  isOpen: boolean;
+  order: number;
+}
+
 /** The session with what the function needs from one step to the next. */
 export interface ScreenSession extends Session {
   /** The status that is on the screen; null before the first data. */
@@ -105,8 +112,14 @@ export interface ScreenSession extends Session {
   lists: Record<string, number | null>;
   /** The items that were gone after a loss, with the answer that was lost: nobody can tell what came of it. */
   unsure: Record<string, Sent['action']>;
-  /** The stored yeses for public projects, by the version: the number of the result. */
-  gave: Record<string, number>;
+  /** What was read of each version, by `proposal:`, `rule:` or `public:` and its id; what is not there is open. */
+  known: Record<string, Known>;
+  /** The approved versions that details showed, by id. */
+  readRules: Record<string, RuleVersion>;
+  /** By approved version: the newer one that a refusal named, until that counts; null after it. */
+  next: Record<string, { id: string | null; order: number }>;
+  /** The list of approved rules that was noted there last. */
+  noted: RulesView['rules'] | null;
   /** What the person asked to read again counts as being read until its number is greater than this one. */
   awaited: { detail: number | null; preview: number | null };
   /** The rule that the open modal is about, as its tile has it; the public-projects modal can stand for a waiting one. */
@@ -148,7 +161,10 @@ export function createSession(): ScreenSession {
     around: [],
     lists: {},
     unsure: {},
-    gave: {},
+    known: {},
+    readRules: {},
+    next: {},
+    noted: null,
     awaited: NOTHING_AWAITED,
     from: null,
     given: null,
@@ -206,6 +222,10 @@ const KNOWN_REFUSALS: ReadonlySet<Refusal['why']> = new Set([
 export const isLost = ({ outcome }: Result): boolean => !['sent', 'proof', 'no-proof', 'refused', 'stored', 'not-stored', 'signed-out'].includes(outcome.is);
 
 export const NEW_STATE = new Set<Refusal['why'] | undefined>(['newer-version', 'record-changed']);
+
+/** The greatest number that is known. */
+export const highest = (view: RulesView | null): number =>
+  view === null ? -Infinity : Math.max(-Infinity, ...[...view.details, ...view.previews, ...view.results].map(({ order }) => order));
 
 /** The details are there: read, or read and gone. */
 export const isThere = (detail: Detail | null): detail is Detail => detail !== null && detail.content !== 'reading' && detail.content !== 'unread';

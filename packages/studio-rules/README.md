@@ -23,8 +23,10 @@ package itself.
 - **What may still be promised.** A sentence, a heading or a tag speaks of a yes, or of something that is still to come,
   only while that can come. `src/logic/tocome.ts` decides it for every modal, message and tile: `canCome()` whether an
   answer can still come, `saysYet()` whether the tile and the modals say who does not get an approved rule yet. After an
-  answer they do not, until its result decides no longer. A new sentence of this kind also goes into the list in
-  `test/browser/to-come.test.mjs`; its test fails until it is there.
+  answer they do not, until its result decides no longer. `noteKnown()` keeps in one place whether a waiting
+  version can still be answered, whether an approved one still counts, and whether a yes for public projects can still
+  come: what was read stays known, a new read without content or an old list takes nothing back. A new sentence of this
+  kind also goes into the list in `test/browser/to-come.test.mjs`; its test fails until it is there.
 - **Messages say little.** What was stored is always true; what follows from it is not. `cutMessages()` marks a message as
   `isCut` as soon as anything else is known of its rule, and nothing takes the mark away. It then says only what happened.
   After the question about public projects the message about the approval is always cut.

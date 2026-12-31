@@ -85,7 +85,6 @@ export function takeResult(session: ScreenSession, result: Result, view: RulesVi
   if (!(target in next.waitingFor) && (own === undefined || own.isOver)) {
     next.standing = { ...next.standing, [target]: { ...sent, result, signedInAgain: false, isShown: false, isOver: false } };
   }
-  if (outcome.is === 'stored' && result.action === 'give-to-public' && subject.kind === 'rule') next.gave = { ...next.gave, [subject.id]: result.order };
   // A stored answer still decides: a tile that is not gone yet must not offer a second yes.
   if (outcome.is === 'stored') return isFirst && !isOpen ? next : takeStored(next, sent, result, isOpen);
   if (!isOpen) return { ...next, later: [...next.later, message] };

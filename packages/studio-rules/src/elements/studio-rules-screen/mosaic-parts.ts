@@ -32,14 +32,14 @@ const place = ({ project }: RuleVersion): TemplateResult => (project === null ? 
 type Tag = readonly ['neutral' | 'info' | 'warning' | 'danger', string];
 
 /** The tags of a waiting or an approved rule. */
-function tagsOf(kind: ItemKind, item: RuleVersion | Proposal, session: ScreenSession, view: RulesView): Tag[] {
+function tagsOf(kind: ItemKind, item: RuleVersion | Proposal, session: ScreenSession): Tag[] {
   const { marked, unmarked } = hiddenFields(item);
   const tags: (Tag | false)[] = [
     isNotAnswered(session, { kind, id: item.id }) && ['danger', words.TAG_NOT_ANSWERED],
     item.priority === 'P0' && ['danger', words.HIGH_PRIORITY],
     'hasVersionInForce' in item && item.hasVersionInForce !== null && (item.hasVersionInForce ? ['info', words.TAG_CHANGE] : ['neutral', words.TAG_NEW]),
     item.project?.public === true && ['warning', words.TAG_PUBLIC],
-    kind === 'rule' && saysYet(item, session, view) && ['info', item.project === null ? words.ONLY_PRIVATE : words.NO_PROJECT_YET_TAG],
+    kind === 'rule' && saysYet(item, session) && ['info', item.project === null ? words.ONLY_PRIVATE : words.NO_PROJECT_YET_TAG],
     marked.length + unmarked.length > 0 && ['warning', words.TAG_CHECK],
   ];
   return tags.filter((tag) => tag !== false);
@@ -57,7 +57,7 @@ function tile(kind: 'proposal' | 'rule', item: RuleVersion | Proposal, session: 
     @ocelle-action-row-activate=${() => act({ is: 'open-item', kind, id: item.id })}
     >${exactText(pieces, 'brackets')}<span slot="description" data-ends><span>${place(item)}</span> <span data-date>${when}</span></span>
     ${cut ? html`<span slot="description">${words.SHORTENED}</span>` : nothing}
-    ${tagsOf(kind, item, session, view).map(([status, name]) => html`<ocelle-pill-tag slot="tags" status=${status}>${name}</ocelle-pill-tag>`)}</ocelle-action-row
+    ${tagsOf(kind, item, session).map(([status, name]) => html`<ocelle-pill-tag slot="tags" status=${status}>${name}</ocelle-pill-tag>`)}</ocelle-action-row
   >`;
 }
 

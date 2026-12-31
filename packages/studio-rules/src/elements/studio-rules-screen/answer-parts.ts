@@ -144,7 +144,7 @@ function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVi
       if (item?.kind !== 'proposal' || version?.answer == null) return null;
       // While no preview gave the flag of its project, the list of projects does.
       const flag = flagNow(version, session);
-      const isOpen = version.answer.yes && awaitsPublicYes(version, flag === undefined ? flagIn(version, view) : flag) && saysYet(version, session, view);
+      const isOpen = version.answer.yes && awaitsPublicYes(version, flag === undefined ? flagIn(version, view) : flag) && saysYet(version, session);
       return [words.ALREADY_ANSWERED, html`${answeredBy(version.answer, view)}${isOpen ? html` ${version.project === null ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}` : nothing}`];
     }
     case 8:
@@ -234,8 +234,11 @@ export function answerState(session: ScreenSession, view: RulesView, of: Of, isV
   return html`${hiddenHere(row, session, told, isNamed)}${about}${said === null ? nothing : notice(said, rowKey(row, session, result), row === 1 || row === 9 ? 'neutral' : 'warning')}`;
 }
 
+/** What the person went on with, if it is of this version: after a refusal for a newer one it is of the one before. */
+export const ownContent = <T extends { version: RuleVersion }>(content: T | null, id: string): T | null => (content?.version.id === id ? content : null);
+
 /** The body of a modal that has nothing to show of its rule. */
-export const withoutText = (state: Part): Part => html`<div data-modal><div data-start tabindex="-1" autofocus>${state}</div></div>`;
+export const withoutText = (state: Part): Part => html`<div data-modal><div data-start data-stack tabindex="-1" autofocus>${state}</div></div>`;
 
 /** What a confirmation asks, with the text that it is about; `more` follows it. */
 export function confirmation(question: string, version: RuleVersion, more: Part = nothing): Part {

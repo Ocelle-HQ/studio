@@ -9,9 +9,9 @@ import { ruleContent } from '../../logic/differences.ts';
 import { offers } from '../../logic/offers.ts';
 import type { Row } from '../../logic/offers.ts';
 import type { ScreenSession } from '../../logic/state.ts';
-import { canCome, saysYet } from '../../logic/tocome.ts';
+import { canComeTo, isStillOpen, saysYet } from '../../logic/tocome.ts';
 import type { RuleDetail, RulesView, RuleVersion } from '../../types.ts';
-import { answerState, buttons, confirmation, withoutText } from './answer-parts.ts';
+import { answerState, buttons, confirmation, ownContent, withoutText } from './answer-parts.ts';
 import type { ModalParts } from './answer-parts.ts';
 import { factList, hiddenFields, links, list, otherRule, place, priority, section, source, warning, wordForWord } from './content-parts.ts';
 import type { Part } from './content-parts.ts';
@@ -21,8 +21,8 @@ import type { Act } from './state-parts.ts';
 function content(version: RuleVersion, waiting: RuleDetail['waiting'], view: RulesView, row: Row | null, session: ScreenSession): [Part, Part] {
   const { answer, publicApproval } = version;
   const when = (at: string): string => dateText(at, view.now, view.timeZone);
-  const isOpen = canCome('rule', version, row);
-  const isYet = saysYet(version, session, view, row);
+  const isOpen = canComeTo(session, 'rule', version.id, version, row);
+  const isYet = saysYet(version, session, row);
   // What public projects have, or do not have yet, is said only of a version that counts.
   const counts = isOpen || (row === 7 && version.state === 'in-force');
   const publicProjects: (readonly [string, Part])[] = !version.appliesToPublicProject
@@ -56,7 +56,7 @@ function content(version: RuleVersion, waiting: RuleDetail['waiting'], view: Rul
       [words.COMES_FROM, source(version.source)],
     ])}
     ${version.links.length > 0 ? section(words.LINKS, links(version.links)) : nothing}
-    ${waiting === null || !isOpen ? nothing : section(words.WAITS_FOR_IT, otherRule(waiting.version))}`,
+    ${waiting === null || !isOpen || !isStillOpen(session, 'proposal', waiting.id) ? nothing : section(words.WAITS_FOR_IT, otherRule(waiting.version))}`,
   ];
 }
 
@@ -71,12 +71,12 @@ export function ruleModal(session: ScreenSession, view: RulesView, act: Act): Mo
   if (session.modal?.is !== 'item') return null;
   const { id, step } = session.modal;
   const { last } = session;
-  const read = ruleContent(session.shown) ?? (last !== null && 'waiting' in last ? last : null) ?? ruleContent(session.agreed);
+  const read = ruleContent(session.shown) ?? (last !== null && 'waiting' in last ? last : null) ?? ownContent(ruleContent(session.agreed), id);
   const version = read?.version ?? ('items' in view.rules ? view.rules.items.find((each) => each.id === id) : undefined);
   const footer = buttons(session, act);
   if (step !== 'read' && version !== undefined) {
     const waiting = read?.waiting ?? null;
-    const more = waiting === null ? nothing : html`<ocelle-card inset density="compact" data-waiting><div data-stack="close"><div>${words.WAITS_AND_GOES}</div>${otherRule(waiting.version)}</div></ocelle-card>`;
+    const more = waiting === null || !isStillOpen(session, 'proposal', waiting.id) ? nothing : html`<ocelle-card inset density="compact" data-waiting><div data-stack="close"><div>${words.WAITS_AND_GOES}</div>${otherRule(waiting.version)}</div></ocelle-card>`;
     return { label: words.STOP_QUESTION, footer, body: confirmation(words.STOP_MORE, version, more) };
   }
   const state = answerState(session, view, words.OF_APPROVED, () => isVisible(session, view));
