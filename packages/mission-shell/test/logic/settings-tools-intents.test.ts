@@ -100,6 +100,14 @@ const applyDetail = (tool: string, location: string): unknown => ({ schemaVersio
 const resetDetail = (tool: string): unknown => ({ schemaVersion: SCHEMA_VERSION, scope: 'device', reset: [`tools.${tool}.customLocation`] });
 const RESCAN = { schemaVersion: SCHEMA_VERSION };
 
+/**
+ * The failure codes a host can cause on every request kind (SC-009): `not-permitted` and `host-failed` (030's
+ * `hostMayAnswer`), `not-available` (the member is absent) and `malformed-answer` (the answer does not decode). A patch
+ * can also be answered with the validation codes; `cancelled` is browse's alone.
+ */
+const HOST_CODES = ['not-permitted', 'not-available', 'host-failed', 'malformed-answer'] as const;
+const PATCH_CODES = [...HOST_CODES, ...DECODE_CODES] as const;
+
 /** Runs `intent` and lets every answer arrive. */
 async function fire(session: SettingsPort, name: Parameters<NonNullable<SettingsPort['intent']>>[0], detail: unknown): Promise<void> {
   session.intent?.(name, detail);
@@ -388,6 +396,34 @@ describe("the shell's Apply check (FR-018)", () => {
     expect(rec.count('applyPreferencesPatch')).toBe(1);
   });
 
+  it('a relative candidate refused by the decode is a newer failed test: the earlier accepted test no longer allows it', async () => {
+    const { session, rec } = await visit();
+    await fire(session, 'studio-tool-test', testDetail(GIT, '/opt/git'));
+    await fire(session, 'studio-tool-test', testDetail(GIT, 'bin/git'));
+    expect(rec.count('testTool')).toBe(1);
+    await fire(session, 'studio-settings-patch', applyDetail(GIT, '/opt/git'));
+    expect(rec.count('applyPreferencesPatch')).toBe(0);
+    // Control: a new available test of the location allows it again.
+    await fire(session, 'studio-tool-test', testDetail(GIT, '/opt/git'));
+    await fire(session, 'studio-settings-patch', applyDetail(GIT, '/opt/git'));
+    expect(rec.count('applyPreferencesPatch')).toBe(1);
+  });
+
+  it('a successful apply uses up the accepted test: applying the same location again needs a new test', async () => {
+    const { session, rec } = await visit();
+    await fire(session, 'studio-tool-test', testDetail(GIT, '/opt/git'));
+    await fire(session, 'studio-settings-patch', applyDetail(GIT, '/opt/git'));
+    expect(rec.count('applyPreferencesPatch')).toBe(1);
+    expect(view(session).rows[GIT].applied).toBe(1);
+    await fire(session, 'studio-settings-patch', applyDetail(GIT, '/opt/git'));
+    expect(rec.count('applyPreferencesPatch')).toBe(1);
+    // Control: after a new available test it is sent again.
+    await fire(session, 'studio-tool-test', testDetail(GIT, '/opt/git'));
+    await fire(session, 'studio-settings-patch', applyDetail(GIT, '/opt/git'));
+    expect(rec.count('applyPreferencesPatch')).toBe(2);
+    expect(view(session).rows[GIT].applied).toBe(2);
+  });
+
   it('a failed apply keeps the accepted test: the failure is on the row, announced once, and Apply can be sent again', async () => {
     const { session, rec, controllable } = await visit();
     await fire(session, 'studio-tool-test', testDetail(GIT, '/opt/git'));
@@ -467,6 +503,65 @@ describe('row results placed on the row (FR-038 placement, SC-009)', () => {
     expect(view(session).inventory).toEqual(inventory);
     expect(view(session).rescanPending).toBe(false);
     expect(view(session).announcements).toEqual([{ seq: expect.any(Number), key: 'rescan-failed', code: 'host-failed' }]);
+  });
+});
+
+describe('every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009)', () => {
+  it.each(HOST_CODES)('a browse answered %s: on the row, announced once, browsed unchanged, no notice', async (code) => {
+    const { session, controllable } = await visit();
+    controllable.failWith('browse', code);
+    await fire(session, 'studio-tool-browse', browseDetail(GIT));
+    const row = view(session).rows[GIT];
+    expect(row.failure).toEqual({ kind: 'browse', code });
+    expect(row.pending).toBeNull();
+    expect(row.browsed).toBeNull();
+    expect(row.test).toBeNull();
+    expect(view(session).notice).toBeNull();
+    expect(view(session).announcements).toEqual([{ seq: expect.any(Number), key: 'browse-failed', tool: GIT, code }]);
+  });
+
+  it.each(PATCH_CODES)('an apply answered %s: on the row, announced once, not applied, no reads, no notice', async (code) => {
+    const { session, rec, controllable } = await visit();
+    await fire(session, 'studio-tool-test', testDetail(GIT, '/opt/git'));
+    const tested = view(session).rows[GIT].test;
+    const reads = rec.count('readToolInventory');
+    controllable.failWith('apply', code);
+    await fire(session, 'studio-settings-patch', applyDetail(GIT, '/opt/git'));
+    const row = view(session).rows[GIT];
+    expect(row.failure).toEqual({ kind: 'apply', code });
+    expect(row.applied).toBe(0);
+    expect(row.test).toEqual(tested);
+    expect(view(session).patchPending).toBe(false);
+    expect(view(session).notice).toBeNull();
+    expect(rec.count('readToolInventory')).toBe(reads);
+    expect(view(session).announcements.slice(1)).toEqual([{ seq: expect.any(Number), key: 'apply-failed', tool: GIT, code }]);
+  });
+
+  it.each(PATCH_CODES)('a reset answered %s: on the row, announced once, not reset, no reads, no notice', async (code) => {
+    const { session, rec, controllable } = await visit();
+    const reads = rec.count('readToolInventory');
+    controllable.failWith('reset', code);
+    await fire(session, 'studio-settings-patch', resetDetail(SPEC_KITTY));
+    const row = view(session).rows[SPEC_KITTY];
+    expect(row.failure).toEqual({ kind: 'reset', code });
+    expect(row.resetToAutomatic).toBe(0);
+    expect(view(session).patchPending).toBe(false);
+    expect(view(session).notice).toBeNull();
+    expect(rec.count('readToolInventory')).toBe(reads);
+    expect(view(session).announcements).toEqual([{ seq: expect.any(Number), key: 'reset-failed', tool: SPEC_KITTY, code }]);
+  });
+
+  it.each(HOST_CODES)('a rescan answered %s: a rescan notice, announced once, the inventory kept, no row failure', async (code) => {
+    const { session, controllable } = await visit();
+    const before = view(session);
+    controllable.failWith('rescan', code);
+    await fire(session, 'studio-tools-rescan', RESCAN);
+    expect(view(session).notice).toEqual({ kind: 'rescan', code });
+    expect(view(session).status).toBe('ready');
+    expect(view(session).inventory).toEqual(before.inventory);
+    expect(view(session).rows).toEqual(before.rows);
+    expect(view(session).rescanPending).toBe(false);
+    expect(view(session).announcements).toEqual([{ seq: expect.any(Number), key: 'rescan-failed', code }]);
   });
 });
 

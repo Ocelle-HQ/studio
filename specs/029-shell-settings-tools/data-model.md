@@ -65,11 +65,17 @@ unknown in the controller.
 | `offer(state): SectionOffer \| 'pending'` | sections offered for `{ projectOpen, inDevelopment }`; `'pending'` until the first capability resolution settles |
 | `onOfferChange(listener): () => void` | the offer became resolved (once) |
 | `enterTools(binding)` / `leaveTools()` / `projectChanged(binding)` | visit boundaries for External tools (FR-035); `binding: string \| null` |
+| `toolsRoute(tool)` | the route's tool (`string \| null`) on entry and on each route change within External tools; sets `ExternalToolsView.expandTool` (FR-041) |
 | `intent(name, detail)` | an External tools intent from the screen, forwarded by the intent table; `name` is one of the four External tools intents (030's `IntentName`, imported with `import type` from the mission-ui root, never the deep contract path; "Where types live"), `detail` is undecoded |
 | `decodeDiagnostics(detail): { tool?: string } \| null` | decodes a `studio-open-diagnostics` detail with 030's decoder (null when it does not decode, an unknown tool included) |
 | `toolsView(): ExternalToolsView` | the screen's current data (for the snapshot) |
 | `subscribe(listener)` | session state changed (the controller re-emits its snapshot) |
 | `destroy()` | release (called by `MissionShell.svelte` on destroy) |
+
+The External tools members (`enterTools`, `leaveTools`, `projectChanged`, `toolsRoute`, `intent`,
+`decodeDiagnostics`, `toolsView`) are optional in the TypeScript interface: a port without the section (the phase 1
+and 2 fake ports) still satisfies it, and the controller calls each member only when present. The real session
+(`createSettingsSession`) implements every member.
 
 `SectionOffer` = ordered list of offered `SettingsSection`s in sidebar order (General, Appearance, External tools,
 Diagnostics, Project settings, Dashboard layout). The settings landing section is its first element; empty means "no
@@ -193,6 +199,13 @@ Initial value (and value after `enterTools`): all `null`, counters 0.
   { candidate, outcome: { ok: false, code: 'invalid-value' } }` with an announcement, no request; any other decode
   failure → nothing. Then the capability and `offerAction` check (refusal shows nothing), then the repeat and pending
   checks (FR-021, FR-040), the shell Apply check (FR-018), then the entry point.
+- **toolsRoute(tool)**: `expandTool` = the tool when it is a known tool id, else `null`; `expandSeq` is bumped only
+  once an inventory of the visit has been accepted (before that, the first accepted inventory applies it) (FR-041).
+- **Shell Apply check (FR-018)**: an apply patch is sent only when `acceptedTest[tool]` is custom, `available`, of
+  the exact location, and its `issueOrder` is the newest issued for the tool. Two consequences of FR-018 and FR-023:
+  a relative candidate refused by the decode counts as a newer, failed test of the tool (it takes an issue order, so
+  an earlier accepted test no longer allows Apply), and a successful apply deletes `acceptedTest[tool]` (the draft is
+  cleared, so applying the same location again needs a new successful test). A failed apply keeps it.
 
 ## Session-internal state
 

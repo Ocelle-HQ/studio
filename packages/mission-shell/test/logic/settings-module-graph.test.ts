@@ -6,6 +6,7 @@
 // type-only edge and follows a runtime one.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import * as settings from '@moes-media/mission-ui/src/contract/settings/index';
 
 const ROOT = new URL('../../../../', import.meta.url);
 const SHELL_SRC = new URL('packages/mission-shell/src/', ROOT);
@@ -162,4 +163,92 @@ describe('settings module graph: the External tools modules', () => {
     expect(runtimeSpecifiers(types)).toEqual([]);
     expect(typeOnlySpecifiers(types)).toEqual(['../contract/settings/index.js']);
   });
+});
+
+// ---- Settings literals only from mission-ui's contract/settings/ (plan Constraints; architecture note ARCH-002 of
+// phase 3). The data-driven gate does not check the settings vocabulary and 030's surface scan lists its own files, so
+// this 029-owned scan covers the External tools modules. The allow-list holds this mission's own view words that
+// coincide with 030 words (data-model RowFailure.kind, RowState.pending, SavedLocations, ScreenNotice.kind). ----
+
+/** Every string value (and object key) held by the non-function exports of the settings constants. */
+function settingsVocabulary(): Set<string> {
+  const words = new Set<string>();
+  const collect = (value: unknown): void => {
+    if (typeof value === 'string') words.add(value);
+    else if (Array.isArray(value)) value.forEach(collect);
+    else if (typeof value === 'object' && value !== null) {
+      for (const [key, inner] of Object.entries(value)) {
+        words.add(key);
+        collect(inner);
+      }
+    }
+  };
+  for (const value of Object.values(settings)) if (typeof value !== 'function') collect(value);
+  return words;
+}
+
+/** The string literals of a TypeScript source (quoted and template text), comments excluded. */
+function stringLiterals(text: string): string[] {
+  const literals: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (c === '/' && next === '/') {
+      i = text.indexOf('\n', i);
+      if (i < 0) break;
+    } else if (c === '/' && next === '*') {
+      i = text.indexOf('*/', i + 2) + 2;
+      if (i < 2) break;
+    } else if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      let value = '';
+      while (j < text.length && text[j] !== c) {
+        if (text[j] === '\\') {
+          value += text[j + 1] ?? '';
+          j += 2;
+        } else if (c === '`' && text[j] === '$' && text[j + 1] === '{') {
+          literals.push(value);
+          value = '';
+          j = text.indexOf('}', j) + 1;
+        } else {
+          value += text[j];
+          j += 1;
+        }
+      }
+      literals.push(value);
+      i = j + 1;
+    } else {
+      i += 1;
+    }
+  }
+  return literals;
+}
+
+/** This mission's own view vocabulary that coincides with 030 words. */
+const VIEW_WORDS: ReadonlySet<string> = new Set(['test', 'browse', 'unknown', 'kind']);
+
+/** The settings literals a source spells, the allow-listed view words excepted. */
+const spelledSettingsLiterals = (text: string, words: ReadonlySet<string>): string[] =>
+  stringLiterals(text).filter((literal) => words.has(literal) && !VIEW_WORDS.has(literal));
+
+describe('settings literals: the External tools modules spell none (plan Constraints)', () => {
+  it('the scan finds a planted settings literal and passes the allow-listed view words (positive control)', () => {
+    const words = settingsVocabulary();
+    for (const word of ['tools.observe', 'capability-missing', 'not-available', 'test', 'browse', 'unknown', 'kind']) expect(words.has(word), word).toBe(true);
+    const planted = [
+      "// 'tools.scan' in a comment is not spelled",
+      "const capability = 'tools.observe';",
+      'const code = `capability-missing`;',
+      "const row = { kind: 'test', pending: 'browse', saved: 'unknown' };",
+    ].join('\n');
+    expect(spelledSettingsLiterals(planted, words)).toEqual(['tools.observe', 'capability-missing']);
+  });
+
+  it.each(['settings/external-tools.ts', 'settings/subjects.ts', 'settings/session.ts', 'controller/settings-port.ts'])(
+    '%s spells no settings literal',
+    (path) => {
+      expect(spelledSettingsLiterals(disk.read(new URL(path, SHELL_SRC)), settingsVocabulary())).toEqual([]);
+    },
+  );
 });

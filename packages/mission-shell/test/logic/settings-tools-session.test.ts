@@ -92,6 +92,12 @@ const testDetail = (tool: string, location?: string): unknown => ({
 const RESCAN = { schemaVersion: SCHEMA_VERSION };
 const applyDetail = (tool: string, location: string): unknown => ({ schemaVersion: SCHEMA_VERSION, scope: 'device', set: { [`tools.${tool}.customLocation`]: location } });
 
+/**
+ * The failure codes a host can cause on every request kind (SC-009): `not-permitted` and `host-failed` (030's
+ * `hostMayAnswer`), `not-available` (the member is absent) and `malformed-answer` (the answer does not decode).
+ */
+const HOST_CODES = ['not-permitted', 'not-available', 'host-failed', 'malformed-answer'] as const;
+
 /** The saved locations of snapshot-desktop's device scope. */
 const DESKTOP_SAVED = { [GIT]: '/usr/bin/git', [SPEC_KITTY]: 'C:\\Program Files\\Git\\bin\\git.exe', [MISSION_STATUS]: null, [SPECIFY]: null };
 
@@ -220,7 +226,7 @@ describe('the view state (FR-035, FR-015)', () => {
     expect(view(session).inventory?.tools).toEqual([]);
   });
 
-  it.each(['not-permitted', 'not-available', 'host-failed', 'malformed-answer'] as const)(
+  it.each(HOST_CODES)(
     'error with the read-inventory notice when the first inventory read fails with %s (FR-038)',
     async (code) => {
       const controllable = createControllableSettingsHost(createSettingsFixtureHost());
@@ -235,30 +241,62 @@ describe('the view state (FR-035, FR-015)', () => {
     },
   );
 
-  it('a later inventory read that fails keeps the inventory shown and adds a notice', async () => {
+  it.each(HOST_CODES)('a later inventory read that fails with %s keeps the inventory shown and adds a notice, not announced', async (code) => {
     const controllable = createControllableSettingsHost(createSettingsFixtureHost());
     const { session } = await start(controllable.host);
     session.enterTools?.('project-1');
     await flushMicrotasks();
     const before = view(session).inventory;
-    controllable.failWith('inventory', 'host-failed');
+    expect(before).not.toBeNull();
+    controllable.failWith('inventory', code);
     session.projectChanged?.('project-2');
     await flushMicrotasks();
     expect(view(session).status).toBe('ready');
     expect(view(session).inventory).toEqual(before);
-    expect(view(session).notice).toEqual({ kind: 'read-inventory', code: 'host-failed' });
+    expect(view(session).notice).toEqual({ kind: 'read-inventory', code });
+    expect(view(session).rows).toEqual(EMPTY_ROWS);
+    expect(view(session).announcements).toEqual([]);
   });
 
-  it('a snapshot read failure is a read-snapshot notice; the saved value stays unknown', async () => {
+  it.each(HOST_CODES)('a snapshot read failure %s is a read-snapshot notice, not announced; the saved value stays unknown', async (code) => {
     const controllable = createControllableSettingsHost(createSettingsFixtureHost());
-    controllable.failWith('snapshot', 'not-permitted');
+    controllable.failWith('snapshot', code);
     const { session } = await start(controllable.host);
     session.enterTools?.(null);
     await flushMicrotasks();
     expect(view(session).status).toBe('ready');
     expect(view(session).saved).toBe('unknown');
-    expect(view(session).notice).toEqual({ kind: 'read-snapshot', code: 'not-permitted' });
+    expect(view(session).notice).toEqual({ kind: 'read-snapshot', code });
+    expect(view(session).rows).toEqual(EMPTY_ROWS);
+    expect(view(session).announcements).toEqual([]);
   });
+
+  it.each(HOST_CODES)(
+    'with view state error the notice stays the inventory error when the snapshot read then fails with %s (data-model "Session transitions")',
+    async (code) => {
+      // The inventory read is refused at once (its member is absent) and was issued first, so its error is shown before
+      // the snapshot failure arrives; a snapshot answer the host makes is also held until then.
+      const controllable = createControllableSettingsHost(createSettingsFixtureHost());
+      controllable.failWith('inventory', 'not-available');
+      controllable.failWith('snapshot', code);
+      const holdable = code !== 'not-available';
+      if (holdable) controllable.hold('snapshot');
+      const { session, rec } = await start(controllable.host);
+      session.enterTools?.(null);
+      if (holdable) {
+        await flushMicrotasks();
+        expect(view(session).status).toBe('error');
+        expect(view(session).notice).toEqual({ kind: 'read-inventory', code: 'not-available' });
+        await released(controllable, 'snapshot');
+      }
+      await flushMicrotasks();
+      expect(rec.count('readToolInventory')).toBe(0);
+      expect(view(session).status).toBe('error');
+      expect(view(session).notice).toEqual({ kind: 'read-inventory', code: 'not-available' });
+      expect(view(session).saved).toBe('unknown');
+      expect(view(session).announcements).toEqual([]);
+    },
+  );
 });
 
 describe('visit reset on enterTools (data-model "Session transitions")', () => {
@@ -331,6 +369,31 @@ describe('a project change while External tools is shown (FR-035, FR-036; edge c
     expect(rec.of('readPreferences').at(-1)?.envelope.projectId).toBe('project-2');
     expect(rec.count('readToolInventory')).toBe(2);
     expect(rec.count('readPreferences')).toBe(2);
+  });
+
+  it("an Apply of a location tested under the old project is refused; a new available test under the new project allows it (FR-018)", async () => {
+    const { session, rec } = await start(createSettingsFixtureHost());
+    session.enterTools?.('project-1');
+    await flushMicrotasks();
+    session.intent?.('studio-tool-test', testDetail(GIT, '/opt/git'));
+    await flushMicrotasks();
+    expect(view(session).rows[GIT].test?.outcome).toEqual({ ok: true, observation: expect.objectContaining({ tool: GIT, availability: 'available' }) });
+    session.projectChanged?.('project-2');
+    await flushMicrotasks();
+    const before = view(session);
+    session.intent?.('studio-settings-patch', applyDetail(GIT, '/opt/git'));
+    await flushMicrotasks();
+    expect(rec.count('applyPreferencesPatch')).toBe(0);
+    expect(view(session)).toEqual(before);
+    // Control: after a new available test of the same location under project-2, the same Apply is sent.
+    session.intent?.('studio-tool-test', testDetail(GIT, '/opt/git'));
+    await flushMicrotasks();
+    expect(rec.of('testTool').at(-1)?.envelope.projectId).toBe('project-2');
+    expect(view(session).rows[GIT].test?.outcome).toEqual({ ok: true, observation: expect.objectContaining({ tool: GIT, availability: 'available' }) });
+    session.intent?.('studio-settings-patch', applyDetail(GIT, '/opt/git'));
+    await flushMicrotasks();
+    expect(rec.count('applyPreferencesPatch')).toBe(1);
+    expect(view(session).rows[GIT].applied).toBe(1);
   });
 
   it('a pending browse continues across the change', async () => {
