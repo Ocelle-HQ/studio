@@ -8,7 +8,7 @@ import { offers } from '../../logic/offers.ts';
 import type { Row } from '../../logic/offers.ts';
 import { flagNow, publicYesInForce } from '../../logic/publicreach.ts';
 import type { ScreenSession } from '../../logic/state.ts';
-import { canCome, canGetPublicYes, flagIn } from '../../logic/tocome.ts';
+import { canCome, canGetPublicYes, hasPublicProject } from '../../logic/tocome.ts';
 import type { PublicVariant, RulesView, RuleVersion, Snapshot } from '../../types.ts';
 import { answeredBy, answerState, buttons } from './answer-parts.ts';
 import type { ModalParts } from './answer-parts.ts';
@@ -65,7 +65,7 @@ export function publicModal(session: ScreenSession, view: RulesView, act: Act): 
   const { row } = offer;
   // What public projects would get is shown only while a yes for them can still come or is out.
   // Without content (rows 9 and 10) it is what was read before that says so.
-  const isOver = (row === 9 || row === 10) && (!canGetPublicYes(session, modal.version) || (isOne && flagIn(version, view) !== true));
+  const isOver = (row === 9 || row === 10) && (!canGetPublicYes(session, modal.version) || (session.last?.version ?? version)?.appliesToPublicProject === false || (version !== null && !hasPublicProject(version, view)));
   const isPossible = !isOver && canCome('rule', version, row, version === null ? undefined : flagNow(version, session));
   // Only here is there something to say yes to, now or in a moment; elsewhere "Not now" would say something that is not so.
   const isOpen = row === 9 || row === 10 || row === 11 || row === 14 || row === 15;

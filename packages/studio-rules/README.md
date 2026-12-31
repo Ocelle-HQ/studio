@@ -25,8 +25,10 @@ package itself.
   answer can still come, `saysYet()` whether the tile and the modals say who does not get an approved rule yet. After an
   answer they do not, until its result decides no longer. `noteKnown()` keeps in one place whether a waiting
   version can still be answered, whether an approved one still counts, and whether a yes for public projects can still
-  come: what was read stays known, a new read without content or an old list takes nothing back. A new sentence of this
-  kind also goes into the list in `test/browser/to-come.test.mjs`; its test fails until it is there.
+  come: what was read stays known, a new read without content or an old list takes nothing back. That a version needs no
+  yes for public projects is never kept, because a project can become public: `hasPublicProject()` asks `view.projects`
+  each time. A new sentence of this kind also goes into the list in `test/browser/to-come.test.mjs`; its test fails until
+  it is there.
 - **Messages say little.** What was stored is always true; what follows from it is not. `cutMessages()` marks a message as
   `isCut` as soon as anything else is known of its rule, and nothing takes the mark away. It then says only what happened.
   After the question about public projects the message about the approval is always cut.

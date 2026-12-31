@@ -10,10 +10,10 @@ import { dateText } from '../../logic/dates.ts';
 import { versionIn } from '../../logic/differences.ts';
 import { offers } from '../../logic/offers.ts';
 import type { Row } from '../../logic/offers.ts';
-import { flagNow, publicYesInForce } from '../../logic/publicreach.ts';
+import { publicYesInForce } from '../../logic/publicreach.ts';
 import { isLost, openItem, refusalOf, standingOf } from '../../logic/state.ts';
 import type { Action, ScreenSession } from '../../logic/state.ts';
-import { awaitsPublicYes, canCome, flagIn, saysYet } from '../../logic/tocome.ts';
+import { canCome, hasPublicProject, saysYet } from '../../logic/tocome.ts';
 import type { Answer, Refusal, Result, RulesView, RuleVersion } from '../../types.ts';
 import { hiddenInText, isHidden, warning, wordForWord } from './content-parts.ts';
 import type { Part } from './content-parts.ts';
@@ -142,9 +142,7 @@ function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVi
     case 7: {
       const version = versionIn(shown);
       if (item?.kind !== 'proposal' || version?.answer == null) return null;
-      // While no preview gave the flag of its project, the list of projects does.
-      const flag = flagNow(version, session);
-      const isOpen = version.answer.yes && awaitsPublicYes(version, flag === undefined ? flagIn(version, view) : flag) && saysYet(version, session);
+      const isOpen = version.answer.yes && hasPublicProject(version, view) && saysYet(version, session, view);
       return [words.ALREADY_ANSWERED, html`${answeredBy(version.answer, view)}${isOpen ? html` ${version.project === null ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}` : nothing}`];
     }
     case 8:

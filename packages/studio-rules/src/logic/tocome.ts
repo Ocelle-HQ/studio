@@ -23,16 +23,21 @@ const UNREAD: ReadonlySet<Row> = new Set<Row>([1, 2, 3, 4, 5, 9, 10]);
 export const canCome = (kind: 'proposal' | 'rule', version: Pick<RuleVersion, 'state'> | null, row: Row | null, flag?: boolean | null): boolean =>
   !(row !== null && OVER.has(row)) && !(row === 11 && flag === null) && (version === null || version.state === (kind === 'proposal' ? 'waiting' : 'in-force'));
 
-/** The public flag of the version's own project in the newest data; undefined without a project, null if it is not in the list. */
-export const flagIn = ({ project }: RuleVersion, view: RulesView): boolean | null | undefined =>
-  project === null ? undefined : (view.projects.find(({ id }) => id === project.id)?.public ?? null);
+/**
+ * Whether a public project is there now that this version is for (data-model.md); null: its own project is not in the list.
+ * That a version needs no yes for public projects follows from this, so it is asked each time and never kept.
+ */
+const isPublicNow = ({ project }: RuleVersion, { projects }: RulesView): boolean | null =>
+  project === null ? projects.some((each) => each.public) : (projects.find(({ id }) => id === project.id)?.public ?? null);
+
+/** The same, and it is known. */
+export const hasPublicProject = (version: RuleVersion, view: RulesView): boolean => isPublicNow(version, view) === true;
 
 /** Whether this approved version counts and still needs a yes for public projects. */
 const isYetToCome = (version: RuleVersion | null): boolean => needsPublicYes(version) && canCome('rule', version, null);
 
-/** Whether a yes for public projects is still to come for an approved version. `flag`: its own project is public. */
-export const awaitsPublicYes = (version: RuleVersion | null, flag: boolean | null | undefined): version is RuleVersion =>
-  version !== null && isYetToCome(version) && (version.project === null || flag === true);
+/** Whether it has that yes or does not count any more. Only this is final. */
+const isYesOrEnd = (version: RuleVersion): boolean => version.publicApproval !== null || !canCome('rule', version, null);
 
 const NOTHING: Snapshot = { detail: null, preview: null, project: null, publicNow: {} };
 const versionOf = (detail: Detail | undefined): RuleVersion | null => versionIn({ ...NOTHING, detail: detail ?? null });
@@ -83,7 +88,8 @@ export function noteKnown(session: ScreenSession, view: RulesView | null, before
       if (!isApproved) continue;
       readRules[version.id] = version;
       note(`rule:${version.id}`, order, version.state === 'in-force');
-      note(`public:${version.id}`, order, isYetToCome(version));
+      const isFinal = isYesOrEnd(version);
+      if (isFinal || version.appliesToPublicProject) note(`public:${version.id}`, order, !isFinal);
     }
   }
   if (session.noted !== view.rules && 'items' in view.rules) {
@@ -91,7 +97,7 @@ export function noteKnown(session: ScreenSession, view: RulesView | null, before
     for (const each of view.rules.items) {
       note(`proposal:${each.id}`, top, false);
       if (each.state !== 'in-force') note(`rule:${each.id}`, top, false);
-      if (!isYetToCome(each)) note(`public:${each.id}`, top, false);
+      if (isYesOrEnd(each)) note(`public:${each.id}`, top, false);
     }
     for (const each of [...view.rules.items, ...Object.values(readRules)]) if (isReplaced(each, view)) note(`rule:${each.id}`, top, false);
   }
@@ -119,10 +125,10 @@ export const canComeTo = (session: ScreenSession, kind: 'proposal' | 'rule', id:
  * Whether anything says of an approved rule who does not get it yet, on its tile and in a modal: not while an answer
  * about it is out or its result decides, and not when no yes for public projects can come any more.
  */
-export function saysYet(version: RuleVersion, session: ScreenSession, row: Row | null = null): boolean {
+export function saysYet(version: RuleVersion, session: ScreenSession, view: RulesView, row: Row | null = null): boolean {
   const { id } = version;
   const key = keyOf({ kind: 'rule', id });
-  if (!needsPublicYes(version) || !canCome('rule', version, row) || !canGetPublicYes(session, id)) return false;
+  if (!needsPublicYes(version) || !canCome('rule', version, row) || !canGetPublicYes(session, id) || isPublicNow(version, view) === false) return false;
   return !(key in session.waitingFor || key in session.standing) && targetOf(session.standing, { kind: 'rule', id }).key === key;
 }
 
@@ -151,7 +157,11 @@ function isOver({ result, opens }: Message, session: ScreenSession, view: RulesV
   if (kind === 'rule' && read !== null && isReplaced(read, view)) return true;
   // After a refusal for a newer version this is the one before; its project is the same.
   const version = read ?? versionIn(session.standing[key]?.state ?? null);
-  if (isForPublic && version !== null && version.project !== null && flagIn(version, view) !== true) return true;
+  if (isForPublic && version !== null && !hasPublicProject(version, view)) return true;
+  // It needed no yes for public projects. If it needs one now, not every agent that it is for gets it.
+  const isWithout = isApproval && outcome.version !== null && !isForPublic && outcome.version.publicApproval === null;
+  const newer = view.details.filter((each) => each.order > order).flatMap(versionsIn);
+  if (isWithout && [listed(view, id), ...newer].some((each) => each?.id === id && isYetToCome(each))) return true;
   return [versionOf(detail), kind === 'rule' ? listed(view, id) : null].some(
     (each) => each != null && (!canCome(kind, each, null) || (kind === 'proposal' && each.answer !== null) || (isForPublic && !needsPublicYes(each))),
   );

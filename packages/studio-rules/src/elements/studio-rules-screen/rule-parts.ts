@@ -9,7 +9,7 @@ import { ruleContent } from '../../logic/differences.ts';
 import { offers } from '../../logic/offers.ts';
 import type { Row } from '../../logic/offers.ts';
 import type { ScreenSession } from '../../logic/state.ts';
-import { canComeTo, isStillOpen, saysYet } from '../../logic/tocome.ts';
+import { canComeTo, hasPublicProject, isStillOpen, saysYet } from '../../logic/tocome.ts';
 import type { RuleDetail, RulesView, RuleVersion } from '../../types.ts';
 import { answerState, buttons, confirmation, ownContent, withoutText } from './answer-parts.ts';
 import type { ModalParts } from './answer-parts.ts';
@@ -22,11 +22,14 @@ function content(version: RuleVersion, waiting: RuleDetail['waiting'], view: Rul
   const { answer, publicApproval } = version;
   const when = (at: string): string => dateText(at, view.now, view.timeZone);
   const isOpen = canComeTo(session, 'rule', version.id, version, row);
-  const isYet = saysYet(version, session, row);
+  const isYet = saysYet(version, session, view, row);
   // What public projects have, or do not have yet, is said only of a version that counts.
   const counts = isOpen || (row === 7 && version.state === 'in-force');
   const publicProjects: (readonly [string, Part])[] = !version.appliesToPublicProject
-    ? [[words.PUBLIC_PROJECTS, html`${words.NO_PUBLIC}`]]
+    ? // A project can have become public since this was read.
+      hasPublicProject(version, view)
+      ? []
+      : [[words.PUBLIC_PROJECTS, html`${words.NO_PUBLIC}`]]
     : publicApproval !== null
       ? counts
         ? [[words.PUBLIC_PROJECTS, html`${words.PUBLIC_TOO} ${exactText(publicApproval.by)}, ${when(publicApproval.at)}`]]
