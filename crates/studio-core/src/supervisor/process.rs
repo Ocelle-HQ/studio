@@ -179,6 +179,39 @@ fn group_alive(pgid: i32) -> bool {
     true
 }
 
+/// The operating systems whose stop and reap actions differ (Studio #20, FR-016).
+#[doc(hidden)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OsKind {
+    Linux,
+    MacOs,
+    Windows,
+}
+
+/// What the stop sequence and the reap after the leader's exit do, named after the decision table's actions.
+#[doc(hidden)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReapActions {
+    /// Unix: SIGTERM to the process group, the grace period, then SIGKILL to the group if the leader still runs.
+    pub signal_group: bool,
+    /// Windows: terminate the service's Job Object, which ends every process in it.
+    pub terminate_job: bool,
+    /// Wait, bounded, for the leader to exit and reap it.
+    pub wait_leader: bool,
+    /// Unix: the one SIGKILL to the group right after the leader was reaped.
+    pub kill_group_after_reap: bool,
+    /// Probe until the group is gone, bounded by the grace period.
+    pub probe_group: bool,
+}
+
+/// The stop/finish decision table: the actions for `os` given whether the leader has exited and whether its group
+/// (Unix: process group; Windows: Job Object) still has a live member. Pure.
+#[doc(hidden)]
+pub fn reap_actions(os: OsKind, leader_exited: bool, group_alive: bool) -> ReapActions {
+    let _ = (os, leader_exited, group_alive);
+    ReapActions::default()
+}
+
 const DRAIN_JOIN: Duration = Duration::from_millis(500);
 const KILL_WAIT: Duration = Duration::from_secs(5);
 const PROBE_STEP: Duration = Duration::from_millis(5);

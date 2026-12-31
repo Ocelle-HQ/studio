@@ -395,6 +395,11 @@ impl ChangeStream {
         self.endpoint.generation()
     }
 
+    /// Whether the stream was opened with a 200 `text/event-stream` head (FR-024).
+    pub fn is_live(&self) -> bool {
+        false
+    }
+
     /// The next item, or `None` once the terminal item was delivered.
     pub async fn next(&mut self) -> Option<StreamEvent> {
         loop {

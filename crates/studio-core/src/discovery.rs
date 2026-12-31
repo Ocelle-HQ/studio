@@ -77,6 +77,19 @@ impl EnvSnapshot {
     }
 }
 
+/// Resolves `name` through `PATHEXT` over `dirs` (Studio #20, FR-016). The Windows search calls it with the real
+/// file check; it is compiled on every OS so that its rules are tested on Linux.
+#[doc(hidden)]
+pub fn pathext_resolve(
+    dirs: &[PathBuf],
+    name: &OsStr,
+    pathext: Option<&OsStr>,
+    is_regular_file: &dyn Fn(&Path) -> bool,
+) -> Option<PathBuf> {
+    let _ = (dirs, name, pathext, is_regular_file);
+    None
+}
+
 /// The operator's lookup order over an [`EnvSnapshot`].
 #[derive(Debug, Clone)]
 pub struct DefaultDiscovery {

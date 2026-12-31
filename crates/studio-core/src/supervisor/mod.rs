@@ -40,6 +40,8 @@ pub use policy::{
 };
 pub use ports::{LoopbackPortPicker, PortPicker};
 use process::{build_command, describe_exit, ChildGuard, LaunchSpec};
+#[doc(hidden)]
+pub use process::{reap_actions, OsKind, ReapActions};
 
 /// Launches per start: the first one and two retries on untried ports.
 pub const MAX_ATTEMPTS: u32 = 3;
