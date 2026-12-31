@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { sameItem } from '../../src/logic/differences.ts';
 import { sentEvents, startGallery, supply } from '../support/gallery.mjs';
-import { DOCS_SITE, STARTER_KIT, WEBSHOP, approved, detail, preview, projects, proposal, publicVersion, read, variant, version, view } from '../support/data.mjs';
-import { modal, modalText, openScreen, openTile, press, theOne } from '../support/screen.mjs';
+import { DOCS_SITE, PUBLIC_YES, STARTER_KIT, WEBSHOP, approved, changesOf, detail, hiddenIn, preview, projects, proposal, publicVersion, read, variant, version, view } from '../support/data.mjs';
+import { count, marksOf, modal, modalText, openScreen, openTile, press, theOne } from '../support/screen.mjs';
 
 let gallery;
 before(async () => {
@@ -69,6 +69,19 @@ test('two parts of a preview: each says whose it is before what it says', async 
     variant(own, { projects: [named(DOCS_SITE)], rule: says('What the first one gets.') }),
     variant(own, { projects: [named(STARTER_KIT)], rule: says('What the second one gets.') }),
   ]);
+});
+
+test('a yes that covers several parts of a preview: each part has its heading; a single one has none (US2-10)', async () => {
+  const says = (text) => ({ ...variant(own).rule, text });
+  const headings = async (page) => (await page.locator('studio-rules-screen ocelle-dialog h4').allTextContents()).map((each) => each.replace(/\s+/g, ' ').trim());
+  await openPreview(async (page) => {
+    assert.deepEqual(await headings(page), ['These projects get this: docs-site', 'These would get this if they became public: webshop', 'Public projects you make later get this:']);
+  }, [
+    variant(own, { projects: [named(DOCS_SITE)], rule: says('First.') }),
+    variant(own, { projects: [named(WEBSHOP)], rule: says('Second.') }),
+    variant(own, { projects: [], rule: says('Third.') }),
+  ], false);
+  await openPreview(async (page) => assert.deepEqual(await headings(page), []), [variant(own)]);
 });
 
 test('a link that only the preview has is shown; so is one of the rule that is missing there and is not left out', async () => {
@@ -139,27 +152,6 @@ const NOT_SHOWN = [
   [/^detail\.(ends\[0\](\.waiting)?\.version|(clashes|partly)\[0\]\.other)\.(?!text$)/, 'of another rule the text is asked for (US2-8, US2-9, US2-13)'],
   [/^detail\.clashes\[0\]\.link\./, 'it is one of the links of the rule, which are shown'],
 ];
-/** Parts that are not always there. */
-const CAN_GO = /\.(inForce|other|waiting|project)$|\]\.version$|waiting\.version$/;
-const LATER = '2026-12-27T07:30:00Z';
-
-/** Every part of `value` that can change, each as its path and a copy of `value` with only that part changed. */
-function* changesOf(value, path = '') {
-  const inside = function* (key, name, put) {
-    for (const [at, changed] of changesOf(value[key], name)) yield [at, put(changed)];
-  };
-  if (Array.isArray(value)) {
-    if (value.length > 0) yield [`${path}, one less`, value.slice(0, -1)];
-    for (const index of value.keys()) yield* inside(index, `${path}[${index}]`, (changed) => value.with(index, changed));
-  } else if (typeof value === 'object' && value !== null) {
-    if (CAN_GO.test(path)) yield [`${path}, gone`, null];
-    for (const key of Object.keys(value)) yield* inside(key, path === '' ? key : `${path}.${key}`, (changed) => ({ ...value, [key]: changed }));
-  } else if (typeof value === 'boolean') yield [path, !value];
-  else if (typeof value === 'number') yield [path, value + 1];
-  else if (value === null) yield [path, path.endsWith('.answer') ? { yes: true, by: 'Eve', at: LATER } : path.endsWith('.publicApproval') ? { by: 'Eve', at: LATER } : 'something new'];
-  else yield [path, /^\d{4}-.*Z$/.test(value) ? LATER : `${value} and more`];
-}
-
 /** A rule with everything that a yes can touch, and its preview. No text in it has a hidden character. */
 function fullExample() {
   const another = (name) => approved({ id: `v-${name}`, rule: `r-${name}`, text: `Text of ${name}.` });
@@ -283,29 +275,6 @@ test('who can read the rule: one public project, or several', async () => {
   }
 });
 
-/** Every text in `value`: its path, and a copy of `value` in which only this text has a hidden character. */
-function* hiddenIn(value, path = '') {
-  if (typeof value === 'string' && !/^\d{4}-.*Z$/.test(value)) yield [path, `${value}\u200B`];
-  if (typeof value !== 'object' || value === null) return;
-  for (const key of Object.keys(value)) {
-    const at = Array.isArray(value) ? `${path}[${key}]` : path === '' ? key : `${path}.${key}`;
-    for (const [name, changed] of hiddenIn(value[key], at)) yield [name, Array.isArray(value) ? value.with(Number(key), changed) : { ...value, [key]: changed }];
-  }
-}
-
-/**
- * The marks of hidden characters in the modal, and those of them without a warning before them. The first line and the
- * notice about the state stand above the warning; for them it is enough that there is one.
- */
-const marksOf = (page) =>
-  page.evaluate(() => {
-    const dialog = document.querySelector('studio-rules-screen').shadowRoot.querySelector('ocelle-dialog');
-    const warnings = [...dialog.querySelectorAll('[data-warning]')];
-    const marks = [...dialog.querySelectorAll('[data-hidden]')];
-    const isWarned = (mark) => warnings.some((each) => mark.closest('[data-start], [data-row]') !== null || (each.compareDocumentPosition(mark) & 4) !== 0);
-    return { marks: marks.length, unwarned: marks.filter((mark) => !isWarned(mark)).length };
-  });
-
 test('each text from Kiblet in the modal: a hidden character has its mark and a warning before it (FR-009)', async () => {
   const { of, base } = fullExample();
   // A link to a rule without a version shows the rule.
@@ -405,7 +374,6 @@ test('a link that is left out is the same link with its fields in another order'
   await openPreview(async (page) => lacks(await modalText(page), 'There it says something else'), [variant(of, { rule: { ...variant(of).rule, links: [turned] } })], true, of);
 });
 
-const PUBLIC_YES = { by: 'Ada', at: '2026-12-04T09:00:00Z' };
 for (const [what, flag, says, place] of [
   ['is private now', false, 'docs-site is private now.', 'docs-site, a private project'],
   ['is not in the list any more', null, 'docs-site is not in the list of projects any more.', 'docs-site'],
@@ -425,10 +393,11 @@ for (const [what, flag, says, place] of [
       assert.deepEqual(Object.keys(facts).filter((name) => name.startsWith('Counts for,')), [], 'it is the same project now and after the yes');
       lacks(text, 'The project is public', 'These projects are public', 'a public project', 'Public project ', 'everyone can read');
       lacks(text, 'if they became public', 'Where it comes from is left out', 'Studio asks you', 'separate yes');
-      // The version in force was only for this project, so no public project loses it. All get the other one that ends.
+      // The version in force was only for this project: a private one gets it as before. Of a project that is not in the list
+      // nobody knows, so the version is named (FR-040). All public projects get the other one that ends.
       const [, lost = ''] = text.split('Public projects lose a rule with your yes');
       includes(lost, ended.text);
-      lacks(lost, inForce.text);
+      assert.equal(lost.includes(inForce.text), flag === null, lost);
       await press(page, 'Approve');
       const { name, detail: sent } = (await sentEvents(page)).at(-1);
       assert.deepEqual([name, sent], ['studio-rule-approve', { version: own.id, publicStatement: false, shown: { detail: 5, preview: null } }]);
@@ -461,8 +430,70 @@ test('the project of the rule stops being public: already before going on the mo
         [facts['Counts for'], facts['Counts for, now'], facts['Counts for, after your yes']],
         [`docs-site${more}`, `docs-old${more}`, `docs-site${more}`],
       );
-      lacks(text, 'a public project', 'everyone can read', 'Public projects lose');
+      lacks(text, 'a public project', 'everyone can read');
+      // The rule that the yes ends was for this project alone.
+      assert.equal(text.includes('Public projects lose a rule with your yes'), flag === null, text);
       await page.keyboard.press('Escape');
     }
+  });
+});
+
+// ---- the state above the text ----
+
+test('a changed project with a hidden character in its name: the warning is before the sentence that names it (FR-009)', async () => {
+  const name = 'web\u200Bshop';
+  const own_ = 'docs\u200B-site';
+  const rename = (list, id, to) => list.map((each) => (each.id === id ? { ...each, name: to } : each));
+  for (const [what, of, id, flag, shown, says] of [
+    ['another project becomes public', own, WEBSHOP.id, true, [variant(own, { projects: [named(DOCS_SITE), { id: WEBSHOP.id, name }] })], 'is public now.'],
+    ['the own one becomes private, and the preview does not name it', publicVersion({ project: { ...DOCS_SITE, name: own_ } }), DOCS_SITE.id, false, [], 'is private now.'],
+    ['another one becomes public again', own, WEBSHOP.id, true, [variant(own, { projects: [{ id: WEBSHOP.id, name }] })], 'is public now.'],
+  ]) {
+    const data = view({ projects: rename(projects(), id, name), proposals: read([proposal(of)]), details: [detail(of, 5)], previews: [preview(of, 6, shown)] });
+    await openScreen(gallery, { view: data }, async (page) => {
+      await openTile(page, '');
+      await supply(page, { view: { ...data, projects: projects({ [id]: flag }) } });
+      const place = await page.evaluate(() => {
+        const dialog = document.querySelector('studio-rules-screen').shadowRoot.querySelector('ocelle-dialog');
+        const notice = dialog.querySelector('[data-row="11"]');
+        const before = [...dialog.querySelectorAll('[data-warning]')].filter((each) => (each.compareDocumentPosition(notice) & 4) !== 0);
+        return { says: notice?.textContent ?? '', marks: notice?.querySelectorAll('[data-hidden]').length, before: before.map((each) => each.textContent.replace(/\s+/g, ' ')) };
+      });
+      includes(place.says, says);
+      assert.equal(place.marks, 1, `${what}: the mark is in the sentence`);
+      assert.equal(place.before.length, 1, `${what}: one warning before it`);
+      includes(place.before[0], WARNING, 'the project');
+    });
+  }
+});
+
+test('the other project changes while the own one is private: the name has its warning, also without the preview in the modal', async () => {
+  const renamed = [variant(own, { projects: [named(DOCS_SITE), { id: WEBSHOP.id, name: 'web\u200Bshop' }] })];
+  const data = view({ projects: projects({ [DOCS_SITE.id]: false }), proposals: read([proposal(own)]), details: [detail(own, 5)], previews: [preview(own, 6, renamed)] });
+  await openScreen(gallery, { view: data }, async (page) => {
+    await openTile(page, '');
+    lacks(await modalText(page), 'everyone can read', WARNING);
+    await supply(page, { view: { ...data, projects: projects({ [DOCS_SITE.id]: false, [WEBSHOP.id]: true }) } });
+    const words = await modalText(page);
+    includes(words, 'is public now.', WARNING);
+    assert.ok(words.indexOf(WARNING) < words.indexOf('is public now.'), words);
+  });
+});
+
+test('a code point without a meaning has its mark with the number and the warning', async () => {
+  const of = publicVersion({ text: 'Dates\u0378 are written\uFFFF out.' });
+  await openPreview(async (page) => includes(await modalText(page), WARNING, 'character U+0378', 'character U+FFFF'), [variant(of)], true, of);
+});
+
+test('the yes carries the statement: a rule for another public project is lost, one for the same project is not (FR-040)', async () => {
+  const gets = (id, project) => approved({ id, rule: id, text: `Rule ${id}.`, project, appliesToPublicProject: true, publicApproval: PUBLIC_YES });
+  const ends = [gets('v-all', null), gets('v-starter', { ...STARTER_KIT }), gets('v-same', { ...DOCS_SITE })].map((of) => ending(of, null));
+  const data = view({ proposals: read([proposal(own)]), details: [detail(own, 5, { ends })], previews: [preview(own, 6)] });
+  await openScreen(gallery, { view: data }, async (page) => {
+    await openTile(page, '');
+    const [, lost = ''] = (await modalText(page)).split('Public projects lose a rule with your yes');
+    includes(lost, 'Rule v-all.', 'Rule v-starter.', 'Only the project of this rule gets the new one with your yes. The others lose the old one.');
+    lacks(lost, 'Rule v-same.', 'separate yes');
+    assert.equal(await count(page, 'button', 'Approve'), 1);
   });
 });

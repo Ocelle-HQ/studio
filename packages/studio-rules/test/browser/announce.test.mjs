@@ -1,11 +1,11 @@
-// What a screen reader is told (plan D15): each state that phase 3 shows is announced once, in one place. The texts are
+// What a screen reader is told (plan D15): each state is announced once, in one place. The texts are
 // read from the live regions of the library.
 /* global document */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startGallery, supply } from '../support/gallery.mjs';
-import { approved, detail, five, read, result, view } from '../support/data.mjs';
-import { announced, atRest, hears, modalText, openScreen, openTile, press } from '../support/screen.mjs';
+import { approved, detail, five, forDocs, preview, read, refused, result, ruleDetail, view } from '../support/data.mjs';
+import { announced, atRest, hears, modalText, openRule, openScreen, openTile, press } from '../support/screen.mjs';
 
 let gallery;
 before(async () => {
@@ -133,6 +133,9 @@ test('a second message with the same words is announced too', async () => {
 test('approved, and public projects do not get it yet', async () => {
   await opened(async (page) => {
     await press(page, 'Approve');
+    // With the modal open the question about public projects takes its place (US4-3).
+    await page.keyboard.press('Escape');
+    await atRest(page);
     const stored = approved({ ...first, state: 'in-force', project: null, appliesToPublicProject: true });
     await supply(page, { view: { ...DATA, proposals: read([second]), results: [result(first, 'approve', 9, { is: 'stored', version: stored })] } });
     await hears(page, 'Approved. Public projects do not get it yet.');
@@ -307,7 +310,7 @@ test('a second result of the same kind for the open rule is announced too', asyn
   await opened(async (page) => {
     for (const [index, order] of [9, 12].entries()) {
       await supply(page, { view: { ...DATA, results: [result(first, 'approve', order, { is: 'lost' })] } });
-      await hearsTimes(page, { 'Your answer did not come through as expected': index + 1 });
+      await hearsTimes(page, { 'Studio does not know if your answer arrived': index + 1 });
     }
   });
 });
@@ -332,4 +335,82 @@ test('the sign-in ended with the answer, and then the whole screen says so as we
     await supply(page, { status: 'signed-out' });
     await hearsTimes(page, { 'Your sign-in to Kiblet has ended': 1 });
   });
+});
+
+// ---- how an answer went (phase 4) ----
+
+const RESULTS = [
+  ['a proof is needed', { is: 'proof' }, 'Studio asks for your password in its own window'],
+  ['the proof was not given', { is: 'no-proof' }, 'Nothing was sent to your agents'],
+  ['lost', { is: 'lost' }, 'Studio does not know if your answer arrived'],
+  ['refused', refused('reach'), 'This rule counts in fewer places than the rule it replaces'],
+  ['a refusal that nobody knows', refused('something-new'), 'Kiblet did not take your answer'],
+];
+test('each result in the open modal is announced once', async () => {
+  for (const [, outcome, words] of RESULTS) {
+    await opened(async (page) => {
+      await press(page, 'Approve');
+      await supply(page, { view: { ...DATA, results: [result(first, 'approve', 9, outcome)] } });
+      await hearsTimes(page, { [words]: 1 });
+    });
+  }
+});
+
+test('each result after closing is announced once, with the rule that it is about', async () => {
+  for (const [, outcome, words] of RESULTS) {
+    await opened(async (page) => {
+      await press(page, 'Approve');
+      await page.keyboard.press('Escape');
+      await atRest(page);
+      await supply(page, { view: { ...DATA, results: [result(first, 'approve', 9, outcome)] } });
+      await hearsTimes(page, { [words]: 1, [first.text]: 1 });
+    });
+  }
+});
+
+test('two equal refusals, one after the other, are both announced: in the modal, and after closing', async () => {
+  const words = 'Kiblet did not take your answer';
+  await opened(async (page) => {
+    for (const [index, order] of [9, 12].entries()) {
+      await press(page, 'Approve');
+      await supply(page, { view: { ...DATA, results: [result(first, 'approve', order, refused('something-else'))] } });
+      await hearsTimes(page, { [words]: index + 1 });
+    }
+  });
+  await openScreen(gallery, { view: BOTH }, async (page) => {
+    for (const of of [first, second]) await approveAndClose(page, of);
+    const results = [result(first, 'approve', 9, refused('something-else')), result(second, 'approve', 12, refused('something-else'))];
+    await supply(page, { view: { ...BOTH, results: results.slice(0, 1) } });
+    await hearsTimes(page, { [words]: 1, [first.text]: 1 });
+    await supply(page, { view: { ...BOTH, results } });
+    await hearsTimes(page, { [words]: 2, [first.text]: 1, [second.text]: 1 });
+  });
+});
+
+test('a refusal that comes while another modal is open is announced when that one closes, not before', async () => {
+  await openScreen(gallery, { view: BOTH }, async (page) => {
+    await approveAndClose(page, first);
+    await openTile(page, second.text);
+    await supply(page, { view: { ...BOTH, results: [result(first, 'approve', 9, refused('reach'))] } });
+    const words = 'This rule counts in fewer places than the rule it replaces';
+    await hearsTimes(page, { [words]: 0 });
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await hearsTimes(page, { [words]: 1 });
+  });
+});
+
+test('a rule was stopped, and one was given to public projects: each is said', async () => {
+  for (const [presses, action, words] of [
+    [['Stop this rule', 'Stop this rule'], 'stop', 'Stopped. No project gets it any more.'],
+    [['Give it to public projects', 'Give it to public projects'], 'give-to-public', 'Public projects get it from now on.'],
+  ]) {
+    const of = forDocs();
+    const data = view({ proposals: read([]), rules: read([of]), details: [ruleDetail(of, 5)], previews: [preview(of, 6)] });
+    await openRule(gallery, data, of, async (page) => {
+      for (const name of presses) await press(page, name);
+      await supply(page, { view: { ...data, results: [result(of, action, 9, STORED)] } });
+      await hearsTimes(page, { [words]: 1 });
+    });
+  }
 });

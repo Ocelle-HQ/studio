@@ -1,11 +1,11 @@
-// Where the focus goes (plan D16, FR-034): each row of the two tables in data-model.md that phase 3 shows. The rows of a
+// Where the focus goes (plan D16, FR-034): each row of the two tables in data-model.md, without the forms. The rows of a
 // modal that closes run with and without reduced motion. The focus is never on `body` at the end.
 /* global document */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startGallery, supply } from '../support/gallery.mjs';
-import { detail, five, preview, proposal, publicVersion, read, result, version, view } from '../support/data.mjs';
-import { atRest, focusTab, focused, openScreen, openTile, press, selectedTab, theOne } from '../support/screen.mjs';
+import { approved, detail, five, forDocs, preview, proposal, publicVersion, read, refused, result, ruleDetail, version, view } from '../support/data.mjs';
+import { atRest, focusTab, focused, openRule, openScreen, openTile, press, selectedTab, theOne } from '../support/screen.mjs';
 
 let gallery;
 before(async () => {
@@ -288,5 +288,101 @@ test('new data takes no focus from outside of the screen', async () => {
     await theOne(page, 'button', 'Check the address');
     await supply(page, { status: 'ready' });
     assert.equal((await focused(page)).tag, 'button');
+  });
+});
+
+// ---- how an answer went, approved rules and public projects (phase 4) ----
+
+for (const [what, outcome] of [
+  ['a proof is needed', { is: 'proof' }],
+  ['the proof was not given', { is: 'no-proof' }],
+  ['it was lost', { is: 'lost' }],
+  ['it was refused', refused('rule-ended')],
+]) {
+  test(`an answer comes back, ${what}: the start line`, async () => {
+    await openSecond(async (page, data) => {
+      await press(page, 'Approve');
+      await supply(page, { view: { ...data, results: [result(second, 'approve', 9, outcome)] } });
+      await assertStart(page, 'modal', 'Claude Code');
+    });
+  });
+}
+
+test('a rule is opened from its message: the start line, and after closing its tile', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Approve');
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await supply(page, { view: { ...data, results: [result(second, 'approve', 9, { is: 'lost' })] } });
+    await assertTile(page, second);
+    await press(page, 'Open this rule');
+    await assertStart(page, 'modal', 'Claude Code');
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await assertTile(page, second);
+  });
+});
+
+test('newer data settles a message while its button has the focus: the selected tab', async () => {
+  await openSecond(async (page, data) => {
+    await press(page, 'Approve');
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    const lost = { ...data, results: [result(second, 'approve', 9, { is: 'lost' })] };
+    await supply(page, { view: lost });
+    await (await theOne(page, 'button', 'Open this rule')).focus();
+    await supply(page, { view: { ...lost, details: [detail(second, 12)] } });
+    await assertTab(page, 'Waiting for you');
+  });
+});
+
+const mine = forDocs();
+const other = approved();
+const rulesData = view({ rules: read([mine, other]), details: [ruleDetail(mine, 5)], previews: [preview(mine, 6)] });
+
+test('"Stop this rule": the start line of the confirmation; Back and Escape: "Stop this rule" again', async () => {
+  await openRule(gallery, rulesData, mine, async (page) => {
+    for (const leave of [() => press(page, 'Back'), () => page.keyboard.press('Escape').then(() => atRest(page))]) {
+      await press(page, 'Stop this rule');
+      await assertStart(page, 'modal', 'No project gets it any more.');
+      await leave();
+      const now = await focused(page);
+      assert.deepEqual([now.tag, now.name], ['ocelle-button', 'Stop this rule']);
+    }
+  });
+});
+
+for (const reducedMotion of ['reduce', 'no-preference']) {
+  test(`a rule is stopped: the tile that took its place, in the tab "Approved", ${reducedMotion}`, async () => {
+    await openRule(gallery, rulesData, mine, async (page) => {
+      await press(page, 'Stop this rule');
+      await press(page, 'Stop this rule');
+      await supply(page, { view: { ...rulesData, rules: read([other]), results: [stored(mine, 'stop')] } });
+      await assertTile(page, other);
+      assert.ok((await selectedTab(page)).startsWith('Approved'));
+    }, { reducedMotion });
+  });
+
+  test(`the question about public projects takes the place of the modal: its start line; closing it: the next tile, ${reducedMotion}`, async () => {
+    const of = version({ project: null, appliesToPublicProject: true, text: 'A rule for all.' });
+    const data = view({ proposals: read([proposal(of), third]), details: [detail(of, 5)] });
+    await openScreen(gallery, { view: data }, async (page) => {
+      await openTile(page, of.text);
+      await press(page, 'Approve');
+      const after = approved({ ...of, state: 'in-force' });
+      await supply(page, { view: { ...data, proposals: read([third]), rules: read([after]), results: [result(of, 'approve', 9, { is: 'stored', version: after })] } });
+      await assertStart(page, 'modal', 'You approved it.');
+      await press(page, 'Private projects only');
+      await assertTile(page, third);
+    }, { reducedMotion });
+  });
+}
+
+test('the question from an approved rule: its start line; "Not now": the tile of the rule', async () => {
+  await openRule(gallery, rulesData, mine, async (page) => {
+    await press(page, 'Give it to public projects');
+    await assertStart(page, 'modal', 'No project gets the rule yet.');
+    await press(page, 'Not now');
+    await assertTile(page, mine);
   });
 });

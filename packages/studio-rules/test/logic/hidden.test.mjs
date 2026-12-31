@@ -85,7 +85,7 @@ for (const [what, textOf, expectedOf] of [
 
 // ---- every code point, by property ----
 
-const BY_PROPERTY = /^[\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}\p{Zl}\p{Zp}]$/u;
+const BY_PROPERTY = /^[\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cn}]$/u;
 const BLANK_SIGNS = [0x2800, 0x1d159, 0x16fe4];
 // The signs of `Cf` that a person sees (data-model.md), and the line feed. A tab has a piece of its own.
 const VISIBLE_SIGNS = [0x0600, 0x0601, 0x0602, 0x0603, 0x0604, 0x0605, 0x06dd, 0x070f, 0x0890, 0x0891, 0x08e2, 0x110bd, 0x110cd];
@@ -105,8 +105,15 @@ test('every code point of the properties and every blank sign is hidden, except 
     if (code === LINE_FEED || VISIBLE_SIGNS.includes(code)) expected = [plain(`a${character}b`)];
     if (!same(pieces(`a${character}b`), expected)) wrong.push(hex(character));
   }
-  assert.ok(looked > 4000, `only ${looked} code points have one of the properties`);
+  assert.ok(looked > 100_000, `only ${looked} code points have one of the properties`);
   assert.deepEqual({ wrong: wrong.length, first: wrong.slice(0, 20) }, { wrong: 0, first: [] });
+});
+
+test('a code point without a meaning gets a mark with its number', () => {
+  for (const [character, name] of [['\u0378', 'character U+0378'], ['\uFFFF', 'character U+FFFF'], ['\u{10FFFF}', 'character U+10FFFF']]) {
+    assertPieces(pieces(`a${character}b`), [plain('a'), hidden(character), plain('b')]);
+    assert.equal(markText(hidden(character)), name);
+  }
 });
 
 test('no other code point of the basic plane is marked', () => {

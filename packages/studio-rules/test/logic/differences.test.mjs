@@ -154,6 +154,21 @@ test('a project is found by its id: one with the same name does not count', () =
   assert.deepEqual(shown.publicNow, { [DOCS_SITE.id]: true });
 });
 
+for (const [what, content] of [['an empty preview', []], ['one with only a part for later projects', [variant(own, { projects: [] })]]]) {
+  test(`the project of the rule is always in the snapshot, also with ${what}`, () => {
+    for (const [flag, expected] of [[true, true], [false, false], [null, null]]) {
+      const supplied = view({ projects: projects({ [DOCS_SITE.id]: flag }), details: [detail(own, 5)], previews: [preview(own, 6, content)] });
+      assert.deepEqual(snapshotOf(ITEM, supplied, null).publicNow, { [DOCS_SITE.id]: expected });
+    }
+  });
+}
+
+test('the project of the rule stays in the snapshot while the details are read again, with the preview that was there', () => {
+  const before = snapshotOf(ITEM, view({ details: [detail(own, 5)], previews: [preview(own, 6, [])] }), null);
+  const shown = snapshotOf(ITEM, view({ details: [detail(own, 9, 'reading')], previews: [preview(own, 6, [])] }), before);
+  assert.deepEqual([shown.preview, shown.publicNow], [preview(own, 6, []), { [DOCS_SITE.id]: true }]);
+});
+
 test('a yes that needs no preview has none in its snapshot, also if the host supplies one', () => {
   const plain = version();
   const shown = snapshotOf({ kind: 'proposal', id: plain.id }, view({ details: [detail(plain, 5)], previews: [preview(plain, 6)] }), null);
