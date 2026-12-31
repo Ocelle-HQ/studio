@@ -24,7 +24,7 @@ pnpm-free, no apt, timeout 5 min. The three existing plants change their `ciComm
 | Plant | Fails at | `expectFailPattern` |
 |---|---|---|
 | a workspace member missing from the expected list of `crates/studio-workspace-check/tests/members.rs` (the overlay edits that list; `Cargo.toml` and `Cargo.lock` stay valid under `--frozen`) | `cargo test` (`studio-workspace-check`) | `plant_member_rust` |
-| a `[[bin]]` added to a default member | `cargo test` (`studio-workspace-check` release-outputs test, R14) | `plant_release_bin_rust` |
+| a `[[bin]]` added to a default member | `cargo test` (`studio-workspace-check` release-outputs test, R14) | `plant_release_bin_rust` (phase 1); from phase 3 (T114) `("studio-core", "plant_release_bin_rust")`, a text only the release-outputs assertion prints (cargo's `Running unittests src/bin/plant_release_bin_rust.rs` line matches the old one) |
 | a Windows-only warning in `studio-core` | cross-target check (Windows) | `plant_windows_rust` |
 | a `studio-core` test file using `std::os::unix` without its `cfg` gate | cross-target check (`--all-targets`) | `plant_unix_test_rust` |
 
@@ -51,7 +51,9 @@ matrix entry and (its apt part) the installer workflow's Linux job:
 - `Swatinem/rust-cache` pinned to a 40-hex SHA with `shared-key: desktop` (one cache for the gate and its proof
   leg), default `cache-targets`, `cache-all-crates: false`, `save-if: github.ref == 'refs/heads/main'`;
 - apt packages, one list checked against both `ubuntu-24.04` (gate, leg) and `ubuntu-22.04` (installer) names:
-  `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `xvfb`; with input `e2e: 'true'` also
+  `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `xvfb`, `llvm` (for `llvm-rc`, the
+  Windows resource compiler `tauri_build` runs for `icons/icon.ico` in the `x86_64-pc-windows-msvc` check); with input
+  `e2e: 'true'` also
   `webkit2gtk-driver` and `cargo install --locked tauri-driver --version 2.2.0` (dormant e2e gate only);
 - `cargo fetch --locked` and a frozen pnpm install through `./.github/actions/node`, unless its input `node` is
   `'false'` (default `'true'`; the proof leg sets `'false'`, because the leg's own `./.github/actions/node` step
@@ -114,6 +116,13 @@ CI run while `desktop-e2e` and `desktop-bundle` are dormant.
 
 - `build:minimal` builds the web entry in Vite mode `minimal` (`index.html` plus `src/minimal.ts`, no `mission-shell`
   or `mission-ui` import), which is what `frontendDist` holds in this gate (R2).
+- Scripts and configs (operator-approved precondition of op 034, whose desktop suite runs these names; relayed by
+  orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): `apps/desktop/package.json` `typecheck` = `node
+  scripts/typecheck.mjs`, which runs `tsc --noEmit -p tsconfig.json --pretty false`; `typecheck:full` = `node
+  scripts/typecheck.mjs --full`, which runs `tsc --noEmit -p tsconfig.full.json --pretty false`.
+  `apps/desktop/tsconfig.json` covers `src`, `test` and `e2e` without `src/main.ts`; `apps/desktop/tsconfig.full.json`
+  extends it and adds `src/main.ts`. The wrapper `apps/desktop/scripts/typecheck.mjs` filters only one suppression:
+  an unresolved `@spec-kitty/*` specifier in a diagnostic located in `packages/mission-ui/**`.
 - `typecheck` is `tsc --noEmit` over `src`, `test` and `e2e` except `src/main.ts`, the one module whose run-time
   imports reach `mission-ui`; `typecheck:full` includes it (with the ambient `*.svelte` declaration
   `apps/desktop/src/svelte-modules.d.ts`, R2). Phase 5, which adds `src/main.ts`, replaces `typecheck` by

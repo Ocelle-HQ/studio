@@ -57,7 +57,9 @@ stream lifecycle over a scripted `ChangeSource`; sessions over the real stub) an
 under `xvfb-run` (R19); `cargo test -p studio-core` (PATHEXT resolver, reap decision table, `is_live`), Linux-runnable;
 the vitest Node project in `apps/desktop` (real adapter over a scripted IPC transport, decoder, copy selection, host
 session over a recording fake shell, history, refocus) reading the same `apps/desktop/ipc-fixtures/`; `tsc --noEmit`
-over `src`, `test` and `e2e` (`typecheck` in phases 3 and 4, `typecheck:full`, which adds `src/main.ts`, from phase 5);
+over `src`, `test` and `e2e` (`typecheck` in phases 3 and 4, `typecheck:full`, which adds `src/main.ts`, from phase 5;
+both through `apps/desktop/scripts/typecheck.mjs` with `tsconfig.json` and `tsconfig.full.json`, the names op 034's
+desktop suite runs, contracts/ci.md);
 the Node tests `apps/desktop/e2e/run.test.mjs` and `apps/desktop/scripts/check-release-binary.test.mjs`, run by the
 active `desktop` gate (contracts/ci.md); the end-to-end run of the built app under `xvfb-run` over W3C WebDriver
 through `tauri-driver` (R8, dormant until #9–#14).
@@ -209,7 +211,8 @@ crates/
 apps/desktop/
 ├── package.json                             # @ocelle/studio-desktop: build, build:minimal, typecheck(:full), test, e2e
 ├── index.html                               # lang="en", <title>; module script src/entry.ts
-├── vite.config.ts, tsconfig.json
+├── vite.config.ts, tsconfig.json, tsconfig.full.json   # tsconfig.full.json = tsconfig.json + src/main.ts
+├── scripts/typecheck.mjs                    # tsc wrapper: filters only unresolved @spec-kitty/* in packages/mission-ui
 ├── src/
 │   ├── minimal.ts                           # entry in mode minimal: mounts nothing (active gate)
 │   ├── main.ts                              # entry in default mode: registers mission-ui, mounts the shell
@@ -295,7 +298,7 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    `studio-desktop` skeleton (`build_app`, the 13-command manifest, empty `e2e-faults` feature, release
    guard, the app icons under `src-tauri/icons/`), `src-tauri/src/wire.rs` and `tests/ipc_fixtures.rs`;
    `apps/desktop` package (`build`, `build:minimal`,
-   `typecheck`, `test`), `index.html` (`lang`, `<title>`), `src/minimal.ts`, `src/client/wire.ts` and `decode.ts`,
+   `typecheck`, `typecheck:full`, `test`; the typecheck scripts and configs as contracts/ci.md names them for op 034), `index.html` (`lang`, `<title>`), `src/minimal.ts`, `src/client/wire.ts` and `decode.ts`,
    `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test; Tauri dependencies with
    the transitive age list (R4); the cross-target feasibility probe for `studio-desktop`, after the scaffold so it
    covers `build.rs`, `tauri.conf.json`, the icons and the context (D4; stop and ask if it fails);

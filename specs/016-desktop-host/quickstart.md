@@ -7,10 +7,16 @@ helpers.
 ## 1. Workspace and `Gate: rust` (phase 1)
 
 ```bash
-cargo test -p studio-workspace-check --frozen              # members, default-members, release outputs (R14)
+cargo test -p studio-workspace-check --frozen              # members, default-members, release outputs (R14), and
+                                                           # cross_target.rs: studio-core's library for both extra targets (T113)
 cargo build --release --frozen && ls target/release        # manual cross-check of the release-outputs test
 # then the exact Gate: rust command from contracts/ci.md
 ```
+
+The first command runs `cross_target.rs`, which runs nested `cargo check` for `x86_64-pc-windows-msvc` and
+`aarch64-apple-darwin`, so both targets of `rust-toolchain.toml` must be installed (`rustup` installs them with the
+pinned toolchain; otherwise `rustup target add x86_64-pc-windows-msvc aarch64-apple-darwin`); a missing target fails
+the test, it is never skipped.
 
 Expected: pass; `default-members` is `studio-core` and the dashboard server (no `studio-desktop`); no `studio-stub`,
 fake-service or desktop binary in `target/release`; both cross-target checks warning-free.

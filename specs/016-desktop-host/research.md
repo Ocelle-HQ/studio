@@ -12,7 +12,8 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   example) are on `main` before phase 1. 009 (`ShellOptions`, `MountedShell`, `routeChanged(route, { replace })`) is
   on `main` (`packages/mission-shell/src/core/host.ts`: `routeChanged?(route, change?: { readonly replace: boolean })`):
   the history rule (R11) follows the `replace` flag and keeps the synchronous-call rule only as the fallback for a
-  call without `change`. 016 lands before 017.
+  call without `change`. 016 is not a prerequisite of 017 (operator decision G3, plan.md), so no landing order
+  between them is assumed here.
 - **Story runner** (decision of 2026-12-22, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): mission 014
   (`specs/014-story-test-ts-suites`) is on `main` and in this branch before phase 1. It rewrites
   `tooling/speckit/bin/story-test.sh` with suites selected by the paths a phase changes (`node`, `contract`, `cargo`,
@@ -21,8 +22,13 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   missing new relative module after a scaffold (its FR-018); red commits are not affected by either rule. The
   follow-up op to 014, op 034 (#225, a governance-security op of the 014 lane, after 014 lands), adds the `apps/*`
   vitest suites
-  (desktop TypeScript, dashboard web) and a desktop cargo leg: default-members scope, plus an opt-in `studio-desktop`
-  leg and an opt-in `e2e-faults` leg. It is on `main` and in this branch before phase 3: phases 3 to 5 record their
+  (desktop TypeScript, dashboard web, each with its package `typecheck`), an opt-in `studio-desktop` leg and an opt-in
+  `e2e-faults` leg. Its cargo scope rule: the cargo suite tests every workspace member, whatever `default-members`
+  says, except opt-in-only crates; `studio-desktop` leaves the default scope only once it depends on `tauri` or
+  `apps/desktop/package.json` exists (both happen in 016 phase 3), and the phase HEAD's tree decides the scope for
+  every run of a phase (each red commit, the final tests on base and on the scaffold, and HEAD). A desktop `.rs` file,
+  `Cargo.toml` or `build.rs` that mentions `e2e-faults` is an `e2e-faults` input. Each phase from 3 on names the legs
+  it opts in to (tasks.md, **Legs**). It is on `main` and in this branch before phase 3: phases 3 to 5 record their
   TypeScript and `studio-desktop` red and green evidence through it, and phase 4's `exit_paths` through the
   `e2e-faults` leg. Phases 1 and 2 need 014 only; phases 6 and 7 add Node tests (`*.test.mjs`, 014's `node`
   suite) and need op 034 only for the `apps/desktop` paths they also change. Neither is merged into this branch during
@@ -450,8 +456,11 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
     `cargo check -p studio-core --lib --frozen --target <t>` with `RUSTFLAGS=-D warnings` for both targets and fails
     on the `E0599` before T113, a test the story runner can run. A missing target fails it (no skip). `red.sh`
     records one `phase` red per phase, so this second red commit is evidenced by its redacted run log
-    (`reviews/phase-1/red-t113.log`) and checked by `tdd-check.sh`'s final-tests runs against the scaffold and base
-    (tasks T113).
+    (`reviews/phase-1/red-t113.log`) and by `cross_target.rs` failing in `tdd-check.sh`'s final-tests run against the
+    scaffold (`reviews/phase-1/check-final-tests-on-scaffold.log`). The final-tests-on-base run does not check it: that
+    run is refused because the moved `members.rs` passes on the scaffold by construction (analysis I16, phase-1
+    review R1-01), and the operator accepted that refusal at the phase-1 gate (`reviews/phase-1/operator-accepted.md`;
+    relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck) (tasks T113).
 - **Timing**: re-estimated at +60–90 s cold for both targets (std plus the dependency tree checked twice), replacing
   the earlier +40 s; measured in phase 1 (contracts/ci.md).
 - **Rationale**: compile proof for FR-016 and the Q4 answer.
