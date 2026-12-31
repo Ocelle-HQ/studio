@@ -37,3 +37,23 @@ FR-026 inputs from 030's fixtures:
   `createControllableSettingsHost` answers an inventory with rows dropped (T012).
 
 No difference needs a 030 contract addition (FR-030): the phase proceeds.
+
+## T007: research R13 amendments (red commit)
+
+Each is one of FR-004's three kinds; this phase uses kinds 1 and 2 only. Every other assertion of the two files is
+unchanged, and 030's `test/logic/settings-surface.test.ts` gets no amendment.
+
+| File | Assertion | Amendment | Kind |
+|---|---|---|---|
+| `packages/mission-shell/test/logic/routes.test.ts` | "covers every screen": `Object.keys(LAYOUT).sort()` | equals the seven screens plus `settings` (the `ROWS` set and its count stay) | 1 |
+| `packages/mission-shell/test/logic/routes.test.ts` | "assigns the layout of each screen" | the literal gains `settings: 'settings'` | 1 |
+| `packages/mission-shell/test/shell/entry.test.ts` | `Destination['screen']` union | gains `'settings'` | 1 |
+| `packages/mission-shell/test/shell/entry.test.ts` | `MountedShell` literal `setClient(client, route?)` | `setClient(client, route?, projectId?)` | 2 |
+| `packages/mission-shell/test/shell/entry.test.ts` | `keyof ShellOptions` is seven keys | nine keys: plus `settings` and `projectId` | 1 |
+| `packages/mission-shell/test/shell/entry.test.ts` | `ShellOptions` equals `Omit<ShellControllerOptions, 'afterRender'>`, both ways | `Omit<ShellControllerOptions, 'afterRender' \| 'settingsPort'>`, both ways | 1 (the excluded set) |
+
+## T008: frame tests not written here
+
+The `settings` layout frame tests for T009 are not written in this mission: they are `handoff-14.md` § A (operator
+option b, plan Complexity Tracking). Reported "not run": "`sk-mission-shell` imports the absent `@spec-kitty/elements`;
+`unit-tests` gate dormant; on #14's re-run list".

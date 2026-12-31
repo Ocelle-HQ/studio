@@ -1,0 +1,129 @@
+// The runtime module graph of the settings session (029 T006; research R1, R2): walked from src/settings/session.ts
+// and src/client/settings-controllable.ts along runtime edges only (`import type`, `export type` and type-only
+// specifiers are erased at compile time and skipped). The session reads capabilities through 030's guarded entry point
+// and the section table, reaches mission-ui only through the deep contract path, and reaches no src/ui/** module, no
+// Svelte file, no elements/ module, no lit and no @spec-kitty/* package. Planted sources prove the walk skips a
+// type-only edge and follows a runtime one.
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = new URL('../../../../', import.meta.url);
+const SHELL_SRC = new URL('packages/mission-shell/src/', ROOT);
+const UI_SRC = new URL('packages/mission-ui/src/', ROOT);
+const CONTRACT = new URL('contract/settings/', UI_SRC);
+
+/** The runtime specifiers of a TypeScript source: type-only declarations and specifiers are skipped. */
+function runtimeSpecifiers(text: string): string[] {
+  const found: string[] = [];
+  const clause = /(?:^|[;\n])\s*(import|export)\s+(type\s+)?((?:\{[^}]*\}|\*(?:\s+as\s+\w+)?|\w+)(?:\s*,\s*(?:\{[^}]*\}|\*\s+as\s+\w+))?)\s+from\s+['"]([^'"]+)['"]/g;
+  for (const match of text.matchAll(clause)) {
+    const typeOnly = match[2] !== undefined;
+    const names = match[3] ?? '';
+    const specifier = match[4] ?? '';
+    if (typeOnly) continue;
+    const braces = /\{([^}]*)\}/.exec(names);
+    const outside = names.replace(/\{[^}]*\}/, '').replace(/,/g, '').trim();
+    if (braces !== null && outside === '') {
+      const items = (braces[1] ?? '').split(',').map((item) => item.trim()).filter((item) => item !== '');
+      // `import { type A, type B } from` is erased; `import {} from` still loads the module.
+      if (items.length > 0 && items.every((item) => item.startsWith('type '))) continue;
+    }
+    found.push(specifier);
+  }
+  for (const match of text.matchAll(/(?:^|[;\n])\s*import\s+['"]([^'"]+)['"]/g)) found.push(match[1] ?? '');
+  for (const match of text.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) found.push(match[1] ?? '');
+  return found;
+}
+
+const DEEP_PREFIX = '@moes-media/mission-ui/src/';
+
+/** The file a specifier names, or the bare specifier itself. */
+function resolve(specifier: string, from: URL, exists: (url: URL) => boolean): URL | string {
+  let target: URL;
+  if (specifier.startsWith('.')) target = new URL(specifier, from);
+  else if (specifier.startsWith(DEEP_PREFIX)) target = new URL(specifier.slice(DEEP_PREFIX.length), UI_SRC);
+  else return specifier;
+  const href = target.href.replace(/\.js$/, '');
+  for (const candidate of [href, `${href}.ts`, `${href}/index.ts`]) {
+    const url = new URL(candidate);
+    if ((candidate.endsWith('.ts') || candidate.endsWith('.svelte') || candidate.endsWith('.json')) && exists(url)) return url;
+  }
+  return new URL(`${href}.ts`);
+}
+
+interface Walk {
+  readonly files: Set<string>;
+  readonly bare: Set<string>;
+  /** Every runtime edge whose specifier is the deep mission-ui path, as `specifier`. */
+  readonly deep: Set<string>;
+}
+
+function walk(starts: readonly URL[], read: (url: URL) => string, exists: (url: URL) => boolean): Walk {
+  const files = new Set<string>();
+  const bare = new Set<string>();
+  const deep = new Set<string>();
+  const pending = [...starts];
+  while (pending.length > 0) {
+    const file = pending.pop();
+    if (file === undefined || files.has(file.href)) continue;
+    files.add(file.href);
+    if (!file.href.endsWith('.ts')) continue;
+    for (const specifier of runtimeSpecifiers(read(file))) {
+      if (specifier.startsWith(DEEP_PREFIX)) deep.add(specifier);
+      const target = resolve(specifier, file, exists);
+      if (typeof target === 'string') bare.add(target);
+      else pending.push(target);
+    }
+  }
+  return { files, bare, deep };
+}
+
+const disk = { read: (url: URL): string => readFileSync(url, 'utf8'), exists: (url: URL): boolean => existsSync(url) };
+
+describe('settings module graph (research R1, R2)', () => {
+  it('the walk skips type-only edges and follows runtime ones (planted), then the session graph holds', () => {
+    // Planted control: one type-only edge to an elements/ module of each form, one runtime edge.
+    const planted = new Map<string, string>([
+      [
+        'file:///plant/a.ts',
+        [
+          "import type { X } from './elements/x';",
+          "import { type Y, type Z } from './elements/y';",
+          "export type { Q } from './elements/q';",
+          "import { run, type R } from './runtime';",
+          "import './side-effect';",
+        ].join('\n'),
+      ],
+      ['file:///plant/runtime.ts', "export { done } from './elements/reached';"],
+      ['file:///plant/side-effect.ts', ''],
+      ['file:///plant/elements/reached.ts', "import { html } from 'lit';"],
+    ]);
+    const plant = walk(
+      [new URL('file:///plant/a.ts')],
+      (url) => planted.get(url.href) ?? '',
+      (url) => planted.has(url.href),
+    );
+    expect([...plant.files].sort()).toEqual([
+      'file:///plant/a.ts',
+      'file:///plant/elements/reached.ts',
+      'file:///plant/runtime.ts',
+      'file:///plant/side-effect.ts',
+    ]);
+    expect([...plant.bare]).toEqual(['lit']);
+
+    // The real graph from the session and the controllable host.
+    const graph = walk([new URL('settings/session.ts', SHELL_SRC), new URL('client/settings-controllable.ts', SHELL_SRC)], disk.read, disk.exists);
+    const shellFiles = [...graph.files].filter((href) => href.startsWith(SHELL_SRC.href)).map((href) => href.slice(SHELL_SRC.href.length));
+    const uiFiles = [...graph.files].filter((href) => href.startsWith(UI_SRC.href));
+    // The session reads capabilities through 030's guarded entry point and offers sections from the table.
+    expect(shellFiles).toContain('settings/host-settings.ts');
+    expect(shellFiles).toContain('settings/sections.ts');
+    expect(shellFiles.filter((file) => file.startsWith('ui/') || file.endsWith('.svelte'))).toEqual([]);
+    // mission-ui only through the deep contract path, and only the contract modules.
+    expect([...graph.deep]).toEqual(['@moes-media/mission-ui/src/contract/settings/index']);
+    expect(uiFiles.length).toBeGreaterThanOrEqual(7);
+    expect(uiFiles.filter((href) => !href.startsWith(CONTRACT.href))).toEqual([]);
+    expect([...graph.bare].filter((s) => s === 'lit' || s.startsWith('lit/') || s.startsWith('@spec-kitty/') || s.startsWith('@moes-media/mission-ui') || s === 'svelte' || s.startsWith('svelte/'))).toEqual([]);
+    expect([...graph.files].filter((href) => href.includes('/elements/'))).toEqual([]);
+  });
+});
