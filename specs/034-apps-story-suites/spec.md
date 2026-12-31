@@ -110,6 +110,11 @@ the desktop suite for desktop paths only.
 9. **Given** a type error in a file under `apps/desktop/test/` whose diagnostic is not in the unresolved set, every
    other test passing and no other diagnostic, **When** the suite runs, **Then** it exits 1 (a test-located
    diagnostic, FR-002), as for mission-shell's typecheck.
+10. **Given** a desktop typecheck whose only diagnostics outside `apps/desktop/test/` are unresolved `@spec-kitty/*`
+    specifiers located in files under `packages/mission-ui/**`, every test passing, **When** the suite runs, **Then**
+    it exits 0 and the run result records each suppressed diagnostic (file and code); **and** a diagnostic of any
+    other kind or location outside the test tree (for example an unresolved `@spec-kitty/*` specifier in
+    `apps/desktop/src/`) is 2 (FR-002).
 
 ---
 
@@ -196,11 +201,15 @@ tests it as today, with no opt-in. In a flow run the phase HEAD's tree decides w
 every run of the phase, so its base and early red commits run the same suites and legs as HEAD; a hand run judges
 its own tree. A phase that does not touch the desktop does not need webkit2gtk, and
 `studio-stub` and `studio-workspace-check` stay tested although `default-members` leaves them out. A 016 phase that
-needs the Tauri crate opts in to the `studio-desktop` leg (frontend `build:minimal` first, then cargo for
-`studio-desktop`), and phase 4 opts in to the `e2e-faults` leg (the crate's `e2e-faults` tests under `xvfb-run`).
-The opt-in is recorded in the phase, so `red.sh` and every `tdd-check` run of the phase honour the same legs.
+needs the Tauri crate opts in to the `studio-desktop` leg (frontend `build:minimal` first, then a `studio-stub`
+build, then cargo for `studio-desktop` under `xvfb-run`, as 016's own gate runs it), and a phase that changes a file
+whose compilation depends on the `e2e-faults` feature (FR-020) opts in to the `e2e-faults` leg (the crate's
+`e2e-faults` tests under `xvfb-run`). The opt-in is recorded in the phase, so `red.sh` and every `tdd-check` run of
+the phase honour the same legs.
 
-**Why this priority**: 016 phases 3 to 5 record their Rust evidence through these legs (T031, T063).
+**Why this priority**: 016 phases 3 to 6 record their Rust evidence through these legs (T031, T063); phase 6 changes
+`apps/desktop/src-tauri/src/faults.rs`, which only the `e2e-faults` feature compiles, so it opts in to the
+`e2e-faults` leg too (FR-020).
 
 **Independent Test**: fixture workspaces with and without `default-members`; a desktop crate with and without a
 `tauri` dependency, with and without the `apps/desktop` package manifest; a fixture phase whose HEAD makes the
@@ -237,16 +246,18 @@ webkit2gtk or `xvfb-run` (stubbed).
    `apps/desktop/src-tauri/src/wire.rs`, its `Cargo.toml` or `build.rs`) and no opt-in, **When** the test command
    runs, **Then** the cargo suite is 2 with a log line naming the `studio-desktop` leg, never 0: the changed crate was
    neither built nor tested.
-7. **Given** a phase opted in to the `studio-desktop` leg on a machine with webkit2gtk, **When** the run starts,
-   **Then** `build:minimal` runs first and then cargo builds and tests `studio-desktop`; an assertion failure is 1
-   and a build error 2.
-8. **Given** the same opt-in on a machine without webkit2gtk (or with no frontend bundle after `build:minimal`),
-   **When** the leg runs, **Then** it exits 2 with that cause recorded, never 0 or 1.
+7. **Given** a phase opted in to the `studio-desktop` leg on a machine with webkit2gtk and `xvfb-run`, **When** the
+   run starts, **Then** `build:minimal` runs first, then `studio-stub` is built, and then cargo builds and tests
+   `studio-desktop` under `xvfb-run`; an assertion failure is 1 and a build error 2.
+8. **Given** the same opt-in on a machine without webkit2gtk or without `xvfb-run` (or with no frontend bundle after
+   `build:minimal`, or a `studio-stub` build that fails), **When** the leg runs, **Then** it exits 2 with that cause
+   recorded, never 0 or 1.
 9. **Given** a phase opted in to the `e2e-faults` leg, **When** it runs, **Then** the crate's `e2e-faults` tests run
    under `xvfb-run`; with `xvfb-run` missing the leg is 2 with that cause.
-10. **Given** a phase opted in to the `studio-desktop` leg but not to the `e2e-faults` leg that changes a file only
-    the `e2e-faults` leg compiles (for example `apps/desktop/src-tauri/tests/exit_paths.rs`, gated on the `e2e-faults`
-    feature), **When** the test command runs, **Then** the cargo suite is 2 with a log line naming the file and the
+10. **Given** a phase opted in to the `studio-desktop` leg but not to the `e2e-faults` leg that changes a file whose
+    compilation depends on the `e2e-faults` feature (FR-020; for example `apps/desktop/src-tauri/tests/exit_paths.rs`,
+    gated on the feature, or `apps/desktop/src-tauri/src/lib.rs` holding an item gated on it), **When** the test
+    command runs, **Then** the cargo suite is 2 with a log line naming the file and the
     `e2e-faults` leg, even when the `studio-desktop` leg gives 0; **and** with both opt-ins the `e2e-faults` leg's
     result counts for the file.
 11. **Given** a Rust test that calls items the phase adds, **When** `tdd-check` runs the final tests on base in either
@@ -256,7 +267,8 @@ webkit2gtk or `xvfb-run` (stubbed).
     **When** `tdd-check` runs the red commits, the final tests on base and on the scaffold, and HEAD, **Then** every
     one of those runs leaves the crate out of the cargo suite and runs the `studio-desktop` leg; in the worktrees
     where the crate is not leg-only by its own tree (the base, and any red commit before the change), the leg skips
-    `build:minimal` and the webkit2gtk check with a log line saying so and runs cargo for `studio-desktop` alone; and
+    `build:minimal` and the webkit2gtk check with a log line saying so, still builds `studio-stub` and requires
+    `xvfb-run`, and runs cargo for `studio-desktop` alone under `xvfb-run`; and
     on base the overlaid tests' compile errors are 1 only when 014 FR-016 accepts them, 2 otherwise.
 13. **Given** the same phase without the opt-in and a changed input of `studio-desktop`, **When** `tdd-check` runs,
     **Then** the cargo suite is 2 naming the `studio-desktop` leg in every one of those runs, base included, even
@@ -273,6 +285,11 @@ webkit2gtk or `xvfb-run` (stubbed).
     where the crate is not leg-only by its own tree, **Then** the `e2e-faults` leg skips `build:minimal` and the
     webkit2gtk check with a log line saying so, still requires `xvfb-run` (2 with that cause when it is missing),
     and on base the compile errors of its overlaid tests are 1 only when 014 FR-016 accepts them, 2 otherwise.
+17. **Given** a leg-only `studio-desktop` and a range that changes a `.rs` file of the crate that mentions
+    `e2e-faults` only inside an item-level gate (for example `#[cfg(any(feature = "e2e-faults"))] fn f()`, a
+    `cfg_attr` on the feature, or a `compile_error!` guard on it), or that removes such a mention, and no opt-in to
+    the `e2e-faults` leg, **When** the test command runs, **Then** the cargo suite is 2 with a log line naming the
+    file and the `e2e-faults` leg (FR-020 fails closed), even when the `studio-desktop` leg gives 0.
 
 ---
 
@@ -323,10 +340,12 @@ entry and an unchanged exit 2.
   phase needs its own operator decision or a `tdd-exempt.md` (FR-008, User Story 4 scenario 15). No phase of 016 at
   its pin is in this case.
 - A phase that opts in to the `studio-desktop` leg while the crate is not leg-only at its HEAD still runs the leg
-  (FR-010), which is 2 when `build:minimal` cannot run (FR-009); the opt-in is never needed before the crate is
-  leg-only.
-- A changed file of `studio-desktop` that only the `e2e-faults` leg compiles is 2 unless the `e2e-faults` leg ran
-  (FR-020), whether or not the `studio-desktop` leg ran.
+  (FR-010), which is 2 when `build:minimal` cannot run (FR-009); the `studio-desktop` opt-in is never needed before
+  the crate is leg-only. FR-020 still applies before then: a change to a file whose compilation depends on the
+  `e2e-faults` feature needs the `e2e-faults` leg, whose prerequisites include `build:minimal`, so such a change is 2
+  until the crate is leg-only (no leg can run it yet).
+- A changed file of `studio-desktop` whose compilation depends on the `e2e-faults` feature (FR-020) is 2 unless the
+  `e2e-faults` leg ran, whether or not the `studio-desktop` leg ran.
 - A change to a shared input (root manifests, lockfile, `tooling/speckit/`, …) selects every path-selected suite as
   today. It never selects an opt-in leg by itself. A `desktop` or `dashboard-web` suite selected only through a
   shared input whose package is absent in that worktree is not run: it is logged and recorded in the run result as
@@ -359,7 +378,11 @@ entry and an unchanged exit 2.
   maps results as mission-shell's `logic` and svelte-check do (014 FR-003, FR-004): 1 only for failed assertions or
   test-located diagnostics outside the unresolved set, 2 for zero tests, a missing report, a report that could not be
   parsed, a tool exit code other than 0 or 1, a file-level error, a resolution error, an unhandled error, a tool that
-  could not start, an unresolved-set diagnostic, or a diagnostic outside the package's test tree.
+  could not start, an unresolved-set diagnostic, or a diagnostic outside the package's test tree. One named
+  exception applies to the desktop typecheck only (operator decision on PLAN-ARCHITECTURE-1-001, 2026-12-31): a
+  diagnostic for an unresolved `@spec-kitty/*` module specifier located in a file under `packages/mission-ui/**`
+  (016's typecheck tolerates these) is suppressed, never a cause of 1 or 2, and recorded in the run result with its
+  file and code; every other diagnostic outside the test tree, in `packages/mission-ui/**` included, stays 2.
 - **FR-003**: There MUST be a `dashboard-web` suite that owns `apps/dashboard/web/**` and runs, as separate tools of
   one suite, the package's typecheck, a unit leg (vitest, Node environment, `test/unit/**/*.test.ts`) and an
   integration leg (`test/integration/**/*.test.ts` with the package's integration config). Each tool maps as FR-002.
@@ -422,14 +445,17 @@ entry and an unchanged exit 2.
   outside a member's directory are named here: in this mission `apps/desktop/ipc-fixtures/**` is an input of
   `studio-desktop` (a Rust test of the crate reads it; constitution III), and FR-007 selects `cargo` for it.
 - **FR-009**: There MUST be two opt-in cargo legs, never selected by paths alone:
-  - `studio-desktop`: runs the desktop package's `build:minimal`, then builds and tests the `studio-desktop`
-    package. It is the only run of `studio-desktop` while the crate is leg-only (FR-008); before that, the cargo suite
-    builds and tests the crate and a phase needs no opt-in for it. It MUST be 2 with the cause recorded when the
-    system packages it needs (webkit2gtk) are absent, when `build:minimal` fails, or when the bundle it must produce
-    is missing. In a flow-run worktree where the crate is leg-only at the phase HEAD but not in that worktree's own
-    tree (the phase's base, or a red commit before the change that makes it leg-only), the leg MUST skip
-    `build:minimal` and the webkit2gtk check, log that it skipped them and why, and build and test the
-    `studio-desktop` package alone with cargo (operator answer to SPEC-2-01c, 2026-12-31). Compile errors of that run
+  - `studio-desktop`: runs the desktop package's `build:minimal`, then builds `studio-stub` (offline, locked, in the
+    cargo suite's shared target directory), then builds and tests the `studio-desktop` package under `xvfb-run`, as
+    016's own desktop gate runs it (operator decision on PLAN-ARCHITECTURE-1-007, 2026-12-31). It is the only run of
+    `studio-desktop` while the crate is leg-only (FR-008); before that, the cargo suite builds and tests the crate and
+    a phase needs no opt-in for it. It MUST be 2 with the cause recorded when the system packages it needs
+    (webkit2gtk) are absent, when `xvfb-run` is absent, when `build:minimal` fails, when the bundle it must produce
+    is missing, or when the `studio-stub` build fails. In a flow-run worktree where the crate is leg-only at the
+    phase HEAD but not in that worktree's own tree (the phase's base, or a red commit before the change that makes it
+    leg-only), the leg MUST skip `build:minimal` and the webkit2gtk check, log that it skipped them and why, and
+    still build `studio-stub`, require `xvfb-run` and build and test the `studio-desktop` package alone with cargo
+    under it (operator answer to SPEC-2-01c, 2026-12-31). Compile errors of that run
     in `tdd-check`'s final-tests-on-base run are judged by 014 FR-016 as below; the plan MUST confirm that FR-016's
     conditions cover errors caused by the `tauri` dependency missing on base (for example overlaid Tauri tests that
     use `tauri`), and MUST state it if they do not.
@@ -487,12 +513,16 @@ entry and an unchanged exit 2.
   root is 2), subject to FR-012. A path that selects the suite through FR-007 counts as a path it owns for this rule
   (`apps/dashboard/fixtures/**` for `dashboard-web`, `apps/desktop/ipc-fixtures/**` for `desktop`), so a change there
   with the package absent is 2, subject to FR-012. This narrows 014 US3-10 for these two suites only (FR-014).
-- **FR-020**: A file of `studio-desktop` that only the `e2e-faults` leg compiles (a test target or source module
-  compiled only with the crate's `e2e-faults` feature) is an input of the `e2e-faults` leg. When the range changes
-  such a file and the `e2e-faults` leg did not run in this run, the cargo suite MUST be 2 with a log line naming the
-  file and the `e2e-faults` leg, even when the `studio-desktop` leg ran and gave 0 (constitution VIII). How the runner
-  recognises these files is for the plan to define; the recognition MUST NOT depend on the phase's opt-in record, and
-  the tests MUST pin it on fixtures for both a feature-gated test target and a feature-gated source module.
+- **FR-020**: A file of `studio-desktop` whose compilation depends on the crate's `e2e-faults` feature is an input
+  of the `e2e-faults` leg: a test target or source module compiled only with the feature, and any file holding code
+  compiled only with it at item level (a gated function, impl, statement, attribute or guard). The recognition fails
+  closed (operator decision on PLAN-SECURITY-1-003, 2026-12-31): at least every changed `.rs` file of the crate that
+  mentions `e2e-faults`, in its content at the range's end or in the range's diff of it, is such an input. When the
+  range changes such a file and the `e2e-faults` leg did not run in this run, the cargo suite MUST be 2 with a log
+  line naming the file and the `e2e-faults` leg, even when the `studio-desktop` leg ran and gave 0 (constitution
+  VIII). The plan defines the recognition; it MUST NOT depend on the phase's opt-in record, and the tests MUST pin it
+  on fixtures for a feature-gated test target, a feature-gated source module, an item-level gate and each attribute
+  shape the plan names.
 
 ### Key Entities
 
@@ -539,7 +569,9 @@ entry and an unchanged exit 2.
   plan may rename them before 016 and 017 quote them. 016 T031 at its pin already names the legs `studio-desktop` and
   `e2e-faults` and stops 016 if they are offered differently, so a rename of a leg id needs a matching change in
   016's T031 before this mission lands.
-- This sandbox has no webkit2gtk; the `studio-desktop` and `e2e-faults` legs are tested with stubbed prerequisites,
-  and a real run is recorded as not run here.
+- The Linux cloud session that designed this mission (probed 2026-12-31) has no `webkit2gtk-4.1` and has
+  `xvfb-run`; the `studio-desktop` and `e2e-faults` legs are tested with stubbed prerequisites, and a real run of
+  either leg is recorded as not run in the evidence of the phase that adds the legs (plan Phasing) and in research
+  R7.
 - Mission 032 lands first; its `mission-ui` suite and `BROWSER_SUITES` are taken as given when implementation starts.
 - #220 stays out of scope; 016 and 017 never merge main during a run.

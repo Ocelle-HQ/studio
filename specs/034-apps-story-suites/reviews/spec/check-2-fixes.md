@@ -80,3 +80,11 @@ exists. Where an integration test file exists and the leg collects zero tests fr
 skipped), the spec keeps FR-002's rule: 2 with a `no tests ran` problem entry (constitution VIII). Confirm, or
 say that zero collected is never 2 for the integration leg.
 
+
+## Operator answer to the open question (SPEC-2-01f)
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| SPEC-2-01f | answered | Operator (2026-12-31), option (a), gate `spec-2-01f` in approvals.md. spec.md FR-004 (last sentence: when an integration test file exists and the leg collects zero tests, the leg is 2 as FR-002 maps zero tests; only the absence of every integration test file makes zero a non-2 outcome) and User Story 3 scenario 7 (2 with a `no tests ran` problem entry). Recorded in the squad round 1 fix pass for spec check 3 note SPEC-3-03; plan.md D4 applies it |
+
+The open question raised by applying 017 T001's requirement 2 is closed by this answer.
