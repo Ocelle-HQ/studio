@@ -1,6 +1,6 @@
 ---
-analyzed_at: 2026-12-31T00:41:05Z
-input_digest: sha256:3b1575ace0cef32cd82f5683ad81f6ed8913717e841fb9164907742b54243612
+analyzed_at: 2026-12-31T00:44:52Z
+input_digest: sha256:342507d7012be3fd1299a2ba46f7665401dc4cf4a47d7b70de3811489ae1bf32
 critical: 0
 high: 0
 medium: 0
@@ -12,40 +12,36 @@ coverage: 100
 
 Feature: `specs/029-shell-settings-tools`. Artifacts read: spec.md, plan.md, tasks.md, data-model.md,
 contracts/settings-routes.md, contracts/external-tools-screen.md, contracts/shell-options.md, quickstart.md and
-research.md (the digest set), plus handoff-14.md and approvals.md for context, checked against constitution 1.2.0.
+research.md (the digest set), plus approvals.md for context, checked against constitution 1.2.0.
 `.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hooks. `node scripts/check-hygiene.mjs`
 reports 0 findings.
 
-This is the seventh analysis. The sixth (60703647) had 0 critical, 1 high (U3) and 1 low (I3) finding. Commit
-a7d62116 changed plan.md (phase 4 row), research.md (R12, new "Test seam for the gate") and tasks.md (phase 4
-Test-first and Touches, T053, T040, T044) to resolve U3. spec.md, data-model.md, the contracts and quickstart.md did
-not change. This pass checks the fix against `scripts/check-manifest.mjs`, the story tooling
-(`tooling/speckit/bin/story-test.sh`, `story-suites.mjs` `moduleRed`, `.specify/extensions/story/scripts/scaffold.sh`,
-`story-config.yml`) and re-runs every detection pass.
+This is the eighth analysis. The seventh (5659e917) had 0 critical, 0 high and 3 low findings (I3, I7, I8). Commit
+2a773dd8 changed only wording in plan.md (Testing, Constitution Check VIII row, "Phases" scaffold paragraph, phase
+table red-evidence column header), research.md (R9 red-evidence bullet, R9 "Scaffolds and import specifiers") and
+tasks.md (header "Tests" paragraph, header "Story tooling rules", T053 heading). spec.md, data-model.md, the
+contracts and quickstart.md did not change. No task ID, order, prerequisite or path changed, so the coverage and
+constrained-field mappings of the seventh analysis carry over. Every detection pass was re-run, with attention to
+the edited passages and to the places that repeat them.
 
 What the fix resolves:
 
-- **U3 resolved.** T053 creates `scripts/manifest-rules.mjs` with `eventPrefixProblem(elementName, eventName)` and
-  `scanDispatches(file, sourceText)`, pure and with no top-level side effects. They are extracted from today's inline
-  `sk-` check (`check-manifest.mjs` L131-133) and `scanSource` (L67-110). `scanSource` reads the file through the
-  module-level `root` and pushes into the module-level `failures`, so the extraction takes the source text and returns
-  `{ names, problems }` as T053 says. `check-manifest.mjs` calls the two functions, so `manifest:check` still passes on
-  the scaffold. `typescript` is a root devDependency (package.json L68), so importing it from the rules module needs
-  no new package. T040 imports `./manifest-rules.mjs`, never the gate, and plants its cases in memory. On the scaffold,
-  `other-x` (refused by the `sk-`-only rule), the non-literal dispatch (both the unallowed `dispatchEvent` reference
-  and the unallowed `new CustomEvent` are flagged) and the literal positive control pass. `studio-x` fails on its
-  assertion, so the file exits 1, which is usable red for the `node` suite. On the phase base the overlaid test's
-  own-process ERR_MODULE_NOT_FOUND for `./manifest-rules.mjs` is a relative module error. The resolved file is absent
-  at base and present at HEAD, and the file exits 1 on the scaffold. These are exactly the conditions of
-  `moduleRed`'s node branch (`story-suites.mjs` L337-357). T044 changes only `eventPrefixProblem`, and the phase 4
-  Touches, T053 Adds and Modifies, T044 Modifies, plan.md's phase 4 row and R12 all agree. `scaffold.sh` only refuses a
-  scaffold that touches a test file. The scaffold changes none.
+- **I7 resolved.** T053's heading now says "signatures only for the new feature modules, plus the
+  behaviour-preserving extraction of the manifest rules, research R12; ... no behaviour change". The tasks header
+  "Story tooling rules", plan.md "Phases" and research.md R9 now allow a scaffold to carry a behaviour-preserving
+  extraction that a red test needs as its seam, with the behaviour change still landing in green. This agrees with
+  T053's body, T044 and R12 "Test seam for the gate". `scaffold.sh` still enforces only "no test file", which T053
+  meets.
+- **I8 mostly resolved.** The tasks header, plan.md Testing, the Constitution Check VIII row, the phase table's
+  column header and research.md R9 now name both CI-gated Node suites: mission-shell's `logic` project and the story
+  tooling's `node` suite for root `scripts/*.test.mjs`. Two places that repeat the old, narrower sentence were not
+  updated (I9 below).
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I3 | Inconsistency | LOW | spec.md Assumptions (L679-680) vs FR-003, contracts/settings-routes.md (Diagnostics row), data-model.md L34 | Carried forward (first analysis I5, analyses two to six I3). The route-prefix Assumption mentions an optional tool segment only "under External tools". FR-003, the route contract, data-model `Destination.tool` ("allowed only for `tools` and `diagnostics`") and T002 also allow one under Diagnostics. | At the next spec amendment, add "and Diagnostics" to the Assumption. Nothing in the tasks depends on it. |
-| I7 | Inconsistency | LOW | tasks.md T053 heading (L610) and header "Story tooling rules" (L26-29); plan.md L210-211; research.md R9 (L416) vs T053 body (L617-626), research.md R12 "Test seam for the gate" (L514-527) | T053 is still labelled "signatures only, ... no behaviour", and the header, plan and R9 describe scaffolds as new modules "with their exports and no behaviour". Since the U3 fix, T053 also creates `scripts/manifest-rules.mjs` with today's full rule behaviour and rewires `scripts/check-manifest.mjs` to it. This is a behaviour-preserving extraction, not a behaviour change, so constitution VIII is not affected, and `scaffold.sh` enforces only "no test file". The label understates the commit, though, and a phase 4 reviewer reading the header could flag the extraction as a rule breach. | Reword T053's heading (for example "signatures only for new feature modules, plus the behaviour-preserving extraction of the manifest rules, R12") and add one sentence to the header rule allowing a behaviour-preserving extraction that a red test needs as its seam. No task order changes. |
-| I8 | Inconsistency | LOW | tasks.md header L9-11 ("Red evidence is only `pnpm --filter @moes-media/mission-shell test:logic`"); plan.md Testing (L38-39) and phase table column "Red evidence (Node, `test/logic/`)" (L221); research.md R9 (L343-344) vs tasks.md phase 4 Test-first (L576-581), T040 (L681-697), plan.md phase 4 row | The header, plan Testing and R9 say red evidence is only mission-shell's `logic` project. Phase 4 also counts `scripts/check-manifest.test.mjs` as red evidence from the story tooling's `node` suite, and `red.sh` and `tdd-check` will record it (`story-test.sh` L10-18). The phase 4 text is correct for the tooling. The general statements are narrower than what the phases do. | When the artifacts are next edited, widen the header, plan Testing and R9 sentence to "CI-gated Node tests: mission-shell's `logic` project, and the story tooling's `node` suite for root `scripts/*.test.mjs`". No task changes. |
+| I3 | Inconsistency | LOW | spec.md Assumptions (L679-680) vs FR-003, contracts/settings-routes.md (Diagnostics row), data-model.md L34 | Carried forward (first analysis I5, analyses two to seven I3). The route-prefix Assumption mentions an optional tool segment only "under External tools". FR-003, the route contract, data-model `Destination.tool` ("allowed only for `tools` and `diagnostics`") and T002 also allow one under Diagnostics. | At the next spec amendment, add "and Diagnostics" to the Assumption. Nothing in the tasks depends on it. |
+| I9 | Inconsistency | LOW | quickstart.md L19 ("Red evidence for every phase is the `test:logic` set named in the plan's phase table"); plan.md D13 (L195-196, "CI-gated Node logic tests are the red evidence") vs tasks.md header L9-12, plan.md Testing (L38-40), phase table header (L223), research.md R9 (L343-347) | Remainder of I8. The 2a773dd8 fix widened the main statements, but quickstart.md and plan.md decision D13 still describe red evidence as only the `test:logic` / Node logic tests. Phase 4's `scripts/check-manifest.test.mjs` is red evidence from the story tooling's `node` suite (T040, phase 4 Test-first). The tasks and the phase 4 row are correct, so execution is not affected. | At the next edit, change quickstart.md L19 to "the CI-gated Node tests named in the plan's phase table (mission-shell `test:logic`, and phase 4's `scripts/check-manifest.test.mjs` in the story tooling's `node` suite)" and drop "logic" from D13's sentence. No task changes. |
+| I10 | Inconsistency | LOW | plan.md Project Structure (L135, root scripts line) vs plan.md phase 4 row (L228 Touches), tasks.md T053 Adds (L640), T044 Modifies (L796), research.md R12 (L524) | The Project Structure tree lists `scripts/check-manifest.mjs`, `scripts/check-manifest.test.mjs` and `scripts/settings-story-catalogue.test.mjs` but not the new `scripts/manifest-rules.mjs` that the U3 fix (a7d62116) added. The phase 4 row, T053, T044 and R12 all name it. Missed by the seventh analysis. | Add `scripts/manifest-rules.mjs` (NEW, rules extracted from `check-manifest.mjs`, R12) to the root scripts line of the tree. No task changes. |
 
 **Coverage Summary Table:**
 
@@ -119,8 +115,10 @@ cite both consistently.
   option c (HEAD 91b97505). The option b row, which plan.md Complexity Tracking and the tasks header name as the
   amendment's approval evidence, is not recorded yet. tasks.md makes it a prerequisite of T008, and T009 and T021 come
   after T008, so no frame change can land without it. That gating is correct, so this is not a finding.
-- VIII (test-first): T053's extraction of the manifest rules keeps behaviour, and the `studio-` acceptance, the only
-  behaviour change, lands in green (T044) after the red `studio-x` case (T040, T041). I7 is about the label only.
+- VIII (test-first): the new scaffold rule allows only a behaviour-preserving extraction, requires every
+  pre-existing check to pass on the scaffold and keeps the behaviour change in green. In phase 4 the only behaviour
+  change, `studio-` acceptance, lands in T044 after the red `studio-x` case (T040, T041). "Behaviour changes start
+  with a failing test" therefore still holds.
 - VI: `studio-` acceptance beside `sk-` (T044) follows the naming principle. During the migration, existing `sk-` names
   are kept.
 - IV: the frame toggle's event and the frame's keyboard and focus behaviour have no interaction test in this mission.
@@ -143,10 +141,10 @@ and they carry the gates, the SC-008 diff and the evidence. T048 and T049 are re
 
 ### Next Actions
 
-- There are no CRITICAL, HIGH or MEDIUM findings, so implementation may proceed. U3 is resolved.
-- I7 and I8 (LOW) are wording fixes. Make them by hand in tasks.md (T053 heading, header rules, header red-evidence
-  sentence), plan.md (Testing, scaffold paragraph) and research.md (R9) at the next edit. Neither one blocks a phase.
-  If they are fixed before phase 4, the phase 4 reviewer has an accurate rule to check T053 against.
+- There are no CRITICAL, HIGH or MEDIUM findings, so implementation may proceed. I7 is resolved and I8 is resolved
+  except for the two leftover sentences in I9.
+- I9 and I10 (LOW) are wording fixes. Make them by hand in quickstart.md (L19) and plan.md (D13, Project Structure)
+  at the next edit. Neither one blocks a phase.
 - I3 (LOW) waits for the next spec amendment (`/speckit-specify` refinement of the Assumptions).
 - The orchestrator still has two actions from the amendment: record the option b tasks-gate row with
   `record-gate.sh` (T008 waits for it) and post `handoff-14.md` on #14.
