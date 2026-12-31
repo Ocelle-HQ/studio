@@ -39,7 +39,7 @@ known limit (research R7).
 **Constraints**: no file of FR-032 changes; only library elements for controls; project CSS is layout, plus the one
 exception of D5; no password field; the interface words of FR-026.
 
-**Scale/Scope**: one public element, 20 source modules without fixtures and stories, 117 stories, 12 intents, 6 phases.
+**Scale/Scope**: one public element, 20 source modules without fixtures and stories, 119 stories, 12 intents, 6 phases.
 
 ## Constitution Check
 
@@ -250,7 +250,9 @@ are not checked. `docs/ci.md` says so. The proof leg gets the same step, only fo
 
 *Time.* `check` is timed locally at the end of phases 3 and 5, and the whole leg in phase 6. The timeouts are about
 twice the measured times, corrected after the first run in CI. If the goal is missed, these are cut, in this order: open
-stories one after another in one page instead of loading the page again; run light and dark side by side. No story,
+stories one after another in one page instead of loading the page again (done in phase 3); run up to six test files side
+by side, before the red tests of phase 5, because phase 4 needs 144 to 149 s of the 150 and most of it is waiting; run
+light and dark side by side. No story,
 theme, width or axe rule is left out; if that is not enough, the operator is asked. See
 [contracts/ci-gate.md](contracts/ci-gate.md) and R5 for the other ways.
 
@@ -266,7 +268,8 @@ without one Rules story. The pull request that re-activates `visual` therefore a
 `docs/ci.md` records this condition with the new gate.
 
 **D12 Component gaps.** `docs/design/rules/component-gaps.md` lists each gap of the spec, with the missing multiple
-choice, plus the literal-text style of D5: what is missing, what is used instead, which screen shows it. It is handed to
+choice, plus the literal-text style of D5 and the room between the focus frame and a line of text (used instead: a
+negative margin with a token of the library; the line moves by one pixel): what is missing, what is used instead, which screen shows it. It is handed to
 the design library by the operator. No issue is opened from here. `docs/design/rules/README.md` links this record,
 refers to it for the larger tile, and states that the password is typed in a window of the desktop host (#188) instead
 of calling that an open decision.

@@ -65,3 +65,5 @@ The host answers by setting `view` and `status` again. There is no reply through
    those, supply the public preview of this version in the same `view`, or `reading` until it is there. The screen asks
    about public projects then and sends no intent for it (data-model.md, row 14). Do the same with the details that show
    after a loss that such an approval was stored.
+10. Supply lists and details again when the public flag of a project changes, so that they and `projects` say the same.
+    An approved rule shows what its details say and does not look at `projects`.

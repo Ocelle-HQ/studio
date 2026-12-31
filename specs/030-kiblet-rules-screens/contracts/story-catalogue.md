@@ -10,8 +10,8 @@ marks are exact, the exact form of the others is in `src/defaults/words.ts`.
 |---|---|---|
 | 2 | 1 | 1 |
 | 3 | 41 | 42 |
-| 4 | 37 | 79 |
-| 5 | 38 | 117 |
+| 4 | 39 | 81 |
+| 5 | 38 | 119 |
 
 Phase 1 has no package and phase 6 adds no story. At the end of phase 5 the same test checks that nothing is missing.
 It holds a fixed list of spec.md: the acceptance scenarios, each of their states one by one, the FR-029 fixtures, the

@@ -214,8 +214,14 @@ A message is known by the `order` of its result. Closing a short message removes
 
 - A result that the open modal could not show, because row 1, 2 or 3 was there, gets its message when the modal closes.
 - If the item is opened by its tile and not by its message, the message stays for as long as the result decides.
-- A message about an approval says that public projects do not get the rule yet (US3-7). It no longer says so when
-  another message says that this version was given to them. The two are compared by the version, never by the text.
+- What a message says about public projects must be true for the newest data ("What the newest data allow", below), when
+  the message appears and as long as it stands. "Do not get it yet", and that it can be given to them in the tab
+  "Approved", is there only while the version still needs that yes (US3-7), and not when another message says that this
+  version was given to them. The two are compared by the version, never by the text. "Public projects get it from now
+  on" is there only if the version is in force. In every other case the message says only that the rule was approved, by
+  whom and when if that is known. A message that loses such a sentence later is not announced again.
+- The messages of US3-8 say what happened. What the person can do is added only while the newest details are not `gone`
+  and do not show an answer.
 - A lost approval whose modal is closed: if newer details show that the rule was approved and that public projects still
   need a yes (row 7), a short message takes the place of the one about the loss. It says who approved it and when, that
   public projects do not get it yet, and that it can be given to them in the tab "Approved". It is announced and counts
@@ -229,7 +235,10 @@ replaces the first); two results while a modal is open, then closing it; closing
 stays when a short message comes after an action. Also: a result that arrives in row 1, 2 or 3 and is not shown before
 the modal closes, and one that was shown (no message); a message whose item is opened by its tile and closed again; two
 rules with the same text, of which one was approved and the other given to public projects; a lost approval that is
-settled after closing, with and without a missing yes for public projects.
+settled after closing, with and without a missing yes for public projects. After `stored`, and after a loss that was
+stored: U ends in row 8, 10a (a), 10a (b), 11a and 12, for one project and for all, then it is closed: the message
+says nothing that U or the newest data deny. A message that stands when such data arrive. `no-proof`, `something-else`,
+`reach` and `separate-yes` after closing, then the item is gone or was answered.
 
 ### What is compared
 
@@ -356,7 +365,7 @@ waiting rule, R an approved rule, Q a question, U the public-projects modal, F a
 - For U, "closing" is "Private projects only" or "Not now" in rows 9, 10, 11, 14 and 15. In all other rows there is
   nothing to say yes to, or the yes is out already. Then only the close button is there.
 - After a loss in U, "Read it again" asks for the approved rule. If its new details show the approval for public
-  projects, it counts as done.
+  projects and the version is in force, it counts as done. If it is not in force, the modal stays: row 12, no message.
 - The screen sends no intent by itself for a preview that is missing after an approval. The host supplies it with the
   result (contracts/intents.md, host duty 9).
 
@@ -377,8 +386,8 @@ public projects. In rows 10a and 11a the modal shows the text of the rule, but n
 
 Tests: the approval in first details, in details that come later, and after "Go on with the new state"; the version
 applies to none, for one project and for all, in force and not; the own flag `false` and `null`, from the start and
-later, each back to `true`; a stopped rule with and without a list entry, and one with an approval for public projects. In each no yes is
-offered or sent.
+later, each back to `true`; a stopped rule with and without a list entry, and one with an approval for public projects.
+In each no yes is offered or sent.
 
 A result that has ended does not count for row 11 of U. The warning about hidden characters names only what the modal
 shows, so not a refusal that row 7 replaced. A loss that was there before the screen gets row 7 and no message.
@@ -391,24 +400,43 @@ shows, so not a refusal that row 7 replaced. A loss that was there before the sc
 | 10a | what row 10a says, in short | names public projects, asks nothing |
 | 1 to 8, 11a, 12 | names the rule, not who has it | names public projects, asks nothing |
 
-In row 9 after "Give it to public projects", and in row 11 when the own flag is `null`, the line for rows 1 to 8 is
-used. "You approved it" stays true in every row after an approval, except after a loss that turned out to be stored:
-there the line says who approved it and when. Tests: the first line and the title in each row, for one project and for
-all; after a loss, after a stop, and with each own flag.
+In row 9 after "Give it to public projects", and in row 11 when the own flag is `null` or the version shown is not in
+force, the line for rows 1 to 8 is used. "You approved it" stays true in every row after an approval, except after a
+loss that turned out to be stored: there the line says who approved it and when. Tests: the first line and the title in
+each row, for one project and for all; after a loss, after a stop, and with each own flag.
 
 **Row 7.** For P the details decide. If they show an answer, the modal says who, when and how from them, whatever result
 still stands, and does not show the sentence of that result. The refusal gives these facts only if the details have no
 answer. If the details show an approval, and the version is in force, applies to a public project and has no approval for
-those, row 7 also says that public projects do not get it yet and that it can be given to them in the tab "Approved" (FR-037). A
-lost approval of the open modal does not come to row 7 in this case (next paragraph). Tests: each result that can stand
+those, row 7 also says that public projects do not get it yet and that it can be given to them in the tab "Approved"
+(FR-037). For a version for one project this needs the own flag `true` too ("The public statement"); with `false` or
+`null` row 7 says only who, when and how. A lost approval of the open modal does not come to row 7 in this case (next
+paragraph). Tests: each result that can stand
 there, then details with an answer of somebody else; a yes and a no; with and without the missing yes for public
-projects; an approved version that is not in force any more: nothing about public projects or the tab "Approved".
+projects; the own flag `true`, `false` and `null`; an approved version that is not in force any more: nothing about
+public projects or the tab "Approved".
 
-In rows 7 and 8 no yes can come any more. So the modal does not say there which rules a yes would end or leave, what it
-would take away from public projects, or that Studio asks about them next, and no heading speaks of the time after the
-yes. Tests: a yes and a no in the details of a version that ends other rules, and of one that contradicts a rule that
-stays; row 8 with the same content. There P shows the version alone, without the text
-before it and without what else would change; U shows the text of the rule, and not what public projects would get.
+**What the newest data allow.** A sentence, a heading or a label may speak of a yes, or of something that is still to
+come, only while that can come. One place in the code decides this for all modals and messages, from the row, the state
+of the version and the own flag. It cannot come
+
+- in rows 6, 7, 8 and 12 of P, R and U, and in rows 10a and 11a of U;
+- in every row, if the version shown is not one that waits (P) or not in force (R, U).
+
+There
+
+| Modal | Shows | Leaves out |
+|---|---|---|
+| P | the version alone | the text before it; what else would change: which rules a yes would end or leave, what public projects would lose, that Studio asks about them next; every heading about the time after the yes |
+| R | the rule, and who approved it and when | "Yet" in every form: that the project or public projects do not get it yet; the version that waits; "Give it to public projects" |
+| U | the text of the rule | what public projects would get |
+| Messages | what happened | see "Messages" |
+
+A fact that is true without a yes stays, for example the approval that public projects have, if the version is in force.
+Rows 1 to 5 can lead back to a yes, so they are not in this list. Tests, by the words, for one project and for all: P in
+rows 6, 7, 8, 12, and in row 11 with a state that is not one that waits, with a version that ends other rules and one
+that contradicts a rule that stays; R in rows 6, 8 and 12 with a missing yes for public projects and a version that
+waits; U in rows 6, 7, 8 and 12 with a preview that is there, and row 11 with a state that is not in force.
 
 **A lost approval that was stored (US3-4, FR-037).** It counts as done, so U takes the place of the open modal, as after
 `stored` (US4-3), if all of these hold when details end the loss:
@@ -453,15 +481,21 @@ Tests: each case, compared by its words.
 | is missing | it is not here yet, without a word about a failure | yes |
 
 After "Give it to public projects" and after "Read it again" a preview without content counts as being read until the
-host supplies one with a greater `order`. An old `unread` does not end this. Content that is there already is shown at
-once. A preview that was there and that the host then takes away is missing, not `unread`. Tests, for P and U where it can
-happen: each state; a preview that goes away; one press on "Give it to public projects" before the host
-reacts sends one event and shows no failure; the same with an old `unread`; after an approval without a preview.
+host supplies one with a greater `order`. An old `unread` does not end this. If the preview is already being read at
+that moment, that read counts: what comes under its own number ends it, content or `unread` (host duty 1). The same
+holds for details. Content that is there already is shown at once. A preview that was there and that the host then takes
+away is missing, not `unread`. Tests, for P and U where it can happen: each state; a preview that goes away; one press
+on "Give it to public projects" before the host reacts sends one event and shows no failure; the same with an old
+`unread`; after an approval without a preview; a read that was under way at the press, and at closing and asking again,
+that ends with content and with `unread` under its own number.
 
 **"Read it again".** In every row the modal says after it that the item, or the preview, is being read. This is
 announced, also in rows 4 and 5, where the sentence of the result stays. Row 10 becomes row 9. As with the preview,
-this lasts until the host supplies details with a greater `order`; an old `unread` does not end it. If this read fails too,
-the action comes back. Tests: rows 4, 5, 10 and 14, with the words, the announcement and a second press.
+this lasts until the host supplies details with a greater `order`; an old `unread` does not end it. For P
+`studio-rules-open-item` asks for the preview too, so a preview without content counts as being read with it. If this
+read fails too, the action comes back. Opening an item is not "Read it again": details or a preview that are `unread`
+at that moment are shown so until the host says that it reads them, which it does at once (host duty 1). Tests: rows 4,
+5, 10 and 14, with the words, the announcement and a second press; row 10 of P with an old `unread` preview.
 
 ### What a refusal adds
 
@@ -549,8 +583,9 @@ only" or "Not now" (US4-4):
 - For one project: this yes gives the rule only to this project; without it the project stays without it. Other public
   projects that lost a rule stay without it either way.
 
-In rows 10a and 11a the sentence says only that public projects stay without what they lost. In row 10a (a) it speaks
-only of the other public projects, and is left out if the version is for all projects. A yes that carried the statement
+In rows 10a and 11a of a version for all projects the sentence says only that public projects stay without what they
+lost, and is left out in row 10a (a). For a version for one project it speaks only of the other public projects that
+lost a rule: the one of this rule can be private now and have the new one. A yes that carried the statement
 is not followed by this modal, so what the other projects lost is said only before that yes.
 
 Tests, each for "Approve" and for saving where it can happen: with the statement, an ending rule for all projects, one
