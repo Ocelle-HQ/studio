@@ -363,6 +363,8 @@ pub struct ChangeStream {
     live: Option<Live>,
     /// The endpoint `ContractClient::open` was given, for a live and an ended stream alike (FR-004).
     endpoint: ServiceEndpoint,
+    /// Whether the stream was opened with a 200 `text/event-stream` head (Studio #20, FR-024).
+    opened_live: bool,
 }
 
 impl fmt::Debug for ChangeStream {
@@ -371,6 +373,7 @@ impl fmt::Debug for ChangeStream {
             .field("endpoint", &self.endpoint)
             .field("queued", &self.queue.len())
             .field("live", &self.live.is_some())
+            .field("opened_live", &self.opened_live)
             .finish()
     }
 }
@@ -381,6 +384,7 @@ impl ChangeStream {
             queue: VecDeque::from([terminal]),
             live: None,
             endpoint,
+            opened_live: false,
         }
     }
 
@@ -395,9 +399,12 @@ impl ChangeStream {
         self.endpoint.generation()
     }
 
-    /// Whether the stream was opened with a 200 `text/event-stream` head (FR-024).
+    /// Whether the stream was opened with a 200 `text/event-stream` head (Studio #20, FR-024): `true` from the open
+    /// on, before any item has arrived, so a host knows a reopen succeeded without waiting for a first item. `false`
+    /// for a stream that ended at open (a refused connection, a timeout, any answer that is not a stream). It says
+    /// how the stream opened: a live stream that later ends delivers its terminal item through [`Self::next`].
     pub fn is_live(&self) -> bool {
-        false
+        self.opened_live
     }
 
     /// The next item, or `None` once the terminal item was delivered.
@@ -579,6 +586,7 @@ impl ContractClient {
                     idle_limit: self.timings.idle_limit,
                 }),
                 endpoint: self.endpoint,
+                opened_live: true,
             };
         }
         let terminal = match read_terminal_body(body, deadline).await {

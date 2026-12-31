@@ -624,7 +624,15 @@ impl Machine {
                     ))
                 }
             };
-            let mut guard = ChildGuard::new(child, ring);
+            let mut guard = match ChildGuard::contain(child, ring) {
+                Ok(guard) => guard,
+                Err(e) => {
+                    return StartOutcome::Missing(missing(
+                        MissingReason::CannotExecute,
+                        format!("cannot start the service: {e}"),
+                    ))
+                }
+            };
             let outcome = self.await_ready(&mut guard, port, attempt, deadline).await;
             let retryable = match outcome {
                 Attempt::Ready => return StartOutcome::Ready { guard },

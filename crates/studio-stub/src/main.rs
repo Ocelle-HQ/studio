@@ -12,8 +12,15 @@
 //! `<fixtures>/mission-status.openapi.json` when it exists (otherwise the route answers 404; a default that
 //! exists but cannot be read exits 1). An explicit `--openapi` that cannot be read exits 1.
 //!
-//! Load order: arguments, fixtures, selections (exit 2 when one does not fit), the document, signal handlers, bind,
-//! router, `listening`.
+//! The fixtures directory may hold a per-project scenario, `studio-stub.scenario.json` (see the library's crate
+//! documentation, "Scenarios"); one that does not load exits 1. With its pid-and-child part the stub writes its pid
+//! files and starts its child after the signal handlers, then waits the serve delay, and only then binds.
+//!
+//! Load order: arguments, fixtures and scenario, selections (exit 2 when one does not fit), the document, signal
+//! handlers, the pid-and-child scenario, bind, router, `listening`.
+//!
+//! Internal: `studio-stub --studio-stub-pid-child=<file>` is the pid-and-child scenario's child; it writes its pid to
+//! `<file>` and sleeps until it is killed.
 
 use std::io::Write;
 use std::net::Ipv4Addr;
@@ -22,7 +29,10 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use axum::body::Bytes;
-use studio_stub::{app, run_server, Fixtures, Options, Selection};
+use studio_stub::{
+    app, run_pid_child, run_server, start_pid_and_child, Fixtures, Options, PidAndChild, Selection,
+    PID_CHILD_FLAG,
+};
 
 const USAGE: &str = "usage: studio-stub [--fixtures <dir>] [--port <n> | --mission-status.port=<n>] \
                   [--mission-status.project-root=<dir>] [--heartbeat-ms <ms>] [--time-scale <f>] \
@@ -170,8 +180,33 @@ fn read_document(args: &Args) -> Result<Option<Bytes>, String> {
     }
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
+    // The pid-and-child scenario's child (one argument, from the stub itself) never starts a runtime.
+    let raw: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    if let [only] = raw.as_slice() {
+        if let Some(file) = only.to_str().and_then(|a| a.strip_prefix(PID_CHILD_FLAG)) {
+            return match run_pid_child(Path::new(file)) {
+                Ok(never) => match never {},
+                Err(e) => {
+                    eprintln!("studio-stub: pid child: {}", e.kind());
+                    ExitCode::FAILURE
+                }
+            };
+        }
+    }
+    match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime.block_on(serve_main()),
+        Err(e) => {
+            eprintln!("studio-stub: runtime: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn serve_main() -> ExitCode {
     let mut args = match parse(std::env::args().skip(1)) {
         Ok(args) => args,
         Err(e) => {
@@ -219,6 +254,19 @@ async fn run(args: Args, fixtures: Fixtures) -> Result<(), String> {
     // The handlers exist before `listening` is written: a signal that follows the line closely is never lost to the
     // default action (death by signal).
     let mut shutdown = Shutdown::install()?;
+    // The pid-and-child scenario: its child lives until something ends the process tree, so it is never waited for.
+    let _pid_child = match fixtures.pid_and_child().cloned() {
+        Some(PidAndChild { serve_delay }) => {
+            let exe = std::env::current_exe().map_err(|e| format!("current_exe: {}", e.kind()))?;
+            let child = start_pid_and_child(&args.fixtures, &exe).await?;
+            tokio::select! {
+                () = tokio::time::sleep(serve_delay) => {}
+                () = shutdown.wait() => return Ok(()),
+            }
+            Some(child)
+        }
+        None => None,
+    };
     let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, args.port))
         .await
         .map_err(|e| format!("bind: {e}"))?;

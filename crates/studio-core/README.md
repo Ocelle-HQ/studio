@@ -65,6 +65,25 @@ that shares objects through anchors and aliases is admitted within that budget, 
 document within the 4 MiB size cap holds and as many scalar bytes as that cap. A JSON-led document (first byte `{` or
 `[`) is parsed as JSON only and is not affected.
 
+**Stopping the service on each OS (Studio #20).** On Linux the service is in its own process group and dies with the
+host (parent-death signal); `stop()` ends the whole group. On macOS there is no parent-death signal: await
+`core.stop()` in the host's exit hook (for a Tauri host, before the event loop exits), or the service and its children
+outlive the host. On Windows the core places the service in a Job Object before it runs (created suspended, assigned,
+then resumed): `stop()` and the reap after an exit terminate the job, which ends the whole process tree, and dropping
+the core closes the job handle, which ends it too.
+
+**Locating the service on each OS (Studio #20).** A GUI host on macOS is launched by launchd with a minimal `PATH`, so
+prefer `STUDIO_MISSION_STATUS_SERVICE` (or a configured path) there over the `PATH` search. On Windows a configured
+path, the variable or a `PATH` name without an extension is resolved through `PATHEXT` (default
+`.COM;.EXE;.BAT;.CMD`), in `PATHEXT` order, the first existing regular file winning; a name with an extension is tried
+as it is first.
+
+**Ask a reopened stream whether it is live.** `ChangeStream::is_live()` is true for a stream opened with a
+`200 text/event-stream` head, before any item arrives, and false for a stream that ended at open (a refused
+connection, a timeout, any answer that is not a stream, whose first item is `Unavailable` or `Refused`). A host that
+reopens a subscription uses it to know at once whether the reopen succeeded, without waiting for a first item, which
+a quiet stream may never send.
+
 ## Handling contract mismatches
 
 `Actual`, the `actual` of a `Mismatch`, is `#[non_exhaustive]`: match it with a wildcard arm, so a later variant does
@@ -88,6 +107,12 @@ parsed. That one is an incompatible or broken service.
   for a supervisor panic as well as for a missing service, because the shell's `ConnectionState` strings are a
   contract with `packages/mission-shell/src/client/port.ts` and gain no new value. Tell the two apart by
   `CoreStatus::degraded`: `DegradedReason::SupervisorPanicked` against `DegradedReason::ServiceMissing(_)`.
+- **The Windows and macOS process handling is not run in CI (Studio #20).** The Job Object (the tree kill, the
+  suspended start and the resume of its main thread) and the `PATHEXT` search run only on Windows, and the macOS exit
+  path only on macOS; CI has Linux runners only. The cross-target checks of `Gate: rust` prove that the code compiles
+  warning-free for `x86_64-pc-windows-msvc` and `aarch64-apple-darwin`, and the logic that does not need the OS is
+  tested on Linux: the stop/finish decision table (`tests/reap_actions.rs`) and the `PATHEXT` resolution over an
+  injected file set (`tests/pathext.rs`). Their behaviour on a real Windows or macOS system is a residual risk.
 - **A contract parse cut off by the start budget keeps running.** The parse runs on the host runtime's blocking pool
   and cannot be cancelled, so after a `TransportFailure::Timeout` it finishes in the background: at most one leftover
   parse per contract check (one per readiness poll; with the default timings, where `read_timeout` is longer than

@@ -221,8 +221,8 @@ fail on the phase base; the Windows cross-target check is clean (quickstart §2)
 
 ### Preconditions and scaffold
 
-- [ ] T016 [US6] [US1] [US3] Run `units.sh --require-phase 1` (exit 0), then `base.sh 2`
-- [ ] T017 [US6] [US1] Scaffold commit (no test file), per contracts/rust-api.md: in
+- [X] T016 [US6] [US1] [US3] Run `units.sh --require-phase 1` (exit 0), then `base.sh 2`
+- [X] T017 [US6] [US1] Scaffold commit (no test file), per contracts/rust-api.md: in
   `crates/studio-core/src/discovery.rs` add `#[doc(hidden)] pub fn pathext_resolve(dirs: &[PathBuf], name: &OsStr,
   pathext: Option<&OsStr>, is_regular_file: &dyn Fn(&Path) -> bool) -> Option<PathBuf>` returning `None`; in
   `crates/studio-core/src/supervisor/process.rs` add `#[doc(hidden)] pub enum OsKind`,
@@ -236,20 +236,20 @@ fail on the phase base; the Windows cross-target check is clean (quickstart §2)
 
 ### Red tests (one commit)
 
-- [ ] T018 [P] [US6] Add `crates/studio-core/tests/pathext.rs` (portable, runs on Linux): candidates are tried in
+- [X] T018 [P] [US6] Add `crates/studio-core/tests/pathext.rs` (portable, runs on Linux): candidates are tried in
   `PATHEXT` order; a directory named like a candidate is skipped; a name that already has an extension is tried
   as-is first; an empty or absent `PATHEXT` uses `.COM;.EXE;.BAT;.CMD`; the first existing regular file across `dirs`
   wins; an injected `is_regular_file` over an in-memory file set (FR-016, contracts/rust-api.md)
-- [ ] T019 [P] [US6] Add `crates/studio-core/tests/reap_actions.rs`: the whole stop/finish decision table for each
+- [X] T019 [P] [US6] Add `crates/studio-core/tests/reap_actions.rs`: the whole stop/finish decision table for each
   `OsKind` × `leader_exited` × `group_alive` (on Windows: terminate the job in `stop()` and in `finish()`, the "group
   still exists" probe from the job's active-process count; on Linux and macOS: today's actions unchanged)
   (FR-016)
-- [ ] T020 [P] [US1] Add to `crates/studio-core/tests/stream.rs` two cases through the public API: a stream opened with
+- [X] T020 [P] [US1] Add to `crates/studio-core/tests/stream.rs` two cases through the public API: a stream opened with
   a 200 event-stream head is live before any item arrives (`is_live()` true); and `ContractClient::open_stream` against
   a closed loopback port returns a stream whose `is_live()` is false and whose first item is `StreamEvent::Unavailable`
   with `UnavailableReason::ConnectRefused` (a stream that ended at open; the constructor `ChangeStream::ended` is
   private) (FR-024, research R9 "open ok")
-- [ ] T021 [P] [US1] [US3] [US6] Add `crates/studio-stub/tests/scenarios.rs`: with only the project root and port
+- [X] T021 [P] [US1] [US3] [US6] Add `crates/studio-stub/tests/scenarios.rs`: with only the project root and port
   passed (as the core launches it after `env_clear()`), the stub selects its scenario from
   `<project-root>/.studio-stub/fixtures`, for each scenario the host tests need: a malformed stream frame, malformed
   change data, a malformed read body, an unknown event kind, per-request sequencing (a malformed body on the first
@@ -258,32 +258,32 @@ fail on the phase base; the Windows cross-target check is clean (quickstart §2)
   before it accepts connections, so a test can act while the core is still `Starting`, T055; asserted: both pid files
   exist and a connection attempt is refused before the delay ends). Scratch roots from the tests' temp helpers
   (research R8)
-- [ ] T022 [US6] [US1] [US3] Commit T018–T021 alone, signed off: `test(016): phase 2 red — PATHEXT, reap table,
+- [X] T022 [US6] [US1] [US3] Commit T018–T021 alone, signed off: `test(016): phase 2 red — PATHEXT, reap table,
   is_live, stub scenarios`. Run `red.sh 2 phase`; it must report `"red":true`
 
 ### Green
 
-- [ ] T023 [US6] Implement `pathext_resolve` in `crates/studio-core/src/discovery.rs` (cfg-independent) and the
+- [X] T023 [US6] Implement `pathext_resolve` in `crates/studio-core/src/discovery.rs` (cfg-independent) and the
   Windows search that calls it with the real file check for a configured path or a `PATH` name without an
   extension; other OSes unchanged (FR-016)
-- [ ] T024 [US6] Add `windows-sys = "=0.101.0"` under `[target.'cfg(windows)'.dependencies]` in
+- [X] T024 [US6] Add `windows-sys = "=0.101.0"` under `[target.'cfg(windows)'.dependencies]` in
   `crates/studio-core/Cargo.toml` with the features of contracts/rust-api.md (`Win32_Foundation`, `Win32_Security`,
   `Win32_System_JobObjects`, `Win32_System_Threading`, `Win32_System_Diagnostics_ToolHelp`); update `Cargo.lock`; record
   its publish date and every new transitive package's in `specs/016-desktop-host/reviews/phase-2/cargo-lock-ages.md`
   as evidence, and run `node scripts/supply-chain/check.mjs --online`, the active `supply-chain` gate that enforces
   the 14-day rule over every `Cargo.lock` crate (research R4, analysis I11)
-- [ ] T025 [US6] Implement `reap_actions` (pure) and make `stop()` and `finish()` in
+- [X] T025 [US6] Implement `reap_actions` (pure) and make `stop()` and `finish()` in
   `crates/studio-core/src/supervisor/process.rs` follow it (FR-016)
-- [ ] T026 [US6] Implement the Windows Job Object in `crates/studio-core/src/supervisor/process.rs` (cfg(windows)):
+- [X] T026 [US6] Implement the Windows Job Object in `crates/studio-core/src/supervisor/process.rs` (cfg(windows)):
   spawn the service with `CREATE_SUSPENDED`, create a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, assign
   the process, resume its main thread through a thread snapshot; the job handle is owned by the child guard (drop
   closes it); `stop()` terminates the job then waits for the leader; `finish()` terminates the job; the group-alive
   probe reads the job's active-process count. Linux and macOS spawn and kill paths unchanged (FR-016,
   contracts/rust-api.md)
-- [ ] T027 [P] [US1] Implement `ChangeStream::is_live` in `crates/studio-core/src/sse.rs`: true when opened with a 200
+- [X] T027 [P] [US1] Implement `ChangeStream::is_live` in `crates/studio-core/src/sse.rs`: true when opened with a 200
   event-stream head, false for a stream that ended at open (the ones the private `ChangeStream::ended` builds: a refused
   connection, a timeout, any non-stream answer) (FR-024)
-- [ ] T028 [P] [US1] [US3] [US6] Implement the stub scenarios of T021 in `crates/studio-stub/src/` (scenario files in
+- [X] T028 [P] [US1] [US3] [US6] Implement the stub scenarios of T021 in `crates/studio-stub/src/` (scenario files in
   the per-project fixtures directory, per-request sequencing, the pid-and-child scenario with its optional serve delay
   as test-only behaviour of a crate that is not a default member, FR-019) and document them in the stub's crate docs
   (research R8). `crates/studio-stub/src/lib.rs` is compiled as `studio-core`'s dev-dependency by `Gate: rust`'s two
@@ -294,7 +294,7 @@ fail on the phase base; the Windows cross-target check is clean (quickstart §2)
   item only it uses, so no target reports an unused item; T030 confirms it with both checks (analysis U9).
   Prerequisites: T021, T022. Paths: modifies `crates/studio-stub/src/lib.rs` and, if needed,
   `crates/studio-stub/src/main.rs`
-- [ ] T029 [P] [US6] Add host guidance to `crates/studio-core/README.md` (contracts/rust-api.md): on macOS await
+- [X] T029 [P] [US6] Add host guidance to `crates/studio-core/README.md` (contracts/rust-api.md): on macOS await
   `stop()` in the exit hook; on Windows the job ends the tree; a macOS GUI host should prefer
   `STUDIO_MISSION_STATUS_SERVICE` (minimal `PATH`); `ChangeStream::is_live` tells whether a reopen succeeded; the
   residual risk (Job Object runtime not run in CI)
