@@ -494,6 +494,13 @@ For a version that was approved, the end of its time as a waiting rule says noth
 being read, unread and old data change nothing. Only details with content and a greater `order` than what was noted last,
 which show that it waits or is in force, take it back.
 
+There are three answers: whether a waiting version can still be answered, whether an approved one still counts, and
+whether a yes for public projects can still come. Each keeps the number of what was noted last for it alone, so what is
+known of one never hides newer data about another.
+
+Known limits: these do not end a waiting version until its own details or its list say so: a refusal `newer-version` for
+it, a newer version of the same rule in the list of approved rules, and `gone` for the same version as an approved rule.
+
 A version that does not count any more gets no "yet" either. P and R ask this place in rows 1 to 5, 9 and 10, where the
 details do not decide. If the version is over, they leave out what the table below names, P also "waits" in its title, and
 R also the approval for public projects. The sentence of the row and the text of the rule stay. R leaves out a
