@@ -1,6 +1,7 @@
 // The gallery (plan D7): lists the stories, and shows one by its address: `?story=<id>` or `?self-test=<id>`, with
 // `&theme=dark` for dark. When the steps of the story are done the page says `ready`, or `failed` with the step. Below
-// the story it lists the `studio-` events that were sent, with their content. Tests use `window.rulesGallery`.
+// the story it lists the `studio-` events that were sent, with their content. Tests use `window.rulesGallery`, and show
+// one story after another in the same page (plan D10): each one starts in a page that is as it was when it was loaded.
 import '@ocelle/tokens/tokens.css';
 import '@ocelle/styles/base.css';
 import '../src/index.ts';
@@ -24,6 +25,9 @@ export interface TooWide {
   clientWidth: number;
 }
 
+/** What the page shows; null: the list. */
+export type Target = { story: string } | { selfTest: string } | null;
+
 export interface RulesGallery {
   /** The ids of all stories, without the self-tests. */
   readonly stories: readonly string[];
@@ -31,7 +35,9 @@ export interface RulesGallery {
   readonly state: 'running' | 'ready' | 'failed';
   /** Why the page says `failed`. */
   readonly problem: string | null;
-  /** Every `studio-` event since the page was opened, in order. */
+  /** Shows this instead of what is there, from the start. It fails if something of the one before is left in the page. */
+  show(target: Target, theme: 'light' | 'dark'): Promise<void>;
+  /** Every `studio-` event since the story was opened, in order. */
   readonly events: readonly SentEvent[];
   /** Sets properties of the shown element, as a host does, and waits until the page is at rest. */
   supply(data: object): Promise<void>;
@@ -72,14 +78,12 @@ function readStories(): Map<string, Entry> {
 const page = document.querySelector<HTMLElement>('[data-page]')!;
 const stage = document.querySelector<HTMLElement>('[data-story]')!;
 const stories = readStories();
-const address = new URLSearchParams(location.search);
-const theme = address.get('theme') === 'dark' ? 'dark' : 'light';
-document.documentElement.dataset['theme'] = theme;
-
 const events: SentEvent[] = [];
 let state: RulesGallery['state'] = 'running';
 let problem: string | null = null;
 let shown: HTMLElement | null = null;
+let log: Element | null = null;
+let stateLine: Element | null = null;
 
 function add(parent: Element, tag: string, text = ''): HTMLElement {
   const element = document.createElement(tag);
@@ -88,12 +92,11 @@ function add(parent: Element, tag: string, text = ''): HTMLElement {
   return element;
 }
 
-const stateLine = add(page, 'p');
 function say(next: RulesGallery['state'], why: string | null = null): void {
   state = next;
   problem = why;
   document.documentElement.dataset['state'] = next;
-  stateLine.textContent = why === null ? next : `${next}: ${why}`;
+  if (stateLine !== null) stateLine.textContent = why === null ? next : `${next}: ${why}`;
 }
 
 /** JSON in which every character outside of plain ASCII is an escape, so the log hides nothing. */
@@ -102,18 +105,16 @@ const plainJson = (value: unknown): string =>
 
 // Every event is seen where it is sent, whatever its name is and also if it does not leave its element: a listener would
 // need the names, and an event that nobody expects is the one to find.
-function recordEvents(log: Element): void {
-  const send = EventTarget.prototype.dispatchEvent;
-  EventTarget.prototype.dispatchEvent = function (this: EventTarget, event: Event): boolean {
-    if (event.type.startsWith('studio-')) {
-      const { type: name, bubbles, composed, cancelable } = event;
-      const detail: unknown = event instanceof CustomEvent ? structuredClone(event.detail) : undefined;
-      events.push({ name, detail, bubbles, composed, cancelable });
-      add(log, 'li', `${name} ${plainJson(detail)}`);
-    }
-    return send.call(this, event);
-  };
-}
+const send = EventTarget.prototype.dispatchEvent;
+EventTarget.prototype.dispatchEvent = function (this: EventTarget, event: Event): boolean {
+  if (log !== null && event.type.startsWith('studio-')) {
+    const { type: name, bubbles, composed, cancelable } = event;
+    const detail: unknown = event instanceof CustomEvent ? structuredClone(event.detail) : undefined;
+    events.push({ name, detail, bubbles, composed, cancelable });
+    add(log, 'li', `${name} ${plainJson(detail)}`);
+  }
+  return send.call(this, event);
+};
 
 function describe(element: Element): string {
   const part = element.getAttribute('part');
@@ -139,6 +140,7 @@ window.rulesGallery = {
     return problem;
   },
   events,
+  show,
   async supply(data) {
     if (shown === null) throw new Error('no story is shown');
     Object.assign(shown, data);
@@ -172,28 +174,56 @@ function showList(): void {
 async function showStory(id: string, entry: Entry | undefined): Promise<void> {
   add(page, 'h1', id);
   add(page, 'h2', 'Events that were sent');
-  const log = add(page, 'ol');
-  log.dataset['log'] = '';
-  recordEvents(log);
+  const list = add(page, 'ol');
+  list.dataset['log'] = '';
+  log = list;
   if (entry === undefined) {
     say('failed', `there is no story "${id}"`);
     return;
   }
-  shown = document.createElement(entry.component);
-  Object.assign(shown, entry.args);
+  // A copy: what one showing would change in the data of its story is not there for the next one.
+  const { component, args, steps } = structuredClone(entry);
+  shown = document.createElement(component);
+  Object.assign(shown, args);
   stage.append(shown);
   try {
     await document.fonts.ready;
-    await runSteps(shown, entry.steps);
+    await runSteps(shown, steps);
     say('ready');
   } catch (error) {
     say('failed', error instanceof Error ? error.message : String(error));
   }
 }
 
-say('running');
-const story = address.get('story');
-const selfTest = address.get('self-test');
-if (story !== null) await showStory(story, stories.get(story));
-else if (selfTest !== null) await showStory(selfTest, selfTests[selfTest]);
-else showList();
+/** Everything in the page that is not the story, the gallery's own part, or what `show` sets itself. */
+function surroundings(): string {
+  const root = document.documentElement.cloneNode(true) as HTMLElement;
+  for (const own of root.querySelectorAll('[data-page], [data-story]')) own.replaceChildren();
+  delete root.dataset['theme'];
+  delete root.dataset['state'];
+  return `${root.outerHTML} ${document.adoptedStyleSheets.length}`;
+}
+let atStart: string | null = null;
+
+async function show(target: Target, theme: 'light' | 'dark'): Promise<void> {
+  log = null;
+  shown = null;
+  stage.replaceChildren();
+  page.replaceChildren();
+  events.length = 0;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  document.getSelection()?.removeAllRanges();
+  window.scrollTo(0, 0);
+  atStart ??= surroundings();
+  if (surroundings() !== atStart) throw new Error('the page is not as it was when it was loaded: something of the story before is left');
+  document.documentElement.dataset['theme'] = theme;
+  stateLine = add(page, 'p');
+  say('running');
+  if (target === null) showList();
+  else if ('story' in target) await showStory(target.story, stories.get(target.story));
+  else await showStory(target.selfTest, selfTests[target.selfTest]);
+}
+
+const address = new URLSearchParams(location.search);
+const [story, selfTest] = [address.get('story'), address.get('self-test')];
+await show(story !== null ? { story } : selfTest !== null ? { selfTest } : null, address.get('theme') === 'dark' ? 'dark' : 'light');

@@ -1,0 +1,181 @@
+// Runs the screen and the model of answers-model.mjs through the same random events, and compares after each one what is
+// offered, and what each press sends. Actions that are not offered are pressed too: they must do nothing.
+import assert from 'node:assert/strict';
+import { answersModel } from './answers-model.mjs';
+import { DOCS_SITE, PUBLIC_YES, WEBSHOP, approved, detail, forDocs, preview, projects, proposal, publicVersion, read, refused, result, ruleDetail, variant, view } from './data.mjs';
+import { ACTIONS, dice, screen } from './session.mjs';
+
+const VERSIONS = [1, 2, 3, 4];
+const idOf = (number) => `v-${number}`;
+const base = (id, is) => ({ id: idOf(id), number: id, text: `Version ${id}, text ${is}.`, state: is === 'paused' ? 'paused' : undefined });
+const without = (entries) => Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined));
+const waitingVersion = (id, is = 'a') => publicVersion(without({ ...base(id, is), answer: is === 'answered' ? { yes: false, by: 'Ada', at: '2026-12-30T09:00:00Z' } : undefined }));
+const ruleVersion = (id, is = 'a') => forDocs(without({ ...base(id, is), publicApproval: is === 'given' ? PUBLIC_YES : undefined }));
+
+function detailOf(kind, id, { order, is }) {
+  const isWord = ['reading', 'unread', 'gone'].includes(is);
+  if (kind === 'proposal') return detail(waitingVersion(id, is), order, isWord ? is : { ends: is === 'missing' ? [{ id: 'v-x', version: null, waiting: null }] : [] });
+  return ruleDetail(ruleVersion(id, is), order, isWord ? is : { waiting: is === 'missing' ? { id: 'v-x', version: null } : null });
+}
+const previewOf = (id, { order, is }) =>
+  preview(waitingVersion(id, is), order, ['reading', 'unread'].includes(is) ? is : [variant(waitingVersion(id, is), { projects: [DOCS_SITE, WEBSHOP] })]);
+
+/** The event that the model's intent stands for. */
+function eventOf(intent) {
+  const { is, id, kind } = intent;
+  const version = idOf(id);
+  const shown = { detail: intent.detail, preview: intent.preview };
+  switch (is) {
+    case 'open':
+      return { name: 'studio-rules-open-item', detail: { kind, id: version } };
+    case 'sign-in':
+      return { name: 'studio-rules-sign-in', detail: {} };
+    case 'approve':
+      return { name: 'studio-rule-approve', detail: { version, publicStatement: intent.carries, shown } };
+    case 'give-to-public':
+      return { name: 'studio-rule-give-to-public', detail: { version, shown } };
+    case 'read-preview':
+      return { name: 'studio-rule-read-public-preview', detail: { version } };
+    default:
+      return { name: `studio-rule-${is}`, detail: { version } };
+  }
+}
+
+const OUTCOMES = ['sent', 'proof', 'no-proof', 'lost', 'signed-out', 'stored', 'stored', 'answered', 'newer-version', 'newer-version', 'record-changed', 'rule-ended', 'replaced-not-in-force', 'reach', 'separate-yes', 'wait', 'something-else'];
+const ANSWERS = ['approve', 'approve-without', 'confirm-reject', 'confirm-stop', 'give-to-public'];
+const PLAIN = ['sent', 'proof', 'no-proof', 'lost', 'signed-out', 'not-stored'];
+
+function outcomeOf({ is, next, needsPublic, action, kind }, id) {
+  if (PLAIN.includes(is)) return { is };
+  if (is === 'stored') return { is, version: action === 'reject' ? waitingVersion(id) : ruleVersion(id, needsPublic ? 'a' : 'given') };
+  if (is === 'answered') return refused(is, { answer: { yes: true, by: 'Ada', at: '2026-12-30T09:00:00Z' } });
+  if (is === 'newer-version') return refused(is, { next: { kind, id: idOf(next) } });
+  return refused(is, is === 'wait' ? { seconds: 30 } : {});
+}
+
+/** One sequence. `kinds`: what waits or is approved at the start. It counts the rows that came up and the intents. */
+export function runAnswers(seed, kinds, turns, counts) {
+  const roll = dice(seed);
+  const one = (list) => list[roll(list.length)];
+  const model = answersModel();
+  const it = screen(view());
+  const lists = { proposal: new Set(), rule: new Set() };
+  const [details, previews, results] = [new Map(), new Map(), new Map()];
+  const flags = { own: true, other: false };
+  let order = 10;
+  const log = [];
+
+  /** The host supplies all of this in one update. */
+  function supply({ status, news = [], shows = [], heard = [], leaves = [], enters = [], ...changed }) {
+    log.push(JSON.stringify({ status, news, shows, heard, leaves, enters, ...changed }));
+    const told = { leaves, enters, details: {}, previews: {}, results: heard, ...changed };
+    if (status) told.status = status;
+    for (const { kind, id, ...each } of news) {
+      details.set(`${kind}:${id}`, detailOf(kind, id, each));
+      told.details[`${kind}:${id}`] = { id, ...each };
+    }
+    for (const { id, ...each } of shows) {
+      previews.set(id, previewOf(id, each));
+      told.previews[id] = each;
+    }
+    for (const each of heard) {
+      const { kind, id, action } = each;
+      results.set(`${kind}:${id}`, result({ id: idOf(id) }, action, each.order, outcomeOf(each, id)));
+    }
+    for (const item of leaves) lists[item.split(':')[0]].delete(Number(item.split(':')[1]));
+    for (const item of enters) lists[item.split(':')[0]].add(Number(item.split(':')[1]));
+    Object.assign(flags, changed);
+    model.supply(told);
+    it.supply({
+      ...(status ? { status } : {}),
+      projects: projects({ [DOCS_SITE.id]: flags.own, [WEBSHOP.id]: flags.other }),
+      proposals: read([...lists.proposal].map((id) => proposal(waitingVersion(id)))),
+      rules: read([...lists.rule].map((id) => ruleVersion(id)).concat(approved())),
+      details: [...details.values()],
+      previews: [...previews.values()],
+      results: [...results.values()],
+    });
+  }
+
+  const where = () => `seed ${seed}\n${log.slice(-14).join('\n')}`;
+  /** The last yes for each item: whether it covered public projects. */
+  const carried = new Map();
+  function compare(expected) {
+    if (expected !== null || it.sent > 0) assert.deepEqual(it.taken(), expected === null ? [] : [eventOf(expected)], `what is sent, ${where()}`);
+    if (expected !== null) counts[expected.is] = (counts[expected.is] ?? 0) + 1;
+    if (expected?.is === 'approve') carried.set(expected.id, expected.carries);
+    assert.equal(it.offer() === null, !model.isOpen, `whether a modal is open, ${where()}`);
+    if (!model.isOpen) return;
+    const { row, actions } = model.offer();
+    const name = (offered) => `${offered.row} ${[...offered.actions].sort()}`;
+    const actual = name({ row: row === null ? null : it.row(), actions: it.actions() });
+    if (actual !== name({ row, actions })) assert.equal(actual, name({ row, actions }), `what is offered, ${where()}`);
+    const which = `${model.item.is === 'public' ? 'U' : model.item.kind === 'rule' ? 'R' : 'P'}${row ?? ' confirm'}`;
+    counts[which] = (counts[which] ?? 0) + 1;
+    const others = ACTIONS.filter((action) => !actions.includes(action));
+    const { session } = it;
+    // Each answer that is not offered, and one of the rest.
+    for (const action of [...others.filter((each) => ANSWERS.includes(each)), one(others)]) {
+      it.press(action);
+      if (it.session === session && it.sent === 0) continue;
+      assert.deepEqual([it.taken(), it.actions()], [[], [...actions].sort()], `"${action}" is not offered, ${where()}`);
+    }
+  }
+
+  const CONTENTS = { proposal: ['a', 'a', 'a', 'b', 'b', 'missing', 'paused', 'answered', 'reading', 'unread', 'gone'], rule: ['a', 'a', 'a', 'b', 'b', 'missing', 'paused', 'given', 'reading', 'unread', 'gone'] };
+  const someItem = () => (model.isOpen && roll(4) > 0 ? model.item : { kind: one(kinds), id: one(VERSIONS) });
+  const news = (more = {}) => {
+    const { kind, id } = someItem();
+    return { kind, id, order: (order += 1), is: one(CONTENTS[kind]), ...more };
+  };
+  const shows = () => ({ id: someItem().id, order: (order += 1), is: one(['a', 'a', 'a', 'b', 'reading', 'unread']) });
+
+  supply({ enters: kinds.map((kind) => `${kind}:1`), news: kinds.map((kind) => ({ kind, id: 1, order: (order += 1), is: 'a' })), shows: [{ id: 1, order: (order += 1), is: 'a' }] });
+  compare(null);
+  for (let turn = 0; turn < turns; turn += 1) {
+    const what = roll(24);
+    let expected = null;
+    if (what === 0) supply({ news: [news()] });
+    else if (what === 1) supply({ shows: [shows()] });
+    else if (what === 2) supply({ news: [news()], shows: [shows()] });
+    else if (what === 3) supply({ [one(['own', 'other'])]: one([true, false, null]) });
+    else if (what === 4) supply({ status: one(['ready', 'ready', 'ready', 'offline', 'signed-out']) });
+    // A read that began long ago arrives late.
+    else if (what === 5) supply({ news: [news({ order: Math.max(1, order - 1 - roll(12)) })] });
+    else if (what === 6) {
+      const item = `${one(kinds)}:${one(VERSIONS)}`;
+      supply(lists[item.split(':')[0]].has(Number(item.split(':')[1])) ? { leaves: [item] } : { enters: [item] });
+    } else if (what <= 11 && model.onTheirWay.length > 0) {
+      const { item, action } = one(model.onTheirWay);
+      const [kind, id] = [item.split(':')[0], Number(item.split(':')[1])];
+      let is = one(OUTCOMES);
+      if (is === 'newer-version' && id === VERSIONS.length) is = 'lost';
+      const more = is === 'newer-version' ? { next: id + 1 } : { needsPublic: action === 'approve' && carried.get(id) !== true };
+      // The details of the next version were read before the refusal, or are not there.
+      const read_ = is === 'newer-version' && roll(3) > 0 ? { news: [{ kind, id: id + 1, order: (order += 1), is: one(['a', 'b']) }], shows: roll(2) ? [{ id: id + 1, order: (order += 1), is: 'a' }] : [] } : {};
+      const status = is === 'signed-out' && roll(2) ? { status: 'signed-out' } : {};
+      supply({ ...read_, ...status, heard: [{ kind, id, action, order: (order += 1), is, ...more }] });
+    } else if (what <= 14 && !model.isOpen) {
+      const kind = one(kinds);
+      const [id] = [...lists[kind]].filter(() => roll(2) === 0);
+      if (id === undefined || flagsOf(it) !== 'ready') continue;
+      log.push(`open ${kind}:${id}`);
+      it.tab(`${kind}s`);
+      it.open({ id: idOf(id) }, kind);
+      expected = model.open(kind, id);
+    } else if (what === 15 && model.isOpen) {
+      log.push('close');
+      it.close();
+      model.close();
+    } else if (model.isOpen) {
+      const { actions } = model.offer();
+      if (actions.length === 0) continue;
+      const action = one(actions);
+      log.push(`press ${action}`);
+      it.press(action);
+      expected = model.press(action);
+    }
+    compare(expected);
+  }
+}
+const flagsOf = (it) => it.session.status;

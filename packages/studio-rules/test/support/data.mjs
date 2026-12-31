@@ -67,6 +67,13 @@ export const approved = (over = {}) =>
     ...over,
   });
 
+/** The yes for public projects that an approved version has. */
+export const PUBLIC_YES = { by: 'Ada', at: '2026-12-04T09:00:00Z' };
+
+/** An approved version for one public project that no project gets yet: it has no yes for public projects. */
+export const forDocs = (over = {}) =>
+  approved({ id: 'v-dates-2', rule: 'r-dates', number: 2, text: publicVersion().text, project: { ...DOCS_SITE }, appliesToPublicProject: true, ...over });
+
 /** The tile's data of a waiting version. */
 export const proposal = (of = version(), hasVersionInForce = false) => ({ ...of, hasVersionInForce });
 
@@ -93,7 +100,24 @@ export const variant = (of, over = {}) => {
 /** The public preview of a version; `content` can also be 'reading' or 'unread'. */
 export const preview = (of, order, content = [variant(of)]) => ({ version: of.id, order, content });
 
-export const result = (of, action, order, outcome) => ({ subject: { kind: 'proposal', id: of.id }, action, order, outcome });
+/** What was read after an approved rule was opened; `content` as in `detail`. */
+export const ruleDetail = (of, order, content = {}) => ({
+  kind: 'rule',
+  id: of.id,
+  order,
+  content: typeof content === 'string' ? content : { version: of, waiting: null, ...content },
+});
+
+/** The result of an answer: to an approved rule for "stop" and "give-to-public", else to a waiting one. */
+export const result = (of, action, order, outcome) => ({
+  subject: { kind: action === 'stop' || action === 'give-to-public' ? 'rule' : 'proposal', id: of.id },
+  action,
+  order,
+  outcome,
+});
+
+/** The outcome "refused". */
+export const refused = (why, more = {}) => ({ is: 'refused', refusal: { why, ...more } });
 
 export const read = (items) => ({ state: 'read', items });
 
@@ -120,3 +144,36 @@ export const five = () => [
   proposal(version({ id: 'v-sort-1', rule: 'r-sort', text: 'Always give .sort() a compare function.', project: null, proposedAt: '2026-12-28T14:20:00Z' })),
   proposal(version({ id: 'v-errors-1', rule: 'r-errors', text: 'An error message says what the reader can do next.', proposedAt: '2026-12-28T09:02:00Z' })),
 ];
+
+// ---- one change at a time ----
+
+/** Parts that are not always there. */
+const CAN_GO = /\.(inForce|other|waiting|project)$|\]\.version$|waiting\.version$/;
+const LATER = '2026-12-27T07:30:00Z';
+
+/** Every part of `value` that can change, each as its path and a copy of `value` with only that part changed. */
+export function* changesOf(value, path = '') {
+  const inside = function* (key, name, put) {
+    for (const [at, changed] of changesOf(value[key], name)) yield [at, put(changed)];
+  };
+  if (Array.isArray(value)) {
+    if (value.length > 0) yield [`${path}, one less`, value.slice(0, -1)];
+    for (const index of value.keys()) yield* inside(index, `${path}[${index}]`, (changed) => value.with(index, changed));
+  } else if (typeof value === 'object' && value !== null) {
+    if (CAN_GO.test(path)) yield [`${path}, gone`, null];
+    for (const key of Object.keys(value)) yield* inside(key, path === '' ? key : `${path}.${key}`, (changed) => ({ ...value, [key]: changed }));
+  } else if (typeof value === 'boolean') yield [path, !value];
+  else if (typeof value === 'number') yield [path, value + 1];
+  else if (value === null) yield [path, path.endsWith('.answer') ? { yes: true, by: 'Eve', at: LATER } : path.endsWith('.publicApproval') ? { by: 'Eve', at: LATER } : 'something new'];
+  else yield [path, /^\d{4}-.*Z$/.test(value) ? LATER : `${value} and more`];
+}
+
+/** Every text in `value`: its path, and a copy of `value` in which only this text has a hidden character. */
+export function* hiddenIn(value, path = '') {
+  if (typeof value === 'string' && !/^\d{4}-.*Z$/.test(value)) yield [path, `${value}\u200B`];
+  if (typeof value !== 'object' || value === null) return;
+  for (const key of Object.keys(value)) {
+    const at = Array.isArray(value) ? `${path}[${key}]` : path === '' ? key : `${path}.${key}`;
+    for (const [name, changed] of hiddenIn(value[key], at)) yield [name, Array.isArray(value) ? value.with(Number(key), changed) : { ...value, [key]: changed }];
+  }
+}

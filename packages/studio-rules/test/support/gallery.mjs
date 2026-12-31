@@ -5,7 +5,7 @@
 //   const gallery = await startGallery();
 //   await gallery.visit({ story: 'screen-reading' }, { width: 390 }, async (page) => { … });
 //   await gallery.close();
-/* global window, URLSearchParams */
+/* global window */
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -59,50 +59,81 @@ export async function startGallery({ candidates } = {}) {
   }
   const base = server.resolvedUrls.local[0];
 
-  /**
-   * Opens a page of the gallery, waits until it says `ready`, and calls `use` with Playwright's page. It fails if the
-   * page says `failed`, and for every page or console error up to the end of `use`.
-   * @param {Target} target
-   */
-  async function visit(target, { theme = 'light', width = 1280, height = 900, reducedMotion = 'reduce', ...context } = {}, use = async () => {}) {
-    const query = new URLSearchParams({ theme });
-    if (target?.story !== undefined) query.set('story', target.story);
-    if (target?.selfTest !== undefined) query.set('self-test', target.selfTest);
-    const name = target?.story ?? target?.selfTest ?? 'the list';
-    const opened = await browser.newContext({ viewport: { width, height }, reducedMotion, ...context });
+  /** Pages that are loaded and free, by the options of their context. */
+  const free = new Map();
+
+  /** A loaded page of the gallery. Its problems are those since `problems` was emptied last. */
+  async function load(context) {
+    const owner = await browser.newContext(context);
+    const page = await owner.newPage();
+    const loaded = { owner, page, problems: [], report: () => {} };
+    const report = (problem) => {
+      loaded.problems.push(problem);
+      loaded.report();
+    };
+    page.on('pageerror', (error) => report(`page error: ${error.message}`));
+    page.on('console', (message) => {
+      if (message.type() === 'error') report(`console error: ${message.text()} (${new URL(message.location().url || base).pathname})`);
+    });
     try {
-      const page = await opened.newPage();
-      const problems = [];
-      let firstProblem;
-      const failed = new Promise((resolve) => {
-        firstProblem = resolve;
-      });
-      const report = (problem) => {
-        problems.push(problem);
-        firstProblem();
-      };
-      page.on('pageerror', (error) => report(`page error: ${error.message}`));
-      page.on('console', (message) => {
-        if (message.type() === 'error') report(`console error: ${message.text()} (${new URL(message.location().url || base).pathname})`);
-      });
-      const check = () => {
-        if (problems.length > 0) throw new Error(`${name}: ${problems.join('\n')}`);
-      };
-      await page.goto(`${base}?${query}`);
       // A page that fails while it loads never says anything, so its first error ends the wait.
+      const failed = new Promise((resolve) => {
+        loaded.report = resolve;
+      });
+      await page.goto(base);
       const said = page.waitForFunction(() => window.rulesGallery !== undefined && window.rulesGallery.state !== 'running', null, { timeout: 30_000 });
       said.catch(() => {});
       await Promise.race([said, failed]);
+      if (loaded.problems.length > 0) throw new Error(`the gallery: ${loaded.problems.join('\n')}`);
+      return loaded;
+    } catch (error) {
+      await owner.close();
+      throw error;
+    }
+  }
+
+  /**
+   * Shows a story, waits until the page says `ready`, and calls `use` with Playwright's page. It fails if the page says
+   * `failed`, and for every page or console error up to the end of `use`.
+   *
+   * One page shows one story after another (plan D10). Each starts from a clean state: a new element with a copy of its
+   * data, no focus, no selection, an empty log, the pointer in the corner, and the window, theme and motion that are asked
+   * for. The page itself refuses to go on if anything else in it is not as it was when it was loaded. A page in which
+   * something failed is not used again.
+   * @param {Target} target
+   */
+  async function visit(target, { theme = 'light', width = 1280, height = 900, reducedMotion = 'reduce', ...context } = {}, use = async () => {}) {
+    const name = target?.story ?? target?.selfTest ?? 'the list';
+    const key = JSON.stringify(context);
+    const opened = free.get(key)?.pop() ?? (await load(context));
+    const { page, problems } = opened;
+    const check = () => {
+      if (problems.length > 0) throw new Error(`${name}: ${problems.join('\n')}`);
+    };
+    try {
+      problems.length = 0;
+      const failed = new Promise((resolve) => {
+        opened.report = resolve;
+      });
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion });
+      await page.mouse.move(0, 0);
+      const shown = page.evaluate(([what, how]) => window.rulesGallery.show(what, how), [target, theme]);
+      shown.catch(() => {});
+      await Promise.race([shown, failed]);
       check();
+      await shown;
       const problem = await page.evaluate(() => window.rulesGallery.problem);
       if (problem !== null) throw new Error(`${name}: failed: ${problem}`);
       const result = await use(page);
       // One more trip to the page: an error that was thrown before it has arrived when it is back.
       await page.evaluate(() => new Promise((resolve) => window.setTimeout(resolve)));
       check();
+      free.set(key, [...(free.get(key) ?? []), opened]);
       return result;
-    } finally {
-      await opened.close();
+    } catch (error) {
+      await opened.owner.close();
+      throw error;
     }
   }
 
@@ -121,7 +152,7 @@ export async function startGallery({ candidates } = {}) {
 /** Sets properties of the shown element, as a host does, and waits until the page is at rest. */
 export const supply = (page, data) => page.evaluate((given) => window.rulesGallery.supply(given), data);
 
-/** The `studio-` events that were sent since the page was opened: `{ name, detail, bubbles, composed, cancelable }`. */
+/** The `studio-` events that were sent since the story was opened: `{ name, detail, bubbles, composed, cancelable }`. */
 export const sentEvents = (page) => page.evaluate(() => [...window.rulesGallery.events]);
 
 /** The words that a person sees in the story. */
@@ -135,7 +166,7 @@ export const tooWide = (page) => page.evaluate(() => window.rulesGallery.tooWide
  * @returns {Promise<{ rule: string, element: string, why: string }[]>} the violations
  */
 export async function axeProblems(page) {
-  await page.evaluate(axe.source);
+  if (!(await page.evaluate(() => window.axe !== undefined))) await page.evaluate(axe.source);
   const { violations, incomplete } = await page.evaluate(() =>
     window.axe.run(window.document, { rules: { 'target-size': { enabled: true } }, resultTypes: ['violations', 'incomplete'] }),
   );

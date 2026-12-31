@@ -4,11 +4,15 @@
 import assert from 'node:assert/strict';
 import { supply } from './gallery.mjs';
 
-/** Opens the screen, supplies `{ status, view }`, and calls `use` with the page. */
-export const openScreen = (gallery, data, use, options = {}) =>
+/**
+ * Opens the screen, supplies `{ status, view }`, and calls `use` with the page. Motion begins after the first data: the bar
+ * of the first reading would keep the page from its rest for seconds.
+ */
+export const openScreen = (gallery, data, use, { reducedMotion = 'reduce', ...options } = {}) =>
   gallery.visit({ story: 'screen-reading' }, options, async (page) => {
     await listen(page);
     await supply(page, { status: 'ready', ...data });
+    if (reducedMotion !== 'reduce') await page.emulateMedia({ reducedMotion });
     return use(page);
   });
 
@@ -41,11 +45,25 @@ export async function press(page, name) {
 /** Opens the tile whose name begins with these words. */
 export async function openTile(page, words) {
   await atRest(page);
-  const tile = page.locator('studio-rules-screen ocelle-action-row').filter({ hasText: words });
+  const tile = page.locator('studio-rules-screen ocelle-action-row:visible').filter({ hasText: words });
   assert.equal(await tile.count(), 1, `the number of tiles with "${words}"`);
   await tile.click();
   await atRest(page);
 }
+
+/** Shows the tab "Approved". */
+export async function showApproved(page) {
+  await page.locator('studio-rules-screen ocelle-tab[value="rules"]').click();
+  await atRest(page);
+}
+
+/** Opens the screen with this `view`, then the tile of an approved rule. */
+export const openRule = (gallery, data, of, use, options = {}) =>
+  openScreen(gallery, { view: data }, async (page) => {
+    await showApproved(page);
+    await openTile(page, of.text);
+    return use(page, data);
+  }, options);
 
 /** The tiles in the order of the source: their words, their box and the size of the window. */
 export const tiles = (page) =>
@@ -111,19 +129,23 @@ export const selectedTab = (page) =>
 export const focusTab = (page) =>
   page.evaluate(() => document.querySelector('studio-rules-screen').shadowRoot.querySelector('ocelle-tab[aria-selected="true"]')?.focus());
 
-/** Records every text that a live region gets, from now on. The library empties a region again, so it is recorded here. */
+/**
+ * Records every text that a live region gets, from now on. The library empties a region again, so it is recorded here. The
+ * page is used for one test after another, so what was heard before is forgotten, and there is one listener.
+ */
 const listen = (page) =>
   page.evaluate(() => {
-    const said = [];
+    const isListening = window.rulesSaid !== undefined;
+    window.rulesSaid = [];
+    if (isListening) return;
     const last = new WeakMap();
-    window.rulesSaid = said;
     const visit = (root) => {
       for (const element of root.querySelectorAll('*')) {
         if (element.shadowRoot) visit(element.shadowRoot);
         const politeness = element.getAttribute('aria-live');
         if (politeness === null || politeness === 'off') continue;
         const text = element.textContent.trim();
-        if (text !== '' && text !== last.get(element)) said.push(text);
+        if (text !== '' && text !== last.get(element)) window.rulesSaid.push(text);
         last.set(element, text);
       }
     };
@@ -158,3 +180,16 @@ export async function selectTexts(page, first, last = first) {
   );
   assert.ok(isFound, `the modal shows the texts "${first}" and "${last}"`);
 }
+
+/**
+ * The marks of hidden characters in the modal, and those of them without a warning before them. The first line and the
+ * notice about the state stand above the warning; for them it is enough that there is one.
+ */
+export const marksOf = (page) =>
+  page.evaluate(() => {
+    const dialog = document.querySelector('studio-rules-screen').shadowRoot.querySelector('ocelle-dialog');
+    const warnings = [...dialog.querySelectorAll('[data-warning]')];
+    const marks = [...dialog.querySelectorAll('[data-hidden]')];
+    const isWarned = (mark) => warnings.some((each) => mark.closest('[data-start], [data-row]') !== null || (each.compareDocumentPosition(mark) & 4) !== 0);
+    return { marks: marks.length, unwarned: marks.filter((mark) => !isWarned(mark)).length };
+  });
