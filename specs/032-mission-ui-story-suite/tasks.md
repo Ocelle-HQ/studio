@@ -160,7 +160,7 @@ and bound rows); data-model.md (`STORY_BROWSER_TOOL_TIMEOUT`, tool `cause`). War
 a task here (plan D12, follow-up only). T001-T017 stay as done. Red evidence: the new tests fail on assertions
 because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping do not exist.
 
-- [ ] T017a [US3] Red tests for the bound in `tooling/speckit/test/story-bound.test.mjs` and `tooling/speckit/test/story-test-exit.test.mjs`
+- [X] T017a [US3] Red tests for the bound in `tooling/speckit/test/story-bound.test.mjs` and `tooling/speckit/test/story-test-exit.test.mjs`
   (plan D12 "Tests"; FR-019, SC-003). Prerequisites: T017. Tests only (`test_pathspec`), committed alone; then run
   `.specify/extensions/story/scripts/red.sh 1 fix-1`, which must record exit 1 (assertion failures, no
   module-not-found and no hang).
@@ -189,7 +189,7 @@ because `story-bound.mjs`, the bound, its runner check and the `timeout` mapping
   kill`, runner exit 2. Every runner test with a hanging stub gives
   `spawnSync` its own timeout and, in `after`, kills leftover stub processes by the pid files the stubs write, so the
   red run (no bound yet) ends with assertion failures and leaves nothing running.
-- [ ] T017b [US3] Implement the bound in `tooling/speckit/bin/story-bound.mjs`, `tooling/speckit/bin/story-test.sh` and `package.json`
+- [X] T017b [US3] Implement the bound in `tooling/speckit/bin/story-bound.mjs`, `tooling/speckit/bin/story-test.sh` and `package.json`
   (plan D12, D4; contracts/exit-mapping.md; data-model.md). Prerequisites: T017a (red recorded). Adds:
   `tooling/speckit/bin/story-bound.mjs` (spawn detached, pass output through, at the bound snapshot the tree by
   `ps -A -o pid=,ppid=`, SIGTERM group and snapshot, SIGKILL survivors after `--grace-ms`, status file

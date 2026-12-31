@@ -68,6 +68,17 @@
 #             "still running" warning) is 2 with the signal disconnected and the browser cause disconnected. The cache
 #             path is redacted to $STORY_BROWSER_CACHE and the per-run directory to <browser-dir> in every line.
 #             Nothing is stood in for a package that is not installed: a test that imports one is 2.
+#             Each tool run is bounded (specs/032 plan D12, FR-019): story-bound.mjs runs vitest in its own process
+#             group with a wall-clock bound of STORY_BROWSER_TOOL_TIMEOUT seconds (default 300), logged once as
+#             "browser tool bound: <N> s (<source>)". At the bound the whole process tree is ended (SIGTERM, then
+#             SIGKILL after 5 s) and the tool is 2 with cause timeout ("<suite>: <tool>: unusable: tool timed out (<N> s,
+#             <source>)", plus "<k> processes still running after the kill" when any survived); its report and record
+#             are not read, and the suite's other tools still run. The runner reads the helper's status file, never its
+#             exit code: a helper that was interrupted (SIGINT, SIGTERM, SIGHUP) or wrote no status is 2 with cause
+#             null, logged, report and record not read. Every other browser tool record has cause null. A signal sent
+#             to the runner alone (INT, TERM, HUP) while a browser tool runs is forwarded to its helper, which ends the
+#             tool's tree; the runner then logs "unusable: interrupted (<signal>)" and exits 2. No retry, no longer
+#             bound.
 # The run set:
 #   - a flow run (red.sh, tdd-check.sh) sets STORY_TEST_REQUIRED from story-suites.mjs (plan D4): the run set is the
 #     required suites plus STORY_TEST_SUITES, and nothing else. An empty selection (STORY_TEST_REQUIRED set and empty:
@@ -103,8 +114,9 @@
 #                           unattributed (errors without a code or primary span, and failures nothing explains) and
 #                           orphan_tests[]. No absolute path is written: a path outside the worktree is null.
 #                           mission-ui adds browser {started, pinned, launched, cause} and tools.unit and tools.perf
-#                           (as logic), each file's signals including disconnected and missing-package; tdd-check
-#                           judges them under the keys mission-ui.unit and mission-ui.perf.
+#                           (as logic, plus cause: null, or timeout for a run ended at its bound), each file's signals
+#                           including disconnected and missing-package; tdd-check judges them under the keys
+#                           mission-ui.unit and mission-ui.perf.
 #   STORY_TEST_BROWSER      (flow) comma-separated <suite>:<tool> browser tools the selection picked
 #                           (mission-ui:unit, mission-ui:perf); an unknown entry, or one whose suite is in neither
 #                           STORY_TEST_REQUIRED nor STORY_TEST_SUITES, is 2
@@ -112,6 +124,8 @@
 #                           input only), each logged; a malformed line is 2
 #   STORY_BROWSER_CACHE     the browser cache (specs/032 data-model.md); set from PLAYWRIGHT_BROWSERS_PATH when unset,
 #                           and the log names which variable it came from. Never written to, never printed.
+#   STORY_BROWSER_TOOL_TIMEOUT the wall-clock bound of each browser tool run, whole seconds from 1 to 3600; unset or
+#                           empty: 300. Any other value is 2 before any suite. Not cleared; the flow passes it through.
 #   STORY_TEST_NODE_FILES   (tests of this runner only) space- or comma-separated files that the node and contract
 #                           suites run instead of all of theirs; needs STORY_TEST_ONLY, and is exit 2 together with
 #                           any flow variable (STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY,
@@ -241,6 +255,14 @@ if runs mission-ui; then
     [[ -n "${STORY_TEST_REQUIRED+x}" ]] && log "mission-ui: added by the caller (STORY_TEST_SUITES); running all its tools"
   fi
 fi
+# The wall-clock bound of each browser tool run (specs/032 plan D12, spec FR-019), checked before any suite.
+bound_seconds=300 bound_source=default
+if [[ -n "${STORY_BROWSER_TOOL_TIMEOUT:-}" ]]; then
+  { [[ "$STORY_BROWSER_TOOL_TIMEOUT" =~ ^[1-9][0-9]{0,3}$ ]] && (( STORY_BROWSER_TOOL_TIMEOUT <= 3600 )); } \
+    || unusable "STORY_BROWSER_TOOL_TIMEOUT must be a whole number of seconds from 1 to 3600 (got '$STORY_BROWSER_TOOL_TIMEOUT')"
+  bound_seconds=$STORY_BROWSER_TOOL_TIMEOUT bound_source=STORY_BROWSER_TOOL_TIMEOUT
+fi
+(( ${#mu_tools[@]} == 0 )) || log "browser tool bound: $bound_seconds s ($bound_source)"
 
 if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then
   mapfile -t wanted < <(list "$STORY_TEST_NODE_FILES")
@@ -1039,11 +1061,12 @@ fi
 # ---- mission-ui (specs/032 plan D1, D2, D4, D6; contracts/exit-mapping.md): the browser projects unit, perf ----
 # The mapping of the browser start and each tool's run: argv is the worktree, the package directory (worktree-relative),
 # the per-run browser directory, the browser start's result file, the file the suite's result-file entry is written
-# to, and per tool its name, its exit ("none" when vitest is not installed, "no-browser" when the browser did not
-# start), the browser API port, and the files of its JSON report, story-reporter record and output. Prints each
-# tool's output and verdicts, with the cache and the per-run directory redacted, and exits with the suite's exit.
+# to, the bound in seconds and its source (plan D12), and per tool its name, its exit ("none" when vitest is not
+# installed, "no-browser" when the browser did not start, "bound" when it ran under story-bound.mjs), the browser API
+# port, and the files of its JSON report, story-reporter record, output and bound status. Prints each tool's output
+# and verdicts, with the cache and the per-run directory redacted, and exits with the suite's exit.
 read -r -d '' MU_MAP <<'JS'
-const [wt, pkgRel, browserDir, browserJson, outFile, ...args] = process.argv.slice(1);
+const [wt, pkgRel, browserDir, browserJson, outFile, boundSeconds, boundSource, ...args] = process.argv.slice(1);
 const log = (s) => console.log(`story-test: mission-ui: ${s}`);
 const pkgAbs = path.resolve(wt, pkgRel);
 const redact = pathRedactor([[browserDir, '<browser-dir>'], [path.dirname(browserDir), '<runner-temp>'], [process.env.STORY_BROWSER_CACHE, '$STORY_BROWSER_CACHE']]);
@@ -1061,11 +1084,13 @@ if (!args.length) {
   log('no tool ran');
   exit = 2;
 }
-for (let i = 0; i + 6 <= args.length; i += 6) {
-  const [name, code, port, json, unhandledFile, outPath] = args.slice(i, i + 6);
+// A tool whose evidence is not read (plan D12): 2, its report and record left alone.
+const unread = (cause) => ({ exit: 2, cause, unhandled: [], files: {}, outside: [] });
+for (let i = 0; i + 7 <= args.length; i += 7) {
+  const [name, code, port, json, unhandledFile, outPath, statusFile] = args.slice(i, i + 7);
   if (code === 'no-browser') {
     log(`${name}: not run: the browser did not start (${browser.cause ?? 'no result from the browser start'})`);
-    tools[name] = { exit: 2, unhandled: [], files: {}, outside: [] };
+    tools[name] = unread(null);
     exit = 2;
     continue;
   }
@@ -1074,11 +1099,38 @@ for (let i = 0; i + 6 <= args.length; i += 6) {
   try { out = fs.readFileSync(outPath, 'utf8'); } catch { out = ''; }
   const shown = clean(out).replace(/\n+$/, '');
   if (shown) process.stdout.write(`${shown}\n`);
-  const { tool, disconnected } = vitestTool({ label: name, log, wt, pkgAbs, json, code, unhandledFile, outText: out, clean });
-  if (disconnected) browser.cause = 'disconnected';
-  tools[name] = tool;
-  log(`${name}: exit ${tool.exit}`);
-  exit = Math.max(exit, tool.exit);
+  // The bound helper's status (story-bound.mjs), read instead of its exit code.
+  let vitestCode = code;
+  let verdict = null;
+  if (code === 'bound') {
+    let st = null;
+    try { st = JSON.parse(fs.readFileSync(statusFile, 'utf8')); } catch { st = null; }
+    const survivors = Number.isInteger(st?.survivors) && st.survivors > 0 ? st.survivors : 0;
+    if (st?.timed_out === true) {
+      log(`${name}: unusable: tool timed out (${boundSeconds} s, ${boundSource})`);
+      verdict = unread('timeout');
+    } else if (st?.timed_out === false && typeof st.interrupted === 'string') {
+      log(`${name}: unusable: the bound helper was interrupted (${st.interrupted})`);
+      verdict = unread(null);
+    } else if (st?.timed_out === false && typeof st.signal === 'string') {
+      log(`${name}: unusable: vitest was ended by ${st.signal}`);
+      verdict = unread(null);
+    } else if (st?.timed_out === false && Number.isInteger(st.code)) {
+      vitestCode = String(st.code);
+    } else {
+      log(`${name}: unusable: the bound helper wrote no status`);
+      verdict = unread(null);
+    }
+    if (survivors) log(`${name}: ${survivors} processes still running after the kill`);
+  }
+  if (verdict === null) {
+    const { tool, disconnected } = vitestTool({ label: name, log, wt, pkgAbs, json, code: vitestCode, unhandledFile, outText: out, clean });
+    if (disconnected) browser.cause = 'disconnected';
+    verdict = { exit: tool.exit, cause: null, unhandled: tool.unhandled, files: tool.files, outside: tool.outside };
+  }
+  tools[name] = verdict;
+  log(`${name}: exit ${verdict.exit}`);
+  exit = Math.max(exit, verdict.exit);
 }
 if (args.length && !browser.started) exit = 2;
 fs.writeFileSync(outFile, JSON.stringify({ exit, browser, tools }));
@@ -1093,6 +1145,18 @@ mu_tool() {
     [[ -x "$p" ]] && { printf '%s' "$PWD/$p"; return 0; }
   done
   return 1
+}
+# A signal to the runner while a browser tool runs (a harness's timeout, a kill of the runner or the flow; execution
+# receipt 4, ARCH-009) is forwarded to the tool's bound helper, which ends the tool's process tree; the runner waits for
+# it and exits 2. Without this the signal would end only the runner, and the tree would run on until the bound.
+bound_pid=
+bound_signal() {
+  if [[ -n "$bound_pid" ]]; then
+    kill -s "$1" "$bound_pid" 2>/dev/null
+    wait "$bound_pid" 2>/dev/null
+  fi
+  log "unusable: interrupted ($1)"
+  exit 2
 }
 # A free local port for vitest's browser API (bind port 0, read, release; plan D6).
 free_port() { node -e 'const s = require("node:net").createServer(); s.listen(0, "127.0.0.1", () => { process.stdout.write(String(s.address().port)); s.close(); });'; }
@@ -1110,16 +1174,23 @@ elif runs mission-ui; then
         code=none
         if vt_bin=$(mu_tool vitest); then
           port=$(free_port) && [[ "$port" =~ ^[0-9]+$ ]] || port=0
+          # Under the bound helper (plan D12), in the background so a signal to the runner reaches the helper.
+          trap 'bound_signal SIGINT' INT; trap 'bound_signal SIGTERM' TERM; trap 'bound_signal SIGHUP' HUP
           (cd "$mu_dir" && PLAYWRIGHT_BROWSERS_PATH="$work/browser" PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 STORY_VITEST_UNHANDLED="$work/mu-$t.unhandled.json" \
+            exec node "$here/story-bound.mjs" --seconds "$bound_seconds" --grace-ms 5000 --status "$work/mu-$t.status" -- \
             "$vt_bin" run --project "$t" --reporter=json "--outputFile=$work/mu-$t.json" "--reporter=$here/story-vitest-reporter.mjs" "--browser.api.port=$port") \
-            > "$work/mu-$t.out" 2>&1
-          code=$?
+            > "$work/mu-$t.out" 2>&1 &
+          bound_pid=$!
+          wait "$bound_pid"
+          bound_pid=
+          trap - INT TERM HUP
+          code=bound
         fi
       fi
-      mu_args+=("$t" "$code" "$port" "$work/mu-$t.json" "$work/mu-$t.unhandled.json" "$work/mu-$t.out")
+      mu_args+=("$t" "$code" "$port" "$work/mu-$t.json" "$work/mu-$t.unhandled.json" "$work/mu-$t.out" "$work/mu-$t.status")
     done
   fi
-  node -e "$VITEST_LIB"$'\n'"$MU_MAP" "$PWD" "$mu_dir" "$work/browser" "$work/browser.json" "$work/result-mission-ui.json" "${mu_args[@]}"
+  node -e "$VITEST_LIB"$'\n'"$MU_MAP" "$PWD" "$mu_dir" "$work/browser" "$work/browser.json" "$work/result-mission-ui.json" "$bound_seconds" "$bound_source" "${mu_args[@]}"
   uexit=$?
   (( uexit == 0 || uexit == 1 )) || uexit=2
   [[ -f "$work/result-mission-ui.json" ]] || { log "mission-ui: unusable: the mapping wrote no result"; uexit=2; printf '{"exit":2}' > "$work/result-mission-ui.json"; }
