@@ -44,10 +44,12 @@ The host answers by setting `view` and `status` again. There is no reply through
 **What the host must do** (for #189 and #191)
 
 1. Number details, previews and results from one counter (`order`, data-model.md). A detail or preview gets its number
-   when its read starts, a result when it is supplied. When the public flag of a project in a preview, or of the project
+   when its read starts, a result when it is supplied. As soon as a read starts, also after an intent, supply `reading`
+   under its number. When the public flag of a project in a preview, or of the project
    of its rule, changes and that preview was supplied with content, supply `projects` and that preview under a new number
    in the same `view`, never `projects` alone. A read of this preview that began before the change has a lower number and is ignored; start it again.
-2. After `studio-rule-*` or `studio-question-answer`, report a result for that item, at least once.
+2. After `studio-rule-*` or `studio-question-answer`, report a result for that item, at least once. The refusals `reach`
+   and `replaced-not-in-force` belong to an approval or a save; for a yes for public projects report `something-else`.
 3. If the details or the public preview change before the person gives the proof, also if only a flag of duty 1 does,
    not send the answer: report `no-proof` and supply the new data.
 4. Compare `shown` before it sends a yes. If it already has a detail or a preview with a greater `order` that differs
@@ -67,3 +69,6 @@ The host answers by setting `view` and `status` again. There is no reply through
    after a loss that such an approval was stored.
 10. Supply lists and details again when the public flag of a project changes, so that they and `projects` say the same.
     An approved rule shows what its details say and does not look at `projects`.
+11. After every result `stored`, read the list that it changes again, and the details of the item if it is still there.
+    Start both after the answer was stored: a read that began before it has a lower number and does not count. Until
+    then the screen says only what the result says.

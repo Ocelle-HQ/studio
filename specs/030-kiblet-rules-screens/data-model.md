@@ -214,17 +214,27 @@ A message is known by the `order` of its result. Closing a short message removes
 
 - A result that the open modal could not show, because row 1, 2 or 3 was there, gets its message when the modal closes.
 - If the item is opened by its tile and not by its message, the message stays for as long as the result decides.
-- What a message says about public projects must be true for the newest data ("What the newest data allow", below), when
-  the message appears and as long as it stands. "Do not get it yet", and that it can be given to them in the tab
-  "Approved", is there only while the version still needs that yes (US3-7), and not when another message says that this
-  version was given to them. The two are compared by the version, never by the text. "Public projects get it from now
-  on" is there only if the version is in force. In every other case the message says only that the rule was approved, by
-  whom and when if that is known. That agents get the rule from now on is said only while the version is in force. An
-  item that left its list counts as gone here, as in row 8. What was read once stays known if the host takes the details
-  away. Closing one message never brings a sentence back into another. A message that loses such a sentence later is not
-  announced again.
-- The messages of US3-8 say what happened. What the person can do is added only while the newest details are not `gone`
-  and do not show an answer.
+- **A message says little.** What was stored is always true; what follows from it is not. So the message about an
+  approval has one of three forms, and one about a loss that was stored names who approved it and when instead of
+  "Approved.":
+
+  | Form | Says | When |
+  |---|---|---|
+  | *not public yet* | "Approved", that public projects or this project do not get it yet, and that it can be given to them in the tab "Approved" (US3-7) | the modal was closed when the result came, the version still needs that yes, its own flag is not `false` or `null`, and nothing has cut the message |
+  | *agents get it* | "Approved. Your agents get it from now on." | the version needs no yes for public projects when the result comes, and nothing has cut the message |
+  | *short* | only "Approved.", or who and when | in every other case. Always if the question about public projects took the place of the modal (US4-3): it has said the rest |
+
+- *What cuts a message.* It becomes *short*, for good: no sentence comes back. It is cut as soon as one of these is
+  there, also in the same update as its result: an answer about this version that was sent after the approval, whatever
+  comes of it, or any other result about it (a refusal that names a newer version too); newest details or a list, each
+  read after the result, that show that the version is gone, is not in force, or (*not public yet*) has the yes for
+  public projects or needs none; for *not public yet* also an own flag in `view.projects` that is `false` or `null`.
+  An item that left its list counts as gone, as in row 8. Data that are missing, being read or unread cut nothing. The
+  comparison is by the version, never by the text. A message that is cut later is not announced again.
+- The message about a yes for public projects says only "Approved for public projects.", for one project and for all.
+- The messages of US3-8 say what happened. What the person can do is added until newer details show the item `gone` or
+  answered, or it left its list; then that part goes for good. Details from before the result, or of the same version as
+  a waiting rule when it is an approved one now, do not count.
 - A lost approval whose modal is closed: if newer details show that the rule was approved and that public projects still
   need a yes (row 7), a short message takes the place of the one about the loss. It says who approved it and when, that
   public projects do not get it yet, and that it can be given to them in the tab "Approved". It is announced and counts
@@ -241,8 +251,11 @@ the modal closes, and one that was shown (no message); a message whose item is o
 rules with the same text, of which one was approved and the other given to public projects; a lost approval that is
 settled after closing, with and without a missing yes for public projects. After `stored`, and after a loss that was
 stored: U ends in row 8, 10a (a), 10a (b), 11a and 12, for one project and for all, then it is closed: the message
-says nothing that U or the newest data deny. A message that stands when such data arrive. `no-proof`, `something-else`,
-`reach` and `separate-yes` after closing, then the item is gone or was answered.
+is *short*. Every end of U does that: each row, each refusal, a loss, and closing while its yes is on its way with each
+result that can come later. A message of a closed modal, for each thing that cuts it, alone and in the same update, and
+then data that would allow the sentence again: it stays short and is not announced again. `no-proof`, `something-else`,
+`reach` and `separate-yes` after closing, then the item is gone or was answered; with old details of the waiting rule;
+and with a list and details that the host takes away: nothing is cut.
 
 ### What is compared
 
@@ -296,8 +309,8 @@ a new version always goes through row 11 first.
 | `signed-out`, in row 2 | the new sign-in (below) |
 | `newer-version`, `record-changed` | the person goes on with the new state, the next answer or save is sent, or a detail `gone` with a greater `order` is there |
 | `answered`, `question-answered` | a detail with a greater `order` is there |
-| `stored` | a detail with content and a greater `order` is there. Until then row 8 applies, or row 9 after "Give it to public projects", because that rule stays |
-| `rule-ended` | the person writes it as a new rule or closes the modal. After closing the item counts as being read (row 9) until a detail with a greater `order` is there |
+| `stored` | a detail with content and a greater `order` is there. Until then row 8 applies, or row 9 after "Give it to public projects", because that rule stays; there `unread` with a greater `order` gives row 10 |
+| `rule-ended` | the person writes it as a new rule or closes the modal. After closing the item counts as being read (row 9) until a detail with a greater `order` is there; `unread` with a greater `order` gives row 10 |
 | `replaced-not-in-force`, `reach`, `separate-yes` | the person goes on with a changed state, or the next answer or save is sent |
 | `no-proof`, `wait`, `something-else`, `not-stored`, and the sentence of `signed-out` after row 2 | the next answer or save is sent, or the modal that showed it is closed |
 | `fields` | for each field, until it is edited; the rest until the next save |
@@ -436,6 +449,16 @@ project gets it yet". The tag "Public project" stays, because it only says what 
 answer". The label of the button that closes stays as the table of rows says. In row 7 the own flag is the one of
 `view.projects` if no preview gave one. The title of a waiting rule that is gone or answered does not say that it waits.
 
+**After an answer about an approved rule.** From the moment an answer about the version is sent until its result decides
+no longer, its tile and R leave out everything in the form of "yet": the tags "Private projects only" and "No project
+gets it yet", the sentence that the project does not get it yet, and the value "Do not get it yet". What public
+projects have already stays. This is so for a yes for public projects and for a stop, on its way, stored, lost or
+refused. After a stored yes the tile also leaves them out for as long as the newest details show that yes, whatever an
+older list says; and after the list shows it, whatever older details say. A refusal after which the answer did not
+count (`no-proof`, `wait`, `something-else`) brings them back when it no longer decides. Tests, by the words, for one
+project and for all: the tile and R after each result, before and after new data, with the list first and with the
+details first.
+
 There
 
 | Modal | Shows | Leaves out |
@@ -506,7 +529,8 @@ that ends with content and with `unread` under its own number.
 announced, also in rows 4 and 5, where the sentence of the result stays. Row 10 becomes row 9. As with the preview,
 this lasts until the host supplies details with a greater `order`; an old `unread` does not end it. For P
 `studio-rules-open-item` asks for the preview too, so a preview without content counts as being read with it. If this
-read fails too, the action comes back. Opening an item is not "Read it again": details or a preview that are `unread`
+read fails too, the action comes back, and in rows 4 and 5 the modal then also says that the details could not be read.
+Opening an item is not "Read it again": details or a preview that are `unread`
 at that moment are shown so until the host says that it reads them, which it does at once (host duty 1). Tests: rows 4,
 5, 10 and 14, with the words, the announcement and a second press; row 10 of P with an old `unread` preview.
 

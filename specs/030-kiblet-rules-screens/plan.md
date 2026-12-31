@@ -372,6 +372,7 @@ packages/studio-rules/
 │   ├── defaults/words.ts
 │   ├── logic/                    # hidden, dates, count, differences, publicreach, form; the step function: session
 │   │                             # (actions), state, offers, messages, results, modal, arrival (new data)
+│   │                             # and tocome: what may still be said of something to come
 │   └── elements/studio-rules-screen/
 │       ├── studio-rules-screen.ts    # the element (@screen), the only place that sends events
 │       ├── exact-text.ts             # literal text, marks, copying; the one style exception
