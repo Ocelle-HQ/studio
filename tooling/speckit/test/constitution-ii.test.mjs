@@ -1,10 +1,12 @@
-// Guard for the two amendments of principle II. "021" is specs/021-constitution-ii-spec-kit-reader (the Spec Kit
-// reader), "029" is specs/029-constitution-kiblet-boundary (the limits for Kiblet). Decision and plan numbers name
-// their mission; the constants D7 and D8 are decisions of 021. The guard pins the full text of principle II, its single
-// sentences from 021, principle I, the "What this replaces" text, the version line, the principle headings, the derived
-// guidance (029 plan P2) and the decision record of 029.
+// Guard for the two amendments of principle II and for Addition 1 of the Kiblet decision record. "021" is
+// specs/021-constitution-ii-spec-kit-reader (the Spec Kit reader), "029" is specs/029-constitution-kiblet-boundary
+// (the limits for Kiblet), "034" is specs/034-kiblet-new-actions (Addition 1 of the record of 029). Decision and
+// plan numbers name their mission; the constants D7 and D8 are decisions of 021. The guard pins the full text of
+// principle II, its single sentences from 021, principle I, the "What this replaces" text, the version line, the
+// principle headings, the derived guidance (029 plan P2, 034 plan P2), the decision record of 029 with Addition 1,
+// and its text from before 034.
 // Every expected text is a literal in this file, copied from the plans and the decision records. No expected text is
-// read at run time, so a later edit of a spec cannot move a pin; G13 reads the spec of 029 only to compute its digest.
+// read at run time, so a later edit of a spec cannot move a pin; G13 and G14 read the record of 029 only to compare it.
 // Run: node --test tooling/speckit/test/constitution-ii.test.mjs
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -78,7 +80,8 @@ const PRINCIPLE_I_TEXT = [
 ].join('\n');
 const REPLACES_NEW = '(II, VII; II now also allows the Spec Kit reader and sets the limits for Kiblet)';
 const REPLACES_OLD = '(II, VII; II now also allows the Spec Kit reader)';
-// The three lenses as they were at the base of 029, and the strings that 029 plan P2 adds after one space.
+// The three lenses as they were at the base of 029, and the strings that 029 plan P2 and then 034 plan P2 add, each
+// after one space.
 const RUST_HOST_LENS =
   'Rust and Tauri/axum hosts: loopback binding, Host and Origin checks, supervision and panics, error paths; red tests live in tests/. Principle II read rules: hosts read Spec Kitty state only through published contracts and documented --json CLI verbs, never by parsing kitty-specs/, .kittify/, Spec Kitty worktrees or logs; only the Spec Kit reader adapter reads a Spec Kit project\'s .specify/ directory and feature folders, read-only, and never executes the project\'s content; no other adapter reads Spec Kit files; checking that a .specify/ or .kittify/ marker exists is not reading state, and any adapter may do it. At the reader\'s spawn site, check that it calls only specify --json verbs that report state (never workflow run or workflow resume) and that it sets the child\'s environment and working directory itself (SPECIFY_INIT_DIR is set or cleared, never inherited).';
 const LIT_LENS =
@@ -89,6 +92,10 @@ const RUST_HOST_KIBLET =
   "Principle II Kiblet rule, binding with the decision record in specs/029-constitution-kiblet-boundary/spec.md: in the Studio app only the Kiblet adapter in studio-core talks to Kiblet, only through its published owner interface, only for the actions in the record's table, directly and only over HTTPS with a checked certificate, never through a web proxy or a redirect; the dashboard does not use the adapter; every write needs an explicit act of the person for exactly that one item and is never repeated by itself; only after a refusal because a sign-in or a fresh proof was missing may the same act send it again, directly after the password; the password is typed only in a desktop-host window without a webview and is forgotten directly after the request that needs it (or after the sign-in and the fresh proof that directly follows it); the sign-in secret, also an ended one, is kept only in memory, never in the secure storage of the operating system; neither ever reaches a webview, an event or command payload, a log, a fixture, a diagnostic report, a file, an address, a process argument or an environment variable.";
 const LIT_SVELTE_KIBLET =
   'Principle II Kiblet rule (specs/029-constitution-kiblet-boundary/spec.md): in the Studio app an intent that changes a rule or a question comes only from a press of the person for exactly that one item, with a confirmation for reject, stop and leave out, never from a timer, a start-up, a default or a loop; before every yes the page shows every field of the item in full with hidden characters marked; the page has no password field and no choice of a certificate file.';
+const RUST_HOST_ADDITION_1 =
+  "Addition 1 of that record (corrections and the map): only the actions in its table are added; the new writes are separating the corrections of a proposal, joining or separating an entry, and saying that a joined group needs no rule; each is sent only after an act of the person for exactly that one item: a press and a confirmation in Studio's screen for the first and the last, one press for an entry; one press never answers several entries, Studio never joins or separates by itself, and a yes for a rule is never part of joining; a write names exactly what was shown and not left out, also the corrections inside a group or a proposal (an identifier alone is not enough), and at least two parts of an entry; an action whose published operation cannot be held to exactly that is not connected and goes back to the operator; if the proposal, the entry (also a part that was left out) or the group is known to have changed since it was shown, nothing is sent and the new state is shown; the text of corrections and groups, the text and reason of a proposal that comes from them, a rule written from them until it is sent, the data of the map, and the words and results of a search stay in memory and never reach a log, an event for diagnostics, a diagnostic report, a crash message or a file, and fixtures hold made-up text only.";
+const LIT_SVELTE_ADDITION_1 =
+  'Addition 1 of that record (corrections and the map): an intent that joins or separates corrections, or says that a joined group needs no rule, comes only from a press of the person for exactly that one item, names exactly what was shown and not left out, and never approves a rule; one press answers one entry; separating the corrections of a proposal and saying that no rule is needed also need a confirmation; before each of these the page shows every text of the item in full with hidden characters marked, and before separating it says that this is lasting; only whole parts of an entry are left out, never one correction of a group, at least two parts stay, and leaving one out sends nothing and needs no confirmation (it is not the leave out of a question); if the proposal, the entry (also a part that was left out) or the group is known to have changed since it was shown, nothing is sent and the new state is shown; the text of corrections and groups, the text and reason of a proposal that comes from them, a rule written from them until it is sent, the data of the map, and the words and results of a search stay in memory and never reach a log, an event for diagnostics, a diagnostic report, a crash message or a file, and fixtures hold made-up text only.';
 // The whole body of principle II: the sentences of 021 with the settled text of 029 (D15) at its place.
 const PRINCIPLE_II_TEXT =
   "I/O lives only in adapters under `apps/*` and `crates/*`. The hosts read Spec Kitty state only through published contracts and documented `--json` CLI verbs, never by parsing another tool's files, worktrees or logs. Spec Kit, which has no status service, is the one tool whose files a host may read: only the Spec Kit reader adapter reads, watches and calls the `specify` CLI's documented `--json` verbs for a project's `.specify/` directory and feature folders, read-only, and never executes the project's content. Every host server binds `127.0.0.1` only and enforces its own Host and Origin checks; the desktop webview makes no network requests, and credentials never reach a webview. Only the Kiblet adapter in `studio-core` talks to Kiblet, only through Kiblet's published owner interface and only over HTTPS with a checked certificate. It changes a rule or a question there only after an explicit act of the person for exactly that one item, never by itself and never for an agent. The Kiblet password is typed only in a window of the desktop host that holds no webview. The decision record in `specs/029-constitution-kiblet-boundary/spec.md` lists the allowed actions and hosts and is binding. A change that moves a responsibility across the screen, shell, host or core boundary is an **architectural** change and says so in its plan. The read rules above bind the product hosts and their adapters, not Studio's own development flow tooling.";
@@ -105,13 +112,30 @@ const HOSTS_RULE =
   'The Kiblet password is typed only in a desktop-host window without a webview; the dashboard does not use the Kiblet adapter.';
 const HOSTS_SOURCE = 'Constitution II; `specs/029-constitution-kiblet-boundary/spec.md`';
 const DECISION_RECORD = 'specs/029-constitution-kiblet-boundary/spec.md';
-const DECISION_RECORD_SHA256 = '9749ec2756be3611efbe0c0229bfb2143e4b30b275f69f24c5d7a21cd634370e';
+// The record with Addition 1 (034), and the record from before 034.
+const DECISION_RECORD_SHA256 = '7623e0e54a527cca29eba2124b789ea18278d3d8bac25a8f2d63f409c38839be';
+const DECISION_RECORD_BEFORE_034_SHA256 = '9749ec2756be3611efbe0c0229bfb2143e4b30b275f69f24c5d7a21cd634370e';
+// Edit 1 of 034 (one line after the status line) and the heading that starts edit 2 (up to the end of the file).
+const ADDITION_1_POINTER =
+  '**Extended**: 2026-12-31, by "Addition 1" at the end. It belongs to this record and adds terms, actions and limits.';
+const ADDITION_1_HEADING = '## Addition 1: corrections and the map (2026-12-31)';
 const APPROVAL = "changes only in a governance-security pull request with the operator's approval";
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 // The comparison of G10, also used by G11: only white space may differ from the literal.
 function assertPrincipleII(text) {
   assert.equal(norm(text), PRINCIPLE_II_TEXT, `the text of principle II ${APPROVAL}`);
+}
+
+const sha256 = (data) => createHash('sha256').update(data).digest('hex');
+
+// The record without the two edits of 034, each with the empty line before it. Each edit must be there exactly once.
+function withoutAddition1(record) {
+  for (const edit of [ADDITION_1_POINTER, ADDITION_1_HEADING]) {
+    assert.equal(record.split(edit).length - 1, 1, `${DECISION_RECORD} does not have exactly once: ${edit}`);
+  }
+  const earlier = record.slice(0, record.indexOf(`\n${ADDITION_1_HEADING}\n`));
+  return earlier.replace(`\n${ADDITION_1_POINTER}\n`, '');
 }
 
 // The cells of the one table row whose first cell starts with `unit`.
@@ -163,16 +187,16 @@ test('G7: Last Amended is an ISO date no earlier than 2026-12-30 and the version
   assert.ok(m[4] >= '2026-12-30', `Last Amended ${m[4]} is earlier than 2026-12-30`);
 });
 
-test('G8: the rust-host, lit and svelte lenses are the exact 029 plan P2 texts', () => {
+test('G8: the rust-host, lit and svelte lenses are the exact texts of 029 plan P2 and 034 plan P2', () => {
   const { 'rust-host': rustHost, lit, svelte } = classes.lenses;
   assert.deepEqual(
     { rustHost, lit, svelte },
     {
-      rustHost: `${RUST_HOST_LENS} ${RUST_HOST_KIBLET}`,
-      lit: `${LIT_LENS} ${LIT_SVELTE_KIBLET}`,
-      svelte: `${SVELTE_LENS} ${LIT_SVELTE_KIBLET}`,
+      rustHost: `${RUST_HOST_LENS} ${RUST_HOST_KIBLET} ${RUST_HOST_ADDITION_1}`,
+      lit: `${LIT_LENS} ${LIT_SVELTE_KIBLET} ${LIT_SVELTE_ADDITION_1}`,
+      svelte: `${SVELTE_LENS} ${LIT_SVELTE_KIBLET} ${LIT_SVELTE_ADDITION_1}`,
     },
-    'a lens is not its text at the base of 029 plus the string of 029 plan P2',
+    'a lens is not its text at the base of 029 plus the strings of 029 plan P2 and 034 plan P2',
   );
 });
 
@@ -215,7 +239,16 @@ test('G12: the Rust profile and the architecture units hold their 029 plan P2 te
   assert.equal(hostsSource, HOSTS_SOURCE);
 });
 
-test('G13: the decision record of 029 has the pinned digest', () => {
-  const digest = createHash('sha256').update(readFileSync(resolve(root, DECISION_RECORD))).digest('hex');
+test('G13: the decision record of 029 with Addition 1 of 034 has the pinned digest', () => {
+  const digest = sha256(readFileSync(resolve(root, DECISION_RECORD)));
   assert.equal(digest, DECISION_RECORD_SHA256, `the decision record ${DECISION_RECORD} ${APPROVAL}`);
+});
+
+test('G14: without the two edits of 034 the decision record of 029 has its digest from before 034', () => {
+  const earlier = withoutAddition1(readFileSync(resolve(root, DECISION_RECORD), 'utf8'));
+  assert.equal(
+    sha256(earlier),
+    DECISION_RECORD_BEFORE_034_SHA256,
+    `the text of ${DECISION_RECORD} from before 034 ${APPROVAL}`,
+  );
 });
