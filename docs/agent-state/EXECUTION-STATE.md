@@ -739,3 +739,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-31: Operator merged #193 (028) as 73d11f52. Squash record approved; PR #218 (gate a79c3aa8, landing.json 39fa9060). 028 lane done. Posted 029 item-15 correction on #14 (8252742080). 006 told to merge main again before landing record.
 - 2026-12-31: Operator merged #218 (028 squash record). 028 complete.
 - 2026-12-31: 033 phase 1 pushed 526f93c1 (red f1d5d0ad, green 1378b212, tdd pass); draft PR #219 opened.
+- 2026-12-31: 006 OP-05 fixed (a2abdc73); tdd-check 4 fails on 030 test files from main merge (base-lane artifact). Option A under standing pre-approval: Renata r7, then I record accept.sh 4. Filed #220 (tdd-check vs merged-in tests).
