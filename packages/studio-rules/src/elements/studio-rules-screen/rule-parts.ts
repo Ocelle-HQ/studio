@@ -8,9 +8,8 @@ import { dateText } from '../../logic/dates.ts';
 import { ruleContent } from '../../logic/differences.ts';
 import { offers } from '../../logic/offers.ts';
 import type { Row } from '../../logic/offers.ts';
-import { needsPublicYes } from '../../logic/publicreach.ts';
 import type { ScreenSession } from '../../logic/state.ts';
-import { canCome } from '../../logic/tocome.ts';
+import { canCome, saysYet } from '../../logic/tocome.ts';
 import type { RuleDetail, RulesView, RuleVersion } from '../../types.ts';
 import { answerState, buttons, confirmation, withoutText } from './answer-parts.ts';
 import type { ModalParts } from './answer-parts.ts';
@@ -19,10 +18,11 @@ import type { Part } from './content-parts.ts';
 import { exactText } from './exact-text.ts';
 import type { Act } from './state-parts.ts';
 
-function content(version: RuleVersion, waiting: RuleDetail['waiting'], view: RulesView, row: Row | null): [Part, Part] {
+function content(version: RuleVersion, waiting: RuleDetail['waiting'], view: RulesView, row: Row | null, session: ScreenSession): [Part, Part] {
   const { answer, publicApproval } = version;
   const when = (at: string): string => dateText(at, view.now, view.timeZone);
   const isOpen = canCome('rule', version, row);
+  const isYet = saysYet(version, session, view, row);
   // What public projects have, or do not have yet, is said only of a version that counts.
   const counts = isOpen || (row === 7 && version.state === 'in-force');
   const publicProjects: (readonly [string, Part])[] = !version.appliesToPublicProject
@@ -31,7 +31,7 @@ function content(version: RuleVersion, waiting: RuleDetail['waiting'], view: Rul
       ? counts
         ? [[words.PUBLIC_PROJECTS, html`${words.PUBLIC_TOO} ${exactText(publicApproval.by)}, ${when(publicApproval.at)}`]]
         : []
-      : isOpen
+      : isYet
         ? [[words.PUBLIC_PROJECTS, html`${words.PUBLIC_NOT_YET}`]]
         : [];
   return [
@@ -42,7 +42,7 @@ function content(version: RuleVersion, waiting: RuleDetail['waiting'], view: Rul
       ${version.project?.public === true ? html`<ocelle-pill-tag status="warning">${words.TAG_PUBLIC}</ocelle-pill-tag>` : nothing}
     </div>`,
     html`${warning(hiddenFields(version))}
-    ${isOpen && version.project !== null && needsPublicYes(version) ? html`<ocelle-notice tone="info" size="compact">${words.ONE_PUBLIC_NOT_YET}</ocelle-notice>` : nothing}
+    ${isYet && version.project !== null ? html`<ocelle-notice tone="info" size="compact">${words.ONE_PUBLIC_NOT_YET}</ocelle-notice>` : nothing}
     ${section(words.THE_RULE, wordForWord(version.text))} ${section(words.WHY, exactText(version.reason))}
     ${factList([
       [words.COUNTS_FOR, place(version)],
@@ -61,8 +61,8 @@ function content(version: RuleVersion, waiting: RuleDetail['waiting'], view: Rul
 }
 
 /** Whether the modal shows something else now than what the person agreed to. */
-function isVisible({ shown, agreed }: ScreenSession, view: RulesView): boolean {
-  const [now, before] = [ruleContent(shown), ruleContent(agreed)].map((each) => each && JSON.stringify(content(each.version, each.waiting, view, null)));
+function isVisible(session: ScreenSession, view: RulesView): boolean {
+  const [now, before] = [ruleContent(session.shown), ruleContent(session.agreed)].map((each) => each && JSON.stringify(content(each.version, each.waiting, view, null, session)));
   return now !== before;
 }
 
@@ -81,6 +81,6 @@ export function ruleModal(session: ScreenSession, view: RulesView, act: Act): Mo
   }
   const state = answerState(session, view, words.OF_APPROVED, () => isVisible(session, view));
   if (version === undefined) return { label: words.TITLE_APPROVED, body: withoutText(state), footer };
-  const [first, rest] = content(version, read?.waiting ?? null, view, offers(session)?.row ?? null);
+  const [first, rest] = content(version, read?.waiting ?? null, view, offers(session)?.row ?? null, session);
   return { label: words.TITLE_APPROVED, footer, body: html`<div data-modal>${first} ${state} ${rest}</div>` };
 }

@@ -319,7 +319,7 @@ export const NOT_TAKEN = 'Kiblet did not take your answer';
 
 // ---- the short message ----
 
-/** When nobody can say that agents get it now. */
+/** When anything else is known of the rule: it says only what was stored. */
 export const APPROVED_ONLY = 'Approved.';
 export const APPROVED_FOR_PUBLIC = 'Approved for public projects.';
 export const APPROVED_MESSAGE = 'Approved. Your agents get it from now on.';
@@ -328,7 +328,6 @@ export const NOT_YET_ONE = 'No project gets it yet, because the project is publi
 export const APPROVED_NOT_PUBLIC = `Approved. ${NOT_PUBLIC_YET}`;
 export const APPROVED_NOT_YET = `Approved. ${NOT_YET_ONE}`;
 export const STOPPED_MESSAGE = 'Stopped. No project gets it any more.';
-export const GIVEN_MESSAGE = 'Public projects get it from now on.';
 export const OPEN_RULE = 'Open this rule';
 export const REJECTED_MESSAGE = 'Rejected.';
 export const CLOSE_MESSAGE = 'Close this message';

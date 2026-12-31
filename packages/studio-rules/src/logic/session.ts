@@ -24,7 +24,7 @@ import {
   tilesOf,
   without,
 } from './state.ts';
-import { noteNewest } from './tocome.ts';
+import { cutMessages } from './tocome.ts';
 import type { Action, Followed, OfRule, ScreenData, ScreenSession, SessionEvent, Step } from './state.ts';
 
 export { offers } from './offers.ts';
@@ -224,7 +224,7 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
 /** The next state after an event, at most one intent, and where the focus goes. */
 export function step(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {
   const next = stepOf(before, event, data);
-  return { ...next, session: noteNewest(noteShown(next.session), data.view, before) };
+  return { ...next, session: cutMessages(noteShown(next.session), data.view, before) };
 }
 
 function stepOf(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {

@@ -367,16 +367,6 @@ export type Modal =
   | { is: 'public'; version: string; after: 'approve' | 'save' | null; takenAway: boolean; answer: Answer | null }
   | { is: 'form'; rule: string | null; step: 'write' | 'check-characters' };
 
-/** What is known now of the rule of a message, and what may still be said of it (data-model.md, "What the newest data allow"). */
-export interface Known {
-  detail: Detail | null;
-  version: RuleVersion | null;
-  /** Public projects have their yes. */
-  isGiven: boolean;
-  /** Whether an answer can still come; whether the yes for public projects can; whether the version is known to count. */
-  can: { answer: boolean; publicYes: boolean; count: boolean };
-}
-
 /** A message about a result that arrived while its modal was closed, or about one that was stored. */
 export interface Message {
   /** Who approved it, if a lost approval turned out to be stored: it can have been somebody else. */
@@ -386,8 +376,9 @@ export interface Message {
   opens: Subject;
   about: string;
   result: Result;
-  known?: Known;
-  /** It says something else than when it appeared: it is not announced again. */
+  /** It says only what happened, for good (data-model.md, "What cuts a message"). */
+  isCut?: boolean;
+  /** It was cut after it appeared: it is not announced again. */
   isOld?: boolean;
 }
 

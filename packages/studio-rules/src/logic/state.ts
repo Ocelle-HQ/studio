@@ -105,6 +105,8 @@ export interface ScreenSession extends Session {
   lists: Record<string, number | null>;
   /** The items that were gone after a loss, with the answer that was lost: nobody can tell what came of it. */
   unsure: Record<string, Sent['action']>;
+  /** The stored yeses for public projects, by the version: the number of the result. */
+  gave: Record<string, number>;
   /** What the person asked to read again counts as being read until its number is greater than this one. */
   awaited: { detail: number | null; preview: number | null };
   /** The rule that the open modal is about, as its tile has it; the public-projects modal can stand for a waiting one. */
@@ -146,6 +148,7 @@ export function createSession(): ScreenSession {
     around: [],
     lists: {},
     unsure: {},
+    gave: {},
     awaited: NOTHING_AWAITED,
     from: null,
     given: null,

@@ -18,7 +18,7 @@ import { plainText, shortened } from '../../logic/hidden.ts';
 import { needsPublicYes } from '../../logic/publicreach.ts';
 import { inOrder, isNotAnswered } from '../../logic/state.ts';
 import type { ScreenSession } from '../../logic/state.ts';
-import { canCome } from '../../logic/tocome.ts';
+import { saysYet } from '../../logic/tocome.ts';
 import type { ItemKind, List, Message, Proposal, RulesView, RuleVersion } from '../../types.ts';
 import { exactText } from './exact-text.ts';
 import { answeredBy, resultSays } from './answer-parts.ts';
@@ -32,14 +32,14 @@ const place = ({ project }: RuleVersion): TemplateResult => (project === null ? 
 type Tag = readonly ['neutral' | 'info' | 'warning' | 'danger', string];
 
 /** The tags of a waiting or an approved rule. */
-function tagsOf(kind: ItemKind, item: RuleVersion | Proposal, session: ScreenSession): Tag[] {
+function tagsOf(kind: ItemKind, item: RuleVersion | Proposal, session: ScreenSession, view: RulesView): Tag[] {
   const { marked, unmarked } = hiddenFields(item);
   const tags: (Tag | false)[] = [
     isNotAnswered(session, { kind, id: item.id }) && ['danger', words.TAG_NOT_ANSWERED],
     item.priority === 'P0' && ['danger', words.HIGH_PRIORITY],
     'hasVersionInForce' in item && item.hasVersionInForce !== null && (item.hasVersionInForce ? ['info', words.TAG_CHANGE] : ['neutral', words.TAG_NEW]),
     item.project?.public === true && ['warning', words.TAG_PUBLIC],
-    kind === 'rule' && needsPublicYes(item) && canCome('rule', item, null) && ['info', item.project === null ? words.ONLY_PRIVATE : words.NO_PROJECT_YET_TAG],
+    kind === 'rule' && saysYet(item, session, view) && ['info', item.project === null ? words.ONLY_PRIVATE : words.NO_PROJECT_YET_TAG],
     marked.length + unmarked.length > 0 && ['warning', words.TAG_CHECK],
   ];
   return tags.filter((tag) => tag !== false);
@@ -57,7 +57,7 @@ function tile(kind: 'proposal' | 'rule', item: RuleVersion | Proposal, session: 
     @ocelle-action-row-activate=${() => act({ is: 'open-item', kind, id: item.id })}
     >${exactText(pieces, 'brackets')}<span slot="description" data-ends><span>${place(item)}</span> <span data-date>${when}</span></span>
     ${cut ? html`<span slot="description">${words.SHORTENED}</span>` : nothing}
-    ${tagsOf(kind, item, session).map(([status, name]) => html`<ocelle-pill-tag slot="tags" status=${status}>${name}</ocelle-pill-tag>`)}</ocelle-action-row
+    ${tagsOf(kind, item, session, view).map(([status, name]) => html`<ocelle-pill-tag slot="tags" status=${status}>${name}</ocelle-pill-tag>`)}</ocelle-action-row
   >`;
 }
 
@@ -98,18 +98,16 @@ function rules(session: ScreenSession, view: RulesView, act: Act, announce: Anno
 }
 
 /** What the message about a stored answer says. After a loss it names who approved it: that can have been somebody else. */
-function doneSays({ result: { action, outcome }, answer, known }: Message, view: RulesView): Part {
+function doneSays({ result: { action, outcome }, answer, isCut }: Message, view: RulesView): Part {
   if (action === 'reject') return html`${words.REJECTED_MESSAGE}`;
   if (action === 'stop') return html`${words.STOPPED_MESSAGE}`;
-  const can = known?.can;
-  if (action === 'give-to-public') return html`${can?.count === false ? words.APPROVED_FOR_PUBLIC : words.GIVEN_MESSAGE}`;
-  const by = answer === undefined ? null : answeredBy(answer, view);
-  if (can?.publicYes === true) {
-    const isAll = (known?.version ?? (outcome.is === 'stored' ? outcome.version : null))?.project == null;
-    if (by === null) return html`${isAll ? words.APPROVED_NOT_PUBLIC : words.APPROVED_NOT_YET}`;
-    return html`${by} ${isAll ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}`;
-  }
-  return by ?? html`${can?.count === false ? words.APPROVED_ONLY : words.APPROVED_MESSAGE}`;
+  if (action === 'give-to-public') return html`${words.APPROVED_FOR_PUBLIC}`;
+  const version = outcome.is === 'stored' ? outcome.version : null;
+  const isYet = isCut !== true && needsPublicYes(version);
+  const isAll = version?.project == null;
+  if (answer !== undefined) return html`${answeredBy(answer, view)}${isYet ? html` ${isAll ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}` : nothing}`;
+  if (isYet) return html`${isAll ? words.APPROVED_NOT_PUBLIC : words.APPROVED_NOT_YET}`;
+  return html`${isCut === true ? words.APPROVED_ONLY : words.APPROVED_MESSAGE}`;
 }
 
 function message(each: Message, view: RulesView, act: Act): TemplateResult {
@@ -119,7 +117,7 @@ function message(each: Message, view: RulesView, act: Act): TemplateResult {
   const button = (action: 'close-message' | 'open-message', name: string): TemplateResult =>
     html`<div data-actions><ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action, message: order })}>${name}</ocelle-button></div>`;
   const isDone = outcome.is === 'stored';
-  const [heading, more] = isDone ? [doneSays(each, view), nothing] : resultSays(result, view, each.known?.can.answer === false ? [] : null);
+  const [heading, more] = isDone ? [doneSays(each, view), nothing] : resultSays(result, view, each.isCut === true ? [] : null);
   return html`<ocelle-notice ?announce=${each.isOld !== true} tone=${isDone ? 'success' : outcome.is === 'proof' ? 'neutral' : 'warning'}><strong slot="heading">${heading}</strong>
     <div data-stack>
       <div>${exactText(pieces, 'brackets')}</div>

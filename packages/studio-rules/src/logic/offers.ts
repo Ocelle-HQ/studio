@@ -33,7 +33,7 @@ function answersRefusal({ result }: Standing, { shown, agreed }: ScreenSession):
 }
 
 /** Whether the item left its list, and nothing was read since. */
-function hasLeft({ lists }: ScreenSession, key: string, detail: Detail | null): boolean {
+export function hasLeft({ lists }: ScreenSession, key: string, detail: Detail | null): boolean {
   const left = lists[key];
   return typeof left === 'number' && (detail?.order ?? -Infinity) <= left;
 }
@@ -65,7 +65,7 @@ function commonRow(session: ScreenSession, item: Item, standing: Standing | null
   // An approved rule stays in its list when it was given to public projects.
   if (isStored && standing.action !== 'give-to-public') return { row: 8, actions: [] };
   if (detail?.content === 'gone' || hasLeft(session, key, detail)) return { row: 8, actions: [] };
-  const isOld = isStored || (standing?.isOver === true && (detail?.order ?? -Infinity) <= standing.result.order);
+  const isOld = (isStored || standing?.isOver === true) && (detail?.order ?? -Infinity) <= standing.result.order;
   if (isOld || detail?.content === 'reading') return { row: 9, actions: [] };
   if (detail === null) return session.modal?.is === 'public' ? null : { row: 9, actions: [] };
   if (!hasContent(detail)) return { row: 10, actions: ['read-again'] };

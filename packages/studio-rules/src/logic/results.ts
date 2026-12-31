@@ -42,11 +42,12 @@ const asking = (version: RuleVersion, takenAway: boolean, answer: Answer | null)
 /** A stored answer: the modal closes, or asks about public projects next (US4-3), and a short message follows. */
 function takeStored(session: ScreenSession, sent: Followed, result: Result, isOpen: boolean): ScreenSession {
   const message: Message = { subject: result.subject, opens: result.subject, about: sent.about, result };
-  const next: ScreenSession = { ...session, later: [...session.later, message] };
-  if (!isOpen) return next;
   const version = result.outcome.is === 'stored' ? result.outcome.version : null;
-  if (session.modal?.is !== 'item' || result.action !== 'approve' || !needsPublicYes(version)) return { ...next, modal: null };
-  return { ...next, ...asking(version, sent.takenAway, null) };
+  // The question about public projects says the rest.
+  const isAsking = isOpen && session.modal?.is === 'item' && result.action === 'approve' && needsPublicYes(version);
+  const next: ScreenSession = { ...session, later: [...session.later, isAsking ? { ...message, isCut: true } : message] };
+  if (isAsking) return { ...next, ...asking(version, sent.takenAway, null) };
+  return isOpen ? { ...next, modal: null } : next;
 }
 
 export function takeResult(session: ScreenSession, result: Result, view: RulesView, isFirst: boolean): ScreenSession {
@@ -84,6 +85,7 @@ export function takeResult(session: ScreenSession, result: Result, view: RulesVi
   if (!(target in next.waitingFor) && (own === undefined || own.isOver)) {
     next.standing = { ...next.standing, [target]: { ...sent, result, signedInAgain: false, isShown: false, isOver: false } };
   }
+  if (outcome.is === 'stored' && result.action === 'give-to-public' && subject.kind === 'rule') next.gave = { ...next.gave, [subject.id]: result.order };
   // A stored answer still decides: a tile that is not gone yet must not offer a second yes.
   if (outcome.is === 'stored') return isFirst && !isOpen ? next : takeStored(next, sent, result, isOpen);
   if (!isOpen) return { ...next, later: [...next.later, message] };
@@ -122,9 +124,10 @@ export function settle(session: ScreenSession, view: RulesView): ScreenSession {
     // The approval was stored after all, and public projects still need a yes. If the rule is open, that is asked next; a
     // short message says it, now or after the question.
     const item = openItem(next);
-    const message: Message = { subject: result.subject, opens: result.subject, about: standing.about, result: { ...result, outcome: { is: 'stored', version } }, answer };
+    const isAsking = item !== null && keyOf(item) === key;
+    const message: Message = { subject: result.subject, opens: result.subject, about: standing.about, result: { ...result, outcome: { is: 'stored', version } }, answer, isCut: isAsking };
     next = { ...next, later: [...next.later, message], there: next.there.filter((order) => order !== result.order) };
-    if (item !== null && keyOf(item) === key) next = { ...next, ...asking(version, standing.takenAway, answer) };
+    if (isAsking) next = { ...next, ...asking(version, standing.takenAway, answer) };
   }
   return next;
 }

@@ -21,16 +21,21 @@ package itself.
 - **What a yes covers.** The session holds what was on the screen. A yes names exactly that, and none is offered after a
   difference until the person goes on with the new state. A press is judged by what was shown, not by newer data.
 - **What may still be promised.** A sentence, a heading or a tag speaks of a yes, or of something that is still to come,
-  only while that can come. `canCome()` and `awaitsPublicYes()` (`src/logic/tocome.ts`) decide it for every modal, message
-  and tile. A new sentence of this kind also goes into the list in `test/browser/to-come.test.mjs`; its test fails until
-  it is there.
+  only while that can come. `src/logic/tocome.ts` decides it for every modal, message and tile: `canCome()` whether an
+  answer can still come, `saysYet()` whether the tile and the modals say who does not get an approved rule yet. After an
+  answer they do not, until its result decides no longer. A new sentence of this kind also goes into the list in
+  `test/browser/to-come.test.mjs`; its test fails until it is there.
+- **Messages say little.** What was stored is always true; what follows from it is not. `cutMessages()` marks a message as
+  `isCut` as soon as anything else is known of its rule, and nothing takes the mark away. It then says only what happened.
+  After the question about public projects the message about the approval is always cut.
 - **Read again.** After "Read it again", and after "Give it to public projects" without a preview, the details or the
   preview count as being read until `view` has them with a greater `order`. An older `unread` does not end this; a read
   that was under way already ends under its own `order`. "Read it again" in a waiting rule asks for its preview too. A
   preview that `view` does not have any more is missing, which is not a failure.
-- **What the host does.** All duties are in `specs/030-kiblet-rules-screens/contracts/intents.md`. Two are easy to miss.
+- **What the host does.** All duties are in `specs/030-kiblet-rules-screens/contracts/intents.md`. Three are easy to miss.
   When an item is opened, supply its details as `reading` at once: an old `unread` is shown until then. When the public
-  flag of a project changes, supply lists and details again: an approved rule shows what its details say.
+  flag of a project changes, supply lists and details again: an approved rule shows what its details say. After every
+  `stored`, read the list and the details again, and begin after the answer was stored: an older read does not count.
 - **The number for other places.** `waitingCount()` gives the number of waiting items, or `null` while it is not known.
 - **Words.** Every word on the screen that is not data is in `src/defaults/words.ts`.
 - **Logic without a browser.** `src/logic/` uses only TypeScript that Node can strip, so its tests import it directly.

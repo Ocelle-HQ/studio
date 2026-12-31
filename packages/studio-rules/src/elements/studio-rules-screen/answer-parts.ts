@@ -13,7 +13,7 @@ import type { Row } from '../../logic/offers.ts';
 import { flagNow, publicYesInForce } from '../../logic/publicreach.ts';
 import { isLost, openItem, refusalOf, standingOf } from '../../logic/state.ts';
 import type { Action, ScreenSession } from '../../logic/state.ts';
-import { awaitsPublicYes, canCome, flagIn } from '../../logic/tocome.ts';
+import { awaitsPublicYes, canCome, flagIn, saysYet } from '../../logic/tocome.ts';
 import type { Answer, Refusal, Result, RulesView, RuleVersion } from '../../types.ts';
 import { hiddenInText, isHidden, warning, wordForWord } from './content-parts.ts';
 import type { Part } from './content-parts.ts';
@@ -144,13 +144,14 @@ function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVi
       if (item?.kind !== 'proposal' || version?.answer == null) return null;
       // While no preview gave the flag of its project, the list of projects does.
       const flag = flagNow(version, session);
-      const isOpen = version.answer.yes && awaitsPublicYes(version, flag === undefined ? flagIn(version, view) : flag);
+      const isOpen = version.answer.yes && awaitsPublicYes(version, flag === undefined ? flagIn(version, view) : flag) && saysYet(version, session, view);
       return [words.ALREADY_ANSWERED, html`${answeredBy(version.answer, view)}${isOpen ? html` ${version.project === null ? words.NOT_PUBLIC_YET : words.NOT_YET_ONE}` : nothing}`];
     }
     case 8:
       return goneSays(session, view, of);
     case 4:
     case 5:
+      if (shown?.detail?.content === 'unread') return [words.DETAILS_UNREAD, nothing];
       return shown?.detail?.content === 'reading' ? [words.READING_AGAIN, nothing] : null;
     case '10a': {
       const version = versionOf(session);
@@ -194,6 +195,8 @@ function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVi
 /** The number of what the row is about, so that a second one of the same kind is announced too (plan D15). */
 function rowKey(row: Row, { shown }: ScreenSession, result: Result | undefined): string {
   if (row === 10 || row === 11 || row === 14) return [row, shown?.detail?.order, shown?.preview?.order].join();
+  // That a second reading begins, and that it failed.
+  if (row === 4 || row === 5) return [row, result?.order, shown?.detail?.content].map(String).join();
   return [row, typeof row === 'number' && row < 9 ? result?.order : undefined].join();
 }
 
