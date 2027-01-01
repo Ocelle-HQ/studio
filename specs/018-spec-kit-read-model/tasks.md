@@ -221,9 +221,13 @@ lines.
     - The existing "the real tree has no finding" case stays.
   - **Red evidence.** The phase-1 red is already recorded (`742c3cf`), and `red.sh` accepts only the labels `phase`
     and `fix-<round>`, so T015a does not run `red.sh`. Commit the test cases alone (`test(scripts): …`, signed off),
-    with `pnpm test:terminology` showing the new cases failing on assertions (the export is undefined, the listed
-    paths still give findings), never on a load error. `tdd-check.sh 1`'s base check covers them: at the phase base,
-    the new terminology cases must fail on assertions.
+    with `node --test scripts/terminology.test.mjs` as the red command: it shows the new cases failing on assertions
+    (the export is undefined, the listed paths still give findings), never on a load error. Do not use
+    `pnpm test:terminology` for the red: it runs the CLI scan (`node scripts/terminology.mjs`) first, and while the 44
+    findings remain the scan exits 1, so `&&` stops before `node --test` runs and the new cases never execute
+    (analysis U12). At the phase base the new terminology cases must also fail on assertions; the phase-1 review
+    reads that from their per-test lines in `reviews/phase-1/check-final-tests-on-base.log`, not from
+    `tdd-check.sh 1`'s overall status, which the phase-1 contract tests already make fail.
   - **Then implement.** In `scripts/terminology.mjs`, export `SPEC_KIT_UPSTREAM_TERM_PATHS` with a comment citing
     018 research R18, and make `scan` drop findings whose root-relative path, with `/` separators, equals a file entry
     or starts with the directory entry (which ends in `/`). `scannedFiles`, `FORBIDDEN` and the CLI output format do
@@ -238,11 +242,14 @@ lines.
     the mission quickstart". Rewrite that clause so it names the rule's whole scope (`packages/*/src`, `.rs` files
     under `crates/*/src` and `crates/*/tests`, the mission quickstart) and the R18 exception: Spec Kit's upstream
     term is allowed only in the paths of `SPEC_KIT_UPSTREAM_TERM_PATHS` (plan.md Phase 1 "Docs made untrue here").
+    In the same file, the "Known limits" `terminology` bullet (lines 673 to 676) says the scan covers "the source
+    files of `packages/*/src` and … the mission `quickstart.md`". Rewrite it to name the same whole scope (including
+    the `.rs` files under `crates/*/src` and `crates/*/tests`) and the same R18 exception (analysis I13).
   - No other path is added. `packages/mission-shell/test/logic/spec-kit/` is not scanned by the rule, so it is not
     listed. No UI component or story is covered.
   - Phases 2 (T017, T018, T021, T029) and 4 (T039, T045 to T047) rely on this exception.
-  - Commit the implementation and the README row after the test commit (`fix(scripts): …`, signed off). Run
-    `pnpm test:terminology` and `pnpm test:scripts`; both pass.
+  - Commit the implementation, the README row and the README limits bullet after the test commit
+    (`fix(scripts): …`, signed off). Run `pnpm test:terminology` and `pnpm test:scripts`; both pass.
 
   Paths: modifies `scripts/terminology.test.mjs`, `scripts/terminology.mjs` and `README.md`; adds, deletes or renames
   none. Serves constitution VII (hygiene, C-009) and research R18.

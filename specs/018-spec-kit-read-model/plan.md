@@ -220,7 +220,7 @@ module in the existing core crate.
 | `crates/studio-core/src/lib.rs` | 005 (rename), 006 (modules) | one `pub mod` line | 005 and 006 on main; independent of 006's modules |
 | `eslint.config.mjs` | none known | one ignore glob; one entry in the shell boundary block's `ignores` | — |
 | `docs/ci.md` | 008 (contract gate) | the `contract` gate row; performance table rows | after 008 |
-| `README.md` | none known | the `contracts/fixtures/` paragraph and table; the `packages/mission-shell` layout row | — |
+| `README.md` | none known | the `contracts/fixtures/` paragraph and table; the `packages/mission-shell` layout row; the `Gate: hygiene` row's terminology clause and the "Known limits" `terminology` bullet (R18 exception, `crates/*` scope; T015a) | — |
 | `scripts/terminology.mjs`, `scripts/terminology.test.mjs` | none known | one exported path list and its use in `scan` (R18); new test cases | — |
 | `NOTICE` | none known | a Spec Kit section | — |
 
@@ -253,8 +253,10 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
      its per-document rule (data-model.md § Coherence, rule 5); its red cases use in-test situations.
    - The generated types, runtime constants, bundle, examples and routes JSON.
    - Docs made untrue here: the `contract` row of `docs/ci.md`; the `contracts/fixtures/` paragraph and table of
-     `README.md`; and the `Gate: hygiene` row of `README.md`, whose terminology-scan clause must name the R18
-     exception (`SPEC_KIT_UPSTREAM_TERM_PATHS`) and the rule's `crates/*` scope (T015a).
+     `README.md`; the `Gate: hygiene` row of `README.md`, whose terminology-scan clause must name the R18
+     exception (`SPEC_KIT_UPSTREAM_TERM_PATHS`) and the rule's `crates/*` scope; and the "Known limits"
+     `terminology` bullet of `README.md`, which must name the same full scope (`crates/*` included) and the same R18
+     exception (T015a).
    - Covers FR-001 to FR-009 (FR-003a included), SC-001, SC-004 and SC-006 (contract part).
    - Paths: `contracts/spec-kit/README.md`, `contracts/spec-kit/read-model/**` (not `changes.yaml`),
      `scripts/spec-kit-contract/{generate,check,rust-safe,derivation,coherence}.mjs` and their tests,
