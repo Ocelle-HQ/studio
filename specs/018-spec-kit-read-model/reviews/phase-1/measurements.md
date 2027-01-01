@@ -23,9 +23,17 @@ leg by at most 70 s over 450 s.
 
 ## T016: the branch figures
 
-Not recorded yet. They come from the branch's pull-request CI run, and the branch has not been pushed in this phase
-(the implementer does not push). The orchestrator records them, and their growth over the figures above, after the
-push.
+The branch's pull-request CI run: `CI` run 53061263108 at `12a4ccd` (PR #126), all 24 jobs succeeded. The figures were
+relayed by the orchestrator (review round 1, R1-01); the implementer did not read the run itself.
+
+| Figure | Base (run 53047290640, `dbef07a`) | Branch (run 53061263108, `12a4ccd`) | Growth | Budget | Within |
+|---|---|---|---|---|---|
+| `contract` gate step (`pnpm contract:check && pnpm test:contract`) | 173 s | 177 s | +4 s | +20 s | yes |
+| `contract` proof leg (`proof (contract)`, 14 plants) | 450 s | 401 s | -49 s | +70 s | yes |
+
+No budget is exceeded, so nothing stops the phase for the operator. The proof leg ran faster than on main even with
+three more plants; CI runner variance is the likely cause, and the figure is recorded as read. `all` is not a stop
+condition (issue #233).
 
 Local figures at `562da16`, for orientation only (a different machine from CI):
 
@@ -66,6 +74,6 @@ At `73500e7`, same environment as above, 2027-01-01:
   finding(s)`.
 - `node scripts/gate-proof.mjs local --only contract`: `contract ok (planted exit 1, 322700 ms)`, 326 s wall clock.
 
-**Still open (T016):** the contract gate step and proof-leg times from the branch's pull-request CI run, and their
-growth over 173 s (budget +20 s) and 450 s (budget +70 s). They need the branch pushed, which the implementer does
-not do.
+**Closed (T016, review round 1 R1-01):** the branch's pull-request CI figures (run 53061263108 at `12a4ccd`) are in
+§ "T016: the branch figures": contract gate step 177 s (+4 s over 173 s, budget +20 s) and contract proof leg 401 s
+(-49 s from 450 s, budget +70 s). Both are within budget.

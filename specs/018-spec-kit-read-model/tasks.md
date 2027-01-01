@@ -253,7 +253,7 @@ lines.
 
   Paths: modifies `scripts/terminology.test.mjs`, `scripts/terminology.mjs` and `README.md`; adds, deletes or renames
   none. Serves constitution VII (hygiene, C-009) and research R18.
-- [ ] T016 First record the base figures: the contract gate step, the contract proof leg, and the mission-shell and
+- [x] T016 First record the base figures: the contract gate step, the contract proof leg, and the mission-shell and
   rust legs from main's CI run at the phase-1 base (ab9a9b1's main parent, dbef07a), in the phase-1 measurements.
   Then run all of the following:
   - `pnpm contract:generate` (git clean afterwards);
