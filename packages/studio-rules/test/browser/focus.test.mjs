@@ -508,9 +508,57 @@ test('the version of the form is gone while a button has the focus: the start li
     await press(page, 'Change the text');
     await (await theOne(page, 'button', 'Save and approve')).focus();
     await supply(page, { view: { ...data, details: [detail(second, 9, 'gone')] } });
-    await assertStart(page, 'modal', '');
+    await assertStart(page, 'modal', 'What you wrote is still here.');
     await press(page, 'Write it as a new rule');
     await assertField(page, 'The rule');
+  });
+});
+
+test('the form that was left for a kept draft returns when that one closes: its start line; closed too: the tile of its rule', async () => {
+  for (const leave of [(page) => press(page, 'Cancel'), (page) => page.keyboard.press('Escape')]) {
+    await adding(async (page, before) => {
+      await press(page, 'Save and approve');
+      await leave(page);
+      await atRest(page);
+      const data = { ...before, details: [detail(second, 5)], results: [saveResult(null, 7, refused('something-else'))] };
+      await supply(page, { view: data });
+      await openTile(page, second.text);
+      await press(page, 'Change the text');
+      await write(page, { 'The rule': 'What was written in the form that was left.' });
+      await supply(page, { view: { ...data, details: [detail(second, 9, 'gone')] } });
+      await press(page, 'Write it as a new rule');
+      await assertField(page, 'The rule');
+      const form = page.locator('studio-rules-screen ocelle-dialog');
+      const text = () => form.getByRole('textbox', { name: 'The rule', exact: true }).inputValue();
+      assert.equal(await text(), WRITTEN['The rule']);
+      await leave(page);
+      await atRest(page);
+      await assertStart(page, 'modal', 'What you wrote is still here.');
+      assert.equal(await text(), 'What was written in the form that was left.');
+      await theOne(page, 'button', 'Write it as a new rule');
+      await leave(page);
+      await atRest(page);
+      await assertTile(page, second);
+    });
+  }
+});
+
+test('the opened draft is saved: the form that was left returns with its start line, also if "Cancel" had the focus', async () => {
+  await adding(async (page, before) => {
+    await press(page, 'Save and approve');
+    await press(page, 'Cancel');
+    await atRest(page);
+    const data = { ...before, details: [detail(second, 5)], results: [saveResult(null, 7, refused('something-else'))] };
+    await supply(page, { view: data });
+    await openTile(page, second.text);
+    await press(page, 'Change the text');
+    const gone = { ...data, details: [detail(second, 9, 'gone')] };
+    await supply(page, { view: gone });
+    await press(page, 'Write it as a new rule');
+    await press(page, 'Save and approve');
+    await (await theOne(page, 'button', 'Cancel')).focus();
+    await supply(page, { view: { ...gone, results: [saveResult(null, 12, { is: 'stored', version: approved() })] } });
+    await assertStart(page, 'modal', 'What you wrote is still here.');
   });
 });
 

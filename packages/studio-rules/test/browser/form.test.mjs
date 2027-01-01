@@ -193,6 +193,11 @@ test('the source and the links are shown as they are, and cannot be written (US5
   });
 });
 
+test('a hidden character in the source or a link that is kept: the form warns of it before it shows them (FR-009)', async () => {
+  const of = version({ source: `docs/${HIDDEN}style-guide.md`, links: [{ ...LINK, part: `one${HIDDEN} part` }] });
+  await changing((page) => assertSays(page, 'This rule has a character you cannot see', 'Look at: where it comes from, a link.'), { of });
+});
+
 test('"Write it as a new rule": the form for a new rule, with the words of the old one', async () => {
   const data = view({ proposals: read([proposal(plain)]), details: [detail(plain, 5)] });
   await openScreen(gallery, { view: data }, async (page) => {
@@ -223,6 +228,40 @@ test('a version that waits for the approved rule goes away with the save: its fu
   await changingRule((page) => assertSays(page, 'A newer version waits. It goes away too.', text), {
     content: { waiting: { id: 'v-w', version: version({ id: 'v-w', rule: rule.rule, text }) } },
   });
+});
+
+test('a waiting version that has left its list does not wait: the form does not say that it goes away', async () => {
+  const waiting = version({ id: 'v-w', rule: rule.rule, text: 'The version that waited.' });
+  await changingRule(async (page, data) => {
+    await assertSays(page, 'A newer version waits. It goes away too.');
+    await supply(page, { view: { ...data, proposals: read([]) } });
+    await assertNot(page, 'A newer version waits', waiting.text);
+    assert.equal(await count(page, 'button', 'Save and approve'), 1);
+  }, { content: { waiting: { id: waiting.id, version: waiting } }, more: { proposals: read([proposal(waiting)]) } });
+});
+
+test('a priority that Studio does not know is shown as it is, and saved as it is', async () => {
+  await changingRule(async (page) => {
+    assert.equal(await chosen(page, 'Priority'), 'P1');
+    await press(page, 'Save and approve');
+    assert.equal((await saves(page)).at(-1).detail.content.priority, 'P1');
+  }, { of: approved({ priority: 'P1' }) });
+});
+
+test('the chosen project leaves the list: the form still names it', async () => {
+  await changingRule(async (page, data) => {
+    await supply(page, { view: { ...data, projects: projects({ [WEBSHOP.id]: null }) } });
+    assert.match(await chosen(page, 'Project'), /^webshop \(not in the list any more\)$/);
+  }, { of: approved({ project: { ...WEBSHOP } }) });
+});
+
+test('while the save is on its way, the chosen project stays as it was, like the sentence about it (US3-2)', async () => {
+  await written(async (page, data) => {
+    await press(page, 'Save and approve');
+    await supply(page, { view: { ...data, projects: projects({ [DOCS_SITE.id]: false }) } });
+    assert.equal(await chosen(page, 'Project'), 'docs-site (public)');
+    await assertSays(page, 'The project is public, so everyone can read the rule there.');
+  }, { values: { Project: 'docs-site (public)' } });
 });
 
 test('the public statement follows the project that is chosen (US5-8, FR-014)', async () => {
@@ -316,6 +355,7 @@ test('a problem with a field in the closed part opens that part; one with no fie
       const [notice, field] = [dialog.querySelector('ocelle-notice'), dialog.querySelector('ocelle-form-textarea')];
       return notice !== null && (notice.compareDocumentPosition(field) & 4) !== 0;
     });
+    await assertSays(page, 'Nothing here is different from the version that counts now.');
     assert.ok(isAbove, 'a notice above the first field');
     assert.deepEqual([await valueOf(page, 'The rule'), await valueOf(page, 'Why')], [WORDS, REASON]);
   });
@@ -330,6 +370,8 @@ test('a problem with the kinds: the group is described by it, and its first togg
       return [...ids.map((id) => root.getElementById(id)), ...(group.ariaDescribedByElements ?? [])].map((each) => each?.textContent.trim() ?? '').join(' ');
     });
     assert.match(says, /project/, 'it says that the project does not have such a kind');
+    const seen = await page.evaluate(() => globalThis.rulesGallery.words());
+    assert.ok(seen.includes('The project does not have this kind of work.'), `a person sees it too: ${seen}`);
   }, { outcome: { is: 'fields', problems: [{ field: 'kinds', problem: 'kinds' }] } });
 });
 
@@ -482,6 +524,8 @@ test('closed after saving, and the save is lost: the form opens from its message
     await atRest(page);
     assert.equal(await modal(page), null);
     await supply(page, { view: { ...data, results: [saveResult(null, 9, { is: 'lost' })] } });
+    const words = await page.evaluate(() => globalThis.rulesGallery.words());
+    for (const each of ['Studio does not know if the rule was saved', WORDS]) assert.ok(words.includes(each), `the message: ${words}`);
     await press(page, 'Open this rule');
     assert.deepEqual([await valueOf(page, 'The rule'), await valueOf(page, 'Why')], [WORDS, REASON]);
     await assertSays(page, 'Studio does not know if the rule was saved');
@@ -543,6 +587,55 @@ for (const [what, open, news, says] of [
   });
 }
 
+/** What the form says of a save that can come: what counts then, what goes away, and what public projects get or lose. */
+const OF_SAVING = ['is saved and approved', 'goes away', 'go away', 'counts until you save', 'counts as soon as', 'Saving ends', 'lose a rule by saving', 'everyone can read', 'is left out', 'after you save'];
+const old = approved({ id: 'v-old-1', rule: 'r-old', text: 'An older rule.', project: null, appliesToPublicProject: true, publicApproval: PUBLIC_YES });
+const ENDS = { ends: [{ link: LINK, version: old, waiting: { id: 'v-old-2', version: version({ id: 'v-old-2', rule: 'r-old', text: 'A newer one that waits.' }) } }] };
+const WAITS = { waiting: { id: plain.id, version: plain } };
+for (const [what, open, content, news, said] of [
+  ['row 7', changing, ENDS, detail({ ...plain, state: 'approved', answer: BY }, 9, ENDS), 4],
+  ['row 8', changing, ENDS, detail(plain, 9, 'gone'), 4],
+  ['row 12', changing, ENDS, detail({ ...plain, state: 'paused' }, 9, ENDS), 4],
+  ['row 8, an approved rule', changingRule, WAITS, ruleDetail(rule, 9, 'gone'), 2],
+  ['row 12, an approved rule', changingRule, WAITS, ruleDetail({ ...rule, state: 'paused' }, 9, WAITS), 2],
+]) {
+  test(`${what}: the form does not say what saving does, also not that the proposal goes away ("Cases of the form")`, async () => {
+    await open(async (page, data) => {
+      const before = await modalText(page);
+      assert.ok(OF_SAVING.filter((each) => before.includes(each)).length >= said, `as long as it can be saved it is said: ${before}`);
+      await supply(page, { view: { ...data, details: [news] } });
+      await assertNot(page, ...OF_SAVING);
+      assert.deepEqual((await modal(page)).actions.filter((each) => each !== 'Cancel'), ['Write it as a new rule']);
+    }, { content });
+  });
+}
+
+test('the empty form of a rule that is there already, and it was not stored: only closing, and it says how to go on', async () => {
+  await openScreen(gallery, { view: view({ proposals: read([proposal(plain)]), results: [saveResult(plain.rule, 6, { is: 'lost' })] }) }, async (page) => {
+    await press(page, 'Add a rule');
+    await press(page, 'Check if it was saved');
+    await supply(page, { view: view({ proposals: read([proposal(plain)]), results: [saveResult(plain.rule, 9, { is: 'not-stored' })] }) });
+    await assertSays(page, 'The rule was not saved.', 'open the rule again');
+    await assertNot(page, 'You can save it again.', ...OF_SAVING);
+    assert.deepEqual((await modal(page)).actions, ['Cancel']);
+  });
+});
+
+test('the screen starts with a save that was refused: its message says so, and not that it can be saved again', async () => {
+  for (const [about, title] of [[plain.rule, 'New rule'], [null, 'Add a rule']]) {
+    const data = view({ proposals: read([proposal(plain)]), details: [detail(plain, 3)], results: [saveResult(about, 6, refused('something-else'))] });
+    await openScreen(gallery, { view: data }, async (page) => {
+      const notices = page.locator('studio-rules-screen ocelle-notice');
+      assert.equal(await notices.count(), 1, 'one message');
+      const text = await notices.innerText();
+      assert.ok(text.includes('Kiblet did not take') && !text.includes('You can save it again.'), text);
+      await press(page, 'Open this rule');
+      assert.equal((await modal(page)).title, title);
+      assert.equal(await notices.count(), 0, 'the message is gone');
+    });
+  }
+});
+
 test('a hidden character in the name of who answered, or in a state: its mark, and a warning before it (FR-009)', async () => {
   for (const over of [{ state: 'approved', answer: { ...BY, by: `Eve${HIDDEN}` } }, { state: `pau${HIDDEN}sed` }]) {
     await changing(async (page, data) => {
@@ -569,8 +662,8 @@ test('the text of a rule that this one goes against is missing: the form says so
 test('the version in force changes: the form says so, shows no saving, and keeps the text (US5-10)', async () => {
   await changing(async (page, data) => {
     await write(page, { 'The rule': WORDS });
-    await supply(page, { view: { ...data, details: [detail(plain, 9, { inForce: approved({ id: 'v-now', rule: plain.rule }) })] } });
-    await assertSays(page, 'This rule has changed');
+    await supply(page, { view: { ...data, details: [detail(plain, 9, { inForce: approved({ id: 'v-now', rule: plain.rule, text: 'The version that counts since then.' }) })] } });
+    await assertSays(page, 'This rule has changed', 'The version that counts now', 'The version that counts since then.');
     assert.deepEqual((await modal(page)).actions.filter((each) => each !== 'Cancel'), ['Go on with the new state']);
     assert.equal(await valueOf(page, 'The rule'), WORDS);
     await press(page, 'Go on with the new state');
@@ -583,6 +676,15 @@ test('the chosen project becomes public: the form names it', async () => {
   await written(async (page, data) => {
     await supply(page, { view: { ...data, projects: projects({ [WEBSHOP.id]: true }) } });
     await assertSays(page, 'webshop is public now.');
+    assert.equal(await count(page, 'button', 'Save and approve'), 0);
+  });
+});
+
+test('the kinds of work of the chosen project change: the form says so', async () => {
+  await written(async (page, data) => {
+    await supply(page, { view: { ...data, projects: projects().map((each) => ({ ...each, kinds: ['code', 'music'] })) } });
+    await assertSays(page, 'This rule has changed', 'The kinds of work of the project have changed.');
+    await assertNot(page, 'is private now', 'is public now');
     assert.equal(await count(page, 'button', 'Save and approve'), 0);
   });
 });

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { DOCS_SITE, PUBLIC_YES, WEBSHOP, approved, detail, forDocs, preview, projects, proposal, publicVersion, read, refused, result, ruleDetail, version, view } from '../support/data.mjs';
+import { dice } from '../support/session.mjs';
 
 // The base of this phase does not have the form. Its helpers are looked up when a test uses them, not while the file loads.
 const FORMS = new URL('../support/forms.mjs', import.meta.url);
@@ -617,6 +618,106 @@ test('the screen starts with a lost save of which it has no draft: the form is e
   assert.deepEqual(it.taken(), [SAVE(NEW)]);
 });
 
+test('the empty form of a rule that is there already: not stored, so only closing is offered; opened again, it can be changed and saved', () => {
+  for (const [of, kind, details] of [[plain, 'proposal', detail(plain, 5)], [rule, 'rule', ruleDetail(rule, 5)]]) {
+    const it = formScreen(view({ proposals: read([proposal(plain)]), rules: read([rule]), details: [details], results: [saveResult(of.rule, 6, { is: 'lost' })] }));
+    it.write('new');
+    it.press('check-save');
+    assert.deepEqual(it.taken(), [CHECK(of.rule)], kind);
+    it.supply({ results: [saveResult(of.rule, 9, { is: 'not-stored' })] });
+    assertForm(it, 15, [], kind);
+    it.edit('text', WORDS);
+    it.edit('reason', REASON);
+    assertForm(it, 15, [], `${kind}, also with words`);
+    it.write('write-new');
+    assert.equal(it.session.modal.rule, of.rule, 'there is no other way out of it');
+    it.close();
+    assert.deepEqual([it.session.modal, it.session.drafts, it.messages(true), it.taken()], [null, {}, [], []], kind);
+    it.tab(kind === 'rule' ? 'rules' : 'proposals');
+    it.open(of, kind);
+    it.taken();
+    it.write('change');
+    assert.equal(it.draft(of.rule).text, of.text, kind);
+    assertForm(it, 15, ['save'], kind);
+    it.press('save');
+    assert.deepEqual(it.taken(), [SAVE({ rule: of.rule, seenVersion: kind === 'rule' ? of.id : null, order: 5, ...contentIn(of) })], kind);
+  }
+});
+
+const NOT_SAVED = [{ is: 'no-proof' }, { is: 'signed-out' }, { is: 'not-stored' }, { is: 'fields', problems: [{ field: 'text', problem: 'too-long' }] }, refused('something-else'), refused('wait', { seconds: 30 }), refused('separate-yes')];
+
+test('the screen starts with a save that was refused: no empty form is made for it, and the form of the rule has its words as always', () => {
+  for (const outcome of [...NOT_SAVED, refused('rule-ended'), refused('reach'), refused('newer-version', { next: { kind: 'proposal', id: 'v-tests-2' } })]) {
+    const what = JSON.stringify(outcome);
+    const it = formScreen(view({ proposals: read([proposal(plain), proposal(other)]), details: [detail(plain, 5)], results: [saveResult(plain.rule, 4, outcome)] }));
+    assert.deepEqual([it.session.modal, it.session.drafts], [null, {}], what);
+    it.open(plain);
+    it.taken();
+    it.write('change');
+    assert.deepEqual([it.draft(plain.rule)?.text, it.problems(), it.focus], [plain.text, [], FIELD('text')], what);
+    assertForm(it, 15, ['save'], what);
+    it.close();
+    it.write('new');
+    assert.deepEqual([it.session.modal?.rule, it.draft()?.text], [null, ''], what);
+    assertForm(it, 15, ['save'], what);
+  }
+});
+
+test('the screen starts with a save that was refused: its message opens the rule itself, and for a new rule the form of one', () => {
+  for (const outcome of NOT_SAVED) {
+    const what = JSON.stringify(outcome);
+    for (const [of, kind] of [[plain, 'proposal'], [rule, 'rule']]) {
+      const it = formScreen(view({ proposals: read([proposal(plain)]), rules: read([rule]), results: [saveResult(of.rule, 4, outcome)] }));
+      assert.deepEqual(it.messages(), [`4: ${of.text}`], what);
+      it.press('open-message', { message: 4 });
+      assert.deepEqual([it.session.modal?.is, it.session.modal?.id, it.messages(true), it.taken()], ['item', of.id, [], [OPEN(of, kind)]], what);
+    }
+    const it = formScreen(view({ results: [saveResult(null, 4, outcome)] }));
+    it.press('open-message', { message: 4 });
+    assert.deepEqual([it.session.modal, it.draft()?.text, it.messages(true), it.taken()], [{ is: 'form', rule: null, step: 'write' }, '', [], []], what);
+    assertForm(it, 15, ['save'], what);
+  }
+});
+
+/** A new rule was refused after its form was closed: what was written is kept for the message. */
+const withKept = (more = {}) => saved(writing({ more }), refused('something-else'), { isClosed: true, order: 7 });
+
+test('what was written of a new rule is kept for its message: "Write it as a new rule" in the modal of a rule opens that', () => {
+  const it = withKept();
+  it.open(plain);
+  it.supply({ details: [detail(plain, 8)] });
+  it.press('approve');
+  it.supply({ results: [saveResult(null, 7, refused('something-else')), result(plain, 'approve', 9, refused('rule-ended'))] });
+  it.taken();
+  it.write('write-new');
+  assert.deepEqual([it.session.modal, it.draft().text, it.draft().reason, it.taken()], [{ is: 'form', rule: null, step: 'write' }, WORDS, REASON, []]);
+  assertForm(it, 15, ['save']);
+  it.press('save');
+  assert.deepEqual(it.taken(), [SAVE(NEW)]);
+});
+
+test('the same from a form: what was kept opens, and the form that was left can be opened again from its message', () => {
+  const it = withKept();
+  it.open(plain);
+  it.supply({ details: [detail(plain, 8)] });
+  it.write('change');
+  it.edit('text', 'Another text.');
+  it.press('save');
+  it.taken();
+  it.supply({ results: [saveResult(null, 7, refused('something-else')), saveResult(plain.rule, 9, refused('rule-ended'))] });
+  assertForm(it, 6, ['write-new']);
+  it.write('write-new');
+  assert.deepEqual([it.session.modal.rule, it.draft().text], [null, WORDS]);
+  it.press('save');
+  assert.deepEqual(it.taken(), [SAVE(NEW)]);
+  it.supply({ results: [saveResult(plain.rule, 9, refused('rule-ended')), saveResult(null, 12, STORED())] });
+  assert.equal(it.session.modal, null);
+  it.press('open-message', { message: 9 });
+  assert.deepEqual([it.session.modal.rule, it.draft(plain.rule).text], [plain.rule, 'Another text.']);
+  it.write('write-new');
+  assert.deepEqual([it.session.modal.rule, it.draft().text, Object.keys(it.session.drafts)], [null, 'Another text.', ['new']]);
+});
+
 // ---- stored ----
 
 for (const [what, start, focus] of [
@@ -1012,6 +1113,390 @@ test('a save that is sent again takes the message about the last one away', () =
   it.press('save');
   it.close();
   assert.deepEqual(it.messages(), []);
+});
+
+// ---- a form that was left for the kept draft of a new rule, and that no message opens (data-model.md, "Cases of the form") ----
+
+const LEFT = 'A change to a rule that is over.';
+const GONE = { details: [detail(plain, 8, 'gone')] };
+/** "Write it as a new rule" in the form of a rule that is over opens the draft that was kept: that form was left. */
+function withLeft(news = GONE, more = {}, of = plain) {
+  const it = withKept(more);
+  it.open(of);
+  it.supply({ details: [detail(of, 5)] });
+  it.taken();
+  it.write('change');
+  it.edit('text', LEFT);
+  it.supply(news);
+  it.write('write-new');
+  assert.deepEqual([it.session.modal?.rule, it.draft().text, it.taken()], [null, WORDS, []], 'the draft that was kept opens');
+  return it;
+}
+/** The form that was left is there again: what was written, its row, the focus on its start line, and nothing is sent. */
+function assertBack(it, row = 8, message = '') {
+  assert.deepEqual([it.session.modal, it.draft(plain.rule)?.text, it.focus, it.taken()], [{ is: 'form', rule: plain.rule, step: 'write' }, LEFT, START, []], message);
+  assertForm(it, row, row === 15 ? ['save'] : ['write-new'], message);
+}
+
+for (const [what, news, row] of [
+  ['answered by somebody else', { details: [detail({ ...plain, state: 'rejected', answer: { ...YES, yes: false } }, 8)] }, 7],
+  ['gone', GONE, 8],
+  ['not in its list any more', { proposals: read([proposal(other)]) }, 8],
+  ['in another state', { details: [detail({ ...plain, state: 'paused' }, 8)] }, 12],
+]) {
+  test(`the form that was left returns when the opened one is closed or saved, and says again that its version is ${what}`, () => {
+    for (const isSaved of [false, true]) {
+      const it = withLeft(news);
+      if (isSaved) saved(it, STORED(), { order: 12 });
+      else it.close();
+      assertBack(it, row, `saved: ${isSaved}`);
+      assert.deepEqual(Object.keys(it.session.drafts), [plain.rule], 'the other one is over');
+      it.write('write-new');
+      assert.deepEqual([it.session.modal?.rule, it.draft().text, Object.keys(it.session.drafts), it.focus], [null, LEFT, ['new'], FIELD('text')]);
+      it.press('save');
+      assert.deepEqual(it.taken(), [SAVE({ ...contentIn(plain), text: LEFT, source: null, links: [] })]);
+    }
+  });
+}
+
+test('the form that was left is closed after it returned: what was written goes, and the focus is where its rule was', () => {
+  const it = withLeft({ proposals: read([proposal(other)]) });
+  it.close();
+  assertBack(it);
+  it.close();
+  assert.deepEqual([it.session.modal, it.session.drafts, it.messages(true), it.focus, it.taken()], [null, {}, [], TILE(other), []]);
+  const still = withLeft();
+  still.close();
+  still.close();
+  assert.deepEqual([still.session.modal, still.focus], [null, TILE(plain)]);
+});
+
+test('the message about the saved rule waits until no form is open, so that it is seen and heard', () => {
+  const it = saved(withLeft(), STORED(), { order: 12 });
+  assertBack(it);
+  assert.deepEqual([it.messages(), it.messages(true)], [[], [`12: ${WORDS}`]]);
+  it.close();
+  assert.deepEqual(it.messages(), [`12: ${WORDS}`]);
+});
+
+test('the save asks about public projects: the form that was left returns when that question is over', () => {
+  for (const answer of ['not now', 'yes', 'as a new rule']) {
+    const it = withLeft();
+    it.edit('project', null);
+    saved(it, STORED(OPEN_TO_PUBLIC), { order: 12 });
+    assert.deepEqual([it.session.modal?.is, it.session.modal?.version], ['public', 'v-saved'], 'the question comes first');
+    const own = STORED(OPEN_TO_PUBLIC).version;
+    it.supply({ previews: [preview(own, 13)] });
+    assert.equal(it.session.modal?.is, 'public', answer);
+    if (answer === 'not now') it.close();
+    else {
+      it.press('give-to-public');
+      assert.equal(it.taken().length, 1);
+      it.supply({ results: [result(own, 'give-to-public', 15, answer === 'yes' ? { is: 'stored', version: null } : refused('rule-ended'))] });
+    }
+    if (answer === 'as a new rule') {
+      it.write('write-new');
+      assert.deepEqual([it.session.modal?.rule, it.draft().text], [null, WORDS], 'the form for the saved one comes first');
+      it.close();
+    }
+    assertBack(it, 8, answer);
+  }
+});
+
+test('the opened form is closed while its save is out: the form that was left returns, and there is no second save', () => {
+  for (const outcome of [STORED(), refused('something-else'), { is: 'lost' }]) {
+    const it = saved(withLeft(), null);
+    it.close();
+    assertBack(it, 8, outcome.is);
+    it.write('write-new');
+    assertForm(it, 1, [], 'the save that is out');
+    it.close();
+    assertBack(it, 8, `${outcome.is}, again`);
+    it.supply({ results: [saveResult(null, 12, outcome)] });
+    assertBackStill(it, outcome.is);
+    it.write('write-new');
+    assert.equal(it.draft().text, outcome.is === 'stored' ? LEFT : WORDS, outcome.is);
+    assertForm(it, outcome.is === 'lost' ? 4 : 15, [outcome.is === 'lost' ? 'check-save' : 'save'], outcome.is);
+    if (outcome.is === 'stored') continue;
+    it.close();
+    assert.equal(it.draft(plain.rule)?.text, LEFT, outcome.is);
+    assertBack(it, 8, outcome.is);
+  }
+});
+/** The same while a result of another form came: the focus did not move. */
+function assertBackStill(it, message) {
+  assert.deepEqual([it.session.modal?.rule, it.draft(plain.rule)?.text, it.focus], [plain.rule, LEFT, null], message);
+  assertForm(it, 8, ['write-new'], message);
+}
+
+test('the rule of the form that was left waits again while another save is out: "Save" opens that one, and nothing is sent twice', () => {
+  const it = saved(withLeft(), null);
+  it.close();
+  it.supply({ details: [detail(plain, 11)] });
+  assertForm(it, 15, ['save']);
+  it.press('save');
+  assert.deepEqual([it.session.modal?.rule, it.taken()], [null, []], 'there is never a second save beside one without a known result');
+  assertForm(it, 1, []);
+  it.supply({ results: [saveResult(null, 12, STORED())] });
+  assertBack(it, 15);
+  it.press('save');
+  assert.deepEqual(it.taken(), [SAVE({ rule: plain.rule, order: 11, ...contentIn(plain), text: LEFT })]);
+});
+
+test('what changed while the form was left is shown as a change when it returns', () => {
+  const it = withLeft();
+  it.supply({ details: [detail(plain, 11, { inForce })] });
+  it.close();
+  assert.equal(it.session.modal?.rule, plain.rule);
+  assertForm(it, 11, ['go-on']);
+  it.press('go-on');
+  it.press('save');
+  assert.deepEqual(it.taken(), [SAVE({ rule: plain.rule, seenVersion: inForce.id, order: 11, ...contentIn(plain), text: LEFT })]);
+});
+
+test('one after another: the next form that is left returns too, and none returns twice', () => {
+  const it = withLeft({ proposals: read([proposal(other)]) });
+  saved(it, null).close();
+  it.write('write-new');
+  it.supply({ results: [saveResult(null, 12, refused('something-else'))] });
+  it.close();
+  assertBack(it);
+  it.close();
+  assert.deepEqual([it.session.modal, it.session.drafts], [null, {}]);
+  it.write('new');
+  assert.equal(it.draft().text, '');
+  it.edit('text', WORDS);
+  it.edit('reason', REASON);
+  saved(it, null).close();
+  it.supply({ results: [saveResult(null, 14, refused('something-else'))] });
+  it.open(other);
+  it.supply({ details: [detail(other, 15)] });
+  it.write('change');
+  it.edit('text', 'The second one.');
+  it.supply({ details: [detail(other, 16, 'gone')] });
+  it.write('write-new');
+  assert.equal(it.draft().text, WORDS);
+  it.close();
+  assert.deepEqual([it.session.modal?.rule, it.draft(other.rule)?.text], [other.rule, 'The second one.']);
+  it.close();
+  assert.deepEqual([it.session.modal, it.session.drafts], [null, {}]);
+});
+
+test('Kiblet does not answer, or the sign-in ended, when the opened form closes: the one that was left returns with the tabs', () => {
+  for (const status of ['offline', 'signed-out']) {
+    const it = withLeft();
+    it.supply({ status });
+    it.close();
+    assert.deepEqual([it.session.modal, it.focus, it.draft(plain.rule)?.text], [null, START, LEFT], status);
+    it.supply({ status });
+    assert.equal(it.session.modal, null);
+    it.supply({ status: 'ready' });
+    assertBack(it, 8, status);
+    const stored = saved(withLeft(), null);
+    stored.supply({ status });
+    stored.supply({ results: [saveResult(null, 12, STORED())] });
+    assert.deepEqual([stored.session.modal, stored.draft(plain.rule)?.text], [null, LEFT], `${status}, saved`);
+    stored.supply({ status: 'ready' });
+    assertBack(stored, 8, `${status}, saved`);
+  }
+});
+
+test('the form that was left has a message: it does not return by itself', () => {
+  const it = withKept();
+  it.open(plain);
+  it.supply({ details: [detail(plain, 8)] });
+  it.write('change');
+  it.edit('text', LEFT);
+  it.press('save');
+  it.supply({ results: [saveResult(null, 7, refused('something-else')), saveResult(plain.rule, 9, refused('rule-ended'))] });
+  it.write('write-new');
+  it.close();
+  assert.deepEqual([it.session.modal, it.messages(), it.draft(plain.rule)?.text], [null, [`9: ${LEFT}`], LEFT]);
+});
+
+test('the form that opens is one of a lost save from before the screen: the form that was left is not lost either', () => {
+  for (const isRefused of [false, true]) {
+    const it = changing();
+    it.edit('text', LEFT);
+    const results = [];
+    if (isRefused) {
+      it.press('save');
+      results.push(saveResult(plain.rule, 9, refused('rule-ended')));
+      it.supply({ results });
+    } else it.supply(GONE);
+    it.supply({ results: [...results, saveResult(null, 10, { is: 'lost' })] });
+    it.taken();
+    it.write('write-new');
+    assert.equal(it.session.modal?.rule, null);
+    assertForm(it, 4, ['check-save']);
+    it.close();
+    if (!isRefused) assertBack(it);
+    else assert.deepEqual([it.session.modal, it.messages().includes(`9: ${LEFT}`), it.draft(plain.rule)?.text], [null, true, LEFT]);
+  }
+});
+
+test('in random sequences nothing that was written is lost: a text goes only when it is saved, changed, or its form is closed', () => {
+  const counts = {};
+  const count = (name) => {
+    counts[name] = (counts[name] ?? 0) + 1;
+  };
+  for (let seed = 1; seed <= 800; seed += 1) {
+    const roll = dice(seed);
+    const log = [];
+    const it = formScreen(view({ proposals: read([proposal(plain), proposal(other)]), details: [detail(plain, 1), detail(other, 2)] }));
+    const details = new Map([[plain.id, detail(plain, 1)], [other.id, detail(other, 2)]]);
+    const results = new Map();
+    let order = 10;
+    let out = null;
+    const textOf = (rule) => it.draft(rule)?.text;
+    if (seed % 2 === 0) {
+      // A new rule was refused after its form was closed.
+      it.write('new');
+      it.edit('text', `Text ${seed}`);
+      it.edit('reason', REASON);
+      it.press('save');
+      it.close();
+      results.set(null, saveResult(null, order, refused('something-else')));
+      it.supply({ results: [...results.values()] });
+      it.taken();
+    }
+    const rules = () => Object.keys(it.session.drafts).map((key) => (key === 'new' ? null : key));
+    for (let turn = 0; turn < 70; turn += 1) {
+      const before = new Map(rules().map((rule) => [textOf(rule), rule]));
+      const { modal } = it.session;
+      const offer = it.offer();
+      /** What this step may end. */
+      const ends = [];
+      const what = roll(10);
+      const isReady = it.session.status === 'ready';
+      if (what === 0) {
+        const status = ['ready', 'ready', 'ready', 'offline', 'signed-out'][roll(5)];
+        log.push(status);
+        it.supply({ status });
+      } else if (what <= 2) {
+        // Mostly the rule of the open form.
+        const of = [plain, other].find((each) => each.rule === modal?.rule && roll(4) > 0) ?? [plain, other][roll(2)];
+        const content = ['gone', 'gone', 'paused', {}][roll(4)];
+        log.push(`${of.id} ${JSON.stringify(content)}`);
+        details.set(of.id, content === 'paused' ? detail({ ...of, state: 'paused' }, (order += 1)) : detail(of, (order += 1), content));
+        it.supply({ details: [...details.values()] });
+      } else if (what <= 4 && out !== null) {
+        const is = ['stored', 'asks', 'refused', 'refused', 'rule-ended', 'lost', 'signed-out'][roll(7)];
+        const rule = out.rule;
+        const outcome = is === 'stored' ? STORED() : is === 'asks' ? STORED(OPEN_TO_PUBLIC) : is === 'refused' ? refused('something-else') : is === 'rule-ended' ? refused(rule === null ? 'wait' : 'rule-ended', { seconds: 30 }) : { is };
+        log.push(`${rule}: ${is}`);
+        if (is === 'stored' || is === 'asks') ends.push(textOf(rule));
+        // A sign-in that ended while a lost save was checked says nothing of the save.
+        if (is !== 'lost' && !(is === 'signed-out' && out.wasLost)) out = null;
+        else out.wasLost = true;
+        results.set(rule, saveResult(rule, (order += 1), outcome));
+        it.supply({ results: [...results.values()] });
+      } else if (modal === null) {
+        if (!isReady) continue;
+        const [message] = it.session.messages.filter(({ result: { outcome } }) => outcome.is !== 'stored');
+        const of = [plain, other][roll(2)];
+        if (message !== undefined && roll(3) === 0) {
+          log.push('message');
+          it.press('open-message', { message: message.result.order });
+        } else if (roll(2) === 0) {
+          log.push('new');
+          it.write('new');
+        } else {
+          log.push(`change ${of.id}`);
+          // It waits again, so that it can be changed.
+          details.set(of.id, detail(of, (order += 1)));
+          it.supply({ details: [...details.values()] });
+          it.open(of);
+          it.write('change');
+        }
+      } else if (modal.is !== 'form' || what === 9) {
+        log.push('close');
+        // The person is told what closing does: it ends what is not out, not lost, and was shown.
+        const standing = it.session.standing[`form:${modal.rule ?? ''}`];
+        if (modal.is === 'form' && out?.rule !== modal.rule && standing?.isShown !== false) ends.push(textOf(modal.rule));
+        it.close();
+      } else if (offer.actions.includes('write-new') && roll(2) === 0) {
+        log.push('write-new');
+        it.write('write-new');
+        if (before.size === 2) count('left');
+        else assert.equal(before.has(textOf(null)), true, 'its words are in the new one');
+      } else if (offer.actions.includes('save') && roll(2) === 0) {
+        log.push('save');
+        it.press('save');
+        const [intent] = it.taken();
+        if (intent !== undefined) {
+          assert.equal(out, null, `a second save, seed ${seed}\n${log.join('\n')}`);
+          out = { rule: intent.detail.rule, wasLost: false };
+        }
+      } else if (offer.row > 4) {
+        log.push('edit');
+        ends.push(textOf(modal.rule));
+        it.edit('text', `Text ${seed}.${turn}`);
+        it.edit('reason', REASON);
+      }
+      it.taken();
+      const last = log.at(-1);
+      if (modal !== null && it.session.modal?.is === 'form' && it.session.modal.rule !== modal.rule && last !== 'write-new' && last !== 'save') count('came back');
+      const where = `seed ${seed}\n${log.slice(-14).join('\n')}`;
+      const now = new Set(rules().map(textOf));
+      for (const text of before.keys()) assert.ok(text === '' || now.has(text) || ends.includes(text), `"${text}" is lost, ${where}`);
+      const { session } = it;
+      if (session.modal !== null || session.status !== 'ready') continue;
+      // With no form open, everything that was written has a way back: a message, or the save that is out or lost.
+      const named = [...session.messages, ...session.later].filter(({ result: { outcome } }) => outcome.is !== 'stored').map(({ opens }) => opens.rule);
+      for (const rule of rules()) assert.ok(out?.rule === rule || named.includes(rule), `nothing opens what was written for ${rule}, ${where}`);
+      if (before.size > 0 && modal !== null) count('closed');
+    }
+  }
+  assert.ok(counts.left >= 50 && counts['came back'] >= 25 && counts.closed >= 1000, JSON.stringify(counts));
+});
+
+// ---- three more cases of the form ----
+
+test('only the details of another rule say that the version is over: the form waits for its own, and a refusal says it', () => {
+  const it = changing();
+  const over = { id: plain.id, version: { ...plain, state: 'rejected', answer: { ...YES, yes: false } } };
+  it.supply({ details: [detail(plain, 5), detail(other, 8, { ends: [{ ...over, waiting: null }] })] });
+  assertForm(it, 15, ['save']);
+  saved(it, refused('rule-ended'));
+  assertForm(it, 6, ['write-new']);
+  const own = changing();
+  own.supply({ details: [detail(plain, 9, 'gone')] });
+  assertForm(own, 8, ['write-new']);
+});
+
+test('the sign-in ends a second time during one save: the form asks to sign in again until Kiblet is ready', () => {
+  const it = saved(changing(), null);
+  for (const status of ['signed-out', 'ready', 'signed-out']) {
+    it.supply({ status });
+    assertForm(it, 1, [], status);
+  }
+  it.supply({ results: [saveResult(plain.rule, 9, { is: 'signed-out' })] });
+  assertForm(it, 2, ['sign-in']);
+  it.supply({ status: 'offline' });
+  assertForm(it, 2, ['sign-in'], 'not ready yet');
+  it.supply({ status: 'ready' });
+  assertForm(it, 15, ['save']);
+});
+
+test('the sign-in ends a second time during one answer: the same', () => {
+  const it = reading();
+  it.press('approve');
+  it.taken();
+  for (const status of ['signed-out', 'ready', 'signed-out']) it.supply({ status });
+  it.supply({ results: [result(plain, 'approve', 9, { is: 'signed-out' })] });
+  assert.deepEqual(it.offer(), { row: 2, actions: ['sign-in'] });
+  it.supply({ status: 'offline' });
+  assert.deepEqual(it.offer(), { row: 2, actions: ['sign-in'] });
+  it.supply({ status: 'ready' });
+  assert.deepEqual(it.offer(), { row: 15, actions: ['approve', 'reject'] });
+});
+
+test('the screen starts with a refused save of a rule that is in no list: no message, no draft', () => {
+  for (const outcome of [...NOT_SAVED, refused('rule-ended')]) {
+    const it = formScreen(view({ proposals: read([proposal(other)]), results: [saveResult(plain.rule, 4, outcome)] }));
+    assert.deepEqual([it.messages(true), it.session.drafts, it.session.modal, it.taken()], [[], {}, null, []], JSON.stringify(outcome));
+  }
 });
 
 // ---- the model ----

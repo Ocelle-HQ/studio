@@ -214,6 +214,18 @@ test('a question that is over does not say what a yes means any more (data-model
     await supply(page, { view: { ...data, details: [questionDetail(of, 10, 'unread')] } });
     await assertSays(page, of.title);
     await assertNot(page, MEANS);
+    assert.doesNotMatch((await modal(page)).title, /Is this decided/, 'the title does not ask any more');
+  });
+});
+
+test('the answer was sent before the screen was there, and it was stored: the message does not say which answer it was', async () => {
+  const of = question();
+  const data = view({ questions: read([summary(of)]), results: [questionResult(of, 8, { is: 'sent' })] });
+  await openScreen(gallery, { view: data }, async (page) => {
+    await supply(page, { view: { ...data, results: [questionResult(of, 9, { is: 'stored', version: null })] } });
+    const words = await page.evaluate(() => globalThis.rulesGallery.words());
+    assert.ok(words.includes('Your answer was stored.'), words);
+    assert.doesNotMatch(words, /look this up|Left out/);
   });
 });
 

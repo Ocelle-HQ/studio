@@ -65,10 +65,20 @@ const TO_COME = {
   'OF_PUBLIC.TEXT_MISSING': 'Studio cannot show the version that waits for you, so you cannot stop this rule now',
   'OF_PUBLIC.PREVIEW_UNREAD': 'What public projects get could not be read, so you cannot give it to them yet',
   'OF_PUBLIC.PREVIEW_MISSING': 'What public projects get is not here yet',
+  // Of the form and of a question.
+  'OF_QUESTION.TEXT_MISSING': 'Studio cannot show a rule that your yes touches, so you cannot approve this one',
+  'OF_QUESTION.PREVIEW_UNREAD': 'What the public project gets could not be read, so you cannot approve this rule yet',
+  'OF_QUESTION.PREVIEW_MISSING': 'What the public project gets is not here yet',
+  CAN_SAVE_WITHOUT: 'You can save it without the public project. Studio asks you about public projects next.',
+  SAVE_PROOF_MORE: 'Your rule waits until you are done there.',
+  YES_MEANS: 'If you say yes, agents can look it up as a decision. It does not become a rule.',
+  EARLIER_TEXT: 'If you say yes, agents get this earlier text',
+  IS_DECIDED: 'Yes, it is decided',
 };
 /** These have such a word too, but say what is so now, or are not in a modal of a rule or in a message about one. */
 const NOW = {
   'OF_WAITING.GONE': 'This rule no longer waits for you',
+  'OF_QUESTION.GONE': 'This question no longer waits for you',
   NOBODY_NEEDS_IT: 'No public project needs this yes',
   NOBODY_NEEDS_IT_SHORT: 'No public project needs a yes for it.',
   NOW_PRIVATE_MORE: 'It gets this rule without a yes of its own.',
