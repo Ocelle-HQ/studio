@@ -436,7 +436,7 @@ for (const reducedMotion of ['reduce', 'no-preference']) {
   test(`a new rule is saved: "Add a rule", ${reducedMotion}`, async () => {
     await adding(async (page, data) => {
       await press(page, 'Save and approve');
-      await assertStart(page, 'modal', 'You write it');
+      await assertStart(page, 'modal', 'What is in the form is still here.');
       await supply(page, { view: { ...data, results: [saveResult(null, 9, { is: 'stored', version: approved() })] } });
       await assertAdd(page);
     }, { reducedMotion });
@@ -497,9 +497,20 @@ test('the state of the form changes while a button has the focus: the start line
     await press(page, 'Change the text');
     await (await theOne(page, 'button', 'Save and approve')).focus();
     await supply(page, { view: { ...data, details: [detail(second, 9, { inForce: approved({ id: 'v-now', rule: second.rule }) })] } });
-    await assertStart(page, 'modal', 'Your version is saved and approved');
+    await assertStart(page, 'modal', 'What is in the form is still here.');
     await press(page, 'Go on with the new state');
     await assertStart(page, 'modal', 'Your version is saved and approved');
+  });
+});
+
+test('the save comes back with a field problem after closing: "Open this rule" opens the form with the focus in that field', async () => {
+  await adding(async (page, data) => {
+    await press(page, 'Save and approve');
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await supply(page, { view: { ...data, results: [saveResult(null, 9, { is: 'fields', problems: [{ field: 'reason', problem: 'too-long' }] })] } });
+    await press(page, 'Open this rule');
+    await assertField(page, 'Why');
   });
 });
 
@@ -508,7 +519,7 @@ test('the version of the form is gone while a button has the focus: the start li
     await press(page, 'Change the text');
     await (await theOne(page, 'button', 'Save and approve')).focus();
     await supply(page, { view: { ...data, details: [detail(second, 9, 'gone')] } });
-    await assertStart(page, 'modal', 'What you wrote is still here.');
+    await assertStart(page, 'modal', 'What is in the form is still here.');
     await press(page, 'Write it as a new rule');
     await assertField(page, 'The rule');
   });
@@ -518,7 +529,8 @@ test('the form that was left for a kept draft returns when that one closes: its 
   for (const leave of [(page) => press(page, 'Cancel'), (page) => page.keyboard.press('Escape')]) {
     await adding(async (page, before) => {
       await press(page, 'Save and approve');
-      await leave(page);
+      // While the save is out there is no "Cancel".
+      await page.keyboard.press('Escape');
       await atRest(page);
       const data = { ...before, details: [detail(second, 5)], results: [saveResult(null, 7, refused('something-else'))] };
       await supply(page, { view: data });
@@ -533,7 +545,7 @@ test('the form that was left for a kept draft returns when that one closes: its 
       assert.equal(await text(), WRITTEN['The rule']);
       await leave(page);
       await atRest(page);
-      await assertStart(page, 'modal', 'What you wrote is still here.');
+      await assertStart(page, 'modal', 'What is in the form is still here.');
       assert.equal(await text(), 'What was written in the form that was left.');
       await theOne(page, 'button', 'Write it as a new rule');
       await leave(page);
@@ -543,10 +555,10 @@ test('the form that was left for a kept draft returns when that one closes: its 
   }
 });
 
-test('the opened draft is saved: the form that was left returns with its start line, also if "Cancel" had the focus', async () => {
+test('the opened draft is saved: the form that was left returns with its start line, also if the close button had the focus', async () => {
   await adding(async (page, before) => {
     await press(page, 'Save and approve');
-    await press(page, 'Cancel');
+    await press(page, 'Close');
     await atRest(page);
     const data = { ...before, details: [detail(second, 5)], results: [saveResult(null, 7, refused('something-else'))] };
     await supply(page, { view: data });
@@ -556,9 +568,9 @@ test('the opened draft is saved: the form that was left returns with its start l
     await supply(page, { view: gone });
     await press(page, 'Write it as a new rule');
     await press(page, 'Save and approve');
-    await (await theOne(page, 'button', 'Cancel')).focus();
+    await (await theOne(page, 'button', 'Close')).focus();
     await supply(page, { view: { ...gone, results: [saveResult(null, 12, { is: 'stored', version: approved() })] } });
-    await assertStart(page, 'modal', 'What you wrote is still here.');
+    await assertStart(page, 'modal', 'What is in the form is still here.');
   });
 });
 
