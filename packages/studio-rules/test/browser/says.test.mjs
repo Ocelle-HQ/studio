@@ -2,16 +2,23 @@
 // not say (specs/030 data-model.md). The sentences are written here from the text of data-model.md, not taken from the code.
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { startGallery, supply } from '../support/gallery.mjs';
+import { startGallery } from '../support/gallery.mjs';
 import * as dataHelpers from '../support/data.mjs';
 import { DOCS_SITE, STARTER_KIT, approved, detail, preview, projects, proposal, publicVersion, read, result, variant, version, view } from '../support/data.mjs';
 import * as screenHelpers from '../support/screen.mjs';
-import { hears, modal, openScreen, openTile, press } from '../support/screen.mjs';
+import { hears, modal, openScreen } from '../support/screen.mjs';
 
 // The base of this phase does not have these helpers. They are looked up when a test uses them, not while the file loads.
 const refused = (...of) => dataHelpers.refused(...of);
 const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
 const openRule = (...of) => screenHelpers.openRule(...of);
+
+// What these tests look at are words, in many states. So the page is used in the page itself (`play.mjs`): real keys and the
+// pointer have their tests in `focus.test.mjs` and the files of each modal.
+const playHere = async (...of) => (await import('../support/play.mjs')).playHere(...of);
+const supply = (page, data) => playHere(page, { data });
+const press = (page, name) => playHere(page, { press: name });
+const openTile = (page, words) => playHere(page, { words });
 
 let gallery;
 before(async () => {

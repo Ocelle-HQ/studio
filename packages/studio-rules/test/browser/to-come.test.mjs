@@ -5,16 +5,29 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import * as words from '../../src/defaults/words.ts';
-import { startGallery, supply } from '../support/gallery.mjs';
+import { startGallery } from '../support/gallery.mjs';
 import * as dataHelpers from '../support/data.mjs';
 import { DOCS_SITE, STARTER_KIT, approved, detail, preview, projects, proposal, publicVersion, read, result, variant, version, view } from '../support/data.mjs';
 import * as screenHelpers from '../support/screen.mjs';
-import { atRest, modal, openScreen, openTile, press } from '../support/screen.mjs';
+import { modal, openScreen } from '../support/screen.mjs';
 
 // The base of this phase does not have these helpers. They are looked up when a test uses them, not while the file loads.
 const refused = (...of) => dataHelpers.refused(...of);
 const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
-const openRule = (...of) => screenHelpers.openRule(...of);
+
+// These sequences are long, and what they look at are words. So the page is used in the page itself (`play.mjs`): real keys
+// and the pointer have their tests in `focus.test.mjs` and the files of each modal.
+const playHere = async (...of) => (await import('../support/play.mjs')).playHere(...of);
+const supply = (page, data) => playHere(page, { data });
+const press = (page, name) => playHere(page, { press: name });
+const openTile = (page, words_) => playHere(page, { words: words_ });
+const closeModal = (page) => playHere(page, { close: true });
+const showTab = (page, tab) => playHere(page, { tab });
+const openRule = (_, data, of, use) =>
+  openScreen(gallery, { view: data }, async (page) => {
+    await playHere(page, { tab: 'rules' }, { words: of.text });
+    return use(page, data);
+  });
 
 let gallery;
 before(async () => {
@@ -402,21 +415,19 @@ describe('where nothing can come', { concurrency: 3 }, () => {
       await openScreen(gallery, { view: base }, async (page) => {
         const says = async (where, isYet, data) => {
           await supply(page, { view: data });
-          await page.locator('studio-rules-screen ocelle-tab[value="proposals"]').click();
+          await showTab(page, 'proposals');
           await openTile(page, of.text);
           const { rows, text } = await look(page);
           assert.ok(rows.includes('7'), `${where}: row 7; there is ${rows}`);
           assertSays(text, where, 'Approved by Eve, Today, 10:40.');
           (isYet ? assertSays : assertSilent)(text, where, YET_);
-          await page.keyboard.press('Escape');
-          await atRest(page);
+          await closeModal(page);
         };
         await says(`${which}, before`, true, base);
-        await screenHelpers.showApproved(page);
+        await showTab(page, 'rules');
         await openTile(page, of.text);
         for (const name of ['Give it to public projects', 'Give it to public projects']) await press(page, name);
-        await page.keyboard.press('Escape');
-        await atRest(page);
+        await closeModal(page);
         await says(`${which}, on its way`, false, base);
         await says(`${which}, stored`, false, stored);
         await says(`${which}, only the list shows it`, false, { ...stored, rules: read([given]) });
@@ -430,7 +441,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
   test('the tile of an approved rule: its tags name who does not have it only while the version is in force', async () => {
     const TAGS = { one: TO_COME.NO_PROJECT_YET_TAG, all: 'Private projects only' };
     await openScreen(gallery, { view: view({ rules: read([mine, forAll]) }) }, async (page) => {
-      await screenHelpers.showApproved(page);
+      await showTab(page, 'rules');
       const tile = async (of) => (await screenHelpers.tiles(page)).find(({ id }) => id === of.id)?.text ?? 'no tile';
       assertSays(await tile(mine), 'in force', mine.text, TAGS.one);
       assertSays(await tile(forAll), 'in force', forAll.text, TAGS.all);
@@ -514,8 +525,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
               open = await look(page);
             }
             if (row !== null) assert.ok(open.rows.includes(row), `${name}: row ${row}; there is ${open.rows}: ${open.all}`);
-            await page.keyboard.press('Escape');
-            await atRest(page);
+            await closeModal(page);
             const check = async (where) => {
               const text = await messageOf(page, of);
               if (isLost) assertSays(text, where, 'Approved by Eve, Today, 10:40.');
@@ -540,8 +550,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
     for (const { of, by = presses } of rules) {
       await openTile(page, of.text);
       for (const each of by) await press(page, each);
-      await page.keyboard.press('Escape');
-      await atRest(page);
+      await closeModal(page);
     }
   }
   /** Waits until the message about each rule was announced; then the times that it was. */
@@ -627,7 +636,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
         const given = page.locator('studio-rules-screen ocelle-notice:visible').filter({ hasText: GIVEN });
         assert.equal(await given.count(), 1, `the message about the second yes: ${JSON.stringify(await messages(page))}`);
         await given.locator('ocelle-button').click();
-        await atRest(page);
+        await playHere(page);
         assertOnlyApproved(await messageOf(page, of), which);
       });
     }
@@ -661,8 +670,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
   async function readRule(page, of) {
     await openTile(page, of.text);
     const { all } = await look(page);
-    await page.keyboard.press('Escape');
-    await atRest(page);
+    await closeModal(page);
     return all;
   }
 
@@ -689,7 +697,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
       );
       const base = view({ rules: read([...rules.map(({ of }) => of), newer]), details: [...rules.map(({ of }, index) => ruleDetail(of, index + 1)), ruleDetail(newer, 19)], previews: rules.map(({ of }, index) => preview(of, index + 20)) });
       await openScreen(gallery, { view: base }, async (page) => {
-        await screenHelpers.showApproved(page);
+        await showTab(page, 'rules');
         const [first] = rules;
         const [tag, words_] = [which === 'one' ? YET_TAGS[0] : YET_TAGS[1], which === 'one' ? YET_WORDS : YET_WORDS.slice(0, 1)];
         for (const { of } of rules) assertSays(await tileOf(page, of), 'before', of.text, tag);
@@ -735,10 +743,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
           await openTile(page, of.text);
           assertSilent((await look(page)).all, `the modal, ${where}`, ...YET_WORDS);
         };
-        const close = async () => {
-          await page.keyboard.press('Escape');
-          await atRest(page);
-        };
+        const close = () => closeModal(page);
         await silent('before new data', {});
         await supply(page, { view: { ...stored, details: [ruleDetail(of, 10, 'reading')] } });
         assertSays((await look(page)).text, 'row 9', 'The rest is being read');
@@ -786,10 +791,6 @@ describe('where nothing can come', { concurrency: 3 }, () => {
     // The waiting tile is still there, and its details show the approval: row 7.
     const base = view({ proposals: read([proposal(waits)]), rules: read([now]), details: [ruleDetail(now, 5)], previews: [preview(of, 6)] });
     const asWaiting = detail(now, 4);
-    const close = async (page) => {
-      await page.keyboard.press('Escape');
-      await atRest(page);
-    };
     const loses = async (page, order) => {
       await openTile(page, of.text);
       for (const name of ['Give it to public projects', 'Give it to public projects']) await press(page, name);
@@ -805,12 +806,12 @@ describe('where nothing can come', { concurrency: 3 }, () => {
         const look_ = async (where, data, isYet) => {
           const all = { ...base, ...data, details: [asWaiting, ...(data.details ?? base.details)] };
           await supply(page, { view: all });
-          await screenHelpers.showApproved(page);
+          await showTab(page, 'rules');
           const said = [];
           if ('items' in all.rules) {
             said.push(['the tile', [tag], await tileOf(page, of)], ['the modal', words_, await readRule(page, of)]);
           }
-          await page.locator('studio-rules-screen ocelle-tab[value="proposals"]').click();
+          await showTab(page, 'proposals');
           const row7 = await readRule(page, of);
           assertSays(row7, `${where}, row 7`, 'Approved by Eve, Today, 10:40.');
           said.push(['row 7', [seven], row7]);
@@ -820,13 +821,13 @@ describe('where nothing can come', { concurrency: 3 }, () => {
         for (const [way, news] of [['a lost yes that was stored', null], ...Object.entries(KNOWN).filter(([name]) => name !== NEEDS_NONE)]) {
           for (const isOpen of news === null ? [true, false] : [way === 'the yes of Eve']) {
             const where = `${way}${isOpen ? ', with the modal open' : ''}`;
-            await screenHelpers.showApproved(page);
+            await showTab(page, 'rules');
             if (news === null) await loses(page, next());
             else if (isOpen) await openTile(page, of.text);
-            if (news === null && !isOpen) await close(page);
+            if (news === null && !isOpen) await closeModal(page);
             const data = news === null ? { details: [ruleDetail({ ...now, publicApproval: PUBLIC_YES }, next())] } : news(now, next());
             await supply(page, { view: { ...base, ...data } });
-            if ((await modal(page)) !== null) await close(page);
+            if ((await modal(page)) !== null) await closeModal(page);
             await look_(where, data, false);
             const isShort = news !== null && way !== 'the yes of Eve';
             for (const [what, more] of Object.entries(later(now, next()))) {
@@ -867,17 +868,17 @@ describe('where nothing can come', { concurrency: 3 }, () => {
         const modalOf = async () => {
           await openTile(page, of.text);
           const open = await look(page);
-          await close(page);
+          await closeModal(page);
           return `${open.all} ${Object.entries(open.facts).map((each) => each.join(' ')).join(' | ')}`;
         };
         const look_ = async (where, data, { onTile, inModal, isNone = false, inSeven }) => {
           await supply(page, { view: { ...all, ...data } });
-          await screenHelpers.showApproved(page);
+          await showTab(page, 'rules');
           has(`${where}, the tile`, await tileOf(page, of), tag, onTile);
           const text = await modalOf();
           for (const each of words_) has(`${where}, the modal`, text, each, inModal);
           has(`${where}, the modal`, text, NONE, isNone);
-          await page.locator('studio-rules-screen ocelle-tab[value="proposals"]').click();
+          await showTab(page, 'proposals');
           has(`${where}, row 7`, await modalOf(), seven, inSeven);
         };
         await look_('private', {}, { onTile: false, inModal: false, isNone: true, inSeven: false });
@@ -892,7 +893,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
         // Private again; the list and the details are still those of before.
         await look_('private again', { ...isPublic, projects: flags(false), details: [detail(now, 24), ruleDetail(now, 27)] }, { onTile: false, inModal: false, inSeven: false });
         // The modal stays open while the details are read again.
-        await screenHelpers.showApproved(page);
+        await showTab(page, 'rules');
         await supply(page, { view: { ...all, details: [ruleDetail(none, 30)] } });
         await openTile(page, of.text);
         for (const [content, order] of [['reading', 31], ['unread', 31]]) {
@@ -900,7 +901,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
           const { facts } = await look(page);
           has(`open, ${content}`, Object.keys(facts).join(), 'Public projects', false);
         }
-        await close(page);
+        await closeModal(page);
         assertOnlyApproved(await messageOf(page, other), 'the message, at the end');
         await wouldBeHeard(page);
         assert.deepEqual(await heardAll(page, [{ of: other }]), heard, 'no message is announced again');
@@ -914,7 +915,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
       const NAMES = { one: 'Rule for docs-site', all: 'Rule for all projects' }[which];
       const wrong = [];
       await openScreen(gallery, { view: base }, async (page) => {
-        await screenHelpers.showApproved(page);
+        await showTab(page, 'rules');
         let order = 10;
         const next = () => (order += 1);
         const ways = {
@@ -952,7 +953,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
           await supply(page, { view: { ...base, details: [ruleDetail(now, next())] } });
           const back = await look(page);
           if (back.title !== ASKS || !back.line.includes(LINE)) wrong.push(`${way}, newer details: "${back.title}", "${back.line}"`);
-          await close(page);
+          await closeModal(page);
         }
         // Nothing is known against it: a second reading asks on.
         await openTile(page, of.text);
@@ -1121,7 +1122,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
       const newer = { ...of, id: 'v-dates-3', number: 3, text: 'The newer text.' };
       const base = view({ ...lists(of), details: [read_(of, 5)], previews: [preview(of, 6), preview(newer, 7)] });
       await openScreen(gallery, { view: base }, async (page) => {
-        if (read_ === ruleDetail) await screenHelpers.showApproved(page);
+        if (read_ === ruleDetail) await showTab(page, 'rules');
         await openTile(page, of.text);
         for (const each of buttons) await press(page, each);
         const heard = { ...base, results: [result(of, action, 9, refused('newer-version', { next: { kind: read_(of, 1).kind, id: newer.id } }))] };
@@ -1170,8 +1171,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
       const next = { ...base, proposals: read([]), rules: read([now]), previews: [preview(of, 10)], results: [result(of, 'approve', 9, { is: 'stored', version: now })] };
       await supply(page, { view: next });
       await press(page, 'Give it to public projects');
-      await page.keyboard.press('Escape');
-      await atRest(page);
+      await closeModal(page);
       const heard = { ...next, results: [...next.results, result(of, 'give-to-public', 12, { is: 'no-proof' })] };
       for (const [what, more] of [['with the old details', {}], ['without the list and the details', { rules: { state: 'unread' }, details: [] }]]) {
         await supply(page, { view: { ...heard, ...more } });
@@ -1209,7 +1209,7 @@ describe('where nothing can come', { concurrency: 3 }, () => {
     const base = view({ proposals: read(wrong.map(({ of }) => proposal(of))), rules: read([stops, gives]), details: [...wrong.map(({ of }, index) => detail(of, index + 1)), ruleDetail(stops, 20), ruleDetail(gives, 21)], previews: [preview(gives, 22)] });
     await openScreen(gallery, { view: base }, async (page) => {
       await answerAll(page, wrong, 'Approve');
-      await screenHelpers.showApproved(page);
+      await showTab(page, 'rules');
       await answerAll(page, rules);
       const results = all.map(({ of, action = 'approve', outcome }, index) => result(of, action, index + 40, outcome()));
       await supply(page, { view: { ...base, results } });

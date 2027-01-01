@@ -16,6 +16,8 @@ const forDocs = (...of) => dataHelpers.forDocs(...of);
 const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
 const openRule = (...of) => screenHelpers.openRule(...of);
 const showApproved = (...of) => screenHelpers.showApproved(...of);
+// Many states of one modal: the page is used in the page itself (`play.mjs`).
+const playHere = async (...of) => (await import('../support/play.mjs')).playHere(...of);
 
 let gallery;
 before(async () => {
@@ -298,8 +300,13 @@ test('no state of an answer has a field to fill in or asks to type a password, i
     assert.doesNotMatch(words, /(type|enter|give|fill in|write) (your|the|a) password/i, what);
   };
   for (const [what, outcome] of [...RESULTS, ['signed-out', () => ({ is: 'signed-out' })], ['separate-yes', () => refused('separate-yes')]]) {
-    await answered(outcome, (page) => check(page, what));
-    await answered(outcome, (page) => check(page, `${what}, closed`), { isClosed: true });
+    for (const isClosed of [false, true]) {
+      await openScreen(gallery, { view: DATA }, async (page) => {
+        const data = { ...DATA, results: [result(first, 'approve', 9, outcome())] };
+        await playHere(page, { words: first.text }, { press: 'Approve' }, ...(isClosed ? [{ close: true }] : []), { data: { view: data } });
+        await check(page, `${what}${isClosed ? ', closed' : ''}`);
+      });
+    }
   }
   const mine = forDocs();
   const data = view({ rules: read([mine]), details: [ruleDetail(mine, 5)], previews: [preview(mine, 6)] });
