@@ -6,6 +6,17 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-31
 
+- After the landing merge of `main`, `tdd-check.sh` counts `main`'s own new tests among the phase's final tests and
+  runs them on the phase base and scaffold, where `main`'s code is missing: the cargo suite fails to build (exit 2) and
+  the check fails although the phase's own red and green hold. A landing fix round therefore cannot reach `pass`.
+  Evidence: 029-shell-settings-tools phase 4 round 4 (R4-01; `crates/studio-core/tests/retry_drain.rs` from 36397b68,
+  E0432/E0599), operator acceptance cbbc9c54; the same check passed before the merge at 0d898dd3. Candidate:
+  `tdd-check.sh` leaves out test files that reach the range only through merges of `origin/main`.
+- An operator round edited after its commit invalidates the whole phase (`story_review_integrity` counts every
+  modification, a revert included), and the only way back is a history without that commit. Evidence:
+  029-shell-settings-tools 3c2808bc on `round-3.md`; #230 was closed and the work moved to branch `-2` and #234.
+  Candidate: `record-gate.sh` or a helper writes operator rounds and their provenance in one commit, and the integrity
+  check names the fix.
 - `units.sh --require-all` fails after the landing merge of `main`: `verdict.sh` judges the last phase's freshness at
   HEAD, so `main`'s code makes phase 4's approved round stale, although `/ocelle-land` says `--require-all` judges the
   branch before `main` is merged. Evidence: 029-shell-settings-tools at 79fa2ded ("phase 4: code changed after review
