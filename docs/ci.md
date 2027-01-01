@@ -301,6 +301,32 @@ The 24 jobs took 1686 s together, about 28.1 job-minutes. In the same run `suppl
 the 8-minute budget, and the hygiene leg, at 105 s for 23 plants (84 s for 17 in run 50823081041), is well inside its
 10 minutes.
 
+**Spec Kit read model, phase 4 (specs/018, T051).** The phase adds the `SpecKitClient` port and stub to
+`packages/mission-shell`, three logic test files, a mission-shell plant (`plantExtraOperation`), and
+`scripts/spec-kit-contract/discriminator.test.mjs` with the union-tag mapping in `generate.mjs` (T038a). Run
+53161172421 (pull request event at `ac70c0a`, the phase-4 code; the later commits `8c78a4f` and `9dccb40` change only a
+test helper's types and review evidence; times from the checks API), 24 of 24 jobs green, SonarCloud passed (1.1%
+duplication):
+
+| Job or step | Phase 4 | Phase-1 base | Growth | Budget (plan.md) | Within |
+|---|---|---|---|---|---|
+| `contract` step of `Gate: contract` (job 164621846439) | 242 s (15:48:46Z to 15:52:48Z) | 173 s | +69 s | +20 s | **no** |
+| `Gate: proof (contract)` (job 164621846422) | 439 s | 450 s | -11 s | +70 s | yes |
+| `Gate: contract` (whole job) | 273 s | | | | information |
+| `Gate: mission-shell` / `proof (mission-shell)` | 45 s / 73 s | | | | information |
+| `Gate: all` (run start 15:48:16Z to 15:56:11Z) | 475 s | | | | information only (issue #233) |
+
+The `contract` step is over its budget, so phase 4 stops here for the operator (T051 stays open). The step runs
+`pnpm contract:check && pnpm test:contract`; in this run `test:contract` reported `duration_ms 227978` for its 466
+tests, against about 110 s locally on the same code. Cause, as far as it can be judged: phase 4 adds one test file of
+4 tests (about 0.5 s locally) and a `mapping` per discriminator to the in-memory generator input; the local
+`test:contract` time at phase 4 shows no measurable growth (±0 s), and the phase-3 code, with the same contract tests
+minus that file, ran the step in 161 s (run 53152912765, at `bac0365`) and 174 s (run 53108260502, at `749ae47`). The spread on the
+same code is already 13 s, and the slowest tests of this run (`scripts/contract/check.test.mjs` C8 cases at 22-28 s,
+about twice their local time) come from the vendored contract tooling, which phase 4 does not change. This points to
+runner variance rather than to the phase's change, but one run cannot show it. Deciding whether to accept the figure,
+re-measure on another run, or shorten the step (see `scripts/contract/check.test.mjs` above) is the operator's call.
+
 ### Rust caching
 
 **Decision: no target cache** (research R-02), re-evaluated with numbers:
