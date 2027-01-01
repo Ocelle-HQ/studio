@@ -1,0 +1,92 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 2,
+  "phase": 5,
+  "base": "28738c46dbbca63f1e9252a42a5c761f7effbe99",
+  "head": "18596155bfa6790917bff1e58bd94b460dd8a501",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. git diff --name-only base..head has only files in packages/studio-rules and the feature's folder: nothing in crates/, apps/, packages/mission-shell, packages/mission-ui, contracts/ or vendor/. lint:no-io exit 0. A walk over the value imports of 43 source files finds no cycle, and nothing in src/logic imports from src/elements. change-parts.ts is in the right place: it makes words and templates from two snapshots, reads logic/form.ts and logic/differences.ts, and gets what the form shows of other rules as a function, so it does not import form-parts.ts. ruleGoneSays() is one function for R, U and F. Intents still leave only through the one switch in studio-rules-screen.ts."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md; US5, US6, FR-018, FR-028, FR-034, FR-040. No view, event or intent type changed since round 1; the contract gets host duty 12. Settled in code: ARCH-023 (firstLine() says what saving does only where 'Save and approve' is offered, no result stands and no field has a problem; no exception in 135,714 random looks), ARCH-024 (pressForm(), 'check-save' gives the start line; focus kept through each result), ARCH-027 (openForm() hands the agreed details of the modal to the form, a newer one is row 11, and the save then names it), ARCH-028 first part (no promise and the button 'Save and approve' while no public project gets the rule). Settled in the design: ARCH-025 (known limit, acceptable: the yes covers the text that is shown, and Kiblet takes one of the two), ARCH-026 (duty 12; its wording: ARCH-032), ARCH-028 second part (the draft keeps its source and links; the form shows them and says that others changed). Against US5-10 and data-model.md 'Row 11 of F': ARCH-030."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md phase 6; git log base..head: 22 commits, all signed off; the red tests 46675c8 come before the code 2168794. Phase 6 needs nothing hidden from this phase and can start when ARCH-030 is fixed. The paths of T067 do not name change-parts.ts and the modules of the form in src/logic (ARCH-029). The operator's answers for phase 5 are in pictures.md (T071)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; packages/studio-rules/README.md. No workspace member, dependency, export, pin or installed Spec Kit copy changed since round 1. manifest:check and hygiene exit 0. plan.md still lacks the new modules, now change-parts.ts too; deferred to phase 6 (ARCH-029)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. No test file changed after 46675c8. red-fix-1.log shows failures in form-states (24 of 24), focus and session-form, and passes elsewhere. The table of form-states.test.mjs asks for each sentence if it is there and only where it is true, in 4 forms; that is the right guard for ARCH-023 and R1-03. Its gap: no state in which the version in force goes away, and none in which the public statement or the losses change with the details, so it does not see ARCH-030. The remedy of ARCH-030 was tried in the clone: all 93 tests of form-states and form pass with it."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clone of the head, Node 22.24.0 (CI pins 22.22.2), pnpm 11.18.0, Chromium 159.0.8154.112: types pass; 829 logic and 817 browser tests pass, 0 skipped; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check, hygiene exit 0. Own random host for the form that reads its words: 3,000 sequences of 60 steps, 8,268 saves, 10,515 looks at row 11: no second save while one is out, no public statement that was not on the screen, each save names the version in force that was shown, and no written text went without closing or a stored save. It found ARCH-030. Own random host for the focus in Chromium, with P, R, Q, U and F: 400 sequences, 15,229 looks with random controls, presses and data: the focus was never on body while a modal was open. Limits: the word host has no missing texts, hidden characters or a screen that starts late; the focus host reads no words; the words of questions were read in the code only, as they did not change. Not run: test:scripts, test:terminology, test:story-flow, Cargo suites, gate-proof legs, shared typecheck, visual comparison; one browser engine, no screen reader. The test-first check was run by the coordinator; its result is not judged here."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-030",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "In row 11 the form hides that the version in force does not count any more, and it says 'The change is in details that are not shown here' while the form does show a change: the public statement, or what public projects lose by saving.",
+      "evidence": "Seen in Chromium; (a) for a private project and (b) with a change of the project only in the templates of the form. (a) Open a proposal with a version in force, 'Change the text'; somebody stops that version, and the host supplies the details with inForce null. The form says: 'This rule has changed. This is the new state. Read it before you save. The change is in details that are not shown here.' (b) The same after the refusal newer-version, or together with a change of the project: the form shows 'The proposal now: Newer.' or 'webshop is public now.' and not one word says that anything else changed. After 'Go on' the save has seenVersion null. The person saves a rule that somebody has just stopped, and was asked to read a state that leaves this out. (c) The proposal is for one public project and the version in force was for all projects. Before: 'Studio asks you about public projects after you save.' After it was stopped: 'The project is public, so everyone can read the rule there. Where it comes from is left out.' So the save now carries the public statement, and the form says that the change is not shown here. (d) The version in force gets its yes for public projects: 'Public projects lose a rule by saving' appears, with the same false sentence. US5-10 names the version in force and wants the new state shown; data-model.md, 'Row 11 of F', leaves that sentence only for a change that has no field here, such as a source or links; FR-040. This is what is left of R1-01. change-parts.ts: changesIn() returns nothing for a version that is null now, and isMore is then false; form-parts.ts, rowSays() case 11 gives changeSays() only touched() to compare, not statement() and losses(). The random host met (a) 170 times, (b) 32 times and the false sentence 43 times in 10,515 looks.",
+      "remedy": "Say it when the version in force was there in what was agreed and is not any more, such as 'No version of this rule counts now.', also beside other changes. Compare touched(), statement() and losses() together, as the form shows them for the two details. Add the first to 'Row 11 of F' in data-model.md. Tried in the clone, two small changes: right in all four cases, the false sentence is gone from the same 3,000 sequences, types and the tests of form-states and form pass. Red first: the version in force is stopped, alone, with a new name or flag of the project, and after newer-version; the statement and the losses that change with the details."
+    },
+    {
+      "id": "ARCH-029",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "plan.md does not know the modules of this phase, and the paths of T067 do not have them.",
+      "evidence": "plan.md, Project Structure: no known.ts, formstep.ts, saves.ts or change-parts.ts; Scale/Scope as in round 1. tasks.md T067 names form-parts.ts and session.ts but not change-parts.ts, form.ts, formstep.ts and saves.ts, so a fault that T063 to T065 find there has no path. Deferred to phase 6 by the implementer, which is fine.",
+      "remedy": "Correct the two places in plan.md and the paths of T067 before or with the docs of phase 6."
+    },
+    {
+      "id": "ARCH-031",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "A form that was left for a kept draft and is opened again from its message can say that the project became public and has another name, although the person chose another project.",
+      "evidence": "Tried with the step function and the templates: a new rule is saved, closed and refused, so its draft is kept; change a proposal for webshop, save, refusal replaced-not-in-force; choose docs-site; 'Write it as a new rule' opens the kept draft; close it; 'Open this rule'. The form says 'docs-site is public now. The project has another name now.' showDraft() in formstep.ts takes agreed from the save (webshop) before that of the form as it was left, and projectSays() compares two projects with different ids. A note: seven steps, the save is not offered before 'Go on', and the fields show the right project.",
+      "remedy": "In showDraft() prefer the agreed state of the form that was left, or let projectSays() compare only the same id."
+    },
+    {
+      "id": "ARCH-032",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Two sentences of contracts/intents.md are less exact than the design. Duty 12 covers 'an item that was opened', but after newer-version a form waits for the details of `next`, which was never opened. And 'source and links are those of the version that is changed' can be read as the newer version, while the save keeps those that the draft began with.",
+      "evidence": "contracts/intents.md, duties 6 and 12 and the bullet on content; data-model.md, 'Row 11 of F'; takeSaved() in saves.ts sets base to next, and showDraft() sends no intent. A host that follows the words alone could drop the details of next after the form was closed: row 9 without an action.",
+      "remedy": "Say in duty 12 'an item that was opened, or that a refusal named as next', and in the bullet 'those that the form began with'. With the docs of phase 6, before #189."
+    },
+    {
+      "id": "ARCH-033",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Row 8 can call an older version newer: 'A newer version of this rule counts now' is said for any other version of the rule in the list.",
+      "evidence": "Tried: change approved version 1, refusal newer-version names version 2, version 2 is gone, and the list still has version 1. The form says that a newer version counts. ruleGoneSays() compares only ids, as the table of row 8 in data-model.md says; isReplaced() in known.ts compares the numbers. The same in R since phase 4. It lasts until the list is read again (duty 11), and only 'Write it as a new rule' and closing are offered.",
+      "remedy": "Compare the number too where it is known, or name it beside the known limits."
+    },
+    {
+      "id": "ARCH-034",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The problem 'Nothing here is different from the version that counts now.' stays after the person has changed the text, and with it 'The form says what is wrong.'",
+      "evidence": "problemsAfter() in form.ts keeps a problem of no field; data-model.md names this as a known limit and the table of results says the same. Acceptable: it stands under 'Kiblet did not take the rule', saving is offered, and the next save ends it. But of this one problem Studio can know that it is over.",
+      "remedy": "None needed in this phase. If the sentence is touched again, say it of the save: 'Nothing was different from the version that counts now.'"
+    }
+  ]
+}
