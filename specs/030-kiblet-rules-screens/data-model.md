@@ -395,6 +395,8 @@ waiting rule, R an approved rule, Q a question, U the public-projects modal, F a
   already, and nothing there says otherwise: what ends, what public projects get or lose, the public statement or preview,
   the version that waits. "Go on" ends a refusal, so row 11 describes the yes or the save without that refusal. This holds
   for P, R, Q, U and F, whichever refusal stood. Only the controls and what the refusal itself says can differ.
+  One exception: while `newer-version` decides, R and U do not say who does not get the rule yet, so that can come after
+  "Go on". It is no warning about the yes or the save.
 - "The change is in details that are not shown here" is only said if nothing on the screen differs from what was there for
   `agreed`, whatever the lists say by now. In F that counts for every part: what ends, the public statement, the losses, the
   version that waits. If the version in force went away, F says "No version of this rule counts now.", also beside other

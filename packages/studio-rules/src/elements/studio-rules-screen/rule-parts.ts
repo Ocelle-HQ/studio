@@ -65,8 +65,11 @@ function content(version: RuleVersion, waiting: RuleDetail['waiting'], view: Rul
 
 /** Whether the modal shows something else now than what the person agreed to. */
 function isVisible(session: ScreenSession, view: RulesView): boolean {
-  const [now, before] = [ruleContent(session.shown), ruleContent(session.agreed)].map((each) => each && JSON.stringify(content(each.version, each.waiting, view, null, session)));
-  return now !== before;
+  const shownOf = (each: RuleDetail | null, of: ScreenSession): string | null => each && JSON.stringify(content(each.version, each.waiting, view, null, of));
+  // While a result stands, nothing says "yet": that is no change of the rule.
+  const now: ScreenSession = { ...session, standing: {} };
+  // What the lists have said since does not count for what was there.
+  return shownOf(ruleContent(session.shown), now) !== shownOf(ruleContent(session.agreed), { ...now, known: {} });
 }
 
 /** The parts of the dialog. */

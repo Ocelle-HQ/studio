@@ -5,7 +5,7 @@ import { html, nothing } from 'lit';
 import * as words from '../../defaults/words.ts';
 import { dateText } from '../../logic/dates.ts';
 import { proposalContent } from '../../logic/differences.ts';
-import { offers } from '../../logic/offers.ts';
+import { described, offers } from '../../logic/offers.ts';
 import { asNow, flagNow, publicLoss, reachOf, wantsStatement } from '../../logic/publicreach.ts';
 import type { ScreenSession } from '../../logic/state.ts';
 import { canCome, canComeTo } from '../../logic/tocome.ts';
@@ -198,9 +198,10 @@ export function proposalModal(session: ScreenSession, view: RulesView, act: Act)
   const version = content?.version ?? tile;
   const footer = buttons(session, act);
   if (step !== 'read' && version !== undefined) return { label: words.REJECT_QUESTION, body: confirmation(words.REJECT_MORE, version), footer };
-  const state = answerState(session, view, words.OF_WAITING, () => isVisible(session, view));
+  const next = described(session);
+  const state = answerState(session, view, words.OF_WAITING, () => isVisible(next, view));
   const isOpen = canComeTo(session, 'proposal', id, content?.version ?? null, offers(session)?.row ?? null);
   if (version === undefined) return { label: title(null, null, isOpen), body: withoutText(state), footer };
-  const [first, rest] = contentParts(version, content, session, view, isOpen);
+  const [first, rest] = contentParts(version, content, next, view, isOpen);
   return { label: title(content, tile?.hasVersionInForce ?? null, isOpen), footer, body: html`<div data-modal>${first} ${state} ${rest}</div>` };
 }

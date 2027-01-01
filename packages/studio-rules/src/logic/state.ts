@@ -102,7 +102,7 @@ export interface OfForm {
   problems: FieldProblem[];
   /** "Check if it was saved" was pressed, and there is no result yet. */
   isChecking: boolean;
-  /** What the person went on with when the form was left for another one. */
+  /** What the person went on with when the form was saved, or left for another one. */
   agreed: Snapshot | null;
 }
 
@@ -258,6 +258,15 @@ const OF_QUESTION: ReadonlySet<Refusal['why']> = new Set(['question-answered', '
 export const isLost = ({ outcome, subject }: Result): boolean => !(outcome.is === 'fields' && subject.kind === 'form') && !['sent', 'proof', 'no-proof', 'refused', 'stored', 'not-stored', 'signed-out'].includes(outcome.is);
 
 export const NEW_STATE = new Set<Refusal['why'] | undefined>(['newer-version', 'record-changed']);
+
+/** The refusals that "Go on with the new state" ends: the person has read what it is about. */
+const UNTIL_GOING_ON = new Set<Refusal['why'] | undefined>([...NEW_STATE, 'replaced-not-in-force', 'reach', 'separate-yes']);
+
+/** The result that "Go on with the new state" ends, of the open modal; null: what stands stays. */
+export function endedByGoingOn(session: Pick<ScreenSession, 'modal' | 'standing'>): Standing | null {
+  const standing = standingOf(session);
+  return standing !== null && UNTIL_GOING_ON.has(refusalOf(standing.result)?.why) ? standing : null;
+}
 
 /** The greatest number that is known. */
 export const highest = (view: RulesView | null): number =>

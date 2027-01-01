@@ -4,7 +4,7 @@ import type { Detail, ProposalDetail, Refusal, RuleDetail } from '../types.ts';
 import { hasContent, proposalContent, ruleContent, sameItem, versionIn } from './differences.ts';
 import type { Item } from './differences.ts';
 import { asNow, flagNow, needsPublicYes, publicYesInForce, wantsStatement } from './publicreach.ts';
-import { isLost, isThere, keyOf, NEW_STATE, openItem, refusalOf, standingOf } from './state.ts';
+import { endedByGoingOn, isLost, isThere, keyOf, NEW_STATE, openItem, openSubject, refusalOf, standingOf, without } from './state.ts';
 import type { Action, ScreenSession, Standing } from './state.ts';
 
 /** A row of the table in data-model.md. */
@@ -116,6 +116,16 @@ function publicRow(session: ScreenSession): Offer {
   if (version !== null && version.state !== 'in-force') return { row: 12, actions: [] };
   if (shown === null || !hasContent(shown.preview)) return { row: 14, actions: shown?.preview?.content === 'reading' ? [] : ['read-again'] };
   return { row: 15, actions: ['give-to-public'] };
+}
+
+/**
+ * What the modal describes: the yes or the save that can come next. "Go on" ends a refusal, so in row 11 it is the one without
+ * it (data-model.md, 'Row 11 shows what follows "Go on"'). What the row and the result say, and the actions, take the session itself.
+ */
+export function described(session: ScreenSession): ScreenSession {
+  const subject = openSubject(session);
+  const isEnding = subject !== null && offers(session)?.row === 11 && endedByGoingOn(session) !== null;
+  return isEnding ? { ...session, standing: without(session.standing, keyOf(subject)) } : session;
 }
 
 /** The rows of the form (data-model.md, the column F and "Cases of the form"). */

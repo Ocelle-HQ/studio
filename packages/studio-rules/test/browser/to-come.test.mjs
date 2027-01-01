@@ -15,9 +15,9 @@ import { modal, openScreen } from '../support/screen.mjs';
 const refused = (...of) => dataHelpers.refused(...of);
 const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
 
-// These sequences are long, and what they look at are words. So the page is used in the page itself (`play.mjs`): real keys
+// These sequences are long, and what they look at are words. So the page is used in the page itself (`screen.mjs`): real keys
 // and the pointer have their tests in `focus.test.mjs` and the files of each modal.
-const playHere = async (...of) => (await import('../support/play.mjs')).playHere(...of);
+const playHere = async (...of) => (await import('../support/screen.mjs')).playHere(...of);
 const supply = (page, data) => playHere(page, { data });
 const press = (page, name) => playHere(page, { press: name });
 const openTile = (page, words_) => playHere(page, { words: words_ });

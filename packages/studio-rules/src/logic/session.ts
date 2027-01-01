@@ -5,21 +5,20 @@ import type { RulesIntent, RulesView, Sent, Snapshot } from '../types.ts';
 import { takeData } from './arrival.ts';
 import { goOn, hasContent, proposalContent, questionContent, versionIn } from './differences.ts';
 import type { Item } from './differences.ts';
-import { closeForm, comeBack, edit, openForm, openFormMessage, pressForm, UNTIL_GOING_ON } from './formstep.ts';
+import { closeForm, comeBack, edit, openForm, openFormMessage, pressForm } from './formstep.ts';
 import { isShort, present, withoutOld, withoutThis } from './messages.ts';
 import { closed, focusAfter, show } from './modal.ts';
 import { offers } from './offers.ts';
 import { reachOf } from './publicreach.ts';
 import { isLoss, leave, namesOf, noteShown } from './results.ts';
 import {
+  endedByGoingOn,
   hasTabs,
   highest,
   keyOf,
   NOTHING_AWAITED,
   openItem,
-  refusalOf,
   SELECTED_TAB,
-  standingOf,
   START_LINE,
   targetOf,
   tilesOf,
@@ -214,14 +213,13 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
   }
   if (action === 'answer-yes' || action === 'answer-no') return answerQuestion(session, shown, action === 'answer-yes', view);
   if (action !== 'go-on') return pressAnswer(session, shown, action, view);
-  const standing = standingOf(session);
-  const isDone = standing !== null && UNTIL_GOING_ON.has(refusalOf(standing.result)?.why);
+  const ended = endedByGoingOn(session);
   return {
     session: {
       ...session,
       agreed: goOn(session.agreed, shown),
-      standing: isDone ? without(session.standing, keyOf(item)) : session.standing,
-      messages: isDone ? withoutThis(session.messages, standing.result) : session.messages,
+      standing: ended === null ? session.standing : without(session.standing, keyOf(item)),
+      messages: ended === null ? session.messages : withoutThis(session.messages, ended.result),
     },
     intent: null,
     focus: START_LINE,
