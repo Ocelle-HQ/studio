@@ -17,14 +17,14 @@ s3 cases having failed on the red commit.
 
 ### Tests (red) for User Story 1
 
-- [ ] T001 [US1] In `tooling/speckit/test/verdict.test.mjs`, add the helpers and the eight cases of plan.md "The
+- [X] T001 [US1] In `tooling/speckit/test/verdict.test.mjs`, add the helpers and the eight cases of plan.md "The
   tests" (spec scenarios 1 to 8: edited, deleted and uncommitted fix notes stay approved; edited, deleted and
   uncommitted `round-1.md`, edited `round-10.md` are reported; a `chore(landing): redact` edit stays approved), and
   one header sentence naming op 019 and #241. Leave the two existing tests and the `fixture` helper's behaviour
   unchanged. Do not change any other file.
   Prerequisites: none.
   Modifies: `tooling/speckit/test/verdict.test.mjs`.
-- [ ] T002 [US1] Commit T001 alone (`test(op-019): pin review integrity to review rounds, not fix notes`, signed
+- [X] T002 [US1] Commit T001 alone (`test(op-019): pin review integrity to review rounds, not fix notes`, signed
   off). Run `.specify/extensions/story/scripts/red.sh 1 phase`. Expected: `tests_only: true`, `red: true`,
   `recorded: true`, and `red-phase.log` showing s1, s2 and s3 failing because of a fix-note problem, and s4 to s8 and
   the two existing tests passing. If the log shows otherwise, fix the test, amend this red commit and run `red.sh`
@@ -35,7 +35,7 @@ s3 cases having failed on the red commit.
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] In `story_review_integrity` of `tooling/speckit/extensions/story/scripts/common.sh`, restrict the
+- [X] T003 [US1] In `story_review_integrity` of `tooling/speckit/extensions/story/scripts/common.sh`, restrict the
   delete, modify and uncommitted-change checks to files under `$dir` whose base name matches `^round-[0-9]+\.md$`
   (plan.md "The fix"; regex filter recommended, digit-width pathspecs only if they cover rounds 1 to 99), and update
   the function's comment. Keep the messages, the `chore(landing): redact` exception and the gap check. Apply the
