@@ -666,11 +666,15 @@ test('D12: a path outside the worktree in a base result file reaches tdd-check.j
 const NODE_T = 'test/new.test.mjs';
 const LOGIC_T = 'packages/mission-shell/test/logic/new.test.ts';
 const CORE_NEW = 'packages/mission-shell/src/core/new';
-function d14Fixture({ test: testPath, testText, scaffoldFiles, greenFiles, results }) {
+function d14Fixture({ test: testPath, testText, scaffoldFiles, greenFiles, results, baseFiles = {} }) {
   const d = fixture();
   const cfg = join(d, '.specify/extensions/story/story-config.yml');
   writeFileSync(cfg, readFileSync(cfg, 'utf8').replace(/^test_command:.*$/m, 'test_command: "bash stub-result.sh"').replace(/^setup_command:.*$/m, 'setup_command: ""'));
   writeFileSync(join(d, 'stub-result.sh'), RESULT_STUB);
+  for (const [p, text] of Object.entries(baseFiles)) {
+    mkdirSync(dirname(join(d, p)), { recursive: true });
+    writeFileSync(join(d, p), text);
+  }
   git(d, 'add', '-A');
   git(d, 'commit', '-q', '-m', 'result stub test command');
   const shas = { base: git(d, 'rev-parse', 'HEAD').trim() };
@@ -1012,4 +1016,165 @@ test('countBase (D12): a browser tool record with cause timeout is refused even 
     assert.equal(got.exit, 2, `${key}: ${JSON.stringify(got)}`);
     assert.ok(got.reasons.some((r) => /timeout/.test(r)), `${key}: ${JSON.stringify(got)}`);
   }
+});
+
+// ---- FR-017 (#194): a workspace-package deep import on base (specs/032 plan D8, US7, SC-006; T039) ----
+// moduleRed on recorded results, with the workspace members at HEAD (name -> directory, from HEAD's
+// pnpm-workspace.yaml and member manifests) as its fifth argument: one accepted case per error source (node and
+// contract ERR_MODULE_NOT_FOUND, mission-shell logic, mission-ui unit and perf, mission-shell unit, svelte-check TS2307)
+// and one per refused case, each on a result shaped as the runner records it and each naming its error source. The
+// refused cases together use every error source.
+const WS_MEMBERS = { '@fx/lib': 'packages/lib', '@moes-media/mission-ui': 'packages/mission-ui', '@moes-media/mission-shell': 'packages/mission-shell' };
+const MU_DEEP = '@moes-media/mission-ui/src/contract/settings/index';
+const MS_DEEP = '@moes-media/mission-shell/src/core/deep';
+const WS = {
+  node: { label: 'node', file: 'test/deep.test.mjs', specifier: '@fx/lib/src/value.mjs', pkg: 'packages/lib', module: 'packages/lib/src/value.mjs' },
+  contract: { label: 'contract', file: 'scripts/contract/deep.test.mjs', specifier: '@fx/lib/src/value.mjs', pkg: 'packages/lib', module: 'packages/lib/src/value.mjs' },
+  'mission-shell.logic': { label: 'mission-shell logic', file: 'packages/mission-shell/test/logic/deep.test.ts', specifier: MU_DEEP, pkg: 'packages/mission-ui', module: 'packages/mission-ui/src/contract/settings/index.ts' },
+  'mission-ui.unit': { label: 'mission-ui unit', file: 'packages/mission-ui/test/deep.test.ts', specifier: MS_DEEP, pkg: 'packages/mission-shell', module: 'packages/mission-shell/src/core/deep.ts' },
+  'mission-ui.perf': { label: 'mission-ui perf', file: 'packages/mission-ui/test/deep.perf.test.ts', specifier: MS_DEEP, pkg: 'packages/mission-shell', module: 'packages/mission-shell/src/core/deep.ts' },
+  'mission-shell.unit': { label: 'mission-shell unit', file: 'packages/mission-shell/test/deep.test.ts', specifier: MU_DEEP, pkg: 'packages/mission-ui', module: 'packages/mission-ui/src/contract/settings/index.ts' },
+  'mission-shell.svelte_check': { label: 'mission-shell svelte_check', file: 'packages/mission-shell/test/logic/support/deep.check.ts', specifier: MU_DEEP, pkg: 'packages/mission-ui', module: 'packages/mission-ui/src/contract/settings/index.ts' },
+};
+// The subpath's TypeScript candidates inside the package directory (the runner computes them, spec 014 D14).
+const wsCands = (c) => tsCands(`${c.pkg}/${c.specifier.split('/').slice(2).join('/').replace(/\.mjs$/, '')}`);
+// The module error the runner records for the file: Node's {specifier, importer, resolved, own_process}, vitest's and
+// svelte-check's {specifier, importer, candidates}.
+function wsError(key, over = {}) {
+  const c = WS[key];
+  const e = key === 'node' || key === 'contract'
+    ? { specifier: c.specifier, importer: c.file, resolved: c.module, own_process: true }
+    : { specifier: c.specifier, importer: c.file, candidates: wsCands(c) };
+  return { ...e, ...over };
+}
+// The base run: the source's file 2 with the single signal module-not-found and the module error; every other part 0.
+function wsBase(key, over = {}) {
+  const c = WS[key];
+  const entry = { exit: 2, signals: ['module-not-found'], module_errors: [wsError(key, over)] };
+  if (key === 'node' || key === 'contract') return { suites: { [key]: { exit: 2, files: { [c.file]: entry } } } };
+  if (key === 'mission-shell.logic') return { suites: { 'mission-shell': { exit: 2, tools: { svelte_check: { exit: 0, files: {}, outside: [] }, logic: { exit: 2, unhandled: [], files: { [c.file]: entry }, outside: [] } } } } };
+  if (key === 'mission-shell.svelte_check') return { suites: { 'mission-shell': { exit: 2, tools: { svelte_check: { exit: 2, files: { [c.file]: entry }, outside: [] }, logic: { exit: 0, unhandled: [], files: {}, outside: [] } } } } };
+  return { suites: { [key.split('.')[0]]: d7Suite(key, vtool(2, { [c.file]: entry })) } };
+}
+// The scaffold run: the same file a failed assertion (exit 1) unless `fileExit` says otherwise.
+function wsScaffold(key, { fileExit = 1 } = {}) {
+  const c = WS[key];
+  const entry = { exit: fileExit, signals: fileExit === 2 ? ['other'] : [], module_errors: [] };
+  if (key === 'node' || key === 'contract') return { suites: { [key]: { exit: fileExit, files: { [c.file]: entry } } } };
+  const tool = key === 'mission-shell.svelte_check' ? 'svelte_check' : 'logic';
+  if (key === 'mission-shell.logic' || key === 'mission-shell.svelte_check') {
+    const tools = { svelte_check: { exit: 0, files: {}, outside: [] }, logic: { exit: 0, unhandled: [], files: {}, outside: [] } };
+    tools[tool] = { ...tools[tool], exit: fileExit, files: { [c.file]: entry } };
+    return { suites: { 'mission-shell': { exit: fileExit, tools } } };
+  }
+  return { suites: { [key.split('.')[0]]: d7Suite(key, vtool(fileExit, { [c.file]: entry }), { exit: fileExit }) } };
+}
+// The deep target the phase adds (at the scaffold and HEAD, not at base) and the package's manifest (at every commit).
+const wsExists = (key, { at = {}, pkgAt = {} } = {}) => (commit, p) => {
+  const c = WS[key];
+  const target = { base: false, scaffold: true, head: true, ...at };
+  const manifest = { base: true, scaffold: true, head: true, ...pkgAt };
+  if (p === c.module) return target[commit] === true;
+  if (p === `${c.pkg}/package.json`) return manifest[commit] === true;
+  return false;
+};
+const wsJudge = (key, { base = wsBase(key), scaffold = wsScaffold(key), overlaid = [WS[key].file], exists = wsExists(key), members = WS_MEMBERS } = {}) => moduleRed(base, scaffold, overlaid, exists, members)[key];
+
+for (const key of Object.keys(WS)) {
+  test(`moduleRed (FR-017, D8): ${key} counts an overlaid test file's workspace-package deep import whose target the phase adds as red (workspace-deep); countBase counts 1`, () => {
+    const c = WS[key];
+    const base = wsBase(key);
+    const scaffold = wsScaffold(key);
+    const verdicts = moduleRed(base, scaffold, [c.file], wsExists(key), WS_MEMBERS);
+    assert.equal(verdicts[key]?.accepted, true, JSON.stringify(verdicts));
+    assert.match(verdicts[key].reason, /workspace-deep/, verdicts[key].reason);
+    assert.ok(verdicts[key].reason.includes(c.file) && verdicts[key].reason.includes(c.specifier), verdicts[key].reason);
+    assert.deepEqual(countBase(base, scaffold, verdicts), { exit: 1, reasons: [verdicts[key].reason] });
+  });
+}
+
+// Every refused case of spec FR-017 (SC-006), with its error source, the inputs and the reason it must give.
+const WS_REFUSED = [
+  ['a package that is not a workspace member at HEAD', 'node', { base: wsBase('node', { specifier: 'left-pad/lib/x.mjs' }) }, /not a workspace member/],
+  ['a package-root import of a workspace member', 'mission-ui.unit', { base: wsBase('mission-ui.unit', { specifier: '@moes-media/mission-shell' }) }, /package-root import/],
+  ['a target absent at HEAD', 'mission-ui.perf', { exists: wsExists('mission-ui.perf', { at: { head: false } }) }, /no candidate .* exists at HEAD/],
+  ['a target present at base', 'mission-shell.logic', { exists: wsExists('mission-shell.logic', { at: { base: true } }) }, /exists at base already/],
+  ['a package absent at base', 'mission-shell.unit', { exists: wsExists('mission-shell.unit', { pkgAt: { base: false } }) }, /workspace package packages\/mission-ui is absent at base/],
+  ['no scaffold', 'mission-shell.svelte_check', { scaffold: null }, /no scaffold\.sha/],
+  ['a file not red on the scaffold', 'contract', { scaffold: wsScaffold('contract', { fileExit: 0 }) }, /on the scaffold/],
+  ['an import error raised for a source file', 'mission-ui.unit', { base: wsBase('mission-ui.unit', { importer: 'packages/mission-ui/src/index.ts' }) }, /importer/],
+  ['a child-process error (own_process false)', 'node', { base: wsBase('node', { own_process: false }) }, /child process/],
+  ['a target outside the package directory', 'contract', { base: wsBase('contract', { resolved: 'packages/other/src/value.mjs' }) }, /not inside the workspace package packages\/lib/],
+  ['a subpath that leaves the package', 'node', { base: wsBase('node', { specifier: '@fx/lib/../other/value.mjs' }) }, /subpath/],
+  ['no workspace members given (null: the HEAD manifests unreadable, fails closed)', 'mission-shell.logic', { members: null }, /not a workspace member/],
+];
+for (const [name, key, inputs, why] of WS_REFUSED) {
+  test(`moduleRed (FR-017, D8): ${key} refuses ${name} with a workspace-deep reason, naming the source`, () => {
+    const v = wsJudge(key, inputs);
+    assert.equal(v?.accepted, false, JSON.stringify(v));
+    assert.match(v.reason, why, v.reason);
+    assert.ok(v.reason.startsWith(WS[key].label), `the reason names the source: ${v.reason}`);
+  });
+}
+
+test('moduleRed (FR-017, SC-006): the refused cases together use every error source', () => {
+  const used = new Set(WS_REFUSED.map(([, key]) => key));
+  assert.deepEqual([...Object.keys(WS)].filter((k) => !used.has(k)), []);
+  // The rule itself: a refused workspace-deep case of each source gives a reason that names workspace-deep evidence.
+  for (const key of Object.keys(WS)) {
+    const v = wsJudge(key, { exists: wsExists(key, { pkgAt: { base: false } }) });
+    assert.equal(v?.accepted, false, `${key}: ${JSON.stringify(v)}`);
+    assert.match(v.reason, /absent at base/, `${key}: ${v.reason}`);
+  }
+});
+
+test('moduleRed (FR-017): a relative-module miss and a workspace-deep miss in the same node file both count, with both kinds in the reason', () => {
+  const c = WS.node;
+  const base = wsBase('node');
+  base.suites.node.files[c.file].module_errors.push({ specifier: '../lib/new.mjs', importer: c.file, resolved: 'lib/new.mjs', own_process: true });
+  const exists = (commit, p) => wsExists('node')(commit, p) || (p === 'lib/new.mjs' && commit !== 'base');
+  const v = moduleRed(base, wsScaffold('node'), [c.file], exists, WS_MEMBERS).node;
+  assert.equal(v?.accepted, true, JSON.stringify(v));
+  assert.match(v.reason, /missing relative module in overlaid tests/);
+  assert.match(v.reason, /workspace-deep/);
+});
+
+// tdd-check with the stub runner: the workspace members come from HEAD's pnpm-workspace.yaml and member manifests, not
+// from base's. The base commit has packages/lib (its manifest present at base, condition 3) but lists it in its
+// workspace only at HEAD, or the other way round.
+const WS_LIB = '{\n  "name": "@fx/lib",\n  "version": "0.0.0",\n  "type": "module"\n}\n';
+// pnpm-workspace.yaml is a shared input, so the phase selects every non-browser suite: the recorded runs give each of
+// the others 0.
+const wsWithOthers = (result) => ({ suites: { ...result.suites, contract: { exit: 0, files: {} }, cargo: { exit: 0 }, 'mission-shell': { exit: 0, tools: {} } } });
+const WS_PHASE = {
+  test: WS.node.file,
+  testText: "import { test } from 'node:test';\nimport { value } from '@fx/lib/src/value.mjs';\ntest('v', () => { value(); });\n",
+  scaffoldFiles: { 'packages/lib/src/value.mjs': 'export const value = () => 0;\n' },
+  results: { base: [2, wsWithOthers(wsBase('node'))], scaffold: [1, wsWithOthers(wsScaffold('node'))] },
+};
+test('FR-017 in tdd-check: a workspace member by HEAD\'s pnpm-workspace.yaml (not base\'s) with the deep target added gives pass and the counted 1', () => {
+  const fx = d14Fixture({
+    ...WS_PHASE,
+    baseFiles: { 'pnpm-workspace.yaml': 'packages:\n  - apps/*\n', 'packages/lib/package.json': WS_LIB },
+    greenFiles: { 'packages/lib/src/value.mjs': 'export const value = () => 7;\n', 'pnpm-workspace.yaml': "packages:\n  - apps/*\n  - 'packages/*'\n" },
+  });
+  const rep = d12Check(fx);
+  assert.equal(rep.status, 'pass', JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_exit, 2, JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_counted, 1, JSON.stringify(rep));
+  assert.match(rep.final_tests_on_base_reason ?? '', /workspace-deep/);
+  noAbsolutePath(fx);
+});
+
+test('FR-017 in tdd-check: a package listed in base\'s workspace but not in HEAD\'s gives fail, the counted 2 and "not a workspace member"', () => {
+  const fx = d14Fixture({
+    ...WS_PHASE,
+    baseFiles: { 'pnpm-workspace.yaml': 'packages:\n  - packages/*\n', 'packages/lib/package.json': WS_LIB },
+    greenFiles: { 'packages/lib/src/value.mjs': 'export const value = () => 7;\n', 'pnpm-workspace.yaml': 'packages:\n  - apps/*\n' },
+  });
+  const rep = d12Check(fx);
+  assert.equal(rep.status, 'fail', JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_counted, 2, JSON.stringify(rep));
+  assert.match(rep.final_tests_on_base_reason ?? '', /not a workspace member/);
+  noAbsolutePath(fx);
 });

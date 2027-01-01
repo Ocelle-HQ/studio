@@ -1208,3 +1208,65 @@ test('flow (FR-018, D7): node gates: a red self-test importing a rule module the
   assert.equal(rep.status, 'pass', `${JSON.stringify(rep)}\n${phaseLog(d, 'check-head.log').slice(-3000)}`);
   assert.equal(rep.head_exit, 0);
 });
+
+// ---- FR-017 (#194): a workspace-package deep import on base, one whole tdd-check run (specs/032 plan D8, US7; T040) ----
+// tooling/speckit/test/fixtures/workspace-deep holds a pnpm workspace in stages, each file named as its path in the
+// fixture repository plus `.in` (so this repository's own tools never read it as a manifest, a lockfile or a test):
+// base/ (a root that depends on the workspace member @fx/lib, packages/lib with its manifest and no src/value.mjs),
+// scaffold/ (src/value.mjs whose value() gives 0), red/ (test/deep.test.mjs, which imports @fx/lib/src/value.mjs by
+// its deep path and expects 7) and green/ (value() gives 7). On base the package is installed and the deep target is
+// absent, so the test file's own import fails with ERR_MODULE_NOT_FOUND: FR-017 counts it as red.
+const WS_FIXTURE = join(root, 'tooling/speckit/test/fixtures/workspace-deep');
+function wsStage(stage) {
+  const dir = join(WS_FIXTURE, stage);
+  const files = {};
+  for (const p of readdirSync(dir, { recursive: true }).map(String).filter((x) => statSync(join(dir, x)).isFile())) {
+    assert.ok(p.endsWith('.in'), `fixture file without .in: ${stage}/${p}`);
+    files[p.slice(0, -'.in'.length)] = readFileSync(join(dir, p), 'utf8');
+  }
+  return files;
+}
+function wsFlowRepo() {
+  // The main checkout's pnpm, as the other fixture roots name it (story-setup.sh then installs with it).
+  const files = wsStage('base');
+  files['package.json'] = `${JSON.stringify({ ...JSON.parse(files['package.json']), packageManager: `pnpm@${PNPM}` }, null, 2)}\n`;
+  const d = repo({ ...files, '.gitignore': 'node_modules/\n' }, 'story-wsdeep-');
+  for (const p of ['.specify/scripts', '.specify/extensions/story', 'tooling/speckit/bin']) cpSync(join(root, p), join(d, p), { recursive: true });
+  cpSync(join(root, 'tooling/speckit/extensions/story/story-config.yml'), join(d, '.specify/extensions/story/story-config.yml'));
+  mkdirSync(join(d, 'ops/001-a'), { recursive: true });
+  writeFileSync(join(d, '.specify/feature.json'), '{"feature_directory": "ops/001-a"}\n');
+  writeFileSync(join(d, 'ops/001-a/tasks.md'), '# Tasks\n');
+  writeFileSync(join(d, 'ops/001-a/plan.md'), '# Plan\n');
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'story extension');
+  mkdirSync(join(d, 'ops/001-a/reviews/phase-1'), { recursive: true });
+  writeFileSync(join(d, 'ops/001-a/reviews/phase-1/base.sha'), `${git(d, 'rev-parse', 'HEAD').trim()}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: phase 1 base');
+  return d;
+}
+
+test('flow (FR-017, D8): node: a red test importing a workspace member by a deep path the scaffold adds counts as red on base (workspace-deep), and tdd-check passes', () => {
+  const d = wsFlowRepo();
+  commitFiles(d, wsStage('scaffold'), 'chore: scaffold');
+  const sc = spawnSync('bash', ['.specify/extensions/story/scripts/scaffold.sh', '1'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+  assert.equal(lastJson(sc.stdout).recorded, true, defang(sc.stdout + sc.stderr).slice(-2000));
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: scaffold record');
+  commitFiles(d, wsStage('red'), 'test: red');
+  const rec = lastJson(redSh(d).stdout);
+  assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${phaseLog(d, 'red-phase.log').slice(-4000)}`);
+  assert.equal(rec.recorded, true);
+  commitFiles(d, wsStage('green'), 'feat: green');
+  const tc = tddCheck(d);
+  const rep = lastJson(tc.stdout);
+  const baseLog = phaseLog(d, 'check-final-tests-on-base.log');
+  assert.equal(rep.final_tests_on_base_exit, 2, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+  assert.equal(rep.final_tests_on_base_counted, 1, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+  assert.match(rep.final_tests_on_base_reason ?? '', /workspace-deep/);
+  assert.ok(String(rep.final_tests_on_base_reason).includes('test/deep.test.mjs imports @fx/lib/src/value.mjs'), rep.final_tests_on_base_reason);
+  assert.equal(rep.final_tests_on_scaffold_exit, 1, JSON.stringify(rep));
+  assert.equal(rep.status, 'pass', `${JSON.stringify(rep)}\n${phaseLog(d, 'check-head.log').slice(-3000)}`);
+  assert.equal(rep.head_exit, 0);
+  assert.equal(readFileSync(join(d, 'ops/001-a/reviews/phase-1/tdd-check.json'), 'utf8').includes(d), false, 'tdd-check.json holds the fixture path');
+});
