@@ -1,0 +1,17 @@
+# Phase 4, review round 1: fixes
+
+No red commit for this round. R1-01 is a finding about the red evidence, not a behaviour defect: the fix changes only
+the types of a test helper with no assertions (`test/logic/spec-kit/support.ts`), so no code behaves differently and no
+test file, assertion or expected value changes. The automatic check proves it by running the final tests against the
+base and the scaffold (`tdd-check.sh 4`). R1-02 is docs (CI figures), R1-03 a note. Fix commits: `8c78a4f` (R1-01),
+`9023d75` (R1-02 figures). Tested candidate: `8c78a4f` (all T051 checks pass there; `9023d75` adds only docs).
+`tdd-check.sh 4` at `8c78a4f` reports `pass` (orchestrator commit `9dccb40`).
+
+**Phase 4 is stopped for the operator.** The branch's CI figures put the contract gate step over its plan.md budget,
+and T051 says that growth over a budget stops the phase, so T051 is not ticked.
+
+| ID | Resolution | Red test | Where |
+|----|------------|----------|-------|
+| R1-01 | fixed: `support.ts` no longer imports `src/client/spec-kit/port` or `stub`, which are missing at base. It derives `SpecKitReadOp` (every generated operation but `streamChanges`) and the read params from the generated `operations` of `@moes-media/mission-ui/src/contract/spec-kit.types.generated`, which exists at base, and types the stub structurally (`SpecKitReader`). `read()` returns `ReturnType<S[Op]>` and `valueOf()` infers the ok value, so with the real `SpecKitStub` the tests get exactly `Promise<SpecKitResult<Op>>` and `SpecKitOk<Op>` (checked with an `Equal` type probe, not committed). svelte-check over the final tests overlaid on a base worktree reports no diagnostic in `support.ts`; the three test files still report theirs. Not a behaviour defect, so no red test. | none (test helper types only) | `packages/mission-shell/test/logic/spec-kit/support.ts` |
+| R1-02 | not fixed, stopped for the operator (T051's budget rule): T051's checks all pass at `8c78a4f` (mission-shell typecheck and test:logic, lint, no-I/O, data-driven, contract:generate clean, contract:check, test:contract, hygiene, test:scripts, test:terminology, gate-proof mission-shell with the plant tripping). Run 53161172421 at `ac70c0a` (the phase-4 code, figures relayed by the orchestrator, checked against the checks API), 24/24 green: `contract` step 242 s, +69 s over the phase-1 base of 173 s against a +20 s budget, **over**; `proof (contract)` 439 s, -11 s against +70 s, within; `all` 475 s, for information. Recorded in `docs/ci.md`. Likely cause: runner variance, not the phase. Phase 4 adds one 4-test file (about 0.5 s) to `test:contract`, local timing shows ±0 s, the same phase-3 tests ran the step in 161 s and 174 s, and the slowest tests of the run are in unchanged vendored tooling. One run cannot prove that. T051 stays open until the operator decides. Not a behaviour defect, so no red test. | none (docs) | `docs/ci.md` § Performance budgets, "Spec Kit read model, phase 4"; `tasks.md` T051 (open) |
+| R1-03 | no change (note): naming `specKitConnectionStateAfter` in contracts/client-port.md § Where each piece lives is a contract edit, which the implementer does not make (it goes back to the plan owner), and taking it off the `.` entry would change the entry-surface list pinned in `test/port-coverage.test.ts` and the README. The function implements the ADR 0001 mapping T046 asks for, so the entry stays as it is; left for a planner follow-up to add the row to the contract table. | none | - |
