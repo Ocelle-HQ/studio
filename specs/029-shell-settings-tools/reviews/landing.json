@@ -1,7 +1,7 @@
 {
   "feature": "specs/029-shell-settings-tools",
   "followed_up": [],
-  "head": null,
+  "head": "293e5446fecd7ee4d2636e10f3712e89c8af20d1",
   "landing": {
     "commits": [
       "e88235b120a3323314017ee3b613cc2804ef48a9",
@@ -122,5 +122,5 @@
     }
   },
   "pr": 234,
-  "squash": null
+  "squash": "b94215e233470cdf9dc5325409c8d17d8984708d"
 }
