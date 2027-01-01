@@ -13,3 +13,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 | 2027-01-01T00:06:30Z | c009-exception | option-a | human:MOES-Media | 3641f7df379e8b45b329f1f105a23366b4da5efb | narrow exact-path C-009 exception for Spec Kit upstream term, R18 with sunset; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2027-01-01T00:06:30Z | plan | approve | human:MOES-Media | 722ecfa95d63124a1bdb4b406e97927e5cb91895 | re-approved after C-009 exception R18 (5f97aed..7a46472); relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2027-01-01T00:06:30Z | tasks | approve | human:MOES-Media | f93c793e00e5c606ddbe34c93e6f547a34c3aa05 | re-approved with T015a; analysis 6 0 high; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
+| 2027-01-01T14:36:15Z | spec | approve | human:MOES-Media | b1afed4f3e7f4b33661e428a3f59b11e019d2949 | re-approved after d36a2bf SC-006/principle II wording; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
