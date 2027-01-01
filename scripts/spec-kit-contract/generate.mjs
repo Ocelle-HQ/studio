@@ -9,7 +9,7 @@ import openapiTS, { astToString } from 'openapi-typescript';
 import { parse } from 'yaml';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -149,11 +149,64 @@ const TYPES_HEADER = (version) => `/**
 
 const infoVersion = (root) => parse(readFileSync(join(root, SPEC_KIT_LAYOUT.openapi), 'utf8'))?.info?.version;
 
-/** The generated TypeScript types (openapi-typescript). */
+const SIBLING_SCHEMA_REF = /^\.\/([A-Za-z0-9]+)\.yaml$/;
+
+/**
+ * The input openapi-typescript reads, as an in-memory copy (018 research R19, tasks.md T038a). openapi-typescript
+ * 7.13.0 gives a union branch's tag the branch's schema name as its literal when the discriminator has no `mapping`,
+ * while the wire, the bundle, ajv and the Rust structs all use the branch's `const`. So the copy gives every
+ * discriminator a `mapping` from each branch's `const` to that branch; nothing on disk changes.
+ * The copy is openapi.yaml with each component schema that references its own file under schemas/ replaced by that
+ * file, parsed. Inside those files a reference to another component's file becomes `#/components/schemas/<Name>`, the
+ * component it named before, and any other relative reference (`./_defs.yaml#/...`) is rebased onto the directory of
+ * openapi.yaml, which stays the base of the remaining relative references. The component names, and so the
+ * `components["schemas"]["<Name>"]` references of the generated types, stay as they were.
+ */
+function typesInput(root) {
+  const openapi = parse(readFileSync(join(root, SPEC_KIT_LAYOUT.openapi), 'utf8'));
+  const schemas = openapi.components?.schemas ?? {};
+  const schemasRel = posix.relative(SPEC_KIT_LAYOUT.contract, SPEC_KIT_LAYOUT.schemas);
+  const inlined = Object.keys(schemas).filter((name) => schemas[name]?.$ref === `./${schemasRel}/${name}.yaml`);
+  const componentRef = (name) => `#/components/schemas/${name}`;
+  const rebase = (node) => {
+    if (Array.isArray(node)) return node.map(rebase);
+    if (!node || typeof node !== 'object') return node;
+    return Object.fromEntries(
+      Object.entries(node).map(([k, v]) => {
+        if (k !== '$ref' || typeof v !== 'string') return [k, rebase(v)];
+        const sibling = SIBLING_SCHEMA_REF.exec(v)?.[1];
+        if (sibling && inlined.includes(sibling)) return [k, componentRef(sibling)];
+        return [k, v.startsWith('./') ? `./${posix.join(schemasRel, v)}` : v];
+      }),
+    );
+  };
+  const parsed = Object.fromEntries(inlined.map((name) => [name, rebase(parse(readFileSync(join(root, SPEC_KIT_LAYOUT.schemas, `${name}.yaml`), 'utf8')))]));
+  for (const [name, schema] of Object.entries(parsed)) {
+    const property = schema.discriminator?.propertyName;
+    if (!Array.isArray(schema.oneOf) || typeof property !== 'string') continue;
+    const mapping = {};
+    for (const branch of schema.oneOf) {
+      const target = /^#\/components\/schemas\/([A-Za-z0-9]+)$/.exec(String(branch.$ref))?.[1];
+      const value = target ? parsed[target]?.properties?.[property]?.const : undefined;
+      if (typeof value !== 'string') throw new Error(`${name}: the branch ${JSON.stringify(branch.$ref ?? null)} has no string const ${property}`);
+      mapping[value] = componentRef(target);
+    }
+    schema.discriminator = { ...schema.discriminator, mapping };
+  }
+  return { ...openapi, components: { ...openapi.components, schemas: { ...schemas, ...parsed } } };
+}
+
+/**
+ * The generated TypeScript types (openapi-typescript), from the in-memory input of typesInput. `cwd` is openapi.yaml
+ * itself, so the relative references left in the input resolve from its directory, as when the file was read.
+ */
 export async function generateTypesSource(root = ROOT) {
   const key = sourceDigest(root);
   if (!types.has(key)) {
-    types.set(key, (async () => TYPES_HEADER(infoVersion(root)) + astToString(await openapiTS(pathToFileURL(join(root, SPEC_KIT_LAYOUT.openapi)))))());
+    types.set(
+      key,
+      (async () => TYPES_HEADER(infoVersion(root)) + astToString(await openapiTS(typesInput(root), { cwd: pathToFileURL(join(root, SPEC_KIT_LAYOUT.openapi)) })))(),
+    );
   }
   return types.get(key);
 }

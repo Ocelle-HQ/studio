@@ -184,7 +184,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            state: "KnownString";
+            state: "known";
             /** @description The value (data-model.md: KnownString.value). */
             value: components["schemas"]["Name"];
         };
@@ -197,7 +197,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            state: "UnknownValue";
+            state: "unknown";
             /**
              * @description Why the value is unknown (data-model.md: UnknownValue.reason). specKitVersion: no-marker, unreadable; integration and title: not-recorded, unreadable.
              * @enum {string}
@@ -218,7 +218,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            state: "ConstitutionPresent";
+            state: "present";
             /** @description The constitution file. */
             path: components["schemas"]["RelPath"];
         };
@@ -231,7 +231,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            state: "ConstitutionAbsent";
+            state: "absent";
         };
         /**
          * FeatureList
@@ -311,7 +311,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            state: "StageKnown";
+            state: "known";
             /**
              * @description The stage, in flow order (data-model.md: Stage.value, research R4).
              * @enum {string}
@@ -329,7 +329,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            state: "StageUnknown";
+            state: "unknown";
             /** @description What was found; every unknown-content item is listed. */
             evidence: components["schemas"]["Evidence"][];
         };
@@ -347,7 +347,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "EvidenceDocumentPresent";
+            kind: "document-present";
             /**
              * @description spec.md, plan.md or tasks.md.
              * @enum {string}
@@ -365,7 +365,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "EvidenceSectionPresent";
+            kind: "section-present";
             /**
              * @description The document that holds the section.
              * @enum {string}
@@ -390,7 +390,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "EvidenceTaskCount";
+            kind: "task-count";
             /** @description The tasks document. */
             path: components["schemas"]["RelPath"];
             /** @description All tasks. */
@@ -409,7 +409,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "EvidenceChecklistState";
+            kind: "checklist-state";
             /** @description The checklist file. */
             path: components["schemas"]["RelPath"];
             /** @description All items. */
@@ -426,7 +426,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "EvidenceWorkflowRun";
+            kind: "workflow-run";
             /** @description The run id (WorkflowRun.id). */
             runId: components["schemas"]["Name"];
             /** @description The run state. */
@@ -441,7 +441,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "EvidenceUnknownContent";
+            kind: "unknown-content";
             /** @description The file. */
             path: components["schemas"]["RelPath"];
             /** @description The line, when the content is a line or a section. */
@@ -489,7 +489,7 @@ export interface components {
              * @description The document is valid UTF-8 (data-model.md: DocumentContent.encoding). (enum property replaced by openapi-typescript)
              * @enum {string}
              */
-            encoding: "DocumentContentText";
+            encoding: "utf-8";
             /** @description The file (data-model.md: DocumentContent.path). */
             path: components["schemas"]["RelPath"];
             /** @description The original file size in bytes (data-model.md: DocumentContent.size). */
@@ -510,7 +510,7 @@ export interface components {
              * @description The document is not valid UTF-8. (enum property replaced by openapi-typescript)
              * @enum {string}
              */
-            encoding: "DocumentContentBinary";
+            encoding: "binary";
             /** @description The file. */
             path: components["schemas"]["RelPath"];
             /** @description The file size in bytes. */
@@ -532,7 +532,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            state: "TasksPresent";
+            state: "present";
             /** @description The tasks document (data-model.md: Tasks.path). */
             path: components["schemas"]["RelPath"];
             /** @description The document's headings, in order; a group with an empty title holds the tasks before the first heading (data-model.md: Tasks.groups). */
@@ -551,7 +551,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            state: "TasksAbsent";
+            state: "absent";
         };
         /**
          * TaskGroup
@@ -662,7 +662,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "ChangeEventChanged";
+            kind: "changed";
             /** @description Previous seq + 1 within the subscription (data-model.md: ChangeEvent.seq). */
             seq: components["schemas"]["Seq"];
             /** @description The resource whose files changed (data-model.md: ChangeEvent.resource). */
@@ -679,7 +679,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "ChangeEventReset";
+            kind: "reset";
             /** @description Previous seq + 1 within the subscription, 1 for the opening reset (data-model.md: ChangeEvent.seq). */
             seq: components["schemas"]["Seq"];
             /**
@@ -702,7 +702,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "ResourceProject";
+            type: "project";
         };
         /**
          * ResourceFeatureList
@@ -713,7 +713,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "ResourceFeatureList";
+            type: "feature-list";
         };
         /**
          * ResourceFeature
@@ -724,7 +724,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "ResourceFeature";
+            type: "feature";
             featureId: components["schemas"]["FeatureId"];
         };
         /**
@@ -736,7 +736,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "ResourceDocuments";
+            type: "documents";
             featureId: components["schemas"]["FeatureId"];
         };
         /**
@@ -748,7 +748,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "ResourceDocument";
+            type: "document";
             featureId: components["schemas"]["FeatureId"];
             path: components["schemas"]["RelPath"];
         };
@@ -761,7 +761,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "ResourceTasks";
+            type: "tasks";
             featureId: components["schemas"]["FeatureId"];
         };
         /**
@@ -773,7 +773,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "ResourceWorkflowRuns";
+            type: "workflow-runs";
         };
         /**
          * NotFound
