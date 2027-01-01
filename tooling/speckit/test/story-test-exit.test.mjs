@@ -2459,3 +2459,69 @@ test('gates: a node suite the caller adds with STORY_TEST_SUITES runs its files 
   assert.equal(gatesRan(fx), false, 'the gates tool ran');
   assert.ok(out.split('\n').includes(NOT_SELECTED_GATES), out);
 });
+
+// ---- the mappings' log tail through a slow pipe (phase 3 review round 1, ARCH-002) ----
+// Each suite's mapping prints its tools' output and then its verdict lines to a pipe that a slow reader drains (the
+// flow's redactor). Output past the pipe's 64 KiB must not cut those lines from the log: the cause of a timed-out tool
+// with its bound and source (spec FR-019), the per-file verdicts and the per-tool exit lines.
+const LOUD = Array.from({ length: 3000 }, (_, i) => `loud line ${i} ${'x'.repeat(80)}`).join('\n');
+// Runs the runner in `cwd` with `env` (null deletes a variable, PLAYWRIGHT_BROWSERS_PATH is dropped), its
+// stdout read through a pipe whose reader starts two seconds late; returns {r, out, result}.
+function slowPipeRun(cwd, env, { timeout = 60_000 } = {}) {
+  const file = join(temp('story-result-'), 'result.json');
+  const childEnv = storyEnv({ STORY_TEST_RESULT: file, ...env });
+  delete childEnv.PLAYWRIGHT_BROWSERS_PATH;
+  for (const [k, v] of Object.entries(env)) if (v === null) delete childEnv[k];
+  const r = spawnSync('bash', ['-c', 'bash "$1" | { sleep 2; cat; }', '_', RUNNER], { cwd, encoding: 'utf8', env: childEnv, timeout, maxBuffer: 64 * 1024 * 1024 });
+  const { result } = readResult(file);
+  return { r, out: defang(r.stdout ?? ''), result };
+}
+
+test('mission-ui: a large tool output read through a slow pipe keeps the timed-out cause, every verdict and each tool exit in the log (ARCH-002)', () => withHang(async (fx) => {
+  muStubs(fx, { unit: { hang: 'hang', out: LOUD } });
+  const { r, out, result } = slowPipeRun(fx.d, { STORY_BROWSER_CACHE: fx.cache, STORY_TEST_ONLY: 'mission-ui', STORY_BROWSER_TOOL_TIMEOUT: '1' });
+  assert.equal(r.error, undefined, String(r.error));
+  assert.deepEqual(muTools(result)?.unit, TIMED_OUT);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: tool timed out \(1 s, STORY_BROWSER_TOOL_TIMEOUT\)$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-ui: unit: exit 2$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-ui: perf: packages\/mission-ui\/test\/a\.perf\.test\.ts exit 0$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-ui: perf: exit 0$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-ui: exit 2$/m, out.slice(-2000));
+  assert.ok(out.length > 64 * 1024, `the log is only ${out.length} bytes`);
+  assert.match(out, /^loud line 2999 x+$/m, 'the tool output lost its tail');
+}));
+
+test('mission-shell: a large unit output read through a slow pipe keeps the unit verdicts and exit in the log (ARCH-002)', () => {
+  const fx = msuRepo();
+  msuStubs(fx, { unit: { out: LOUD } });
+  const { r, out, result } = slowPipeRun(fx.d, { STORY_BROWSER_CACHE: fx.cache, STORY_TEST_ONLY: 'mission-shell' });
+  assert.equal(r.error, undefined, String(r.error));
+  assert.equal(tools(result)?.unit?.exit, 0, JSON.stringify(result));
+  assert.match(out, /^story-test: mission-shell: unit: packages\/mission-shell\/test\/shell\/a\.test\.ts exit 0$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-shell: unit: exit 0$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-shell: exit 0$/m, out.slice(-2000));
+  assert.ok(out.length > 64 * 1024, `the log is only ${out.length} bytes`);
+  assert.match(out, /^loud line 2999 x+$/m, 'the tool output lost its tail');
+});
+
+test('gates: a large verdict line read through a slow pipe keeps the gates exit and the suite line in the log (ARCH-002)', () => {
+  const fx = gatesRepo();
+  gatesStub(fx, { files: [{ file: SELFTEST, status: 'failed', assertions: ['passed', { status: 'failed', failure: `AssertionError: ${'y'.repeat(200 * 1024)}` }] }] });
+  const { r, out, result } = slowPipeRun(fx.d, GATES_FLOW);
+  assert.equal(r.error, undefined, String(r.error));
+  assert.equal(nodeEntry(result)?.tools?.gates?.exit, 1, JSON.stringify(nodeEntry(result)?.tools?.gates?.files));
+  assert.match(out, /^story-test: node: gates: gates\/a\.selftest\.ts exit 1 \(failed: case 1: AssertionError: y+\)$/m, out.slice(-2000));
+  assert.match(out, /^story-test: node: gates: exit 1$/m, out.slice(-2000));
+  assert.match(out, /^story-test: node: exit 1 \(the worst of its files and the gates tool\)$/m, out.slice(-2000));
+  assert.ok(out.length > 200 * 1024, `the log is only ${out.length} bytes`);
+});
+
+test('cargo: a large test output read through a slow pipe keeps the verdict and the suite exit in the log (ARCH-002)', () => {
+  const fx = cargoRepo({ build: okBuild(FX_A), test: { out: `${LOUD}\n${testOutput([[FX_A, false]])}`, code: 0 } });
+  const { r, out, result } = slowPipeRun(fx.d, { STORY_TEST_ONLY: 'cargo', ...fx.env });
+  assert.equal(r.error, undefined, String(r.error));
+  assert.equal(result?.suites?.cargo?.exit, 0, JSON.stringify(result?.suites?.cargo));
+  assert.match(out, /^story-test: cargo: pass$/m, out.slice(-2000));
+  assert.match(out, /^story-test: cargo: exit 0$/m, out.slice(-2000));
+  assert.ok(out.length > 64 * 1024, `the log is only ${out.length} bytes`);
+});
