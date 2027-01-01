@@ -524,6 +524,11 @@ There are three answers: whether a waiting version can still be answered, whethe
 whether a yes for public projects can still come. Each keeps the number of what was noted last for it alone, so what is
 known of one never hides newer data about another.
 
+Known limit: while a save that changes a rule is out, lost or just stored, its waiting version can still be opened and
+approved until the list is read again, and neither the tile nor the modal names the save. What is approved is the text that
+is shown, and Kiblet takes only one of the two. If the person closes a form that showed a loss, nothing on the screen names
+that loss any more; every way into a form opens it again.
+
 Known limits: these do not end a waiting version until its own details or its list say so: a refusal `newer-version` for
 it, a newer version of the same rule in the list of approved rules, and `gone` for the same version as an approved rule.
 More of them: after a stored approval, the version that it replaces counts until the list is read again; Kiblet refuses
@@ -761,7 +766,9 @@ is the first line of a modal or of a state of the screen; it names the item or t
 | "Reject" or "Stop this rule" opens the confirmation | start line of the confirmation |
 | Back or Escape in the confirmation | the action that was pressed (US1-5) |
 | The form opens; the check for hidden characters opens | the text field; start line of the check |
-| The form or the host finds a problem with a field | the first such field; for kinds, the first toggle |
+| The form or the host finds a problem with a field, also when the form is opened from that message | the first such field; for kinds, the first toggle |
+| "Check if it was saved" | start line |
+| A kind of work has the focus and the fields are locked | start line |
 | A kind that does not fit is switched off and disappears | the next toggle, else the one before, else the project field |
 | The public-projects modal takes the place of another | its start line (US4-3) |
 | A message above the tabs is closed or settled while the focus is in it | the selected tab |
@@ -813,6 +820,28 @@ kinds and files are left out.
 - If the screen starts with a refused save of a rule that is in no list, there is no message: there is nothing that it could
   name or open.
 - In the cases of row 7, 8 and 12 the form does not say what saving does, also not that the proposal goes away.
+- *The first line of F* says what saving does ("You write it, so it counts as soon as you save it.", "Your version is saved
+  and approved. The proposal goes away.", "The current version counts until you save this one.") only where "Save and
+  approve" is offered, no result of a save stands and no field has a problem. In every other state it says "What is in the
+  form is still here.", which is also true when nothing was written; an empty form after a loss keeps its own line.
+- *Row 11 of F* shows each field that changed, with its name and its new value, and the text if that changed: of the version
+  in force, of the proposal, and of `next` after `newer-version`. "The change is in details that are not shown here" is only
+  left for a change that has no field here, such as a source or links. They are not shown in F: a save keeps the source and
+  the links that the draft began with. Beside fields that are shown it says "Other details changed too. They are not
+  shown here." A new name of the chosen project is said: "The project has another name now."
+- A problem that belongs to no field stays until the next save.
+- *Row 8 of F* for an approved rule has the cases and words of row 8 of R: a newer version counts now; the list was read and
+  the rule is not in it; the list could not be read.
+- "The form says what is wrong." is only said while a problem is shown. After that: "You can save it again."
+- After `separate-yes` the form promises the question about public projects only while the chosen project is public or the
+  rule counts for all projects.
+- A new rule that is stored from its open form counts as opened by "Add a rule", also if it began with "Write it as a new
+  rule": the focus goes there, and nothing that is said of it comes from the other rule.
+- A hidden character in the name of the chosen project gets the warning too, not only its mark.
+- In rows 1 and 4 F has only the close button and no "Cancel": closing does not stop a save that is out (the operator,
+  2027-01-01).
+- A form that opens from a waiting or approved rule begins with what the person agreed to there. If newer details come in
+  the same moment, row 11 shows them.
 
 Tests: each of these cases.
 

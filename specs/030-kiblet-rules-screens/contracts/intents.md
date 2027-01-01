@@ -77,3 +77,5 @@ The host answers by setting `view` and `status` again. There is no reply through
     answer is still offered, and Kiblet refuses it.
     Start both after the answer was stored: a read that began before it has a lower number and does not count. Until
     then the screen says only what the result says.
+12. Keep supplying the details of an item that was opened while the element is in the page, or `gone` or `unread` for it. A
+    form that is opened again or comes back sends no intent and waits for them.
