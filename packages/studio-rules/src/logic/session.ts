@@ -230,7 +230,7 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
 
 /** The next state after an event, at most one intent, and where the focus goes. */
 export function step(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {
-  const next = comeBack(stepOf(before, event, data), before, data.view);
+  const next = comeBack(stepOf(before, event, data), data.view);
   // What waited for the modal to close is shown, if no form has come back.
   return { ...next, session: cutMessages(noteKnown(noteShown(present(next.session)), data.view, before), data.view, before) };
 }

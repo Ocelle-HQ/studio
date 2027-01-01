@@ -97,19 +97,24 @@ function changedProjects(session: ScreenSession): { name: string; flag: boolean 
     .map((id) => ({ name: names.get(id) ?? id, flag: now[id] ?? null }));
 }
 
+/** Row 8 of an approved rule, by what the list of approved rules says: a newer version counts, none does, or nobody can tell. */
+export function ruleGoneSays({ rules }: RulesView, rule: string | null | undefined, id: string, of: Of): { said: Said; isNewer: boolean } {
+  const isNewer = 'items' in rules && rules.items.some((each) => each.rule === rule && each.id !== id);
+  if (isNewer) return { said: [words.NEWER_COUNTS, html`${words.NEWER_COUNTS_MORE}`], isNewer };
+  // Only a list that was read now can say that no version of the rule counts.
+  return { said: [rules.state === 'read' ? of.GONE : words.VERSION_GONE, nothing], isNewer };
+}
+
 /** Row 8, by its case. */
 function goneSays(session: ScreenSession, view: RulesView, of: Of): Said {
   const item = openItem(session);
   const lost = item === null ? undefined : session.unsure[`${item.kind}:${item.id}`];
   if (item?.kind !== 'rule') return [of.GONE, lost === undefined ? nothing : html`${words.CANNOT_TELL}`];
-  const rule = session.from?.rule ?? session.given?.rule;
-  const items = 'items' in view.rules ? view.rules.items : null;
-  const isNewer = items?.some((each) => each.rule === rule && each.id !== item.id) === true;
+  const { said, isNewer } = ruleGoneSays(view, session.from?.rule ?? session.given?.rule, item.id, of);
+  const [heading, more] = said;
   const isPublic = session.modal?.is === 'public';
   const after: Part = lost === undefined ? nothing : isPublic ? html` ${words.CANNOT_TELL_ARRIVED}` : lost === 'stop' && !isNewer ? html` ${words.CANNOT_TELL_STOP}` : nothing;
-  if (isNewer) return [words.NEWER_COUNTS, html`${words.NEWER_COUNTS_MORE}${after}`];
-  // Only a list that was read now can say that no version of the rule counts.
-  return [view.rules.state === 'read' ? of.GONE : words.VERSION_GONE, after];
+  return more === nothing ? [heading, after] : [heading, html`${more}${after}`];
 }
 
 /** The own version of the question about public projects. */
@@ -271,8 +276,8 @@ const BUTTONS: readonly (readonly [Button, string, Variant])[] = [
   ['back', words.BACK, 'secondary'],
 ];
 
-/** The actions of the row. Keyed: a button that has the focus must never become another one, such as "Go on" becoming "Approve". */
-export function buttons(session: ScreenSession, act: Act): Part {
+/** The actions of the row; `names`: other words for some of them. Keyed: a button that has the focus must never become another one, such as "Go on" becoming "Approve". */
+export function buttons(session: ScreenSession, act: Act, names: Partial<Record<Button, string>> = {}): Part {
   const { actions = [], canChange = false } = offers(session) ?? {};
   const offered: readonly Button[] = canChange ? [...actions, 'change'] : actions;
   const isRule = openItem(session)?.kind === 'rule';
@@ -281,6 +286,6 @@ export function buttons(session: ScreenSession, act: Act): Part {
     BUTTONS.filter(([button]) => offered.includes(button)),
     ([button]) => button,
     ([button, name, variant]) =>
-      html`<ocelle-button slot="footer" data-action=${button} variant=${variant} @ocelle-button-activate=${() => activate(button)}>${button === 'change' && isRule ? words.CHANGE : name}</ocelle-button>`,
+      html`<ocelle-button slot="footer" data-action=${button} variant=${variant} @ocelle-button-activate=${() => activate(button)}>${names[button] ?? (button === 'change' && isRule ? words.CHANGE : name)}</ocelle-button>`,
   )}`;
 }

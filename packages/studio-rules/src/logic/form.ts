@@ -47,6 +47,13 @@ export function asNewRule(from: Draft | RuleVersion): Draft {
 /** Any edit starts the check for hidden characters again. */
 const touched = (draft: Draft, field: FormField): Draft => ({ ...draft, charactersSeen: false, edited: draft.edited.includes(field) ? draft.edited : [...draft.edited, field] });
 
+/** What can be wrong only in the project that was chosen. */
+const OF_PROJECT = new Set<FieldProblem['problem']>(['kinds', 'path']);
+
+/** The problems that an edit of this field leaves. */
+export const problemsAfter = (problems: readonly FieldProblem[], field: FormField): FieldProblem[] =>
+  problems.filter((each) => each.field !== field && !(field === 'project' && OF_PROJECT.has(each.problem)));
+
 /** The draft after an edit; `value` as in `FormEvent`. */
 export function edited(draft: Draft, field: FormField, value: string | null): Draft {
   const text = value ?? '';

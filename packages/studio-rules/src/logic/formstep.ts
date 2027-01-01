@@ -1,10 +1,10 @@
 // What a person does with the form for a rule (US5; specs/030 data-model.md, "Drafts", the column F and "Cases of the form"):
 // the ways into it, the edits, its buttons, and closing it. There is never a second save while one has no known result.
 // The draft itself is in `form.ts`, what a row offers in `offers.ts`, and what comes of a save in `saves.ts`.
-import type { Draft, FocusTarget, Message, Refusal, RulesView, RuleVersion } from '../types.ts';
+import type { Draft, FocusTarget, Message, Refusal, RulesView, RuleVersion, Snapshot } from '../types.ts';
 import { hasContent, versionIn } from './differences.ts';
 import type { Item } from './differences.ts';
-import { asNewRule, contentOf, draftName, draftOf, edited, emptyFields, hiddenInDraft, kindsToSwitch, lostBySaving, newDraft, savesStatement, touchedBy, withKind } from './form.ts';
+import { asNewRule, contentOf, draftName, draftOf, edited, emptyFields, firstProblem, hiddenInDraft, kindsToSwitch, lostBySaving, newDraft, problemsAfter, savesStatement, touchedBy, withKind } from './form.ts';
 import type { FormEvent, FormField, FormWay } from './form.ts';
 import { isShort, withoutOld, withoutThis } from './messages.ts';
 import { closed, focusAfter, show, withoutOldStep } from './modal.ts';
@@ -39,11 +39,11 @@ function showDraft(session: ScreenSession, rule: string | null, view: RulesView,
   return { session: show(opened, view), intent: null, focus };
 }
 
-/** The same with a new draft; one that is there already, for its message, stays as it is. */
-function begin(session: ScreenSession, rule: string | null, draft: Draft, base: Item | null, view: RulesView, focus: FocusTarget = TEXT): Step {
+/** The same with a new draft, and with what the person agreed to before; one that is there already, for its message, stays as it is. */
+function begin(session: ScreenSession, rule: string | null, draft: Draft, base: Item | null, view: RulesView, focus: FocusTarget = TEXT, agreed: Snapshot | null = null): Step {
   const name = draftName(rule);
   const own: Partial<Pick<ScreenSession, 'drafts' | 'forms'>> =
-    session.drafts[name] === undefined ? { drafts: { ...session.drafts, [name]: draft }, forms: { ...session.forms, [formKey(rule)]: { ...NO_FORM, base } } } : {};
+    session.drafts[name] === undefined ? { drafts: { ...session.drafts, [name]: draft }, forms: { ...session.forms, [formKey(rule)]: { ...NO_FORM, base, agreed } } } : {};
   return showDraft({ ...session, ...own }, rule, view, focus);
 }
 
@@ -56,15 +56,17 @@ function leaveForm(session: ScreenSession, rule: string | null): ScreenSession {
 }
 
 /** A form that was left, and that no message and no save opens, comes back as soon as no modal is open. */
-export function comeBack(next: Step, before: ScreenSession, view: RulesView | null): Step {
+export function comeBack(next: Step, view: RulesView | null): Step {
   const { session } = next;
   if (view === null || !hasTabs(session)) return next;
   const isLeft = (rule: string): boolean => rule !== draftName(null) && !(formKey(rule) in session.waitingFor) && !(formKey(rule) in session.standing);
   const rule = Object.keys(session.drafts).find(isLeft);
   if (rule === undefined) return next;
-  // What opened the form that closed has opened this one too.
-  const { from, opener, around } = before.modal === null ? { from: null, opener: { is: 'add-rule' as const }, around: session.tiles } : before;
-  return { ...showDraft({ ...session, from, opener, around }, rule, view, START_LINE), intent: next.intent };
+  // It was opened from the tile of its rule, whatever closed now. A form without a version came from a message.
+  const base = session.forms[formKey(rule)]?.base ?? null;
+  const from = base === null ? null : { ...base, rule };
+  const opener: ScreenSession['opener'] = base === null ? { is: 'add-rule' } : { is: 'tile', subject: base };
+  return { ...showDraft({ ...session, from, opener }, rule, view, START_LINE), intent: next.intent };
 }
 
 /** "Write it as a new rule" from the form of a rule: a draft of a new rule that is kept opens, and the form is left. */
@@ -94,7 +96,11 @@ export function openForm(session: ScreenSession, how: FormWay, view: RulesView |
   if (how === 'write-new') return begin(before, null, asNewRule(version), null, view);
   const isReach = refusalOfOpen(session) === 'reach';
   const seen = touchedBy(session.shown?.detail ?? null).inForce?.id ?? null;
-  return begin(before, version.rule, draftOf(version, seen), openItem(session), view, isReach ? { is: 'field', field: 'project' } : TEXT);
+  const draft = draftOf(version, seen);
+  // Newer details can have come since the last render: then they are a change, as in the modal.
+  const project = view.projects.find(({ id }) => id === draft.project) ?? null;
+  const agreed: Snapshot | null = session.shown === null ? null : { detail: session.shown.detail, preview: null, project, publicNow: {} };
+  return begin(before, version.rule, draft, openItem(session), view, isReach ? { is: 'field', field: 'project' } : TEXT, agreed);
 }
 
 /** The reason of the refusal that stands for the open modal. */
@@ -109,7 +115,10 @@ export function openFormMessage(session: ScreenSession, message: Message, rule: 
   const without: ScreenSession = { ...before, messages: session.messages.filter((each) => each !== message) };
   const awaited = awaitedRule(session);
   if (awaited !== undefined) return showDraft(awaited === rule ? without : before, awaited, view, START_LINE);
-  if (session.drafts[draftName(rule)] !== undefined) return showDraft(without, rule, view, START_LINE);
+  if (session.drafts[draftName(rule)] !== undefined) {
+    const opened = showDraft(without, rule, view, START_LINE);
+    return { ...opened, focus: firstProblem(opened.session) };
+  }
   return rule === null ? begin(without, null, newDraft(view.projects), null, view) : stay(session);
 }
 
@@ -134,7 +143,7 @@ export function edit(session: ScreenSession, event: Exclude<FormEvent, { is: 'op
   const next: ScreenSession = {
     ...session,
     drafts: { ...session.drafts, [name]: draft },
-    forms: { ...session.forms, [key]: { ...form, problems: form.problems.filter((each) => each.field !== field) } },
+    forms: { ...session.forms, [key]: { ...form, problems: problemsAfter(form.problems, field) } },
   };
   if (field === 'project') {
     // The person chooses it as it is on the screen, so this is no change of the data; another change is not confirmed by it.
@@ -222,7 +231,7 @@ export function pressForm(session: ScreenSession, action: Action, view: RulesVie
     case 'sign-in':
       return { session, intent: { name: 'studio-rules-sign-in', detail: {} }, focus: null };
     case 'check-save':
-      return { session: { ...session, forms: { ...session.forms, [key]: { ...form, isChecking: true } } }, intent: { name: 'studio-rule-check-save', detail: { rule } }, focus: null };
+      return { session: { ...session, forms: { ...session.forms, [key]: { ...form, isChecking: true } } }, intent: { name: 'studio-rule-check-save', detail: { rule } }, focus: START_LINE };
     case 'back':
       return { session: { ...session, modal: { ...modal, step: 'write' } }, intent: null, focus: TEXT };
     case 'read-again':

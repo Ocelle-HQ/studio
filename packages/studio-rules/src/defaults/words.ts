@@ -254,6 +254,8 @@ export const CHANGE_NOT_SHOWN = 'The change is in details that are not shown her
 export const IS_PUBLIC_NOW = 'is public now.';
 export const IS_PRIVATE_NOW = 'is private now.';
 export const IS_NOT_KNOWN_NOW = 'is not in the list of projects any more.';
+/** The same beside a change that is shown. */
+export const MORE_NOT_SHOWN = 'Other details changed too. They are not shown here.';
 export const GO_ON = 'Go on with the new state';
 
 /** What is said in other words of a waiting rule, of an approved one, in the question about public projects, and of a question. */
@@ -405,8 +407,8 @@ export const CHANGE_RULE = 'Change the rule';
 export const COUNTS_AT_ONCE = 'You write it, so it counts as soon as you save it.';
 export const PROPOSAL_GOES = 'Your version is saved and approved. The proposal goes away.';
 export const CURRENT_COUNTS = 'The current version counts until you save this one.';
-/** The first line where nothing can be saved any more. */
-export const STILL_HERE = 'What you wrote is still here.';
+/** The first line wherever something else decides what comes next. */
+export const STILL_HERE = 'What is in the form is still here.';
 /** The screen was not there when it was saved. */
 export const NOT_HERE = 'Studio does not have what you wrote.';
 export const OPEN_AGAIN = 'To change the rule, close this and open the rule again.';
@@ -454,6 +456,7 @@ export const CAN_SAVE_WITHOUT = 'You can save it without the public project. Stu
 export const SIGN_IN_TO_SAVE = 'Sign in again before you save.';
 export const NO_ANSWER_FORM = 'You cannot save until Kiblet runs again. What is in the form stays.';
 export const NEW_STATE_FORM = 'This is the new state. Read it before you save.';
+export const PROJECT_RENAMED = 'The project has another name now.';
 export const KINDS_CHANGED = 'The kinds of work of the project have changed.';
 export const COUNTS_NOW = 'The version that counts now';
 export const PROPOSAL_NOW = 'The proposal now';

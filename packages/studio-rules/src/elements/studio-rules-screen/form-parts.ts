@@ -13,7 +13,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import * as words from '../../defaults/words.ts';
-import { equal, hasContent, versionIn } from '../../logic/differences.ts';
+import { hasContent, versionIn } from '../../logic/differences.ts';
 import { draftName, FORM_FIELDS, hiddenInDraft, kindsToSwitch, lostBySaving, problemsOf, returnsIn, savesStatement, textsOf, touchedBy, unfitKinds } from '../../logic/form.ts';
 import type { FormField } from '../../logic/form.ts';
 import { pieces, plainText } from '../../logic/hidden.ts';
@@ -22,9 +22,10 @@ import type { Offer } from '../../logic/offers.ts';
 import { isLost, keyOf, refusalOf, standingOf } from '../../logic/state.ts';
 import type { Action, OfForm, ScreenSession } from '../../logic/state.ts';
 import { canComeTo, isStillOpen } from '../../logic/tocome.ts';
-import type { Detail, Draft, FieldProblem, Result, RulesView, RuleVersion, Snapshot } from '../../types.ts';
-import { answeredBy, buttons, notice, rowKey, seconds } from './answer-parts.ts';
+import type { Detail, Draft, FieldProblem, Result, RulesView, Snapshot } from '../../types.ts';
+import { answeredBy, buttons, notice, rowKey, ruleGoneSays, seconds } from './answer-parts.ts';
 import type { ModalParts, Said } from './answer-parts.ts';
+import { changedParts, changeSays } from './change-parts.ts';
 import { factList, isHidden, links, list, otherRule, section, source, warning, wordForWord } from './content-parts.ts';
 import type { Part } from './content-parts.ts';
 import { exactText } from './exact-text.ts';
@@ -60,8 +61,18 @@ interface Form {
 
 // ---- how the save went ----
 
-/** What came of a save, in the form and in its message. `offered` as in `resultSays`. */
-export function saveSays(result: Result, offered: readonly Action[] | null = null): Said {
+/** What the form has now: what Kiblet said of the save can be about something that the person has changed since. */
+interface Since {
+  /** A problem with a field is shown. */
+  isProblem: boolean;
+  /** Public projects can still be asked about after this save. */
+  isForPublic: boolean;
+  /** It counts in the same places as in the save. */
+  isSamePlace: boolean;
+}
+
+/** What came of a save, in the form and in its message. `offered` as in `resultSays`; `since` is that of the form. */
+export function saveSays(result: Result, offered: readonly Action[] | null = null, since: Since = { isProblem: true, isForPublic: true, isSamePlace: true }): Said {
   const { outcome } = result;
   const isOffered = (action: Action): boolean => offered === null || offered.includes(action);
   const more = (first: string, action: Action, then: string): Part => html`${first}${isOffered(action) ? html` ${then}` : nothing}`;
@@ -69,7 +80,7 @@ export function saveSays(result: Result, offered: readonly Action[] | null = nul
   if (outcome.is === 'proof') return [words.PROOF, html`${words.SAVE_PROOF_MORE}`];
   if (outcome.is === 'no-proof') return [words.NO_PROOF, more(words.NOT_SAVED, 'save', words.SAVE_AGAIN)];
   if (outcome.is === 'signed-out' || outcome.is === 'not-stored') return [words.NOT_SAVED, again];
-  if (outcome.is === 'fields') return [words.SAVE_NOT_TAKEN, more(words.NOT_SAVED, 'save', words.SEE_FIELDS)];
+  if (outcome.is === 'fields') return [words.SAVE_NOT_TAKEN, more(words.NOT_SAVED, 'save', since.isProblem ? words.SEE_FIELDS : words.SAVE_AGAIN)];
   if (isLost(result)) return [words.SAVE_LOST, html`${outcome.is === 'not-checked' ? html`${words.NOT_CHECKED} ` : nothing}${words.SAVE_LOST_MORE}`];
   const refusal = refusalOf(result);
   switch (refusal?.why) {
@@ -80,9 +91,9 @@ export function saveSays(result: Result, offered: readonly Action[] | null = nul
     case 'replaced-not-in-force':
       return [words.REPLACED_ENDED, more(words.NOT_SAVED, 'write-new', words.CAN_WRITE_NEW)];
     case 'reach':
-      return [words.TOO_FEW_PLACES, more(words.NOT_SAVED, 'save', words.CHANGE_PLACES)];
+      return since.isSamePlace ? [words.TOO_FEW_PLACES, more(words.NOT_SAVED, 'save', words.CHANGE_PLACES)] : [words.SAVE_NOT_TAKEN, more(words.NOT_SAVED, 'save', words.SAVE_AGAIN)];
     case 'separate-yes':
-      return [words.NEEDS_OWN_YES, more(words.NOT_SAVED, 'save-without', words.CAN_SAVE_WITHOUT)];
+      return since.isForPublic ? [words.NEEDS_OWN_YES, more(words.NOT_SAVED, 'save-without', words.CAN_SAVE_WITHOUT)] : [words.SAVE_NOT_TAKEN, more(words.NOT_SAVED, 'save-without', words.SAVE_AGAIN)];
     case 'wait':
       return [words.WAIT, more(words.NOT_SAVED, 'save', `${words.TRY_AFTER} ${seconds(refusal.seconds)}.`)];
     default:
@@ -90,45 +101,9 @@ export function saveSays(result: Result, offered: readonly Action[] | null = nul
   }
 }
 
-/** The texts that the form does not have in a field: of the item that changes, and of the version that counts now. */
-function changedTexts({ base, detail, session }: Form): { heading: string; version: RuleVersion }[] {
-  const before = session.agreed?.detail ?? null;
-  const textsIn = (each: Detail | null): (RuleVersion | null)[] => [each?.kind === 'proposal' ? versionIn({ detail: each, preview: null, project: null, publicNow: {} }) : null, touchedBy(each).inForce];
-  const old = textsIn(before);
-  return textsIn(detail).flatMap((version, index) =>
-    version === null || version.text === old[index]?.text ? [] : [{ heading: index === 0 && base?.kind === 'proposal' ? words.PROPOSAL_NOW : words.COUNTS_NOW, version }],
-  );
-}
-
-/** Row 11: what is new, by its words. */
-function changeSays(form: Form): Said {
-  const { session, shown, detail } = form;
-  const { agreed } = session;
-  const project = shown.project ?? agreed?.project ?? null;
-  const isPublicChange = project !== null && shown.project?.public !== agreed?.project?.public;
-  const isOfKinds = shown.project !== null && agreed?.project != null && !equal(shown.project.kinds, agreed.project.kinds);
-  const texts = changedTexts(form);
-  const isShown = isPublicChange || isOfKinds || texts.length > 0 || !equal(endings(detail), endings(agreed?.detail ?? null));
-  const flag = shown.project === null ? words.IS_NOT_KNOWN_NOW : shown.project.public ? words.IS_PUBLIC_NOW : words.IS_PRIVATE_NOW;
-  return [
-    words.OF_WAITING.IT_CHANGED,
-    html`${words.NEW_STATE_FORM}
-    ${isPublicChange ? html`<div>${exactText(project.name)} ${flag}</div>` : nothing}
-    ${isOfKinds ? html`<div>${words.KINDS_CHANGED}</div>` : nothing}
-    ${isShown ? nothing : html`<div>${words.CHANGE_NOT_SHOWN}</div>`}`,
-  ];
-}
-
-/** What the form shows of the other rules that saving touches. */
-function endings(detail: Detail | null): unknown {
-  if (detail === null || typeof detail.content === 'string') return null;
-  if (detail.kind === 'proposal') return [detail.content.ends, detail.content.clashes, detail.content.partly];
-  return detail.kind === 'rule' ? detail.content.waiting : null;
-}
-
 /** What the row says beside the result; null: nothing. */
 function rowSays(form: Form): Said | null {
-  const { session, view, offer, base, shown, rule } = form;
+  const { session, view, offer, base, shown, rule, detail } = form;
   const of = base?.kind === 'rule' ? words.OF_APPROVED : words.OF_WAITING;
   const version = versionIn(shown);
   const { content } = shown.detail ?? { content: null };
@@ -144,13 +119,14 @@ function rowSays(form: Form): Said | null {
     case 7:
       return version?.answer == null ? null : [words.ALREADY_ANSWERED, answeredBy(version.answer, view)];
     case 8:
-      return [of.GONE, nothing];
+      return base?.kind === 'rule' ? ruleGoneSays(view, rule, base.id, of).said : [of.GONE, nothing];
     case 9:
       return [of.READING_AGAIN, nothing];
     case 10:
       return [words.DETAILS_UNREAD, nothing];
     case 11:
-      return changeSays(form);
+      // The same templates with the same values are the same.
+      return changeSays(session.agreed, shown, detail, (each) => JSON.stringify(canBeSaved(form) ? touched({ ...form, detail: each }) : null));
     case 12:
       return [words.STATE_NOT_KNOWN_FORM, exactText(version?.state ?? '')];
     case 13:
@@ -160,14 +136,16 @@ function rowSays(form: Form): Said | null {
   }
 }
 
-/** Texts from Kiblet in the notices get their warning before them (FR-009). */
-function hiddenHere({ offer, shown, session }: Form): Part {
+/** Texts from Kiblet in the notices and in the choices get their warning before them (FR-009). */
+function hiddenHere({ offer, shown, session, draft }: Form): Part {
   const version = versionIn(shown);
-  const names = offer.row === 11 ? (shown.project ?? session.agreed?.project)?.name : undefined;
+  const chosen = draft.project === null ? '' : (shown.project?.name ?? nameOf(session, draft.project));
   const marked = [
     ...(offer.row === 7 && isHidden(version?.answer?.by ?? '') ? ['answer'] : []),
     ...(offer.row === 12 && isHidden(version?.state ?? '') ? ['state'] : []),
-    ...(isHidden(names ?? '') ? ['project'] : []),
+    ...(isHidden(chosen) ? ['project'] : []),
+    ...(isHidden(draft.priority) ? ['priority'] : []),
+    ...(draft.project !== null && kindsToSwitch(draft, shown.project).some(isHidden) ? ['kinds'] : []),
   ];
   return warning({ marked, unmarked: [] });
 }
@@ -186,14 +164,16 @@ function formState(form: Form): Part {
   const result = standing === null || isHeld ? undefined : standing.result;
   const isChecking = row === 4 && session.forms[keyOf({ kind: 'form', rule })]?.isChecking === true;
   const said = rowSays(form);
+  const sent = standing?.state ?? null;
+  const since: Since = { isProblem: problemsOf(session).length > 0, isForPublic: isForPublic(form), isSamePlace: sent === null || (sent.project?.id ?? null) === form.draft.project };
   const apart = problemsOf(session).filter(({ field }) => !FORM_FIELDS.some((each) => each === field));
   const elsewhere = html`${apart.map((each) => html`<div>${words.FIELD_NAMES.has(each.field) ? html`${words.FIELD_NAMES.get(each.field)}: ` : nothing}${problemSays(each)}</div>`)}`;
   return html`${hiddenHere(form)}
-  ${result === undefined ? nothing : notice(isChecking ? [words.SAVE_CHECKING, nothing] : saveSays(result, actions), `result ${result.order} ${isChecking}`, isChecking ? 'neutral' : 'warning', row)}
+  ${result === undefined ? nothing : notice(isChecking ? [words.SAVE_CHECKING, nothing] : saveSays(result, actions, since), `result ${result.order} ${isChecking}`, isChecking ? 'neutral' : 'warning', row)}
   ${apart.length === 0 ? nothing : html`<ocelle-notice tone="warning" size="compact" data-apart>${elsewhere}</ocelle-notice>`}
   ${base === null && rule !== null && row === 15 ? html`<div>${words.OPEN_AGAIN}</div>` : nothing}
   ${said === null ? nothing : notice(said, rowKey(row, session, standing?.result), row === 1 || row === 9 ? 'neutral' : 'warning', row)}
-  ${row === 11 ? changedTexts(form).map(({ heading, version }) => section(heading, otherRule(version))) : nothing}`;
+  ${row === 11 ? changedParts(session.agreed, form.detail) : nothing}`;
 }
 
 // ---- the fields ----
@@ -279,7 +259,8 @@ function kinds(form: Form): Part {
   const { session, act, offer, draft, shown } = form;
   if (draft.project === null) return textArea(form, 'kinds', words.KINDS_LABEL, words.ONE_ON_EACH_LINE);
   const problem = problemAt(session, 'kinds');
-  const unfit = unfitKinds(draft, shown.project);
+  // Of a project that is not in the list any more nobody knows the kinds.
+  const unfit = shown.project === null ? [] : unfitKinds(draft, shown.project);
   return html`<div data-field-group role="group" aria-labelledby="kinds-label" aria-describedby="kinds-problem kinds-unfit">
     <strong id="kinds-label">${words.KINDS_LABEL}</strong>
     <div data-kinds>
@@ -329,23 +310,26 @@ function canBeSaved({ session, offer, base, rule }: Form): boolean {
   return canComeTo(session, base.kind, base.id, versionIn(session.shown), offer.row);
 }
 
+/** Whether public projects get it, or are asked about after the save. */
+const isForPublic = ({ draft, shown, view }: Form): boolean => (draft.project === null ? view.projects.some((each) => each.public) : shown.project?.public === true);
+
 /** The public statement, or that Studio asks about public projects after it (US5-8). */
-function statement({ draft, detail, shown, view }: Form): Part {
+function statement(form: Form): Part {
+  const { draft, detail, shown } = form;
   const { inForce } = touchedBy(detail);
-  const isLater = draft.project === null ? view.projects.some((each) => each.public) : shown.project?.public === true;
   if (savesStatement(draft, inForce, shown.project)) {
     return html`<ocelle-notice tone="neutral" size="compact"><div data-stack="close"><div>${words.PUBLIC_STATEMENT}</div>${draft.source === null ? nothing : html`<div>${words.SOURCE_LEFT_OUT}</div>`}</div></ocelle-notice>`;
   }
-  return isLater ? html`<ocelle-notice tone="neutral" size="compact">${words.ASKED_AFTER_SAVING}</ocelle-notice>` : nothing;
+  return isForPublic(form) ? html`<ocelle-notice tone="neutral" size="compact">${words.ASKED_AFTER_SAVING}</ocelle-notice>` : nothing;
 }
 
 /** What public projects lose by saving, with the full texts (FR-040). */
-function losses({ draft, detail, shown, view }: Form): Part {
+function losses(form: Form): Part {
+  const { draft, detail, shown } = form;
   const { inForce, ends } = touchedBy(detail);
   const lost = lostBySaving(draft, inForce, ends, shown.project);
   if (lost.length === 0) return nothing;
-  const isForPublic = draft.project === null ? view.projects.some((each) => each.public) : shown.project?.public === true;
-  const version = { project: draft.project === null ? null : { id: draft.project }, appliesToPublicProject: isForPublic };
+  const version = { project: draft.project === null ? null : { id: draft.project }, appliesToPublicProject: isForPublic(form) };
   return html`<ocelle-notice tone="warning" size="compact"
     ><strong slot="heading">${words.LOSES_BY_SAVING}</strong>
     <div data-stack="close">
@@ -385,11 +369,14 @@ function check({ draft }: Form): Part {
   </div>`;
 }
 
-function firstLine({ rule, base }: Form, isPossible: boolean): string {
-  if (rule === null) return words.COUNTS_AT_ONCE;
-  if (base === null) return words.NOT_HERE;
-  if (!isPossible) return words.STILL_HERE;
-  return base.kind === 'rule' ? words.CURRENT_COUNTS : words.PROPOSAL_GOES;
+/** What saving does is said only where it is offered and nothing came back or is wrong: in every other state it would not be true. */
+function firstLine({ session, offer, rule, base, draft }: Form): string {
+  const key = keyOf({ kind: 'form', rule });
+  // A save from before the screen made this form, and nothing was written in it since.
+  const isEmpty = draft.edited.length === 0 && draft.text === '' && (key in session.waitingFor || key in session.standing);
+  if (rule === null ? isEmpty : base === null) return words.NOT_HERE;
+  if (!offer.actions.includes('save') || standingOf(session) !== null || problemsOf(session).length > 0) return words.STILL_HERE;
+  return rule === null ? words.COUNTS_AT_ONCE : base?.kind === 'rule' ? words.CURRENT_COUNTS : words.PROPOSAL_GOES;
 }
 
 /** The parts of the dialog; null if there is no draft. */
@@ -412,11 +399,14 @@ export function formModal(session: ScreenSession, view: RulesView, act: Act): Mo
   return {
     label,
     body: html`<div data-modal>
-      <div data-start tabindex="-1">${firstLine(form, isPossible)}</div>
+      <div data-start tabindex="-1">${firstLine(form)}</div>
       ${formState(form)} ${textArea(form, 'text', words.RULE_LABEL, words.RULE_HELP, true)} ${textArea(form, 'reason', words.WHY, words.WHY_HELP)}
       ${places(form)} ${projectAndPriority(form)} ${isPossible ? html`${statement(form)} ${touched(form)} ${losses(form)}` : nothing}
       ${onlyFor(form)} ${kept(form)}
     </div>`,
-    footer: html`${buttons(session, act)}<ocelle-button slot="footer" data-action="cancel" variant="secondary" @ocelle-button-activate=${() => act({ is: 'close' })}>${words.CANCEL}</ocelle-button>`,
+    // Closing does not stop a save that is out or can have arrived, so nothing is called "Cancel" there.
+    footer: html`${buttons(session, act, isForPublic(form) ? {} : { 'save-without': words.SAVE })}${offer.row === 1 || offer.row === 4
+      ? nothing
+      : html`<ocelle-button slot="footer" data-action="cancel" variant="secondary" @ocelle-button-activate=${() => act({ is: 'close' })}>${words.CANCEL}</ocelle-button>`}`,
   };
 }
