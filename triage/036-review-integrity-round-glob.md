@@ -9,7 +9,9 @@ in_scope: [241]
 out_of_scope: [232, 220]
 semver: none
 spec_prompt: "Op per triage 036 for #241: narrow story_review_integrity (tooling/speckit/extensions/story/scripts/common.sh and its installed copy .specify/extensions/story/scripts/common.sh, kept in sync) so its delete, modify and uncommitted-change checks cover review rounds only, files named exactly round-<digits>.md under reviews/phase-<N>/, and no longer report round-<digits>-fixes.md or other round-<digits>-* evidence; test-first in tooling/speckit/test/verdict.test.mjs: a red fixture where round-1-fixes.md is edited after its commit and the phase stays valid, plus fixtures where an edit, a deletion and an uncommitted change of round-1.md still make it invalid and the landing-redaction exception still holds; no other verdict, freshness or gate rule changes; separate op with its own branch and PR per the operator's decision of 2027-01-01, to land before mission 018 (#126) merges main."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2027-01-01T18:11:04Z
 ---
 # Triage 036: story_review_integrity treats round-N-fixes.md as a review file
 
