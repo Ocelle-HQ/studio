@@ -2,7 +2,7 @@
 // string comparator orders by UTF-16 code unit, the order of a default sort, so the generated files stay byte-identical.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as generate from './generate.mjs';
 
@@ -21,5 +21,15 @@ test('byCodeUnit orders strings as a default sort does: by UTF-16 code unit, not
 
 test('every sort in generate.mjs names its comparator', () => {
   const bare = SOURCE.split('\n').flatMap((line, i) => (/\.sort\(\s*\)/.test(line) ? [`generate.mjs:${i + 1}: ${line.trim()}`] : []));
+  assert.deepEqual(bare, []);
+});
+
+test('every sort in the spec-kit-contract modules names its comparator (SonarCloud S2871)', () => {
+  const dir = fileURLToPath(new URL('.', import.meta.url));
+  const modules = readdirSync(dir).filter((n) => n.endsWith('.mjs') && !n.endsWith('.test.mjs'));
+  assert.ok(modules.includes('check.mjs') && modules.includes('no-parse.mjs'), modules.join(', '));
+  const bare = modules.flatMap((name) =>
+    readFileSync(`${dir}${name}`, 'utf8').split('\n').flatMap((line, i) => (/\.sort\(\s*\)/.test(line) ? [`${name}:${i + 1}: ${line.trim()}`] : [])),
+  );
   assert.deepEqual(bare, []);
 });

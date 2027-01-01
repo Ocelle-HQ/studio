@@ -6,12 +6,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import {
   RAW_DIR, RAW_FRAGMENT, RAW_SPECIFY_ENTRIES, RAW_TOP_LEVEL, REFERENCE_ALLOW_LIST, ROOT, runNoParse, trackedFiles,
 } from './no-parse.mjs';
+import * as noParse from './no-parse.mjs';
 
 const CLI = join(ROOT, 'scripts/spec-kit-contract/no-parse.mjs');
 const FRAGMENT = 'spec-kit/fixtures/raw';
@@ -175,4 +176,25 @@ test('as a command: exit 1 on a seeded reference, exit 0 on the clean tree', (t)
   const clean = run(scratch(t));
   assert.equal(clean.status, 0, clean.stdout);
   assert.match(clean.stdout, /^no-parse: 0 findings \(3 files searched, 1 raw trees\)$/m);
+});
+
+test('git comes from a fixed location, never from PATH (SonarCloud S4036)', (t) => {
+  const { GIT_LOCATIONS } = noParse;
+  assert.ok(Array.isArray(GIT_LOCATIONS) && GIT_LOCATIONS.length > 0, 'no-parse.mjs exports GIT_LOCATIONS');
+  assert.ok(Object.isFrozen(GIT_LOCATIONS));
+  for (const p of GIT_LOCATIONS) assert.ok(isAbsolute(p) && p.endsWith('/git'), p);
+  // No git at the fixed locations: fail closed, naming where it looked.
+  assert.throws(() => trackedFiles(scratch(t), null), /git not found in \/usr\/bin/);
+  // A PATH that holds only a git which always fails: the command must not run it.
+  const bin = mkdtempSync(join(tmpdir(), 'spec-kit-no-parse-path-'));
+  t.after(() => rmSync(bin, { recursive: true, force: true }));
+  writeFileSync(join(bin, 'git'), '#!/bin/sh\necho "the git on PATH ran" >&2\nexit 97\n');
+  chmodSync(join(bin, 'git'), 0o755);
+  const env = { ...process.env, PATH: bin };
+  for (const k of Object.keys(env)) if (k.startsWith('GIT_')) delete env[k];
+  delete env.NODE_TEST_CONTEXT;
+  const clean = spawnSync(process.execPath, [CLI, scratch(t)], { encoding: 'utf8', env });
+  assert.equal(clean.status, 0, `${clean.stdout}${clean.stderr}`);
+  assert.match(clean.stdout, /^no-parse: 0 findings \(3 files searched, 1 raw trees\)$/m);
+  assert.ok(!`${clean.stdout}${clean.stderr}`.includes('the git on PATH ran'));
 });

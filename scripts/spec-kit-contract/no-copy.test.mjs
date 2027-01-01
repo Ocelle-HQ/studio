@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { NO_COPY_WINDOW, ROOT, normalize, runNoCopy, slugOf } from './no-copy.mjs';
@@ -72,11 +72,12 @@ function scratch(t, files = {}) {
   return root;
 }
 
-function cli(root) {
+function cli(root, extraEnv = {}) {
   // process.env spread, so NODE_OPTIONS (the story runner's hook) reaches the child; the GIT_* variables are dropped.
   const env = { ...process.env };
   for (const k of Object.keys(env)) if (k.startsWith('GIT_')) delete env[k];
   delete env.NODE_TEST_CONTEXT;
+  Object.assign(env, extraEnv);
   const r = spawnSync(process.execPath, [CLI, root], { encoding: 'utf8', env });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
@@ -164,6 +165,36 @@ test('the stock quality-checklist text, in a raw tree and in specs/*/checklists/
   assert.deepEqual(bodies(control).map((f) => [f.corpus, f.studio]), [[corpus, 'specs/005-alpha-thing/checklists/requirements.md']]);
 });
 
+test('the ticked stock checklist, in a raw tree and in specs/*/checklists/requirements.md, does not fail (review R1-02)', (t) => {
+  // The stock prompt tells the agent to tick each item it validates, so a generated checklist holds `- [x]` where the
+  // stock set holds `- [ ]`. The checkbox state is normalized before the comparison (operator answer A).
+  const ticked = STOCK_CHECKLIST.replace(/- \[ \]/g, '- [x]');
+  assert.notEqual(ticked, STOCK_CHECKLIST);
+  const corpus = `${RAW}/specs/001-garden-plan/checklists/requirements.md`;
+  const studio = 'specs/005-alpha-thing/checklists/requirements.md';
+  const files = {
+    [corpus]: `# Specification Quality Checklist: Garden plan\n\n${ticked}`,
+    [studio]: `# Specification Quality Checklist: Alpha\n\n${ticked.replace(/- \[x\]/, '- [X]').replace(/\n/g, '\r\n')}`,
+  };
+  const stock = runNoCopy({ root: scratch(t, files) });
+  assert.equal(stock.code, 0, stock.lines.join('\n'));
+  assert.deepEqual(stock.findings, []);
+  // Control: without the stock prompt the same ticked text is a body copy.
+  const control = runNoCopy({ root: scratch(t, { ...files, [`${RAW}/.agent-commands/speckit.specify.md`]: 'Specify.\n' }) });
+  assert.equal(control.code, 1, control.lines.join('\n'));
+  assert.deepEqual(bodies(control).map((f) => [f.corpus, f.studio]), [[corpus, studio]]);
+});
+
+test('the checkbox state hides no body copy: a ticked copy of unticked Studio task lines is still found (review R1-02)', (t) => {
+  const tasks = PARAGRAPH.split(', ').map((part, i) => `- [ ] T00${i + 1} ${part}`).join('\n');
+  assert.ok(normalize(tasks).length >= 250);
+  const corpus = `${RAW}/specs/001-garden-plan/tasks.md`;
+  const files = { 'specs/005-alpha-thing/tasks.md': `# Tasks\n\n${tasks}\n`, [corpus]: `# Tasks\n\n${tasks.replace(/- \[ \]/g, '- [x]')}\n` };
+  const result = runNoCopy({ root: scratch(t, files) });
+  assert.equal(result.code, 1, result.lines.join('\n'));
+  assert.deepEqual(bodies(result).map((f) => [f.corpus, f.studio]), [[corpus, 'specs/005-alpha-thing/tasks.md']]);
+});
+
 test("text found only in Studio's .specify/templates/ is stock too", (t) => {
   const corpus = `${RAW}/specs/001-garden-plan/plan.md`;
   const files = { [corpus]: `# Plan\n\n${PARAGRAPH}\n`, '.specify/templates/plan-template.md': `# Implementation Plan\n\n${PARAGRAPH}\n` };
@@ -233,4 +264,16 @@ test('as a command: exit 1 and the finding on a seeded copy, exit 0 and the clea
   assert.equal(clean.code, 0, clean.out);
   assert.match(clean.out, /^no-copy: 0 findings \(5 corpus files, 3 Studio files, 3 stock-set files\)$/m);
   assert.ok(!clean.out.includes('text copied from') && !clean.out.includes('feature name copied from'), clean.out);
+});
+
+test('as a command: git comes from a fixed location, never from PATH (SonarCloud S4036)', (t) => {
+  // A PATH that holds only a git which always fails: the check must not run it.
+  const bin = mkdtempSync(join(tmpdir(), 'spec-kit-no-copy-path-'));
+  t.after(() => rmSync(bin, { recursive: true, force: true }));
+  writeFileSync(join(bin, 'git'), '#!/bin/sh\necho "the git on PATH ran" >&2\nexit 97\n');
+  chmodSync(join(bin, 'git'), 0o755);
+  const clean = cli(scratch(t), { PATH: bin });
+  assert.equal(clean.code, 0, clean.out);
+  assert.match(clean.out, /^no-copy: 0 findings \(5 corpus files, 4 Studio files, 3 stock-set files\)$/m);
+  assert.ok(!clean.out.includes('the git on PATH ran'), clean.out);
 });
