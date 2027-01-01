@@ -8,7 +8,7 @@ description: "Tasks for the Spec Kit read model, contract and client port (missi
 
 - plan.md: Summary, Technical Context, Project Structure, Phases and the shared-path table;
 - spec.md: US1 to US3, FR-001 to FR-020, SC-001 to SC-007;
-- research.md: R1 to R18;
+- research.md: R1 to R19;
 - data-model.md;
 - contracts/client-port.md, contracts/stage-derivation.md and contracts/no-copy.md;
 - adr/0001-spec-kit-client-port.md;
@@ -456,18 +456,81 @@ checks R13's dynamic-path caveat and SC-005.
   `drain`;
 - every test in contracts/client-port.md § Tests, in the `logic` project;
 - no-I/O and data-driven clean;
-- the existing `MissionStatusClient` tests unchanged.
+- the existing `MissionStatusClient` tests unchanged;
+- generated union tags in `spec-kit.types.generated.ts` that equal each branch's wire `const` (T038a, research R19).
 
 **Independent test:**
 
 - `pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic`;
 - `pnpm lint:no-io && pnpm test:no-io`;
 - `pnpm lint:data-driven`;
+- `pnpm contract:check && pnpm test:contract` (T038a);
 - `node scripts/gate-proof.mjs local --only mission-shell`;
 - quickstart.md § 3.
 
 ### Red: tests first (one tests-only commit, then `red.sh 4 phase`)
 
+- [ ] T038a [US1] Make the union tags in `packages/mission-ui/src/contract/spec-kit.types.generated.ts` equal each branch's wire `const`: fix `scripts/spec-kit-contract/generate.mjs`, test first in `scripts/spec-kit-contract/discriminator.test.mjs`.
+  Prerequisites: T010 and T013 (the generator and the generated types exist), and T038 (phase 3 is complete). Found
+  at the start of phase 4 and decided by the operator (option A, research R19). Serves FR-007 (the gates generate
+  the frontend types from the schema, so those types must match the wire) and FR-010 (the port derives
+  `SpecKitChange` and its other union types from the generated types, contracts/client-port.md § Port). This task is
+  split across phase 4's red → green structure: its test joins the tests-only red commit (T044), and its fix is the
+  first green task, before T045.
+  - **Defect.** When a discriminator has no `mapping`, openapi-typescript 7.13.0 gives each union branch's tag the
+    branch's schema name as its literal, not the branch's `const`. It does this in all 8 unions, at 25 branches. At 23
+    of them the generated file has the comment "discriminator enum property added by openapi-typescript". The other
+    two are the `encoding` of `DocumentContentText` and `DocumentContentBinary`, which have the comment "(enum
+    property replaced by openapi-typescript)". Examples: `ChangeEventChanged.kind: "ChangeEventChanged"`, where
+    `contracts/spec-kit/read-model/schemas/ChangeEventChanged.yaml` has `const: changed`, and
+    `DocumentContentText.encoding: "DocumentContentText"`, where the schema has `const: utf-8`.
+  - **Test first.** Create `scripts/spec-kit-contract/discriminator.test.mjs`. `test:contract`'s glob
+    (`scripts/spec-kit-contract/*.test.mjs`, which `wiring.test.mjs` asserts) already runs it, so `package.json` does
+    not change. The test:
+    - reads the unions from the YAML sources under `SPEC_KIT_LAYOUT.schemas`: every schema with `oneOf` and a
+      `discriminator.propertyName`. A branch's name is the file stem of its `$ref`, which equals its component name
+      in `openapi.yaml`. Its expected literal is that branch's `properties.<propertyName>.const`. The test reads
+      every expected literal from the YAML and hardcodes none, so a wire value such as `ResourceFeature`'s `type`
+      never appears in the test (C-009; the rule does not scan `scripts/`, but the test stays clean anyway);
+    - asserts a floor: exactly the 8 unions `ChangeEvent`, `Constitution`, `DocumentContent`, `Evidence`,
+      `ResourceRef`, `Stage`, `StringValue` and `Tasks`, with 25 branches in total. Adding a union or a branch is then
+      a reviewed change to this list, never a silent pass;
+    - for each branch, asserts that the tag property in that branch's `components.schemas.<Branch>` object of a
+      types text has exactly one string literal as its type, `"<const>"`. A failure names the union, branch,
+      property, expected literal and found literal;
+    - applies that check to two texts: the output of `await generate.generateTypesSource()`, and the committed file
+      at `SPEC_KIT_FILES.types`;
+    - has a negative case: the same comparison, run on a small types text written in the test with one branch given
+      its schema name as its literal, reports exactly that branch.
+
+    The test uses only existing exports of `generate.mjs`, through the namespace import
+    `import * as generate from './generate.mjs'`, and keeps its comparison helper in the test file. So at the phase
+    base it fails on assertions (the 25 schema-name literals), never on a load error. Do not commit it alone: it goes
+    in T044's tests-only red commit, and T044's `red.sh 4 phase` records it (the `contract` suite of
+    `story-test.sh`).
+  - **Then implement** (the first green task). T046 derives from the generated `ChangeEvent`, so the fix comes
+    before T045 to T047. In `generate.mjs`'s `generateTypesSource`, before `openapiTS` is called, copy the input in
+    memory. In that copy, give each discriminator a `mapping` from each branch's `const` to that branch, as a
+    reference that openapi-typescript 7.13.0 resolves to the branch. Constraints:
+    - Nothing else changes: the schema YAML under `contracts/spec-kit/read-model/`, the bundle
+      `contracts/fixtures/spec-kit.openapi.json`, the ajv options of `check.mjs`, and the Rust code
+      (`crates/studio-core/`). Do not mutate the bundle `generateBundle` caches, because its callers share it
+      read-only;
+    - the component names and the `components["schemas"]["<Name>"]` references in the generated types stay as they
+      are. The diff of the regenerated file touches only the 25 tag sites and the JSDoc lines openapi-typescript
+      writes around them;
+    - `TYPES_HEADER` and the source-digest cache key of `generateTypesSource` stay as they are, so `check.mjs`'s
+      in-memory byte comparison picks up the fix with no change of its own;
+    - a comment cites 018 research R19.
+
+    Run `pnpm contract:generate`, then commit `generate.mjs` and the regenerated types together (`fix(contract): …`,
+    signed off). `pnpm contract:check && pnpm test:contract` pass. `pnpm test:terminology` passes too: the types
+    file is listed in `SPEC_KIT_UPSTREAM_TERM_PATHS` (R18), and the new test is under `scripts/`, which the rule does
+    not scan.
+
+  Paths: adds `scripts/spec-kit-contract/discriminator.test.mjs`; modifies `scripts/spec-kit-contract/generate.mjs`
+  and `packages/mission-ui/src/contract/spec-kit.types.generated.ts`; deletes or renames none. Serves FR-007, FR-010
+  and research R19.
 - [ ] T039 [US2] Scaffold: create `packages/mission-shell/src/contract/spec-kit-port.ts` (the lists, empty),
   `src/client/spec-kit/{port,stub,index}.ts` with the types and signatures of contracts/client-port.md, where
   `createSpecKitStub` returns a client whose reads resolve `{ ok: false, unavailable: 'transport' }`, and the two
@@ -498,10 +561,12 @@ checks R13's dynamic-path caveat and SC-005.
   port exports on `.` and, on `./testing`, exactly `['createFixtureClient', 'createSettingsFixtureHost',
   'createSpecKitStub', 'settingsFixtures']` (plan.md Phase 4). Mission 030 added two exports to `src/testing.ts`, so
   main's `['createFixtureClient']` is already stale. `test/package.test.ts` stays unchanged.
-- [ ] T044 Commit T040 to T043 alone (`test(shell): …`, signed off), then run
+- [ ] T044 Commit T038a's test and T040 to T043 alone (`test: …`, signed off), then run
   `.specify/extensions/story/scripts/red.sh 4 phase`. It must report `red: true`.
 
 ### Green: implementation
+
+T038a's fix (its "Then implement" step) comes first, then T045 onwards.
 
 - [ ] T045 [US2] Write `packages/mission-shell/src/contract/spec-kit-port.ts`, the port's own lists, written by hand:
   `SPEC_KIT_CLIENT_OPERATIONS`, `SPEC_KIT_CHANGE_KINDS` (including `failed`), the resource types and the failure
@@ -540,7 +605,8 @@ checks R13's dynamic-path caveat and SC-005.
   - `pnpm --filter @moes-media/mission-shell test:logic`;
   - the existing mission-shell suites, unchanged (FR-014);
   - `pnpm lint`, `pnpm lint:no-io && pnpm test:no-io`, `pnpm lint:data-driven` (no allow-list change);
-  - `pnpm contract:check && pnpm test:contract`;
+  - `pnpm contract:generate` (git clean afterwards), then `pnpm contract:check && pnpm test:contract` (T038a's test
+    included);
   - `pnpm hygiene`, then `pnpm test:scripts && pnpm test:terminology`: the CI `hygiene` gate runs both (README.md
     `Gate: hygiene` row), and they catch "feature" in the unlisted `src/index.ts` and `src/testing.ts`;
   - `node scripts/gate-proof.mjs local --only mission-shell`.
@@ -564,13 +630,15 @@ checks R13's dynamic-path caveat and SC-005.
 - Phase 4 needs phase 3's fixtures and changes JSON.
 - `.specify/extensions/story/scripts/base.sh N` refuses a phase while the previous one is incomplete.
 - Within a phase, the red commit comes first, then the green tasks in ID order. [P] tasks may run in parallel.
+- Phase 4: T038a's test joins the red commit (T044). Its fix is the first green task, before T045 to T047, because
+  T046 derives the port's union types from the generated types.
 
 ## Parallel examples
 
 - **Phase 1 red:** T002, T003, T004, T005 and T006 are separate files and can be written together.
 - **Phase 1 green:** T009 and T014 can run beside T008 and T010.
 - **Phase 3 red:** T025 and T026 together.
-- **Phase 4 red:** T040, T041 and T042 together.
+- **Phase 4 red:** T038a's test, T040, T041 and T042 together.
 
 ## Implementation strategy
 
@@ -602,3 +670,4 @@ checks R13's dynamic-path caveat and SC-005.
 | FR-020 | T019, T021, T026, every phase's review |
 | SC-006 | T016, T038, T051 |
 | constitution VII, R18 (C-009 exception; no FR covers terminology) | T015a |
+| FR-007, FR-010, R19 (the generated union tags equal the wire `const`) | T038a |

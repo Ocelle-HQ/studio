@@ -177,6 +177,8 @@ Operator decision on PLAN-CORRECTNESS-1-008, option (a), relayed by orchestrator
 - **Decision.** The construct check, `rust-safe` in R10, fails on:
   - `oneOf`/`anyOf` without a `discriminator` whose property is required and has a **string** `const` in each branch
     (a boolean or number `const` fails: ajv's `discriminator` and serde's internal tags accept string tags only);
+    the plan-review probe behind this rule (PLAN-CONTRACT-1-001) checked ajv and serde on a boolean discriminator
+    only; it did not check the tag literals openapi-typescript generates, which R19 covers;
   - an `integer` without both `minimum` and `maximum`;
   - a `type` array, or `nullable`/`null`, anywhere;
   - `additionalProperties` other than `false` on an object;
@@ -641,3 +643,25 @@ session_01PdRUzGZ2MN9Y3wkMF2MBmg.
     needs its own operator decision recorded the same way, never a silent extension of the list.
   - **Approval.** The operator chose option A in session. The operator's id is recorded in `approvals.md` by
     `tooling/speckit/bin/record-gate.sh` at the re-approval gate; this entry records no operator id itself.
+
+## R19. Generated union tags equal the wire `const`
+
+Found at the start of phase 4: `packages/mission-ui/src/contract/spec-kit.types.generated.ts`, which
+`scripts/spec-kit-contract/generate.mjs` writes with openapi-typescript 7.13.0, gives each union branch's tag the
+branch's schema name as its literal, not the branch's `const`. For example, it writes
+`ChangeEventChanged.kind: "ChangeEventChanged"`, where the schema has `const: changed`. openapi-typescript does this
+when a discriminator has no `mapping`. It happens in all 8 unions, at 25 branches: 23 of them have the comment
+"discriminator enum property added by openapi-typescript", and the two `DocumentContent` branches have "enum property
+replaced by openapi-typescript". The bundle, ajv and the Rust structs all use the `const`s, so only the TypeScript
+types disagree with the wire. The phase-4 port derives its union types from them (contracts/client-port.md § Port).
+The plan-review probe for PLAN-CONTRACT-1-001 (R9) checked only a boolean discriminator, in ajv and serde. Operator
+decision, option A, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.
+
+- **Decision.** Before `generate.mjs` calls `openapiTS`, it gives each discriminator in an in-memory copy of the input
+  a `mapping` built from each branch's `const`. The types are then regenerated. The schema YAML, the bundle
+  `contracts/fixtures/spec-kit.openapi.json`, the ajv options and the Rust code do not change.
+- **Enforcement.** `scripts/spec-kit-contract/discriminator.test.mjs` asserts that every generated discriminator
+  literal equals its branch's `const`, in both the in-memory output and the committed file. It has a floor of 8
+  unions and 25 branches, and a negative case (tasks.md T038a).
+- **Rationale.** The contract's TypeScript types must say what the wire says (FR-007). Keeping the mapping in memory
+  leaves the contract sources, and everything already checked against them, as they are.

@@ -312,12 +312,19 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
      `packages/mission-shell/README.md`; the `packages/mission-shell` row of the root `README.md` layout, which names
      only the `MissionStatusClient` port.
    - The measured performance figures in `docs/ci.md` (Technical Context).
-   - Covers FR-010 to FR-014, SC-002 and SC-003.
+   - First, the generated union tags (research R19, found at the start of phase 4, decided by the operator, option
+     A): `generate.mjs` gives openapi-typescript an in-memory copy of each discriminator with a `mapping` built from
+     the branch `const`s, so the generated types carry the wire tags. The test in
+     `scripts/spec-kit-contract/discriminator.test.mjs` joins the phase's red commit, and the fix is the first green
+     task (T038a). The schema YAML, the bundle, the ajv options and Rust do not change.
+   - Covers FR-010 to FR-014, SC-002 and SC-003, plus FR-007 for the generated types (T038a).
    - Paths: `packages/mission-shell/src/contract/spec-kit-port.ts`,
      `packages/mission-shell/src/client/spec-kit/{port,stub,index}.ts`, `packages/mission-shell/src/index.ts`,
      `packages/mission-shell/src/testing.ts`, `packages/mission-shell/test/logic/spec-kit/*.test.ts`,
      `packages/mission-shell/test/port-coverage.test.ts`, `packages/mission-shell/README.md`, `eslint.config.mjs`,
-     `gates/plants/mission-shell/plant.json`, `docs/ci.md`, `README.md`.
+     `gates/plants/mission-shell/plant.json`, `docs/ci.md`, `README.md`, and for T038a
+     `scripts/spec-kit-contract/generate.mjs`, `scripts/spec-kit-contract/discriminator.test.mjs` and
+     `packages/mission-ui/src/contract/spec-kit.types.generated.ts`.
 
 **Review lenses:** computed per phase by `tooling/speckit/bin/review-plan.mjs phase N`, not a fixed list. The class
 lenses (contract, frontend, rust-host, ci-perf, docs-hygiene) and the `lit`/`svelte` stack lenses apply where the
