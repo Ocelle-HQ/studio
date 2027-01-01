@@ -18,14 +18,14 @@ tests 3 to 7 fail on the red commit (plan.md, "Test approach").
 
 ### Tests (red) for User Story 1
 
-- [ ] T001 [US1] Add `scripts/hygiene/sonar-exclusions.test.mjs` as plan.md "The test file" describes: header
+- [X] T001 [US1] Add `scripts/hygiene/sonar-exclusions.test.mjs` as plan.md "The test file" describes: header
   comment (without both "generated" and "do not edit" in its first 8 lines), `readProperties`, `sonarMatch` and
   `excluded`, the generated set (declared outputs imported from `scripts/typings.mjs` and
   `scripts/contract/common.mjs`, plus the header marker scan over `git ls-files -co --exclude-standard -z`), and the
   seven tests. Do not change `.sonarcloud.properties`, `scripts/hygiene/index.js` or any other file.
   Prerequisites: none.
   Adds: `scripts/hygiene/sonar-exclusions.test.mjs`.
-- [ ] T002 [US1] Commit T001 alone (`test(op-019): hold sonar.exclusions to the generated files`, signed off). Run
+- [X] T002 [US1] Commit T001 alone (`test(op-019): hold sonar.exclusions to the generated files`, signed off). Run
   `.specify/extensions/story/scripts/red.sh 1 phase`. Expected: `tests_only: true`, `red: true`, `recorded: true`;
   `red-phase.log` shows tests 3 to 7 of `sonar-exclusions.test.mjs` failing with the missing-entry or not-excluded
   messages, tests 1 and 2 passing, and `entry-points.test.mjs` failing only for the new file's missing import. If the
@@ -37,7 +37,7 @@ tests 3 to 7 fail on the red commit (plan.md, "Test approach").
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] In `.sonarcloud.properties`, append a blank line, the comment of plan.md "The properties entry"
+- [X] T003 [US1] In `.sonarcloud.properties`, append a blank line, the comment of plan.md "The properties entry"
   (reason and #237, coverage included; `contract:check` and `manifest:check` as the gates; the hygiene test; widening
   needs its own decision, #183) and `sonar.exclusions=**/*.generated.ts,**/src/generated/**`; leave the existing
   lines byte-for-byte. In `scripts/hygiene/index.js`, add `void import('./sonar-exclusions.test.mjs');` after the
@@ -48,7 +48,7 @@ tests 3 to 7 fail on the red commit (plan.md, "Test approach").
 
 ### Evidence
 
-- [ ] T004 [US1] On the green commit, run the commands of plan.md "Test approach", step 3:
+- [X] T004 [US1] On the green commit, run the commands of plan.md "Test approach", step 3:
   `node --test scripts/hygiene/sonar-exclusions.test.mjs`, `pnpm test:scripts` with its counts, `pnpm hygiene`,
   `pnpm contract:check`, `pnpm manifest:check`, `git diff <base>..HEAD -- .sonarcloud.properties` (added lines only)
   and `git diff --stat <base>..HEAD` (only `.sonarcloud.properties`, `scripts/hygiene/index.js`,
