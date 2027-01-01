@@ -200,7 +200,7 @@ lines.
 
   Each is an anchored overlay with the `expectFailPattern` R10 gives, and none names a raw-tree path. Keep 008's
   entries unchanged.
-- [ ] T015a [US1] Add the C-009 exception of research R18 to `scripts/terminology.test.mjs`, `scripts/terminology.mjs` and `README.md`.
+- [X] T015a [US1] Add the C-009 exception of research R18 to `scripts/terminology.test.mjs`, `scripts/terminology.mjs` and `README.md`.
   Prerequisites: T010, T013 (the generated files exist). Found during phase 1 and decided by the operator (option A);
   Spec Kit's upstream term "feature" is allowed only in the exact paths listed below, and nowhere else. Serves
   constitution VII (hygiene, C-009) and research R18; it keeps the FR-007 and FR-009 gates green, but no FR covers
