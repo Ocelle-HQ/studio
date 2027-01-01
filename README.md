@@ -259,7 +259,7 @@ cargo build --workspace --locked
 
 | Path | What it is |
 |---|---|
-| `packages/mission-shell` | `@moes-media/mission-shell`, the Svelte 5 shell: the `MissionStatusClient` port, its fixture adapter, the generated element typings, the permanent binding check and, on the `./shell` entry, the mountable shell (`mountShell`, `MissionShell`) that hosts use for routing, layout, refresh and connection banners. No I/O ([its README](packages/mission-shell/README.md)). |
+| `packages/mission-shell` | `@moes-media/mission-shell`, the Svelte 5 shell: the `MissionStatusClient` port, its fixture adapter, the `SpecKitClient` port of the Spec Kit read model and its stub (`createSpecKitStub`, on the `./testing` entry), the generated element typings, the permanent binding check and, on the `./shell` entry, the mountable shell (`mountShell`, `MissionShell`) that hosts use for routing, layout, refresh and connection banners. No I/O ([its README](packages/mission-shell/README.md)). |
 | `crates/studio-core` | the shared Rust core (the kitty-core mission, `kitty-specs/kitty-core-01M50D10`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Studio core](#studio-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
 | `crates/studio-stub` | `studio-stub`, the loopback HTTP and SSE stand-in for the Mission Status service. `publish = false`. |
 | `apps/desktop/src-tauri` | the Ocelle Studio (desktop) placeholder: a compile-only binary crate in Tauri's layout, so `#20` adds Tauri without moving files. |

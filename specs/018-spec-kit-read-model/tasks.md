@@ -470,7 +470,7 @@ checks R13's dynamic-path caveat and SC-005.
 
 ### Red: tests first (one tests-only commit, then `red.sh 4 phase`)
 
-- [ ] T038a [US1] Make the union tags in `packages/mission-ui/src/contract/spec-kit.types.generated.ts` equal each branch's wire `const`: fix `scripts/spec-kit-contract/generate.mjs`, test first in `scripts/spec-kit-contract/discriminator.test.mjs`.
+- [X] T038a [US1] Make the union tags in `packages/mission-ui/src/contract/spec-kit.types.generated.ts` equal each branch's wire `const`: fix `scripts/spec-kit-contract/generate.mjs`, test first in `scripts/spec-kit-contract/discriminator.test.mjs`.
   Prerequisites: T010 and T013 (the generator and the generated types exist), and T038 (phase 3 is complete). Found
   at the start of phase 4 and decided by the operator (option A, research R19). Serves FR-007 (the gates generate
   the frontend types from the schema, so those types must match the wire) and FR-010 (the port derives
@@ -538,15 +538,15 @@ checks R13's dynamic-path caveat and SC-005.
   Paths: adds `scripts/spec-kit-contract/discriminator.test.mjs`; modifies `scripts/spec-kit-contract/generate.mjs`
   and `packages/mission-ui/src/contract/spec-kit.types.generated.ts`; deletes or renames none. Serves FR-007, FR-010
   and research R19.
-- [ ] T039 [US2] Scaffold: create `packages/mission-shell/src/contract/spec-kit-port.ts` (the lists, empty),
+- [X] T039 [US2] Scaffold: create `packages/mission-shell/src/contract/spec-kit-port.ts` (the lists, empty),
   `src/client/spec-kit/{port,stub,index}.ts` with the types and signatures of contracts/client-port.md, where
   `createSpecKitStub` returns a client whose reads resolve `{ ok: false, unavailable: 'transport' }`, and the two
   one-line exports in `src/index.ts` and `src/testing.ts`. Typecheck passes. Commit alone, then run
   `.specify/extensions/story/scripts/scaffold.sh 4`.
-- [ ] T040 [P] [US2] Create `packages/mission-shell/test/logic/spec-kit/port-coverage.test.ts` with the three
+- [X] T040 [P] [US2] Create `packages/mission-shell/test/logic/spec-kit/port-coverage.test.ts` with the three
   comparisons of contracts/client-port.md § Coverage and the two seeded mutations of R15: an extra route and an extra
   `ChangeEvent.kind`. Each names what is missing. Serves FR-011 and SC-003.
-- [ ] T041 [P] [US2] Create `packages/mission-shell/test/logic/spec-kit/stub.test.ts` with every row of
+- [X] T041 [P] [US2] Create `packages/mission-shell/test/logic/spec-kit/stub.test.ts` with every row of
   contracts/client-port.md § Tests:
   - every read over every situation validates with ajv against the component schemas of
     `contracts/fixtures/spec-kit.openapi.json` (SC-002; analysis U4);
@@ -560,27 +560,27 @@ checks R13's dynamic-path caveat and SC-005.
   - `skipSeq` detected by `createSeqTracker`.
 
   Serves FR-012, FR-012a and US2 scenarios 1, 2 and 6 to 8.
-- [ ] T042 [P] [US2] Create `packages/mission-shell/test/logic/spec-kit/envelope.test.ts`:
+- [X] T042 [P] [US2] Create `packages/mission-shell/test/logic/spec-kit/envelope.test.ts`:
   - `checkEnvelope` returns `unsupported-version` with `received` and no `value` for `"1.0"` and `"0.2"`, and
     `malformed` for a missing field (data-model.md § Version field; R2; PLAN-TESTABILITY-1-003 (a));
   - the stub routes injected bad documents through it.
-- [ ] T043 [US2] Update the two entry key lists in `packages/mission-shell/test/port-coverage.test.ts` to expect the
+- [X] T043 [US2] Update the two entry key lists in `packages/mission-shell/test/port-coverage.test.ts` to expect the
   port exports on `.` and, on `./testing`, exactly `['createControllableSettingsHost', 'createFixtureClient',
   'createSettingsFixtureHost', 'createSpecKitStub', 'settingsFixtures']` (plan.md Phase 4). Three exports besides
   `createFixtureClient` already come from main: mission 030 added `createSettingsFixtureHost` and
   `settingsFixtures`, and mission 029 (merged from main in `6a34ce4`) added `createControllableSettingsHost`; 018
   adds only `createSpecKitStub`. So main's `['createFixtureClient']` is already stale. `test/package.test.ts` stays unchanged.
-- [ ] T044 Commit T038a's test and T040 to T043 alone (`test: …`, signed off), then run
+- [X] T044 Commit T038a's test and T040 to T043 alone (`test: …`, signed off), then run
   `.specify/extensions/story/scripts/red.sh 4 phase`. It must report `red: true`.
 
 ### Green: implementation
 
 T038a's fix (its "Then implement" step) comes first, then T045 onwards.
 
-- [ ] T045 [US2] Write `packages/mission-shell/src/contract/spec-kit-port.ts`, the port's own lists, written by hand:
+- [X] T045 [US2] Write `packages/mission-shell/src/contract/spec-kit-port.ts`, the port's own lists, written by hand:
   `SPEC_KIT_CLIENT_OPERATIONS`, `SPEC_KIT_CHANGE_KINDS` (including `failed`), the resource types and the failure
   kinds. This file is the independent side of the FR-011 coverage test (R17, F6 confirmed). Serves FR-011.
-- [ ] T046 [US2] Write `packages/mission-shell/src/client/spec-kit/port.ts`, per contracts/client-port.md § Port,
+- [X] T046 [US2] Write `packages/mission-shell/src/client/spec-kit/port.ts`, per contracts/client-port.md § Port,
   § Envelope check and § Sequence tracker:
   - `SpecKitClient`, with `SpecKitParams`, `SpecKitRefusal` and `SpecKitResult` derived from the generated
     operations, and only `ConnectionState` imported from `client/port.ts`;
@@ -589,7 +589,7 @@ T038a's fix (its "Then implement" step) comes first, then T045 onwards.
   - the failure-to-connection-state mapping of ADR 0001.
 
   No vocabulary literals outside the allow-listed contract files (R17). Serves FR-010 and FR-013.
-- [ ] T047 [US2] Write `packages/mission-shell/src/client/spec-kit/stub.ts` and `index.ts`, per contracts/client-port.md
+- [X] T047 [US2] Write `packages/mission-shell/src/client/spec-kit/stub.ts` and `index.ts`, per contracts/client-port.md
   § Stub. It has:
   - JSON imports of the generated fixtures and changes;
   - every document routed through `checkEnvelope`;
@@ -599,15 +599,15 @@ T038a's fix (its "Then implement" step) comes first, then T045 onwards.
 
   Add `stub.ts` to the shell boundary block's `ignores` in `eslint.config.mjs` (plan.md shared paths). Serves FR-012,
   FR-012a and FR-013.
-- [ ] T048 [US2] Confirm that the two exports T039 added (the port from `packages/mission-shell/src/index.ts`,
+- [X] T048 [US2] Confirm that the two exports T039 added (the port from `packages/mission-shell/src/index.ts`,
   `createSpecKitStub` from `packages/mission-shell/src/testing.ts`) are the only entry changes; add none (analysis
   D1). Do not change `MissionStatusClient` or its consumers
   (FR-014).
-- [ ] T049 [P] [US2] Update the Entries table of `packages/mission-shell/README.md`
+- [X] T049 [P] [US2] Update the Entries table of `packages/mission-shell/README.md`
   (the `./testing` row lists `createControllableSettingsHost`, `createFixtureClient`, `createSettingsFixtureHost`,
   `createSpecKitStub` and `settingsFixtures`, as T043 expects)
   and the `packages/mission-shell` row of the root `README.md` layout.
-- [ ] T050 [US2] Append the mission-shell plant to `gates/plants/mission-shell/plant.json`: an anchored edit of
+- [X] T050 [US2] Append the mission-shell plant to `gates/plants/mission-shell/plant.json`: an anchored edit of
   `contracts/fixtures/spec-kit.routes.json` adding `plantExtraOperation`, with `expectFailPattern`
   `plantExtraOperation`.
 - [ ] T051 Run all of the following:
