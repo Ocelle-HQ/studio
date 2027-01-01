@@ -1,0 +1,60 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 3,
+  "phase": 5,
+  "base": "28738c46dbbca63f1e9252a42a5c761f7effbe99",
+  "head": "248cbb756ac22adbc2aefa364de83a38b5c9986c",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. git diff --name-only base..head has only files in packages/studio-rules and the feature's folder. lint:no-io exit 0. A walk over the value imports of 43 source files finds no cycle, and nothing in src/logic imports from src/elements. described() is in the right place: it needs offers() and endedByGoingOn(), it is pure, and the templates ask it instead of deciding themselves. endedByGoingOn() in state.ts is now the one answer to what 'Go on' ends, for described(), for goOn() of the form and for press() of the other modals, so the words and the step cannot drift apart. Row, actions and the words of the refusal still take the session itself, as the comment says. isOtherSaving() renders the same templates twice and compares them; that stays in form-parts.ts, and change-parts.ts gets only a yes or no."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md; US5-8, US5-10, US5-12, FR-010, FR-040. No view, event or intent type changed since round 2. Settled: ARCH-030 (NONE_COUNTS in changeSays(), also beside other changes; statement, touched and losses are compared together; form-states.test.mjs, three tests), ARCH-031 (showDraft() takes the agreed state of the form first; save() and leaveForm() keep it current; going on without saving and then closing drops the entry, so no old one is left; with the old order of the two the new test fails), ARCH-032 (both sentences are in intents.md: 'the version that the form was opened with', and duty 12 names the version of a newer-version refusal), ARCH-033 (known limit in data-model.md; acceptable: no yes and no save is offered there), ARCH-034 (known limit 'A problem that belongs to no field stays until the next save'; accepted, no change). R2-01 to R2-03 were looked at with the same probes and hold. The exception for R and U after newer-version is acceptable: it says who does not get the rule yet, and is no warning about the yes. New: ARCH-035, a note."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md phase 6; git log 1859615..head: the design aba5962 and the red tests e563a82 come before the code 8e05a69; all commits are signed off. After the red commit only 2efea73 changes tests: it moves the helper into screen.mjs and changes import lines. red-fix-2.log has the failures in form-states (18 to 22) and new-state. Phase 6 needs nothing hidden from this phase. It starts with T071, the operator's answers on the pictures; before the code of T067 its paths must be corrected (ARCH-029)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; packages/studio-rules/package.json. No workspace member, dependency, export, pin or installed Spec Kit copy changed since round 2; no new source module. manifest:check and hygiene exit 0. plan.md still lacks the modules of this phase (ARCH-029, deferred to phase 6)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. new-state.test.mjs asks the right question: what is there after 'Go on' was there before it. It lets changes take turns, so the whole product was played here in Chromium: every place, change and refusal of F, P, R, U and Q, with pairs: 20,027 cases past row 11. Nothing came only after 'Go on' and nothing went away, in any case. Seven cases, all in R and all with the flag of the project in the list, have the loose sentence of ARCH-035. Limits of the test: it leaves out the boxes of the row and the result, and the first line, which the table of form-states.test.mjs covers; it does not change the flag for a rule for all projects. playHere() and playAll() send clicks and events from inside the page; real mouse and keyboard stay in focus.test.mjs and form.test.mjs, so this is acceptable. With described() made inert the random host below reports late warnings at once, so the probe can see the fault."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clone of the head, Node 22, Chromium 159.0.8154.112: pnpm --filter check exit 0 in 137 s: types, 829 logic, 12 layout and 829 other browser tests, 0 skipped; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check, hygiene exit 0. Own random host for the form in Chromium, proposals and approved rules for a private, a public and all projects: 400 sequences, 15,996 looks, 1,409 saves, 1,444 times 'Go on', 3,523 looks at row 11, with the refusals, losses, newer versions with and without details, flags, typing and another project. No second save while one is out; the public statement is sent exactly when it was on the screen (391 times); each save names the version in force of the newest details, and each rule that ends was on the screen; no typed text was lost; the focus was never on body; nothing of saving came only after 'Go on'. Limits: closing and opening again is not in the random host, only in the tests and in reading; three or more changes at once come only by chance there. Not run: test:scripts, test:terminology, test:story-flow, Cargo suites, gate-proof legs, shared typecheck, visual comparison; one browser engine, no screen reader. The test-first check was run by the coordinator (tdd-check.json, for 9433538); it is not judged here."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-029",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "plan.md does not know the modules of this phase, and the paths of T067 do not have them.",
+      "evidence": "plan.md names none of known.ts, formstep.ts, saves.ts and change-parts.ts, and Scale/Scope says 20 source modules. tasks.md T067 names session.ts and the other parts files, but not change-parts.ts, form.ts, formstep.ts, saves.ts, offers.ts and state.ts. Since this round what a modal describes is decided in offers.ts and state.ts, so a fault there has no path. Deferred to phase 6, which is fine.",
+      "remedy": "Correct plan.md and the paths of T067 before the code of T067 starts."
+    },
+    {
+      "id": "ARCH-035",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "If the list of projects changes together with details that are not shown, R and the form for all projects say 'The change is in details that are not shown here' although a line about public projects came or went.",
+      "evidence": "Seen in Chromium. R: a rule for docs-site, public, that waits for its public yes; the host supplies docs-site as private together with another reason of the version that waits: 'The project is public, so it does not get this rule yet.' goes, and the sentence is there. F: a proposal for all projects while no project is public; the host supplies public projects together with another source: 'Studio asks you about public projects after you save.' comes, and the sentence is there. isVisible() in rule-parts.ts and isOtherSaving() in form-parts.ts render the agreed state with the projects of now. A note: what changed in the rule really is not shown, the new line is on the screen before 'Go on', a rule for all projects never sends the public statement with the save, and no wrong yes comes of it. data-model.md does not name it.",
+      "remedy": "None needed in this phase. Name it beside the known limits of row 11 with the docs of phase 6, or compare with the flags that were there for the agreed state."
+    }
+  ]
+}
