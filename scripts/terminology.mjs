@@ -1,5 +1,6 @@
 // C-009 terminology rule: the word "feature" (whole word, case-insensitive) never appears in package sources, stories,
 // fixtures or the mission quickstart. The canonical term is "mission".
+// Exception (018 research R18): Spec Kit's upstream term is allowed only in SPEC_KIT_UPSTREAM_TERM_PATHS.
 // CLI: `node scripts/terminology.mjs` scans the repository and exits 1 on any finding.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -7,6 +8,25 @@ import { fileURLToPath } from 'node:url';
 
 export const FORBIDDEN = /\bfeature\b/i;
 export const QUICKSTART = 'kitty-specs/missions-and-pipeline-screens-01M40SKZ/quickstart.md';
+/**
+ * 018 research R18 (C-009 exception, operator-approved option A): Spec Kit's upstream term is allowed only in these exact
+ * paths, root-relative with `/` separators. A file entry matches that path only; the one directory entry (ending in `/`)
+ * matches every file below it. Widening this list is a reviewed change; the exception sunsets as R18 records.
+ */
+export const SPEC_KIT_UPSTREAM_TERM_PATHS = Object.freeze([
+  'packages/mission-ui/src/contract/spec-kit.types.generated.ts',
+  'packages/mission-shell/src/contract/spec-kit.generated.ts',
+  'packages/mission-shell/src/contract/spec-kit-port.ts',
+  'packages/mission-shell/src/client/spec-kit/',
+  'crates/studio-core/src/spec_kit.rs',
+  'crates/studio-core/tests/spec_kit_wire.rs',
+]);
+
+/** Whether the root-relative path `rel` (`/` separators) falls under the R18 exception. */
+function isSpecKitUpstreamPath(rel) {
+  return SPEC_KIT_UPSTREAM_TERM_PATHS.some((entry) => (entry.endsWith('/') ? rel.startsWith(entry) : rel === entry));
+}
+
 const SOURCE_EXTENSIONS = new Set(['.ts', '.mts', '.cts', '.js', '.mjs', '.cjs', '.css', '.json', '.md', '.svelte']);
 /** Directories never walked: dependencies everywhere, and Cargo build output under crates/ (F-48). */
 const PACKAGE_SKIPPED_DIRS = new Set(['node_modules']);
@@ -75,6 +95,7 @@ export function scannedFiles(root) {
 export function scan(root) {
   const findings = [];
   for (const file of scannedFiles(root)) {
+    if (isSpecKitUpstreamPath(relative(root, file).split(sep).join('/'))) continue;
     for (const hit of findForbidden(readFileSync(file, 'utf8'))) {
       findings.push({ file: relative(root, file), ...hit });
     }
