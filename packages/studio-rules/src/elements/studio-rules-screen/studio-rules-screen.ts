@@ -194,8 +194,11 @@ export class StudioRulesScreen extends LitElement {
     const had = this.#had;
     // A field or a kind is named: the button that was pressed can still be there.
     if (target !== null && (isOtherForm || target.is === 'field' || target.is === 'kind')) return this.#moveTo(target);
-    if (had === null || (had.isConnected && had.checkVisibility() && had.matches(':focus-within, :focus'))) return;
-    this.#moveTo(target ?? { is: 'selected-tab' });
+    // The library takes the focus from a control that is locked only after this.
+    const isLocked = had !== null && 'disabled' in had && had.disabled === true;
+    if (had === null || (!isLocked && had.isConnected && had.checkVisibility() && had.matches(':focus-within, :focus'))) return;
+    // Behind a modal nothing can have the focus.
+    this.#moveTo(target ?? { is: this.#session.modal === null ? 'selected-tab' : 'start-line' });
   }
 
   #find(target: FocusTarget): HTMLElement | null {

@@ -71,7 +71,10 @@ function takeStoredSave(session: ScreenSession, sent: Followed, result: Result, 
   const answer = wasLost ? (version?.answer ?? null) : null;
   const isAsking = isOpen && needsPublicYes(version);
   const message: Message = { subject: result.subject, opens: result.subject, about: sent.about || (version?.text ?? ''), result, ...(answer === null ? {} : { answer }), ...(isAsking ? { isCut: true } : {}) };
-  const next = { ...session, later: [...session.later, message] };
-  if (isAsking) return { ...next, ...asking(version, sent.takenAway, answer, 'save'), from: session.from ?? { kind: 'rule', id: version.id, rule: version.rule } };
+  // A new rule counts as opened by "Add a rule", also if it began as another one: nothing that follows is about that one.
+  const isNewRule = isOpen && result.subject.kind === 'form' && result.subject.rule === null;
+  const from = isNewRule ? null : session.from;
+  const next: ScreenSession = { ...session, from, opener: isNewRule ? { is: 'add-rule' } : session.opener, later: [...session.later, message] };
+  if (isAsking) return { ...next, ...asking(version, sent.takenAway, answer, 'save'), from: from ?? { kind: 'rule', id: version.id, rule: version.rule } };
   return isOpen ? { ...next, modal: null } : next;
 }
