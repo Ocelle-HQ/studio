@@ -371,8 +371,16 @@ story_review_integrity() {
   story_review_rounds_touched M "$dir" | while read -r c s; do
     [[ "$s" != "chore(landing): redact"* ]] && echo "commit $c changed a committed review file of phase $phase ($s)"
   done
+  # A porcelain line is "XY <path>", or "XY <source> -> <destination>" for a rename or copy: it is reported when any
+  # of its paths is a review round, so a staged rename of round-2.md to round-2-old.md is still reported. The message
+  # drops the leading space of an unstaged status, as before.
   git status --porcelain -- ":(glob)$dir/round-*.md" | while IFS= read -r line; do
-    [[ -n "$line" && "${line##*/}" =~ ^round-[0-9]+\.md$ ]] && echo "uncommitted change to a review file: $line"
+    [[ -n "$line" ]] || continue
+    local paths="${line:3}" src dst
+    src="${paths%% -> *}" dst="${paths##* -> }"
+    if [[ "${src##*/}" =~ ^round-[0-9]+\.md$ || "${dst##*/}" =~ ^round-[0-9]+\.md$ ]]; then
+      echo "uncommitted change to a review file: ${line# }"
+    fi
   done
   return 0
 }

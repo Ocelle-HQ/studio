@@ -211,3 +211,27 @@ test('op 019 R1-01: a staged git mv of round-2.md to round-2-old.md makes the ph
   git(d, 'mv', p(PHASE_DIR, 'round-2.md'), p(PHASE_DIR, 'round-2-old.md'));
   assertInvalid(verdict(d), 'uncommitted change to a review file:');
 });
+
+// R1-01, the other side: a staged rename between two names that are not review rounds is not reported.
+test('op 019 R1-01: a staged git mv of round-1-fixes.md to round-1-notes.md leaves the phase approved', () => {
+  const d = withFixNotes();
+  git(d, 'mv', p(PHASE_DIR, 'round-1-fixes.md'), p(PHASE_DIR, 'round-1-notes.md'));
+  assertApproved(verdict(d));
+});
+
+// R1-02: the message keeps its base form, with no leading space before an unstaged status code.
+test('op 019 R1-02: an unstaged deletion of round-2.md is reported as "D <path>"', () => {
+  const d = fixture('reviewer-renata');
+  addRounds(d, 2);
+  remove(d, 'round-2.md');
+  assertInvalid(verdict(d), `uncommitted change to a review file: D ${p(PHASE_DIR, 'round-2.md')}`);
+});
+
+// R1-03: the spec edge case, a commit that touches both a fix note and a review round is still reported.
+test('op 019 R1-03: a commit that edits both round-1-fixes.md and round-1.md makes the phase invalid', () => {
+  const d = withFixNotes();
+  edit(d, 'round-1-fixes.md', '# Round 1 fixes\n\nUpdated.\n');
+  edit(d, 'round-1.md', readFileSync(join(d, PHASE_DIR, 'round-1.md'), 'utf8') + '\nRewritten.\n');
+  commitAll(d, 'docs(review): rewrite round 1 and its fix note');
+  assertInvalid(verdict(d), 'changed a committed review file of phase 1 (docs(review): rewrite round 1 and its fix note)');
+});
