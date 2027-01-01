@@ -50,14 +50,21 @@ function facts(version: RuleVersion, view: RulesView, isListed: boolean): Part {
   return html`${factList(rows)} ${version.links.length > 0 ? section(words.LINKS, links(version.links)) : nothing}`;
 }
 
-/** The other rules that it touches. `isOpen`: a yes can still come; else nothing is said of the rules that it would end or leave. */
-function others({ ends, clashes, partly }: ProposalDetail, isOpen: boolean): Part {
+/** What is said of other rules: of a yes, or of a save. */
+interface OfOthers {
+  ENDS: string;
+  BOTH: string;
+}
+const OF_YES: OfOthers = { ENDS: words.ENDS_HEADING, BOTH: words.BOTH_COUNT };
+
+/** The other rules that it touches. `isOpen`: a yes or a save can still come; else nothing is said of the rules that it would end or leave. */
+export function others({ ends, clashes, partly }: Pick<ProposalDetail, 'ends' | 'clashes' | 'partly'>, isOpen: boolean, of = OF_YES): Part {
   return html`
     ${clashes.map(
       ({ other }) => html`<ocelle-notice tone="info" size="compact"
         ><strong slot="heading">${words.GOES_AGAINST}</strong>
         <div data-stack="close">
-          ${otherRule(other)}${other === null ? nothing : other.state !== 'in-force' ? html`<div>${words.NOT_COUNTING}</div>` : isOpen ? html`<div>${words.BOTH_COUNT}</div>` : nothing}
+          ${otherRule(other)}${other === null ? nothing : other.state !== 'in-force' ? html`<div>${words.NOT_COUNTING}</div>` : isOpen ? html`<div>${of.BOTH}</div>` : nothing}
         </div></ocelle-notice
       >`,
     )}
@@ -74,7 +81,7 @@ function others({ ends, clashes, partly }: ProposalDetail, isOpen: boolean): Par
     ${ends.length === 0 || !isOpen
       ? nothing
       : html`<ocelle-notice tone="warning" size="compact"
-          ><strong slot="heading">${words.ENDS_HEADING}</strong>
+          ><strong slot="heading">${of.ENDS}</strong>
           <div data-stack="close">
             ${ends.map(
               ({ version, waiting }) => html`${otherRule(version)}${waiting === null ? nothing : html`<div>${words.WAITS_THERE}</div>${otherRule(waiting.version)}`}`,
@@ -118,9 +125,9 @@ function reach(version: RuleVersion, content: ProposalDetail, seen: Seen): Part 
   `;
 }
 
-/** What they get instead: a version for one project never reaches the others. */
-function instead(lost: readonly RuleVersion[], version: RuleVersion, carries: boolean): Part {
-  if (carries) return html`<div>${words.ONLY_OWN_GETS}</div>`;
+/** What they get instead: a version for one project never reaches the others. `onlyOwn`: the sentence if it is given with this yes or save. */
+export function instead(lost: readonly RuleVersion[], version: { project: { id: string } | null; appliesToPublicProject: boolean }, carries: boolean, onlyOwn: string = words.ONLY_OWN_GETS): Part {
+  if (carries) return html`<div>${onlyOwn}</div>`;
   if (!version.appliesToPublicProject) return nothing;
   if (version.project === null) return html`<div>${words.NEW_ONE_LATER}</div>`;
   const isAnyOther = lost.some((each) => each.project?.id !== version.project?.id);

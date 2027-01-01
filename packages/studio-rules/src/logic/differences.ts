@@ -1,6 +1,6 @@
 // Differences (specs/030 plan D4, data-model.md "What is compared"): what was on the screen, and what the person goes
 // on with, are snapshots; one function compares two of them. No browser is needed.
-import type { Detail, ItemKind, Project, ProposalDetail, RuleDetail, RulesView, RuleVersion, ShownPreview, Snapshot } from '../types.ts';
+import type { Detail, ItemKind, Project, ProposalDetail, QuestionDetail, RuleDetail, RulesView, RuleVersion, ShownPreview, Snapshot } from '../types.ts';
 import { wantsStatement } from './publicreach.ts';
 
 export interface Item {
@@ -25,6 +25,12 @@ export function proposalContent(snapshot: Snapshot | null): ProposalDetail | nul
 export function ruleContent(snapshot: Snapshot | null): RuleDetail | null {
   const detail = snapshot?.detail;
   return detail?.kind === 'rule' && typeof detail.content === 'object' ? detail.content : null;
+}
+
+/** What a question holds, or null while it is not there. */
+export function questionContent(snapshot: Snapshot | null): QuestionDetail | null {
+  const detail = snapshot?.detail;
+  return detail?.kind === 'question' && typeof detail.content === 'object' ? detail.content : null;
 }
 
 /** The version in a waiting or an approved rule, or null while it is not there. */

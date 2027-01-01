@@ -65,7 +65,8 @@ export function publicModal(session: ScreenSession, view: RulesView, act: Act): 
   const { row } = offer;
   // What public projects would get is shown only while a yes for them can still come or is out.
   // Without content (rows 9 and 10) it is what was read before that says so.
-  const isOver = (row === 9 || row === 10) && (!canGetPublicYes(session, modal.version) || (session.last?.version ?? version)?.appliesToPublicProject === false || (version !== null && !hasPublicProject(version, view)));
+  const read = session.last !== null && 'version' in session.last ? session.last.version : version;
+  const isOver = (row === 9 || row === 10) && (!canGetPublicYes(session, modal.version) || read?.appliesToPublicProject === false || (version !== null && !hasPublicProject(version, view)));
   const isPossible = !isOver && canCome('rule', version, row, version === null ? undefined : flagNow(version, session));
   // Only here is there something to say yes to, now or in a moment; elsewhere "Not now" would say something that is not so.
   const isOpen = row === 9 || row === 10 || row === 11 || row === 14 || row === 15;

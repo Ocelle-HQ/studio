@@ -1,9 +1,9 @@
 # @ocelle/studio-rules
 
 The Rules screens as one Lit element, `studio-rules-screen`, built on `@ocelle/elements`. The package is being built
-(`specs/030-kiblet-rules-screens/`): today a person can answer the rules that wait, read and stop approved rules, and
-give them to public projects. Questions and writing a rule follow. The repository README applies; this note covers the
-package itself.
+(`specs/030-kiblet-rules-screens/`): a person can answer the rules that wait, read and stop approved rules, give them to
+public projects, write or change a rule, and answer questions about decision records. The repository README applies; this
+note covers the package itself.
 
 - **Data in, intents out.** The host sets the properties `status` and `view` (types: `src/types.ts`) and listens to
   `studio-*` events. The element does no I/O and keeps nothing: no network, no storage.
@@ -16,14 +16,20 @@ package itself.
   copy event does not reach the element.
 - **One step function.** `step()` (`src/logic/session.ts`) takes the state, an event and the data, and gives the next
   state. `state.ts` has the types, `offers.ts` which answers a modal offers, `arrival.ts` and `results.ts` what new data
-  does, `messages.ts` the messages above the tabs, and `tocome.ts` what may still be promised. The imports go one way:
-  `state.ts` imports none of the others.
+  does, `messages.ts` the messages above the tabs, `known.ts` what was read of each version, and `tocome.ts` what may still
+  be promised. The imports go one way: `state.ts` imports none of the others, and `known.ts` does not know `tocome.ts`.
+- **The form.** `form.ts` answers what a draft contains, what is wrong with it and what saving does; `formstep.ts` has the
+  person's actions in the form, and `saves.ts` what the result of a save does. While a save is on its way or may have
+  arrived, every way into the form opens that save, so there is never a second one beside it. A draft is dropped when the
+  form closes, unless a save is out or lost or a message about it is still to be read.
+  A form that was left for the kept draft of a new rule comes back (`comeBack`) when no modal is open, if no message
+  opens it. Without that, what was written in it would be out of reach.
 - **What a yes covers.** The session holds what was on the screen. A yes names exactly that, and none is offered after a
   difference until the person goes on with the new state. A press is judged by what was shown, not by newer data.
 - **What may still be promised.** A sentence, a heading or a tag speaks of a yes, or of something that is still to come,
   only while that can come. `src/logic/tocome.ts` decides it for every modal, message and tile: `canCome()` whether an
   answer can still come, `saysYet()` whether the tile and the modals say who does not get an approved rule yet. After an
-  answer they do not, until its result decides no longer. `noteKnown()` keeps in one place whether a waiting
+  answer they do not, until its result decides no longer. `noteKnown()` (`known.ts`) keeps in one place whether a waiting
   version can still be answered, whether an approved one still counts, and whether a yes for public projects can still
   come: what was read stays known, a new read without content or an old list takes nothing back. That a version needs no
   yes for public projects is never kept, because a project can become public: `hasPublicProject()` asks `view.projects`

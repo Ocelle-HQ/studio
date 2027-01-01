@@ -1,5 +1,6 @@
 // The Rules screens: a mosaic with one modal per rule. No I/O: the host sets `status` and `view`. Not self-registering:
 // `src/index.ts` defines the tag once.
+import '@ocelle/elements/ocelle-button.js';
 import '@ocelle/elements/ocelle-dialog.js';
 import '@ocelle/elements/ocelle-page-header.js';
 import { LitElement, css, html, nothing } from 'lit';
@@ -17,8 +18,10 @@ import { mosaicLayoutStyles } from './mosaic-layout.ts';
 import { mosaic } from './mosaic-parts.ts';
 import type { ModalParts } from './answer-parts.ts';
 import { modalStyles } from './content-parts.ts';
+import { formModal, formStyles } from './form-parts.ts';
 import { proposalModal } from './proposal-parts.ts';
 import { publicModal } from './public-parts.ts';
+import { questionModal } from './question-parts.ts';
 import { ruleModal } from './rule-parts.ts';
 import { screenState, stateStyles } from './state-parts.ts';
 import type { Announce } from './state-parts.ts';
@@ -35,6 +38,9 @@ import type { Announce } from './state-parts.ts';
  * @fires {CustomEvent<RuleVersionDetail>} studio-rule-stop - The person confirms that an approved rule is stopped.
  * @fires {CustomEvent<RuleVersionDetail>} studio-rule-read-public-preview - The person asks what public projects would get.
  * @fires {CustomEvent<RuleGiveToPublicDetail>} studio-rule-give-to-public - The person gives an approved rule to public projects.
+ * @fires {CustomEvent<QuestionAnswerDetail>} studio-question-answer - The person answers a question about a decision record.
+ * @fires {CustomEvent<RuleSaveDetail>} studio-rule-save - The person saves a rule that they wrote or changed.
+ * @fires {CustomEvent<RuleCheckSaveDetail>} studio-rule-check-save - "Check if it was saved".
  * @fires {CustomEvent<NoDetail>} studio-rules-retry - "Try again".
  * @fires {CustomEvent<NoDetail>} studio-rules-check-address - "Check the address".
  * @fires {CustomEvent<NoDetail>} studio-rules-sign-in - "Sign in again".
@@ -58,6 +64,7 @@ export class StudioRulesScreen extends LitElement {
     stateStyles,
     mosaicLayoutStyles,
     modalStyles,
+    formStyles,
   ];
 
   /** The state of the whole screen. */
@@ -77,6 +84,8 @@ export class StudioRulesScreen extends LitElement {
   #had: Element | null = null;
   /** Where the focus goes after this update, if the control that had it is gone. */
   #focus: FocusTarget | null = null;
+  /** Another form opened: its buttons can be the same elements, but the focus moves. */
+  #isOtherForm = false;
   /** Where the focus goes when the dialog has closed. */
   #afterDialog: FocusTarget | null = null;
 
@@ -84,8 +93,9 @@ export class StudioRulesScreen extends LitElement {
     const root = super.createRenderRoot() as ShadowRoot;
     root.addEventListener('copy', (event) => copyExactText(event as ClipboardEvent, root));
     // The second click of a double click does nothing: what is under the pointer now, such as "Approve" after "Go on with
-    // the new state", was not there when the person began to press.
-    root.addEventListener('click', (event) => (event as MouseEvent).detail > 1 && event.stopPropagation(), { capture: true });
+    // the new state", was not there when the person began to press. A kind of work follows every click: it stays where it is.
+    const isToggle = (each: EventTarget): boolean => each instanceof HTMLElement && each.dataset['kindToggle'] !== undefined;
+    root.addEventListener('click', (event) => (event as MouseEvent).detail > 1 && !event.composedPath().some(isToggle) && event.stopPropagation(), { capture: true });
     // Enter that is held presses a button once.
     root.addEventListener('keydown', (event) => {
       const { key, repeat } = event as KeyboardEvent;
@@ -111,8 +121,10 @@ export class StudioRulesScreen extends LitElement {
   };
 
   #take({ session, focus }: Step): void {
-    const isClosing = this.#session.modal !== null && session.modal === null;
+    const before = this.#session.modal;
+    const isClosing = before !== null && session.modal === null;
     this.#session = session;
+    if (session.modal?.is === 'form' && !(before?.is === 'form' && before.rule === session.modal.rule)) this.#isOtherForm = true;
     if (session.modal !== null) {
       this.#inDialog = session;
       this.#afterDialog = null;
@@ -143,6 +155,15 @@ export class StudioRulesScreen extends LitElement {
       case 'studio-rule-give-to-public':
         this.dispatchEvent(new CustomEvent('studio-rule-give-to-public', options));
         break;
+      case 'studio-question-answer':
+        this.dispatchEvent(new CustomEvent('studio-question-answer', options));
+        break;
+      case 'studio-rule-save':
+        this.dispatchEvent(new CustomEvent('studio-rule-save', options));
+        break;
+      case 'studio-rule-check-save':
+        this.dispatchEvent(new CustomEvent('studio-rule-check-save', options));
+        break;
       case 'studio-rules-retry':
         this.dispatchEvent(new CustomEvent('studio-rules-retry', options));
         break;
@@ -166,9 +187,13 @@ export class StudioRulesScreen extends LitElement {
 
   protected override updated(): void {
     const target = this.#focus;
+    const isOtherForm = this.#isOtherForm;
     this.#focus = null;
+    this.#isOtherForm = false;
     if (this.#inDialog !== null && this.#session.modal === null) return;
     const had = this.#had;
+    // A field or a kind is named: the button that was pressed can still be there.
+    if (target !== null && (isOtherForm || target.is === 'field' || target.is === 'kind')) return this.#moveTo(target);
     if (had === null || (had.isConnected && had.checkVisibility() && had.matches(':focus-within, :focus'))) return;
     this.#moveTo(target ?? { is: 'selected-tab' });
   }
@@ -181,6 +206,9 @@ export class StudioRulesScreen extends LitElement {
       const { kind, id } = target.subject as Item;
       return [...root.querySelectorAll<HTMLElement>('ocelle-action-row')].find((row) => row.dataset['kind'] === kind && row.getAttribute('row-id') === id) ?? null;
     }
+    if (target.is === 'add-rule') return root.querySelector('[data-add]');
+    if (target.is === 'field') return [...root.querySelectorAll<HTMLElement>('ocelle-dialog [data-field]')].find((each) => each.dataset['field'] === target.field) ?? null;
+    if (target.is === 'kind') return [...root.querySelectorAll<HTMLElement>('ocelle-dialog [data-kind-toggle]')].find((each) => each.dataset['kindToggle'] === target.kind) ?? null;
     if (target.is === 'action') return root.querySelector(`[data-action="${target.action}"]`);
     return root.querySelector('ocelle-tab[aria-selected="true"]');
   }
@@ -188,7 +216,7 @@ export class StudioRulesScreen extends LitElement {
   #moveTo(target: FocusTarget): void {
     const element = this.#find(target) ?? this.#find({ is: 'selected-tab' }) ?? this.#find({ is: 'start-line' });
     // A new library element shows its content only after its own first update; before that nothing in it can have the focus.
-    const owner = element?.closest<LitElement>('ocelle-notice, ocelle-tabs, ocelle-action-row, ocelle-button');
+    const owner = element?.closest<LitElement>('ocelle-notice, ocelle-tabs, ocelle-action-row, ocelle-button, ocelle-form-textarea, ocelle-form-select, ocelle-pill-tag');
     void Promise.resolve(owner?.updateComplete).then(() => element?.focus());
   }
 
@@ -223,6 +251,8 @@ export class StudioRulesScreen extends LitElement {
   #modal(session: ScreenSession, view: RulesView): ModalParts | null {
     const { modal } = session;
     if (modal?.is === 'public') return publicModal(session, view, this.#act);
+    if (modal?.is === 'form') return formModal(session, view, this.#act);
+    if (modal?.is === 'item' && modal.kind === 'question') return questionModal(session, view, this.#act);
     return modal?.is === 'item' && modal.kind === 'rule' ? ruleModal(session, view, this.#act) : proposalModal(session, view, this.#act);
   }
 
@@ -233,7 +263,9 @@ export class StudioRulesScreen extends LitElement {
     const shown = this.#session.modal !== null ? this.#session : this.#inDialog;
     const modal = shown === null || view === null ? null : this.#modal(shown, view);
     return html`<div data-page>
-        <ocelle-page-header><h1 slot="heading">${words.PAGE_TITLE}</h1>${isReading ? nothing : html`<p slot="description">${words.PAGE_DESCRIPTION}</p>`}</ocelle-page-header>
+        <ocelle-page-header><h1 slot="heading">${words.PAGE_TITLE}</h1>${isReading ? nothing : html`<p slot="description">${words.PAGE_DESCRIPTION}</p>`}${isMosaic
+          ? html`<ocelle-button slot="actions" data-add @ocelle-button-activate=${() => this.#act({ is: 'open-form', how: 'new' })}>${words.ADD_RULE}</ocelle-button>`
+          : nothing}</ocelle-page-header>
         <div data-content>${isMosaic ? mosaic(this.#session, view, this.#act, this.#announcer()) : screenState(status, view, this.#act, this.#announcer())}</div>
       </div>
       ${modal === null

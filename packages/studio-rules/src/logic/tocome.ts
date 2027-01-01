@@ -1,12 +1,16 @@
 // What the newest data allow (specs/030 data-model.md): whether a yes, or something else that is still to come, can come.
 // Every modal and every message asks here before it says a word about it. No browser is needed.
-import type { Detail, Message, RulesView, RuleVersion, Snapshot } from '../types.ts';
-import { proposalContent, ruleContent, versionIn } from './differences.ts';
+import type { ItemKind, Message, RulesView, RuleVersion } from '../types.ts';
+import { versionIn } from './differences.ts';
+import { canGetPublicYes, isReplaced, isStillOpen, listed, readOf, versionOf, versionsIn } from './known.ts';
 import { hasLeft } from './offers.ts';
 import type { Row } from './offers.ts';
 import { needsPublicYes } from './publicreach.ts';
-import { highest, isThere, keyOf, targetOf } from './state.ts';
+import { isThere, keyOf, targetOf } from './state.ts';
 import type { ScreenSession } from './state.ts';
+
+/** What the record says of a version; the modals and tiles ask for it here, beside the words that depend on it. */
+export { canGetPublicYes, isStillOpen } from './known.ts';
 
 /**
  * In these rows no yes can come any more, whatever the version is; the last two are of the question about public projects.
@@ -17,10 +21,10 @@ const OVER: ReadonlySet<Row> = new Set<Row>([6, 7, 8, '10a', '11a']);
 const UNREAD: ReadonlySet<Row> = new Set<Row>([1, 2, 3, 4, 5, 9, 10]);
 
 /**
- * Whether a yes can still come to a waiting version, or a change to an approved one. Null: the row or the version is not known.
+ * Whether a yes can still come to a waiting version or a question, or a change to an approved one. Null: the row or the version is not known.
  * `flag`: the own flag in the question about public projects; in row 11 with an unknown project row 11a follows.
  */
-export const canCome = (kind: 'proposal' | 'rule', version: Pick<RuleVersion, 'state'> | null, row: Row | null, flag?: boolean | null): boolean =>
+export const canCome = (kind: ItemKind, version: Pick<RuleVersion, 'state'> | null, row: Row | null, flag?: boolean | null): boolean =>
   !(row !== null && OVER.has(row)) && !(row === 11 && flag === null) && (version === null || version.state === (kind === 'proposal' ? 'waiting' : 'in-force'));
 
 /**
@@ -36,89 +40,8 @@ export const hasPublicProject = (version: RuleVersion, view: RulesView): boolean
 /** Whether this approved version counts and still needs a yes for public projects. */
 const isYetToCome = (version: RuleVersion | null): boolean => needsPublicYes(version) && canCome('rule', version, null);
 
-/** Whether it has that yes or does not count any more. Only this is final. */
-const isYesOrEnd = (version: RuleVersion): boolean => version.publicApproval !== null || !canCome('rule', version, null);
-
-const NOTHING: Snapshot = { detail: null, preview: null, project: null, publicNow: {} };
-const versionOf = (detail: Detail | undefined): RuleVersion | null => versionIn({ ...NOTHING, detail: detail ?? null });
-const newestOf = (details: Detail[]): Detail | undefined => details.reduce<Detail | undefined>((a, b) => (a === undefined || b.order > a.order ? b : a), undefined);
-
-/** What was read last of an approved version. It can still have details as a waiting rule; that these are gone says nothing of it. */
-const readOf = (view: RulesView, id: string): Detail | undefined =>
-  newestOf(view.details.filter((each) => each.id === id && isThere(each) && (each.kind === 'rule' || (each.kind === 'proposal' && each.content !== 'gone'))));
-
-/** What the list of approved rules says of this version. */
-const listed = (view: RulesView, id: string): RuleVersion | undefined => ('items' in view.rules ? view.rules.items.find((each) => each.id === id) : undefined);
-
-/** Whether the list of approved rules has a newer version of the same rule. */
-const isReplaced = ({ rule, number }: RuleVersion, { rules }: RulesView): boolean => 'items' in rules && rules.items.some((each) => each.rule === rule && each.number > number);
-
-/** All versions in these details: the own one first, then those that an answer to it would touch. */
-function versionsIn(detail: Detail): RuleVersion[] {
-  const [waiting, approved] = [proposalContent({ ...NOTHING, detail }), ruleContent({ ...NOTHING, detail })];
-  const others = waiting === null ? [approved?.waiting?.version] : [waiting.inForce, ...waiting.ends.map(({ version }) => version), ...[...waiting.clashes, ...waiting.partly].map(({ other }) => other)];
-  return [waiting?.version, approved?.version, ...others].filter((each) => each != null);
-}
-
-/**
- * Notes, after each step, what was read of each version (data-model.md, "What was read of a version stays known"). Only
- * details with content and a greater number take back that it is over; a list never does.
- */
-export function noteKnown(session: ScreenSession, view: RulesView | null, before: ScreenSession): ScreenSession {
-  if (view === null) return session;
-  const [known, readRules, next] = [{ ...session.known }, { ...session.readRules }, { ...session.next }];
-  const orderOf = (key: string): number => known[key]?.order ?? -Infinity;
-  const note = (key: string, order: number, isOpen: boolean): void => {
-    if (isOpen ? order > orderOf(key) : order >= orderOf(key)) known[key] = { isOpen, order };
-  };
-  for (const { subject, action, order, outcome } of view.results) {
-    if (subject.kind === 'form' || subject.kind === 'question') continue;
-    const { kind, id } = subject;
-    const refusal = outcome.is === 'refused' ? outcome.refusal : null;
-    if (outcome.is === 'stored') note(`${action === 'give-to-public' ? 'public' : kind}:${id}`, order, false);
-    if (refusal?.why === (kind === 'rule' ? 'rule-ended' : 'answered')) note(`${kind}:${id}`, order, false);
-    if (kind === 'rule' && refusal?.why === 'newer-version' && order > Math.max(orderOf(`rule:${id}`), next[id]?.order ?? -Infinity)) next[id] = { id: refusal.next.id, order };
-  }
-  for (const detail of view.details) {
-    const { kind, id, order } = detail;
-    if (detail.content === 'gone') note(`${kind}:${id}`, order, false);
-    for (const version of versionsIn(detail)) {
-      const isApproved = version.answer !== null || (kind === 'rule' && version.id === id);
-      note(`proposal:${version.id}`, order, !isApproved && version.state === 'waiting');
-      if (!isApproved) continue;
-      readRules[version.id] = version;
-      note(`rule:${version.id}`, order, version.state === 'in-force');
-      const isFinal = isYesOrEnd(version);
-      if (isFinal || version.appliesToPublicProject) note(`public:${version.id}`, order, !isFinal);
-    }
-  }
-  if (session.noted !== view.rules && 'items' in view.rules) {
-    const top = Math.max(highest(view), ...Object.values(known).map(({ order }) => order));
-    for (const each of view.rules.items) {
-      note(`proposal:${each.id}`, top, false);
-      if (each.state !== 'in-force') note(`rule:${each.id}`, top, false);
-      if (isYesOrEnd(each)) note(`public:${each.id}`, top, false);
-    }
-    for (const each of [...view.rules.items, ...Object.values(readRules)]) if (isReplaced(each, view)) note(`rule:${each.id}`, top, false);
-  }
-  // It left its list with this step: that is newer than all that was read of it, also in the details of another rule.
-  for (const [key, left] of Object.entries(session.lists)) if (left !== null && before.lists[key] !== left) note(key, Math.max(left, orderOf(key)), false);
-  for (const [id, { id: newer, order }] of Object.entries(next)) {
-    if (newer === null || known[`rule:${newer}`]?.isOpen !== true) continue;
-    note(`rule:${id}`, Math.max(order, orderOf(`rule:${id}`), orderOf(`rule:${newer}`)), false);
-    next[id] = { id: null, order };
-  }
-  return { ...session, known, readRules, next, noted: view.rules };
-}
-
-/** Whether a waiting version can still be answered, or an approved one still counts, by all that was read of it. */
-export const isStillOpen = ({ known }: ScreenSession, kind: 'proposal' | 'rule', id: string): boolean => known[`${kind}:${id}`]?.isOpen !== false;
-
-/** Whether a yes for public projects can still come to this approved version, by the same. */
-export const canGetPublicYes = (session: ScreenSession, id: string): boolean => isStillOpen(session, 'rule', id) && session.known[`public:${id}`]?.isOpen !== false;
-
-/** The same as `canCome` in a modal of a waiting or an approved rule: where its details do not decide, what was read before does. */
-export const canComeTo = (session: ScreenSession, kind: 'proposal' | 'rule', id: string, version: RuleVersion | null, row: Row | null): boolean =>
+/** The same as `canCome` in a modal of a waiting or an approved rule, of a question, and in a form that started from one: where its details do not decide, what was read before does. */
+export const canComeTo = (session: ScreenSession, kind: ItemKind, id: string, version: RuleVersion | null, row: Row | null): boolean =>
   canCome(kind, version, row) && (!(row !== null && UNREAD.has(row)) || isStillOpen(session, kind, id));
 
 /**
@@ -134,16 +57,16 @@ export function saysYet(version: RuleVersion, session: ScreenSession, view: Rule
 
 /** Whether something is known now that a message must not contradict (data-model.md, "Messages"). */
 function isOver({ result, opens }: Message, session: ScreenSession, view: RulesView): boolean {
-  if (opens.kind === 'form' || opens.kind === 'question') return false;
-  const { id } = opens;
   const { order, outcome, action } = result;
   const isApproval = outcome.is === 'stored';
-  if (isApproval && action !== 'approve') return false;
-  // An approval is stored: from then on it is an approved rule.
+  if (opens.kind === 'question' || (isApproval && action !== 'approve' && action !== 'save')) return false;
+  // An approval is stored: from then on it is an approved rule. A save is an approval too, and only its result names the version.
   const kind = isApproval ? 'rule' : opens.kind;
+  const id = opens.kind !== 'form' ? opens.id : isApproval ? outcome.version?.id : undefined;
+  if (kind === 'form' || id === undefined) return false;
   const key = keyOf({ kind, id });
   // Any answer about the approved rule came after its approval.
-  if (isApproval && (key in session.waitingFor || key in session.handled || (session.handled[keyOf(opens)] ?? order) > order)) return true;
+  if (isApproval && (key in session.waitingFor || key in session.handled || (opens.kind !== 'form' && (session.handled[keyOf(opens)] ?? order) > order))) return true;
   const own = view.details.find((each) => keyOf(each) === key && isThere(each));
   if (hasLeft(session, key, own ?? null)) return true;
   const newest = kind === 'rule' ? readOf(view, id) : own;

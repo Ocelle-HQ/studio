@@ -70,11 +70,14 @@ export const TABS_LABEL = 'Rules';
 export const TAB_WAITING = 'Waiting for you';
 export const TAB_APPROVED = 'Approved';
 export const TAB_QUESTIONS = 'Questions';
+export const ADD_RULE = 'Add a rule';
 
 export const NOTHING_WAITS = 'Nothing waits for you';
 export const NOTHING_WAITS_MORE = 'When an agent proposes a rule, it shows up here. Until then your agents follow the rules you approved.';
 export const SEE_APPROVED = 'See approved rules';
 export const NO_APPROVED_RULES_MORE = 'Rules you approve show up here.';
+export const NO_QUESTIONS = 'No questions';
+export const NO_QUESTIONS_MORE = 'Kiblet asks here when it cannot tell if a decision record counts.';
 
 // ---- states of the whole screen, and of one list ----
 
@@ -100,6 +103,7 @@ export const TAG_CHANGE = 'Changes a rule';
 export const TAG_PUBLIC = 'Public project';
 export const TAG_CHECK = 'Check the text';
 export const TAG_NOT_ANSWERED = 'Not answered';
+export const TAG_NOT_CLEAR = 'Not clear';
 export const APPROVED_ON = 'Approved';
 /** "Private projects only": a tag, and the button that leaves it so. */
 export const ONLY_PRIVATE = 'Private projects only';
@@ -177,6 +181,7 @@ export const OTHERS_LOSE = 'The others lose the old one.';
 export const APPROVE = 'Approve';
 export const APPROVE_WITHOUT = 'Approve without the public project';
 export const WRITE_NEW = 'Write it as a new rule';
+export const CHANGE_TEXT = 'Change the text';
 export const REJECT = 'Reject';
 export const BACK = 'Back';
 export const REJECT_QUESTION = 'Reject this rule?';
@@ -185,6 +190,7 @@ export const REJECT_MORE = 'Agents do not get it. You cannot take a rejection ba
 // ---- the modal of an approved rule ----
 
 export const TITLE_APPROVED = 'Approved rule';
+export const CHANGE = 'Change';
 export const TAG_APPROVED = 'Approved';
 export const PUBLIC_PROJECTS = 'Public projects';
 export const NO_PUBLIC = 'None';
@@ -240,20 +246,20 @@ export const NEWER_COUNTS_MORE = 'It is in the tab "Approved".';
 export const VERSION_GONE = 'This version does not count any more';
 export const CANNOT_TELL_STOP = 'Studio cannot tell if it was your answer that stopped it.';
 export const CANNOT_TELL_ARRIVED = 'Studio cannot tell if your answer arrived.';
-export const READING_AGAIN = 'The rule is being read again';
 export const CANNOT_TELL = 'Studio cannot tell how it was answered.';
 export const DETAILS_READING = 'The rest is being read';
 export const DETAILS_UNREAD = 'The details could not be read';
 export const READ_AGAIN = 'Read it again';
-export const IT_CHANGED = 'This rule has changed';
 export const CHANGE_NOT_SHOWN = 'The change is in details that are not shown here.';
 export const IS_PUBLIC_NOW = 'is public now.';
 export const IS_PRIVATE_NOW = 'is private now.';
 export const IS_NOT_KNOWN_NOW = 'is not in the list of projects any more.';
 export const GO_ON = 'Go on with the new state';
 
-/** What is said in other words of a waiting rule, of an approved one, and in the question about public projects. */
+/** What is said in other words of a waiting rule, of an approved one, in the question about public projects, and of a question. */
 export const OF_WAITING = {
+  READING_AGAIN: 'The rule is being read again',
+  IT_CHANGED: 'This rule has changed',
   SIGN_IN_FIRST: 'Sign in again before you answer.',
   NO_ANSWER_MODAL: 'You can read this rule, but you cannot answer it until Kiblet runs again.',
   GONE: 'This rule no longer waits for you',
@@ -281,6 +287,13 @@ export const OF_PUBLIC: typeof OF_WAITING = {
   PREVIEW_UNREAD_ONLY: 'What public projects get could not be read',
   PREVIEW_MISSING: 'What public projects get is not here yet',
 };
+export const OF_QUESTION: typeof OF_WAITING = {
+  ...OF_WAITING,
+  READING_AGAIN: 'The record is being read again',
+  IT_CHANGED: 'This question has changed',
+  NO_ANSWER_MODAL: 'You can read this question, but you cannot answer it until Kiblet runs again.',
+  GONE: 'This question no longer waits for you',
+};
 
 // ---- how an answer went ----
 
@@ -291,6 +304,7 @@ export const NO_PROOF_MORE = 'Your answer did not count.';
 export const ANSWER_AGAIN = 'You can answer again.';
 export const LOST = 'Studio does not know if your answer arrived';
 export const LOST_MORE = 'Read the rule again to see if your answer counts.';
+export const LOST_MORE_QUESTION = 'Read the question again to see if your answer counts.';
 export const NOT_CHECKED = 'Checking it did not work.';
 export const ALREADY_ANSWERED = 'This rule was already answered';
 export const QUESTION_ANSWERED = 'This question was already answered';
@@ -306,9 +320,9 @@ export const REPLACED_ENDED = 'A rule that this one replaces does not count any 
 export const REPLACED_ENDED_MORE = 'So you cannot approve this one.';
 export const REJECT_AND_WRITE = 'You can reject it and write it as a new rule.';
 export const TOO_FEW_PLACES = 'This rule counts in fewer places than the rule it replaces';
-/** Phase 5 adds the change of where it counts. */
 export const TOO_FEW_PLACES_MORE = 'So you cannot approve it like this.';
 export const CAN_REJECT = 'You can reject it.';
+export const CAN_REJECT_OR_CHANGE = 'You can reject it, or change where it counts.';
 export const NEEDS_OWN_YES = 'Public projects need a yes of their own for this rule';
 export const CAN_APPROVE_WITHOUT = 'You can approve it without the public project. Studio asks you about public projects next.';
 export const WAIT = 'Kiblet needs a short break';
@@ -329,6 +343,11 @@ export const APPROVED_NOT_PUBLIC = `Approved. ${NOT_PUBLIC_YET}`;
 export const APPROVED_NOT_YET = `Approved. ${NOT_YET_ONE}`;
 export const STOPPED_MESSAGE = 'Stopped. No project gets it any more.';
 export const OPEN_RULE = 'Open this rule';
+export const OPEN_QUESTION = 'Open this question';
+export const ANSWERED_YES = 'Agents can now look this up as a decision.';
+export const ANSWERED_NO = 'Left out. Agents do not see it as a decision.';
+/** The answer was sent before this screen was there, so it is not known which one it was. */
+export const ANSWER_STORED = 'Your answer was stored.';
 export const REJECTED_MESSAGE = 'Rejected.';
 export const CLOSE_MESSAGE = 'Close this message';
 
@@ -348,4 +367,112 @@ export const FIELD_NAMES: ReadonlyMap<string, string> = new Map([
   ['state', 'its state'],
   ['answer', 'who answered it'],
   ['publicApproval', 'who approved it for public projects'],
+]);
+
+// ---- a question about a decision record ----
+
+export const QUESTION_TITLE = 'Is this decided?';
+/** The same when it cannot be answered any more. */
+export const QUESTION_TITLE_OVER = 'Question about a decision';
+export const DECISION_RECORD = 'Decision record';
+export const WHY_KIBLET_ASKS = 'Why Kiblet asks';
+export const DOES_NOT_GUESS = 'These words leave it open if this is decided. Kiblet does not guess.';
+export const DECISION = 'Decision';
+export const RECORD_SAYS = 'The record says';
+export const THE_RECORD = 'The record';
+export const DECISIONS = 'Decisions in it';
+export const REVISION = 'State of the file';
+export const ASKS_SINCE = 'Asks since';
+export const YES_MEANS = 'If you say yes, agents can look it up as a decision. It does not become a rule.';
+export const ONLY_ONCE = 'You cannot change your answer here afterwards.';
+export const EARLIER_TEXT = 'If you say yes, agents get this earlier text';
+export const IS_DECIDED = 'Yes, it is decided';
+export const LEAVE_OUT = 'No, leave it out';
+export const RECORD_HIDDEN_HEADING = 'This record has a character you cannot see';
+/** The fields of a question in the warning about hidden characters. */
+export const QUESTION_FIELD_NAMES: ReadonlyMap<string, string> = new Map([
+  ['title', 'the title'],
+  ['text', 'the record'],
+  ['earlierText', 'the earlier text'],
+  ['reasons', 'why Kiblet asks'],
+  ['file', 'the file'],
+  ['revision', 'the state of the file'],
+]);
+
+// ---- the form ----
+
+export const CHANGE_RULE = 'Change the rule';
+export const COUNTS_AT_ONCE = 'You write it, so it counts as soon as you save it.';
+export const PROPOSAL_GOES = 'Your version is saved and approved. The proposal goes away.';
+export const CURRENT_COUNTS = 'The current version counts until you save this one.';
+/** The first line where nothing can be saved any more. */
+export const STILL_HERE = 'What you wrote is still here.';
+/** The screen was not there when it was saved. */
+export const NOT_HERE = 'Studio does not have what you wrote.';
+export const OPEN_AGAIN = 'To change the rule, close this and open the rule again.';
+
+export const RULE_LABEL = 'The rule';
+export const RULE_HELP = 'One thing an agent must do or must not do.';
+export const WHY_HELP = 'Agents get this too.';
+export const ONE_PROJECT = 'One project';
+export const PROJECT = 'Project';
+export const IS_PUBLIC = '(public)';
+export const NOT_IN_LIST = '(not in the list any more)';
+export const ONLY_FOR_SOME = 'Only for some work or files';
+export const KINDS_LABEL = 'Kinds of work';
+export const ONE_ON_EACH_LINE = 'One on each line.';
+export const FILES_LABEL = 'Files or folders';
+export const UNFIT_KINDS = 'This project does not have this kind of work:';
+export const UNFIT_KINDS_MORE = 'Switch it off, or choose another project.';
+export const HAS_RETURN = 'This text has a carriage return, an old sign for a new line. It goes away when you change the text.';
+
+export const SAVE = 'Save and approve';
+export const SAVE_ANYWAY = 'Save it anyway';
+export const SAVE_WITHOUT = 'Save without the public project';
+export const CHECK_SAVE = 'Check if it was saved';
+export const CANCEL = 'Cancel';
+export const LOOK_FIRST = 'Look at this before you save.';
+
+export const SAVING_ENDS = 'Saving ends these rules';
+export const BOTH_COUNT_SAVED = 'That rule stays when you save, so both would count.';
+export const ASKED_AFTER_SAVING = 'Studio asks you about public projects after you save.';
+export const LOSES_BY_SAVING = 'Public projects lose a rule by saving';
+export const ONLY_OWN_GETS_SAVED = 'Only the project of this rule gets the new one when you save. The others lose the old one.';
+
+export const SAVE_ON_ITS_WAY = 'Your rule is on its way';
+export const SAVE_PROOF_MORE = 'Your rule waits until you are done there.';
+export const NOT_SAVED = 'The rule was not saved.';
+export const SAVE_AGAIN = 'You can save it again.';
+export const SAVE_LOST = 'Studio does not know if the rule was saved';
+export const SAVE_LOST_MORE = 'Check it before you go on.';
+export const SAVE_CHECKING = 'Studio is checking if the rule was saved';
+export const SAVE_NOT_TAKEN = 'Kiblet did not take the rule';
+export const SEE_FIELDS = 'The form says what is wrong.';
+export const CAN_WRITE_NEW = 'You can write it as a new rule.';
+export const CHANGE_PLACES = 'Change where it counts, then save it again.';
+export const CAN_SAVE_WITHOUT = 'You can save it without the public project. Studio asks you about public projects next.';
+export const SIGN_IN_TO_SAVE = 'Sign in again before you save.';
+export const NO_ANSWER_FORM = 'You cannot save until Kiblet runs again. What is in the form stays.';
+export const NEW_STATE_FORM = 'This is the new state. Read it before you save.';
+export const KINDS_CHANGED = 'The kinds of work of the project have changed.';
+export const COUNTS_NOW = 'The version that counts now';
+export const PROPOSAL_NOW = 'The proposal now';
+export const STATE_NOT_KNOWN_FORM = 'Studio does not know the state of this rule, so you cannot change it here:';
+export const TEXT_MISSING_FORM = 'Studio cannot show a rule that this one touches, so you cannot save now';
+
+/** What is wrong with a field. A problem that is not here gets the general sentence. */
+export const FIELD_PROBLEMS: ReadonlyMap<string, string> = new Map([
+  ['empty', 'Write something here.'],
+  ['too-long', 'This is too long.'],
+  ['too-many', 'These are too many.'],
+  ['character', 'Kiblet does not take a character in this.'],
+  ['path', 'This is not a file or folder in the project.'],
+  ['kinds', 'The project does not have this kind of work.'],
+  ['too-long-in-total', 'All parts of the rule together are too long.'],
+  ['nothing-new', 'Nothing here is different from the version that counts now.'],
+]);
+export const FIELD_PROBLEM = 'Kiblet does not take this.';
+export const EMPTY_FIELDS: ReadonlyMap<string, string> = new Map([
+  ['text', 'Write the rule.'],
+  ['reason', 'Write why.'],
 ]);

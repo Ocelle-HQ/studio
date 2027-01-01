@@ -14,6 +14,8 @@ export type Row = number | '10a' | '11a';
 export interface Offer {
   row: Row;
   actions: Action[];
+  /** The rule can be changed: "Change the text" or "Change" opens the form. */
+  canChange?: boolean;
 }
 
 /** A text of another rule that a yes touches and that the host does not have. */
@@ -25,7 +27,7 @@ function textMissing({ ends, clashes, partly }: ProposalDetail): boolean {
 }
 
 /** Whether the details on the screen are the new state that a refusal speaks of (row 5). */
-function answersRefusal({ result }: Standing, { shown, agreed }: ScreenSession): boolean {
+function answersRefusal({ result }: Standing, { shown, agreed }: Pick<ScreenSession, 'shown' | 'agreed'>): boolean {
   const detail = shown?.detail ?? null;
   if (!isThere(detail)) return false;
   if (detail.order > result.order) return true;
@@ -45,21 +47,30 @@ function isChanged({ shown, agreed }: ScreenSession, why: Refusal['why'] | undef
   return agreed !== null && !sameItem(shown, agreed);
 }
 
+/** Rows 1 to 6: the last answer or save, and the state of the screen. `ofLoss`: what can be done when nobody knows what came of it. */
+function firstRow({ waitingFor, status, shown, agreed }: ScreenSession, key: string, standing: Standing | null, ofLoss: Action[]): Offer | null {
+  if (key in waitingFor) return { row: 1, actions: [] };
+  const isSignedOut = standing?.result.outcome.is === 'signed-out' && !standing.signedInAgain;
+  if (status === 'signed-out' || isSignedOut) return { row: 2, actions: ['sign-in'] };
+  if (status !== 'ready') return { row: 3, actions: [] };
+  if (standing === null || standing.isOver) return null;
+  const why = refusalOf(standing.result)?.why;
+  if (isLost(standing.result)) return { row: 4, actions: ofLoss };
+  if (NEW_STATE.has(why) && !answersRefusal(standing, { shown, agreed })) return { row: 5, actions: readAgain(shown?.detail ?? null) };
+  return why === 'rule-ended' ? { row: 6, actions: ['write-new'] } : null;
+}
+
+/** "Read it again", if it is not being read. */
+const readAgain = (detail: Detail | null): Action[] => (detail?.content === 'reading' ? [] : ['read-again']);
+
 /** The rows of the table that say nothing about a certain kind of item: up to 11, of the public-projects modal up to 10. Null: none of them is true. */
 function commonRow(session: ScreenSession, item: Item, standing: Standing | null): Offer | null {
   const key = keyOf(item);
-  if (key in session.waitingFor) return { row: 1, actions: [] };
   const { shown } = session;
-  const isSignedOut = standing?.result.outcome.is === 'signed-out' && !standing.signedInAgain;
-  if (session.status === 'signed-out' || isSignedOut) return { row: 2, actions: ['sign-in'] };
-  if (session.status !== 'ready') return { row: 3, actions: [] };
   const detail = shown?.detail ?? null;
-  const again: Action[] = detail?.content === 'reading' ? [] : ['read-again'];
-  const isActive = standing !== null && !standing.isOver;
-  const why = isActive ? refusalOf(standing.result)?.why : undefined;
-  if (isActive && isLost(standing.result)) return { row: 4, actions: again };
-  if (isActive && NEW_STATE.has(why) && !answersRefusal(standing, session)) return { row: 5, actions: again };
-  if (why === 'rule-ended') return { row: 6, actions: ['write-new'] };
+  const first = firstRow(session, key, standing, readAgain(detail));
+  if (first !== null) return first;
+  const why = standing === null || standing.isOver ? undefined : refusalOf(standing.result)?.why;
   if (why === 'answered' || why === 'question-answered' || proposalContent(shown)?.version.answer != null) return { row: 7, actions: [] };
   const isStored = standing?.result.outcome.is === 'stored';
   // An approved rule stays in its list when it was given to public projects.
@@ -107,6 +118,43 @@ function publicRow(session: ScreenSession): Offer {
   return { row: 15, actions: ['give-to-public'] };
 }
 
+/** The rows of the form (data-model.md, the column F and "Cases of the form"). */
+function formRow(session: ScreenSession, rule: string | null, isChecking: boolean): Offer {
+  const { shown } = session;
+  const key = keyOf({ kind: 'form', rule });
+  const form = session.forms[key];
+  const standing = session.standing[key] ?? null;
+  const first = firstRow(session, key, standing, form?.isChecking === true ? [] : ['check-save']);
+  if (first !== null) return first;
+  const base = form?.base ?? null;
+  // A save from before the screen: it is not known which version this one would belong to, so it can only be closed.
+  if (base === null && rule !== null) return { row: 15, actions: [] };
+  const detail = shown?.detail ?? null;
+  if (base !== null) {
+    const over = endOf(session, base);
+    if (over !== null) return { row: over, actions: ['write-new'] };
+    if (detail === null || detail.content === 'reading') return { row: 9, actions: [] };
+    if (!hasContent(detail)) return { row: 10, actions: ['read-again'] };
+  }
+  const why = standing === null ? undefined : refusalOf(standing.result)?.why;
+  if (isChanged(session, why)) return { row: 11, actions: ['go-on'] };
+  const isEnded = why === 'replaced-not-in-force';
+  const [waiting, approved] = [proposalContent(shown), ruleContent(shown)];
+  if ((waiting !== null && textMissing(waiting)) || approved?.waiting?.version === null) return { row: 13, actions: isEnded ? ['write-new'] : [] };
+  if (isChecking) return { row: 15, actions: ['save-anyway', 'back'] };
+  return { row: 15, actions: [isEnded ? 'write-new' : why === 'separate-yes' ? 'save-without' : 'save'] };
+}
+
+/** Rows 7, 8 and 12 of the form: the version that it started from cannot be changed any more. */
+function endOf(session: ScreenSession, base: Item): 7 | 8 | 12 | null {
+  const detail = session.shown?.detail ?? null;
+  const version = versionIn(session.shown);
+  const isRule = base.kind === 'rule';
+  if (!isRule && version !== null && version.answer !== null) return 7;
+  if (detail?.content === 'gone' || hasLeft(session, keyOf(base), detail)) return 8;
+  return version !== null && version.state !== (isRule ? 'in-force' : 'waiting') ? 12 : null;
+}
+
 /** What a refusal takes away from rows 12 to 15, and what it adds in rows 13 to 15. */
 function afterRefusal({ row, actions }: Offer, why: Refusal['why'] | undefined, isProposal: boolean): Offer {
   if (why !== 'replaced-not-in-force' && why !== 'reach' && why !== 'separate-yes') return { row, actions };
@@ -119,15 +167,20 @@ function afterRefusal({ row, actions }: Offer, why: Refusal['why'] | undefined, 
 /** The first row that is true for the open modal; null if no modal is open. */
 export function offers(session: ScreenSession): Offer | null {
   const { modal, shown } = session;
+  if (modal?.is === 'form') return formRow(session, modal.rule, modal.step === 'check-characters');
   const item = openItem(session);
-  if (modal === null || modal.is === 'form' || item === null) return null;
+  if (modal === null || item === null) return null;
   const standing = standingOf(session);
   const common = commonRow(session, item, standing);
   if (common !== null) return common;
+  if (item.kind === 'question') return { row: 15, actions: ['answer-yes', 'answer-no'] };
   const isReading = modal.is === 'public' || modal.step === 'read';
   const [waiting, approved] = [proposalContent(shown), ruleContent(shown)];
   const offer =
     modal.is === 'public' ? publicRow(session) : waiting !== null ? proposalRow(session, waiting, !isReading) : approved !== null ? ruleRow(approved, !isReading) : null;
   if (offer === null) return { row: 10, actions: ['read-again'] };
-  return isReading ? afterRefusal(offer, standing === null ? undefined : refusalOf(standing.result)?.why, waiting !== null) : offer;
+  if (!isReading) return offer;
+  const why = standing === null ? undefined : refusalOf(standing.result)?.why;
+  const next = afterRefusal(offer, why, waiting !== null);
+  return modal.is === 'item' && next.row === 15 && why !== 'replaced-not-in-force' ? { ...next, canChange: true } : next;
 }

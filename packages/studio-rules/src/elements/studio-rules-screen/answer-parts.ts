@@ -27,7 +27,7 @@ export interface ModalParts {
 }
 
 /** A state in words: its heading, and what follows. */
-type Said = readonly [heading: string, more: Part];
+export type Said = readonly [heading: string, more: Part];
 
 /** The reason of the refusal that stands for the open item. */
 export function whyOf(session: Pick<ScreenSession, 'modal' | 'standing'>): Refusal['why'] | undefined {
@@ -35,15 +35,15 @@ export function whyOf(session: Pick<ScreenSession, 'modal' | 'standing'>): Refus
   return standing === null || standing.isOver ? undefined : refusalOf(standing.result)?.why;
 }
 
-const seconds = (count: number): string => (count < 90 ? words.inSeconds(count) : words.inMinutes(Math.ceil(count / 60)));
+export const seconds = (count: number): string => (count < 90 ? words.inSeconds(count) : words.inMinutes(Math.ceil(count / 60)));
 
 export const answeredBy = ({ yes, by, at }: Answer, view: RulesView): Part =>
   html`${yes ? words.APPROVED_BY : words.REJECTED_BY} ${exactText(by)}, ${dateText(at, view.now, view.timeZone)}.`;
 
-const ANSWERS: readonly Action[] = ['approve', 'approve-without', 'stop', 'give-to-public', 'reject'];
+const ANSWERS: readonly Action[] = ['approve', 'approve-without', 'stop', 'give-to-public', 'reject', 'answer-yes', 'answer-no'];
 
-/** What a result says, in the modal and in a message. `offered`: the actions of the modal; null in a message, which has none. */
-export function resultSays(result: Result, view: RulesView, offered: readonly Action[] | null = null): Said {
+/** What a result says, in the modal and in a message. `offered`: the actions of the modal; null in a message, which has none. `canChange`: the modal offers to change the rule. */
+export function resultSays(result: Result, view: RulesView, offered: readonly Action[] | null = null, canChange = false): Said {
   const { outcome } = result;
   // What the person can do is said only where it is offered.
   const isOffered = (...needed: Action[]): boolean => offered === null || needed.every((each) => offered.includes(each));
@@ -51,7 +51,7 @@ export function resultSays(result: Result, view: RulesView, offered: readonly Ac
   if (outcome.is === 'proof') return [words.PROOF, html`${words.PROOF_MORE}`];
   if (outcome.is === 'no-proof') return [words.NO_PROOF, html`${words.NO_PROOF_MORE}${canAnswer ? html` ${words.ANSWER_AGAIN}` : nothing}`];
   if (outcome.is === 'signed-out' || outcome.is === 'not-stored') return [words.NOTHING_STORED, canAnswer ? html`${words.ANSWER_AGAIN}` : nothing];
-  if (isLost(result)) return [words.LOST, html`${outcome.is === 'not-checked' ? html`${words.NOT_CHECKED} ` : nothing}${words.LOST_MORE}`];
+  if (isLost(result)) return [words.LOST, html`${outcome.is === 'not-checked' ? html`${words.NOT_CHECKED} ` : nothing}${result.subject.kind === 'question' ? words.LOST_MORE_QUESTION : words.LOST_MORE}`];
   const refusal = refusalOf(result);
   switch (refusal?.why) {
     case 'answered':
@@ -67,7 +67,7 @@ export function resultSays(result: Result, view: RulesView, offered: readonly Ac
     case 'replaced-not-in-force':
       return [words.REPLACED_ENDED, html`${words.REPLACED_ENDED_MORE}${isOffered('reject', 'write-new') ? html` ${words.REJECT_AND_WRITE}` : nothing}`];
     case 'reach':
-      return [words.TOO_FEW_PLACES, html`${words.TOO_FEW_PLACES_MORE}${isOffered('reject') ? html` ${words.CAN_REJECT}` : nothing}`];
+      return [words.TOO_FEW_PLACES, html`${words.TOO_FEW_PLACES_MORE}${isOffered('reject') ? html` ${canChange ? words.CAN_REJECT_OR_CHANGE : words.CAN_REJECT}` : nothing}`];
     case 'separate-yes':
       return [words.NEEDS_OWN_YES, isOffered('approve-without') ? html`${words.CAN_APPROVE_WITHOUT}` : nothing];
     case 'wait':
@@ -150,7 +150,7 @@ function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVi
     case 4:
     case 5:
       if (shown?.detail?.content === 'unread') return [words.DETAILS_UNREAD, nothing];
-      return shown?.detail?.content === 'reading' ? [words.READING_AGAIN, nothing] : null;
+      return shown?.detail?.content === 'reading' ? [of.READING_AGAIN, nothing] : null;
     case '10a': {
       const version = versionOf(session);
       const yes = publicYesInForce(version);
@@ -170,7 +170,7 @@ function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVi
       // Without the parts about a yes nothing else shows what is new.
       const [state, name] = stateSays(ownVersion(session), of);
       return [
-        words.IT_CHANGED,
+        of.IT_CHANGED,
         html`${isOpen ? of.IT_CHANGED_MORE : words.OF_APPROVED.IT_CHANGED_MORE}
         ${isOpen ? nothing : html`<div>${state} ${name}</div>`}
         ${isOpen && changed.length === 0 && !isVisible() ? html`<div>${words.CHANGE_NOT_SHOWN}</div>` : nothing}
@@ -190,8 +190,12 @@ function rowSays(row: Row, session: ScreenSession, view: RulesView, of: Of, isVi
   }
 }
 
+/** One notice. Another `key` makes a new one, which is announced. */
+export const notice = ([heading, more]: Said, key: string, tone: 'neutral' | 'warning', row: Row): Part =>
+  html`${keyed(key, html`<ocelle-notice announce tone=${tone} data-row=${row}><strong slot="heading">${heading}</strong>${more === nothing ? nothing : html`<div>${more}</div>`}</ocelle-notice>`)}`;
+
 /** The number of what the row is about, so that a second one of the same kind is announced too (plan D15). */
-function rowKey(row: Row, { shown }: ScreenSession, result: Result | undefined): string {
+export function rowKey(row: Row, { shown }: ScreenSession, result: Result | undefined): string {
   if (row === 10 || row === 11 || row === 14) return [row, shown?.detail?.order, shown?.preview?.order].join();
   // That a second reading begins, and that it failed.
   if (row === 4 || row === 5) return [row, result?.order, shown?.detail?.content].map(String).join();
@@ -211,7 +215,7 @@ function hiddenHere(row: Row, session: ScreenSession, result: Result | undefined
   const isStateShown = session.modal?.is === 'public' && (row === 12 || (row === 11 && !isOpenState(session)));
   const names = [...(row === 11 ? changedProjects(session).map(({ name }) => name) : []), ...(isNamed ? [version?.project?.name ?? ''] : [])];
   const marked = [...(by.some(isHidden) ? ['answer'] : []), ...(row === '10a' && isHidden(publicYesInForce(version)?.by ?? '') ? ['publicApproval'] : []), ...(names.some(isHidden) ? ['project'] : []), ...(isStateShown && isHidden(version?.state ?? '') ? ['state'] : [])];
-  return warning({ marked, unmarked: [] });
+  return warning({ marked, unmarked: [] }, openItem(session)?.kind === 'question' ? words.RECORD_HIDDEN_HEADING : words.HIDDEN_HEADING);
 }
 
 /** The notices about the last answer and about the state of the item. `isNamed`: the first line names the rule's project. */
@@ -221,15 +225,13 @@ export function answerState(session: ScreenSession, view: RulesView, of: Of, isV
   const { row, actions } = offer;
   const standing = standingOf(session);
   const result = standing === null || standing.isOver || standing.result.outcome.is === 'stored' ? undefined : standing.result;
-  const notice = ([heading, more]: Said, key: string, tone: 'neutral' | 'warning'): Part =>
-    html`${keyed(key, html`<ocelle-notice announce tone=${tone} data-row=${row}><strong slot="heading">${heading}</strong>${more === nothing ? nothing : html`<div>${more}</div>`}</ocelle-notice>`)}`;
   const said = rowSays(row, session, view, of, isVisible);
   // Rows 1 to 3 are about the screen or an answer that is out; the last result is said again after them.
   // What the details say of an answer, or that the item is gone, takes the place of the last result.
   const isHeld = row === 1 || row === 2 || row === 3 || row === 8 || (row === 7 && said !== null);
   const told = isHeld ? undefined : result;
-  const about = told === undefined ? nothing : notice(resultSays(told, view, actions), `result ${told.order}`, 'warning');
-  return html`${hiddenHere(row, session, told, isNamed)}${about}${said === null ? nothing : notice(said, rowKey(row, session, result), row === 1 || row === 9 ? 'neutral' : 'warning')}`;
+  const about = told === undefined ? nothing : notice(resultSays(told, view, actions, offer.canChange), `result ${told.order}`, 'warning', row);
+  return html`${hiddenHere(row, session, told, isNamed)}${about}${said === null ? nothing : notice(said, rowKey(row, session, result), row === 1 || row === 9 ? 'neutral' : 'warning', row)}`;
 }
 
 /** What the person went on with, if it is of this version: after a refusal for a newer one it is of the one before. */
@@ -244,15 +246,23 @@ export function confirmation(question: string, version: RuleVersion, more: Part 
 }
 
 type Variant = 'primary' | 'secondary' | 'quiet';
-const BUTTONS: readonly (readonly [Action, string, Variant])[] = [
+/** The ways into the form are no presses: `change` is offered beside the actions. */
+type Button = Action | 'change';
+const BUTTONS: readonly (readonly [Button, string, Variant])[] = [
   ['approve', words.APPROVE, 'primary'],
   ['approve-without', words.APPROVE_WITHOUT, 'primary'],
+  ['save', words.SAVE, 'primary'],
+  ['save-anyway', words.SAVE_ANYWAY, 'primary'],
+  ['save-without', words.SAVE_WITHOUT, 'primary'],
+  ['check-save', words.CHECK_SAVE, 'primary'],
+  ['answer-yes', words.IS_DECIDED, 'primary'],
+  ['answer-no', words.LEAVE_OUT, 'secondary'],
   ['go-on', words.GO_ON, 'primary'],
   ['read-again', words.READ_AGAIN, 'primary'],
   ['sign-in', words.SIGN_IN_AGAIN, 'primary'],
   ['give-to-public', words.GIVE_TO_PUBLIC, 'primary'],
-  // Phase 5 connects this one to the form.
   ['write-new', words.WRITE_NEW, 'primary'],
+  ['change', words.CHANGE_TEXT, 'secondary'],
   ['ask-public', words.GIVE_TO_PUBLIC, 'secondary'],
   ['reject', words.REJECT, 'quiet'],
   ['stop', words.STOP, 'quiet'],
@@ -263,10 +273,14 @@ const BUTTONS: readonly (readonly [Action, string, Variant])[] = [
 
 /** The actions of the row. Keyed: a button that has the focus must never become another one, such as "Go on" becoming "Approve". */
 export function buttons(session: ScreenSession, act: Act): Part {
-  const offered = offers(session)?.actions ?? [];
+  const { actions = [], canChange = false } = offers(session) ?? {};
+  const offered: readonly Button[] = canChange ? [...actions, 'change'] : actions;
+  const isRule = openItem(session)?.kind === 'rule';
+  const activate = (button: Button): void => act(button === 'change' || button === 'write-new' ? { is: 'open-form', how: button } : { is: 'press', action: button });
   return html`${repeat(
-    BUTTONS.filter(([action]) => offered.includes(action)),
-    ([action]) => action,
-    ([action, name, variant]) => html`<ocelle-button slot="footer" data-action=${action} variant=${variant} @ocelle-button-activate=${() => act({ is: 'press', action })}>${name}</ocelle-button>`,
+    BUTTONS.filter(([button]) => offered.includes(button)),
+    ([button]) => button,
+    ([button, name, variant]) =>
+      html`<ocelle-button slot="footer" data-action=${button} variant=${variant} @ocelle-button-activate=${() => activate(button)}>${button === 'change' && isRule ? words.CHANGE : name}</ocelle-button>`,
   )}`;
 }

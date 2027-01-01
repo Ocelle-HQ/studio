@@ -1,15 +1,17 @@
-// The results of the answers (specs/030 data-model.md "Results", "When a settled result stops deciding"): what a new one
+// The results of the answers about an item (specs/030 data-model.md "Results", "When a settled result stops deciding"): what a new one
 // does, and what ends it. No browser is needed.
-import type { Answer, Detail, Message, Result, RulesStatus, RulesView, RuleVersion, Sent } from '../types.ts';
-import { hasContent, proposalContent, versionIn } from './differences.ts';
+import type { Answer, Detail, Message, Result, RulesStatus, RulesView, RuleVersion, Sent, Snapshot, Subject } from '../types.ts';
+import { hasContent, proposalContent, questionContent, versionIn } from './differences.ts';
 import type { Item } from './differences.ts';
 import { withoutOld, withoutThis } from './messages.ts';
 import { offers } from './offers.ts';
 import { needsPublicYes, publicYesInForce, reachOf } from './publicreach.ts';
-import { isLost, isThere, keyOf, NEW_STATE, NOTHING_AWAITED, nextOf, openItem, refusalOf, standingOf, tilesOf, without } from './state.ts';
+import { isLost, isThere, keyOf, NEW_STATE, NOTHING_AWAITED, nextOf, openItem, openSubject, refusalOf, standingOf, tilesOf, without } from './state.ts';
 import type { Followed, ScreenSession, Standing } from './state.ts';
 
 export const LISTS = [['proposal', 'proposals'], ['rule', 'rules'], ['question', 'questions']] as const;
+
+const snapshotOf = (detail: Detail | null): Snapshot => ({ detail, preview: null, project: null, publicNow: {} });
 
 /** The text and the rule of an item that was not answered here: from the open modal, else its tile, also one that is gone. */
 export function namesOf(session: ScreenSession, { kind, id }: Item, view: RulesView): { text: string; rule: string | null } {
@@ -18,9 +20,9 @@ export function namesOf(session: ScreenSession, { kind, id }: Item, view: RulesV
   const tab = LISTS.find(([each]) => each === kind)?.[1] ?? 'proposals';
   const tile = [...session.tiles, ...session.around, ...tilesOf(tab, view)].find((each) => each.kind === kind && each.id === id);
   const detail = view.details.find((each) => each.kind === kind && each.id === id) ?? null;
-  const read = versionIn({ detail, preview: null, project: null, publicNow: {} });
-  const shown = isOpen ? (session.last?.version ?? session.given) : null;
-  return { text: shown?.text ?? tile?.text ?? read?.text ?? '', rule: shown?.rule ?? tile?.rule ?? read?.rule ?? null };
+  const read = versionIn(snapshotOf(detail));
+  const shown = isOpen ? (session.last !== null && 'version' in session.last ? session.last.version : session.given) : null;
+  return { text: shown?.text ?? tile?.text ?? read?.text ?? questionContent(snapshotOf(detail))?.title ?? '', rule: shown?.rule ?? tile?.rule ?? read?.rule ?? null };
 }
 
 /** Whether public projects lose something with "Approve", as the modal shows it. */
@@ -30,8 +32,8 @@ export function isLoss(session: ScreenSession, isWithout = false): boolean {
 }
 
 /** The question about public projects takes the place of the open modal. */
-const asking = (version: RuleVersion, takenAway: boolean, answer: Answer | null): Pick<ScreenSession, 'modal' | 'given' | 'shown' | 'agreed' | 'last' | 'awaited'> => ({
-  modal: { is: 'public', version: version.id, after: 'approve', takenAway, answer },
+export const asking = (version: RuleVersion, takenAway: boolean, answer: Answer | null, after: 'approve' | 'save' = 'approve'): Pick<ScreenSession, 'modal' | 'given' | 'shown' | 'agreed' | 'last' | 'awaited'> => ({
+  modal: { is: 'public', version: version.id, after, takenAway, answer },
   given: version,
   shown: null,
   agreed: null,
@@ -41,7 +43,7 @@ const asking = (version: RuleVersion, takenAway: boolean, answer: Answer | null)
 
 /** A stored answer: the modal closes, or asks about public projects next (US4-3), and a short message follows. */
 function takeStored(session: ScreenSession, sent: Followed, result: Result, isOpen: boolean): ScreenSession {
-  const message: Message = { subject: result.subject, opens: result.subject, about: sent.about, result };
+  const message: Message = { subject: result.subject, opens: result.subject, about: sent.about, result, ...(sent.yes === undefined ? {} : { yes: sent.yes }) };
   const version = result.outcome.is === 'stored' ? result.outcome.version : null;
   // The question about public projects says the rest.
   const isAsking = isOpen && session.modal?.is === 'item' && result.action === 'approve' && needsPublicYes(version);
@@ -50,28 +52,36 @@ function takeStored(session: ScreenSession, sent: Followed, result: Result, isOp
   return isOpen ? { ...next, modal: null } : next;
 }
 
-export function takeResult(session: ScreenSession, result: Result, view: RulesView, isFirst: boolean): ScreenSession {
-  const { subject, outcome } = result;
+/** What is kept of an answer when its result is there. One that nobody waited for here is taken as it is. */
+export const followed = (known: Followed | undefined, result: Result, other: Pick<Followed, 'about' | 'rule' | 'takenAway'>): Followed =>
+  known === undefined
+    ? { action: result.action, sentAt: -Infinity, state: null, signedOut: true, ...other, result }
+    : { action: known.action, sentAt: known.sentAt, about: known.about, state: known.state, signedOut: known.signedOut, rule: known.rule, takenAway: known.takenAway, ...(known.yes === undefined ? {} : { yes: known.yes }), result };
+
+/** The result takes the place of what was known of this answer before. */
+export const withoutBefore = (session: ScreenSession, key: string, order: number): ScreenSession => ({
+  ...session,
+  handled: { ...session.handled, [key]: order },
+  waitingFor: without(session.waitingFor, key),
+  standing: without(session.standing, key),
+  unsure: without(session.unsure, key),
+  messages: withoutOld(session.messages, key),
+  later: withoutOld(session.later, key),
+});
+
+/** Whether it says something new: it was not handled, and is not older than the answer that is out. */
+export const isNew = ({ handled, waitingFor }: ScreenSession, { order }: Result, key: string): boolean => order > Math.max(handled[key] ?? -Infinity, waitingFor[key]?.sentAt ?? -Infinity);
+
+/** A new result of an answer about an item; what came of a save is in `saves.ts`. */
+export function takeResult(session: ScreenSession, result: Result, subject: Item, view: RulesView, isFirst: boolean): ScreenSession {
+  const { outcome } = result;
   const key = keyOf(subject);
-  const waiting = session.waitingFor[key];
-  if (result.order <= Math.max(session.handled[key] ?? -Infinity, waiting?.sentAt ?? -Infinity)) return session;
+  if (!isNew(session, result, key)) return session;
   const item = openItem(session);
   const isOpen = item !== null && keyOf(item) === key;
-  const { text, rule } = subject.kind === 'form' ? { text: '', rule: subject.rule } : namesOf(session, subject, view);
-  // A result that nobody waits for here is taken as it is.
-  const known = waiting ?? session.standing[key];
-  const sent: Followed = known
-    ? { action: known.action, sentAt: known.sentAt, about: known.about, state: known.state, signedOut: known.signedOut, rule: known.rule, takenAway: known.takenAway, result }
-    : { action: result.action, sentAt: -Infinity, about: text, state: null, signedOut: true, rule, takenAway: isOpen && isLoss(session), result };
-  const next: ScreenSession = {
-    ...session,
-    handled: { ...session.handled, [key]: result.order },
-    waitingFor: without(session.waitingFor, key),
-    standing: without(session.standing, key),
-    unsure: without(session.unsure, key),
-    messages: withoutOld(session.messages, key),
-    later: withoutOld(session.later, key),
-  };
+  const { text, rule } = namesOf(session, subject, view);
+  const sent = followed(session.waitingFor[key] ?? session.standing[key], result, { about: text, rule, takenAway: isOpen && isLoss(session) });
+  const next = withoutBefore(session, key, result.order);
   const newer = nextOf(result);
   const opens = newer ?? subject;
   const message: Message = { subject, opens, about: sent.about, result };
@@ -102,6 +112,22 @@ function endsWith({ result, isOver }: Standing, detail: Detail): boolean {
   return result.outcome.is === 'stored' && hasContent(detail);
 }
 
+/** Whether these details show that the item still waits for this answer: then a lost one was not stored. */
+function stillWaits(detail: Detail, action: Sent['action']): boolean {
+  const version = versionIn(snapshotOf(detail));
+  if (detail.kind === 'question') return hasContent(detail);
+  if (version === null) return false;
+  if (detail.kind === 'proposal') return version.state === 'waiting' && version.answer === null;
+  return version.state === 'in-force' && (action !== 'give-to-public' || needsPublicYes(version));
+}
+
+/** The loss has ended without an answer: that is said now, in the modal and in the message that is there. */
+function notStored(session: ScreenSession, key: string, standing: Standing): ScreenSession {
+  const result: Result = { ...standing.result, outcome: { is: 'not-stored' } };
+  const told = (messages: Message[]): Message[] => messages.map((each) => (keyOf(each.subject) === keyOf(result.subject) && each.result.order === result.order ? { ...each, result } : each));
+  return { ...session, standing: { ...session.standing, [key]: { ...standing, result, isShown: false } }, messages: told(session.messages), later: told(session.later) };
+}
+
 /** Drops the results that newer details end, with their messages. After a loss the details can show that it counts as done. */
 export function settle(session: ScreenSession, view: RulesView): ScreenSession {
   let next = session;
@@ -109,10 +135,14 @@ export function settle(session: ScreenSession, view: RulesView): ScreenSession {
     const detail = view.details.find((each) => keyOf(each) === key && endsWith(standing, each));
     if (detail === undefined) continue;
     const { result } = standing;
+    if (isLost(result) && stillWaits(detail, standing.action)) {
+      next = notStored(next, key, standing);
+      continue;
+    }
     next = { ...next, standing: without(next.standing, key), messages: withoutThis(next.messages, result), later: withoutThis(next.later, result) };
     if (!isLost(result)) continue;
     if (detail.content === 'gone') next = { ...next, unsure: { ...next.unsure, [key]: standing.action } };
-    const version = versionIn({ detail, preview: null, project: null, publicNow: {} });
+    const version = versionIn(snapshotOf(detail));
     if (next.modal?.is === 'public' && keyOf({ kind: 'rule', id: next.modal.version }) === key && publicYesInForce(version) !== null) {
       next = takeStored(next, standing, { ...result, outcome: { is: 'stored', version } }, true);
     }
@@ -144,17 +174,19 @@ export function noteStatus(session: ScreenSession, status: RulesStatus): ScreenS
   };
 }
 
+/** The message of a result that decides, if it does not have one. */
+export function withMessage(session: ScreenSession, { result, about }: Standing, opens: Subject): ScreenSession {
+  if ([...session.messages, ...session.later].some((each) => each.result.order === result.order)) return session;
+  return { ...session, later: [...session.later, { subject: result.subject, opens, about, result }] };
+}
+
 /** What closing a modal does to the result that it showed; one that it could not show gets its message (US3-8). */
 export function leave(session: ScreenSession, item: Item): ScreenSession {
   const key = keyOf(item);
   const standing = session.standing[key];
   if (standing === undefined || standing.isOver || standing.result.outcome.is === 'stored') return session;
   const { result } = standing;
-  if (!standing.isShown) {
-    if ([...session.messages, ...session.later].some((each) => each.result.order === result.order)) return session;
-    const message: Message = { subject: result.subject, opens: item, about: standing.about, result };
-    return { ...session, later: [...session.later, message] };
-  }
+  if (!standing.isShown) return withMessage(session, standing, item);
   const { is } = result.outcome;
   const why = refusalOf(result)?.why;
   const isDone = is === 'no-proof' || is === 'not-stored' || why === 'wait' || why === 'something-else' || (is === 'signed-out' && standing.signedInAgain);
@@ -166,11 +198,11 @@ export function leave(session: ScreenSession, item: Item): ScreenSession {
   };
 }
 
-/** Notes that the open modal shows the result that stands for its item. */
+/** Notes that the open modal shows the result that stands for its item, or for the form. */
 export function noteShown(session: ScreenSession): ScreenSession {
-  const item = openItem(session);
+  const subject = openSubject(session);
   const standing = standingOf(session);
   const row = offers(session)?.row ?? 0;
-  if (item === null || standing === null || standing.isShown || row === 1 || row === 3 || (row === 2 && standing.result.outcome.is !== 'signed-out')) return session;
-  return { ...session, standing: { ...session.standing, [keyOf(item)]: { ...standing, isShown: true } } };
+  if (subject === null || standing === null || standing.isShown || row === 1 || row === 3 || (row === 2 && standing.result.outcome.is !== 'signed-out')) return session;
+  return { ...session, standing: { ...session.standing, [keyOf(subject)]: { ...standing, isShown: true } } };
 }
