@@ -11,7 +11,7 @@
 // Run: node --test tooling/speckit/test/story-test-exit.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -476,36 +476,6 @@ test('mission-shell: svelte-check 2307 records module-not-found for a relative s
     [`${MS_TEST}/logic/b.test.ts`]: { exit: 2, signals: ['missing-package'] },
   });
   assert.match(out, /svelte-check: packages\/mission-shell\/test\/logic\/a\.test\.ts exit 2 .*\.\.\/\.\.\/src\/core\/nope/);
-});
-
-// specs/032 FR-017 (plan D8): a workspace member's deep path in a test file's own import. The member is installed as
-// pnpm does (packages/mission-shell/node_modules/@moes-media/mission-ui, a link to packages/mission-ui); the TS2307 and
-// the logic import error record module-not-found with the subpath's candidates in the member's directory, while the
-// deep path of a package that is not installed stays missing-package.
-test('mission-shell: a TS2307 and a logic import error of a workspace member\'s deep path record module-not-found with the member\'s candidates (FR-017)', () => {
-  const d = msRepo({ 'packages/mission-ui/package.json': JSON.stringify({ name: '@moes-media/mission-ui', private: true }) });
-  mkdirSync(join(d, MS, 'node_modules/@moes-media'), { recursive: true });
-  symlinkSync('../../../mission-ui', join(d, MS, 'node_modules/@moes-media/mission-ui'));
-  const deep = '@moes-media/mission-ui/src/contract/settings/index';
-  stubs(d, {
-    diags: [
-      diag('test/logic/a.test.ts', 2307, `Cannot find module '${deep}' or its corresponding type declarations.`),
-      diag('test/logic/b.test.ts', 2307, "Cannot find module 'story-absent-pkg/sub' or its corresponding type declarations."),
-    ],
-    report: [
-      { file: 'test/logic/a.test.ts', status: 'failed', message: `Cannot find package '${deep}' imported from ${join(d, MS, 'test/logic/a.test.ts')}` },
-      { file: 'test/logic/b.test.ts', status: 'failed', message: `Cannot find package 'story-absent-pkg/sub' imported from ${join(d, MS, 'test/logic/b.test.ts')}` },
-    ],
-  });
-  const { r, out, result } = msRun(d);
-  assert.equal(r.status, 2, out);
-  const a = `${MS_TEST}/logic/a.test.ts`;
-  const candidates = ['packages/mission-ui/src/contract/settings/index', 'packages/mission-ui/src/contract/settings/index.ts', 'packages/mission-ui/src/contract/settings/index.tsx', 'packages/mission-ui/src/contract/settings/index/index.ts'];
-  const err = { specifier: deep, importer: a, candidates };
-  assert.deepEqual(tools(result)?.svelte_check?.files?.[a], { exit: 2, signals: ['module-not-found'], module_errors: [err] });
-  assert.deepEqual(tools(result)?.logic?.files?.[a], { exit: 2, signals: ['module-not-found'], module_errors: [err] });
-  assert.deepEqual(tools(result)?.svelte_check?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: ['missing-package'] });
-  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`]?.signals, ['missing-package']);
 });
 
 for (const [name, file, code] of [
