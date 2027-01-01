@@ -59,7 +59,7 @@ tests 3 to 7 fail on the red commit (plan.md, "Test approach").
   `docs(op-019): record test evidence`, signed off.
   Prerequisites: T003.
   Adds: `ops/019-sonar-generated-exclusions/evidence/test-scripts.md`.
-- [ ] T005 [US1] Record the external SonarCloud evidence (plan.md "Test approach", step 4): when the pull request
+- [X] T005 [US1] Record the external SonarCloud evidence (plan.md "Test approach", step 4): when the pull request
   exists, its SonarCloud analysis link and whether `types.generated.ts`, `fixtures.generated.ts` and `elements.d.ts`
   are absent from it; until then, "not run: no pull request yet". Read-only: no GitHub or SonarCloud state is
   changed. Commit `docs(op-019): record SonarCloud evidence`, signed off.
