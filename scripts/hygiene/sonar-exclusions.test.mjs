@@ -36,29 +36,72 @@ const MARKER_B = ['do', 'not', 'edit'].join(' ');
 
 // ---- properties reader ---------------------------------------------------------------------------------------------
 
+const PROPS_SPACE = new Set([' ', '\t', '\f']);
+
+/** Undoes the escapes of a Java-properties key or value: `\uXXXX`, `\t`, `\n`, `\r`, `\f`, and `\x` for any other x. */
+function unescapeProperty(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] !== '\\' || i + 1 === s.length) { out += s[i]; continue; }
+    const c = s[++i];
+    if (c === 'u') {
+      const hex = s.slice(i + 1, i + 5);
+      if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new Error(`malformed \\uXXXX escape in ${JSON.stringify(s)}`);
+      out += String.fromCharCode(Number.parseInt(hex, 16));
+      i += 4;
+    } else out += { t: '\t', n: '\n', r: '\r', f: '\f' }[c] ?? c;
+  }
+  return out;
+}
+
 /**
- * A Java-properties subset: `#`/`!` comments, blank lines, `key=value` or `key: value` (trimmed), `\` continuation
- * joined first. Each entry carries `commentAbove`, the comment lines directly above it with no blank line between.
+ * The Java-properties format as `java.util.Properties.load` reads it (Sonar reads the file that way): `#`/`!` comment
+ * lines, blank lines, `\` continuation joined first (leading whitespace of the next line dropped). The key ends at the
+ * first unescaped `=`, `:` or whitespace; whitespace and at most one `=` or `:` after it are skipped; key and value are
+ * unescaped. Each entry carries `commentAbove`, the comment lines directly above it with no blank line between.
  */
 function readProperties(text) {
-  const physical = text.split(/\r?\n/);
+  const physical = text.split(/\r\n|\r|\n/);
+  const stripLead = (s) => s.replace(/^[ \t\f]+/, '');
   const logical = [];
   for (let i = 0; i < physical.length; i++) {
-    let line = physical[i];
+    let line = stripLead(physical[i]);
     const start = i + 1;
-    const isComment = /^\s*[#!]/.test(line);
-    while (!isComment && /(^|[^\\])(\\\\)*\\$/.test(line) && i + 1 < physical.length) {
-      line = line.slice(0, -1) + physical[++i].replace(/^\s+/, '');
+    const isComment = /^[#!]/.test(line);
+    while (!isComment && /(^|[^\\])(\\\\)*\\$/.test(line)) {
+      line = line.slice(0, -1);
+      if (i + 1 >= physical.length) break;
+      line += stripLead(physical[++i]);
     }
     logical.push({ text: line, line: start });
   }
   const entries = [];
   let comments = [];
   for (const { text: raw, line } of logical) {
-    if (/^\s*$/.test(raw)) { comments = []; continue; }
-    if (/^\s*[#!]/.test(raw)) { comments.push(raw.trim()); continue; }
-    const m = /^\s*([^=:\s]+)\s*[=:]\s*(.*)$/.exec(raw);
-    if (m) entries.push({ key: m[1].trim(), value: m[2].trim(), line, commentAbove: comments.join('\n') });
+    if (raw === '') { comments = []; continue; }
+    if (/^[#!]/.test(raw)) { comments.push(raw.trim()); continue; }
+    let keyEnd = 0;
+    let valueStart = raw.length;
+    let hasSeparator = false;
+    let escaped = false;
+    for (; keyEnd < raw.length; keyEnd++) {
+      const c = raw[keyEnd];
+      if (!escaped && (c === '=' || c === ':')) { valueStart = keyEnd + 1; hasSeparator = true; break; }
+      if (!escaped && PROPS_SPACE.has(c)) { valueStart = keyEnd + 1; break; }
+      escaped = c === '\\' ? !escaped : false;
+    }
+    for (; valueStart < raw.length; valueStart++) {
+      const c = raw[valueStart];
+      if (PROPS_SPACE.has(c)) continue;
+      if (!hasSeparator && (c === '=' || c === ':')) { hasSeparator = true; continue; }
+      break;
+    }
+    entries.push({
+      key: unescapeProperty(raw.slice(0, keyEnd)),
+      value: unescapeProperty(raw.slice(valueStart)),
+      line,
+      commentAbove: comments.join('\n'),
+    });
     comments = [];
   }
   return entries;
