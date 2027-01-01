@@ -1,0 +1,60 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 3,
+  "base": "bcc3fa2c09d96ee0b0e051256b4942b8880feb5a",
+  "head": "daacb70a1579fcfc72990f6114c34a7266c57996",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I, II; plan D2, D8-D10; research R2. Reviewed git diff bcc3fa2c..daacb70a. All External tools logic lives in mission-shell src/settings/ (external-tools.ts, subjects.ts, session.ts), the unit research R2 assigns it: decode first with 030's decodeIntentPayload (external-tools.ts intent), capability and offerAction checks before every entry point, host calls only through 030's safe* wrappers in host-settings.ts with the injected ShellHost, late answers through core/late-results.ts. grep for setTimeout, setInterval, localStorage, Date.now and Math.random over src/settings/*.ts finds nothing (no timers, no storage, no clock). The controller reaches the session only through the optional SettingsPort members (syncToolsVisit in shell-controller.ts, called after show, offerChanged, setClient and at creation; no visit while the route waits for the offer, FR-033) and puts toolsView() in the snapshot only while the visit is shown. src/controller imports mission-ui by import type only (settings-port.ts: IntentName from the root, ExternalToolsView from the deep logic path; snapshot.ts: ExternalToolsView), as D2 and execution receipt 4 settled. mission-ui gains only the types module src/logic/external-tools-types.ts, whose sole import is a type import of ../contract/settings/index.js; mission-ui does not import mission-shell. No screen, view or Svelte file changes in this phase (MissionShell.svelte still creates the session as before; the screen and its wiring are phase 4). One addition beyond the design table, SettingsPort.toolsRoute, stays inside the controller-session boundary; see ARCH-001 (note)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; FR-030 (030 surface consumed unchanged). git diff --name-only bcc3fa2c..daacb70a -- contracts crates apps vendor Cargo.toml pnpm-workspace.yaml pnpm-lock.yaml packages/*/package.json packages/mission-ui/src/contract packages/mission-shell/src/core packages/mission-shell/src/ui packages/mission-shell/src/shell.ts packages/mission-shell/src/testing.ts packages/mission-ui/src/index.ts packages/mission-ui/custom-elements.json packages/mission-ui/test prints nothing. SC-008 rerun by me: merge base 650f6fc8a14ddf4d0241255f8a35c1b4977e75a1, git diff --name-only 650f6fc8...HEAD -- contracts/ packages/mission-ui/src/contract/ packages/mission-shell/src/core/host.ts prints nothing. No event name, manifest entry, Rust struct, fixture or host port changes. The positional destructuring of 030's tables (external-tools.ts:59-67, subjects.ts:8-9) maps each name to the value it names in packages/mission-ui/src/contract/settings/constants.ts (CAPABILITIES, FAILURE_CODES, DECODE_CODES, INTENT_NAMES, ACTIONS, AVAILABILITIES, SCAN_STATES, SCOPES, SOURCE_KINDS, SUBJECT_NAMES), follows the precedent of 030's host-settings.ts:44-45, and a reorder upstream would turn the phase tests red: they assert the literal values (grep counts 37, 8 and 17 literal hits in settings-tools-intents, -session and -stale)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan.md Phases row 3 and tasks.md T052, T030-T035. tdd-check.json: status pass, red commit 89f24497 exit 1, head_exit 0, problems []; the changed files equal the row's Touches list plus tasks.md and the phase evidence. The optional SettingsPort members keep the phase 1 and 2 fake ports compiling without amending those tests (evidence.md, FR-004, SC-003). Phase 4 can start from this head without hidden work: SettingsPort.intent and decodeDiagnostics exist for the intent table and openDiagnostics (T039, T044), settings.tools is in the snapshot for the screen, and the remaining wiring (MissionShell passing inDevelopment, rendering the screen in place of the placeholder) is listed in evidence.md as phase 4 work and is in phase 4's Touches. data-model 'Session-internal state' asks one LateResults per mount; the session creates one by default and the view creates one session per mount, so phase 4 need not pass it. Earlier note phase-2 ARCH-002 (content-focus trigger wider than a section switch) is untouched by this phase and stays a note; not repeated."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "docs/development-workflow.md; plan Project Structure. No workspace member, package.json, export map, lockfile, generated artifact (src/generated/elements.d.ts, custom-elements.json) or vendored pin changes (diff above; pnpm manifest:check exit 0, 'typings ... is current'). mission-ui has no exports field, so the deep path @moes-media/mission-ui/src/logic/external-tools-types resolves like 030's deep contract path. The extended settings-module-graph.test.ts asserts in both directions: session.ts reaches external-tools.ts, subjects.ts and core/late-results.ts at runtime, never ui/, controller/, .svelte, mission-ui logic/ or elements/, and the only runtime deep edge is contract/settings/index; the four shell files reach the view types type-only; the types module has no runtime edge. npm run hygiene exit 0 with sync-check in sync."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; constitution VIII. No-I/O gate probed by me with stdin cases (no file written): npx eslint -c eslint.no-io.config.mjs --stdin --stdin-filename packages/mission-shell/src/settings/probe.ts flags fetch (no-restricted-globals, exit 1) and passes a ShellHost type import (exit 0); it does not flag setTimeout (exit 0), so 'no timers' in src/settings rests on reading, confirmed by grep above. Shell layering (eslint.config.mjs, allowTypeImports for mission-ui in src/{core,controller,intents}) was probed in execution receipt 3 and its config is unchanged; pnpm lint exit 0. The settings-literal rule (plan Constraints) for the new src/settings modules has no executing check: the data-driven gate passes 'tools.observe' and 'capability-missing' in a src/settings stdin probe (exit 0), and 030's settings-surface.test.ts scans a fixed file list that does not name them. A scan of mine with the surface test's own vocabulary and literal scanner (scratch script, constants.ts loaded by node type stripping) finds no 030 literal in subjects.ts, session.ts or settings-port.ts, and in external-tools.ts only 'test', 'browse', 'unknown' and 'kind', which are this mission's own view vocabulary (data-model RowFailure.kind, RowState.pending, SavedLocations) that coincide with 030 words; see ARCH-002 (note). The decode-first, refusal, stale and one-patch rules have Node tests with positive controls (evidence.md T031, red on assertions only)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Run by me on daacb70a, clean tree, node v22.24.0 (engine wants 22.22.2, warning only), pnpm 11.18.0: pnpm --filter @moes-media/mission-shell test:logic exit 0 (34 files, 806 tests, 030's settings-surface.test.ts included and unamended); pnpm --filter @moes-media/mission-shell typecheck exit 0 (svelte-check 0 errors, 0 warnings); pnpm lint exit 0; pnpm lint:no-io exit 0; pnpm lint:data-driven exit 0; pnpm manifest:check exit 0; pnpm test:scripts exit 0 (1591 pass, 0 fail); npm run hygiene exit 0 (0 findings). Not run: browser, frame, Storybook and visual projects (this phase has no supplementary or frame test, plan row 3 '-'; @spec-kitty/elements absent). The External tools flow is not mounted in the shell until phase 4, so no end-to-end check of this phase exists yet. contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json unchanged."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The implemented SettingsPort differs from the data-model's SettingsPort table without the design artifact saying so: the External tools members are optional (a port without them compiles and the controller silently skips the call), and a member toolsRoute(tool) carries the route's tool on entry and on in-section route changes. The data-model table lists enterTools, leaveTools, projectChanged, intent, decodeDiagnostics and toolsView as plain members and has no member for the route's tool, which ExternalToolsView.expandTool (FR-041) needs. The choice is recorded only in reviews/phase-3/evidence.md.",
+      "evidence": "packages/mission-shell/src/controller/settings-port.ts (enterTools? to toolsView?, toolsRoute?); packages/mission-shell/src/controller/shell-controller.ts syncToolsVisit; specs/029-shell-settings-tools/data-model.md 'SettingsPort' table and 'Session transitions'; reviews/phase-3/evidence.md T052.",
+      "remedy": "Record toolsRoute(tool) and the optional-member rule (why, and that the real session implements every member) in data-model.md's SettingsPort table and Session transitions, so phase 4 and #14 read the interface the code has. Not blocking: the member is internal, crosses no package or contract boundary and is covered by settings-tools-session.test.ts and the composition tests."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The plan's constraint 'settings literals only from mission-ui contract/settings/ (lint:data-driven)' has no executing check over the new src/settings modules. The data-driven gate does not inspect settings vocabulary, and 030's literal scan lists fixed files that do not include external-tools.ts, subjects.ts or session.ts. Today the modules comply (only 029 view-vocabulary homonyms appear), so a later edit that spells, for example, 'tools.observe' there would pass every gate.",
+      "evidence": "stdin probe: npx eslint -c eslint.data-driven.config.mjs --stdin --stdin-filename packages/mission-shell/src/settings/probe.ts with 'tools.observe' and 'capability-missing' exit 0; packages/mission-shell/test/logic/settings-surface.test.ts 'no phase 4 shell source spells a settings literal' it.each list; plan.md Constraints; research.md R2 Rationale.",
+      "remedy": "Add a 029-owned Node check (for example in settings-module-graph.test.ts, without amending 030's settings-surface.test.ts) that scans src/settings/{session,subjects,external-tools}.ts and src/controller/settings-port.ts for 030 vocabulary literals with an explicit allow-list of this mission's own view words ('test', 'browse', 'unknown', 'kind'), with a planted positive control; or state in plan.md Constraints that the rule is enforced by review only for these files."
+    }
+  ]
+}

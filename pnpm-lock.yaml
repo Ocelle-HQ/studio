@@ -128,6 +128,12 @@ importers:
       '@moes-media/mission-ui':
         specifier: workspace:*
         version: link:../mission-ui
+      '@ocelle/elements':
+        specifier: workspace:*
+        version: link:../../vendor/ocelle/elements
+      '@ocelle/tokens':
+        specifier: workspace:*
+        version: link:../../vendor/ocelle/tokens
       svelte:
         specifier: 5.60.2
         version: 5.60.2(@typescript-eslint/types@8.75.0)

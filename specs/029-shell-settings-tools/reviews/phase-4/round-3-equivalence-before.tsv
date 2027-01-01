@@ -1,0 +1,257 @@
+test/logic/settings-module-graph.test.ts	settings literals: the External tools modules spell none (plan Constraints) > controller/settings-port.ts spells no settings literal	passed	1
+test/logic/settings-module-graph.test.ts	settings literals: the External tools modules spell none (plan Constraints) > settings/external-tools.ts spells no settings literal	passed	1
+test/logic/settings-module-graph.test.ts	settings literals: the External tools modules spell none (plan Constraints) > settings/session.ts spells no settings literal	passed	1
+test/logic/settings-module-graph.test.ts	settings literals: the External tools modules spell none (plan Constraints) > settings/subjects.ts spells no settings literal	passed	1
+test/logic/settings-module-graph.test.ts	settings literals: the External tools modules spell none (plan Constraints) > the scan finds a planted settings literal and passes the allow-listed view words (positive control)	passed	8
+test/logic/settings-module-graph.test.ts	settings module graph (research R1, R2) > the walk skips type-only edges and follows runtime ones (planted), then the session graph holds	passed	10
+test/logic/settings-module-graph.test.ts	settings module graph: the External tools logic modules in mission-ui > external-tools-copy.ts reaches only itself and 030’s contract runtime modules	passed	4
+test/logic/settings-module-graph.test.ts	settings module graph: the External tools logic modules in mission-ui > external-tools-row.ts reaches only itself and 030’s contract runtime modules	passed	4
+test/logic/settings-module-graph.test.ts	settings module graph: the External tools logic modules in mission-ui > neither spells an intent name, a capability, a scope or the location field parts; the copy table no tool id	passed	3
+test/logic/settings-module-graph.test.ts	settings module graph: the External tools logic modules in mission-ui > the copy table reaches 030’s rules at runtime (viewingImpact)	passed	1
+test/logic/settings-module-graph.test.ts	settings module graph: the External tools logic modules in mission-ui > the row model reaches 030’s constants and rules at runtime (intent details, offerAction)	passed	2
+test/logic/settings-module-graph.test.ts	settings module graph: the External tools modules > the session reaches external-tools.ts, subjects.ts and the late-result helper at runtime, and the view types never	passed	7
+test/logic/settings-module-graph.test.ts	settings module graph: the External tools modules > the view types are reached type-only by their deep path, from the session and from the controller	passed	10
+test/logic/settings-navigation.test.ts	Back and Forward (US1 AS2, AS7; FR-032) > a navigation intent with a settings href enters Settings	passed	5
+test/logic/settings-navigation.test.ts	Back and Forward (US1 AS2, AS7; FR-032) > an intent arriving outside Settings clears the return point	passed	7
+test/logic/settings-navigation.test.ts	Back and Forward (US1 AS2, AS7; FR-032) > host routes step through the same places with no notification; Back clears, Forward sets a new return point	passed	13
+test/logic/settings-navigation.test.ts	closing Settings (US1 AS1, AS4, AS6; FR-005, FR-031) > a deep link with no earlier destination closes to the default destination (US1 AS4)	passed	18
+test/logic/settings-navigation.test.ts	closing Settings (US1 AS1, AS4, AS6; FR-005, FR-031) > close outside Settings does nothing	passed	4
+test/logic/settings-navigation.test.ts	closing Settings (US1 AS1, AS4, AS6; FR-005, FR-031) > close returns to the return destination with a push and clears the return point	passed	9
+test/logic/settings-navigation.test.ts	closing Settings (US1 AS1, AS4, AS6; FR-005, FR-031) > the Settings action while pressed closes like the back item	passed	6
+test/logic/settings-navigation.test.ts	entering Settings (US1, FR-005, FR-032) > from every destination: settings layout, a push, and the previous destination as the return point	passed	71
+test/logic/settings-navigation.test.ts	entering Settings (US1, FR-005, FR-032) > from the project picker (no project): close goes back to the picker, labelled projects (FR-031b)	passed	11
+test/logic/settings-navigation.test.ts	entering Settings (US1, FR-005, FR-032) > section moves inside Settings keep the return point and its token	passed	6
+test/logic/settings-navigation.test.ts	entering Settings (US1, FR-005, FR-032) > the Settings action enters at the landing section, and is pressed only in Settings (FR-031a)	passed	8
+test/logic/settings-navigation.test.ts	null client and project state (FR-007, research R4) > a project section without a project falls back to the landing section with one replace	passed	10
+test/logic/settings-navigation.test.ts	null client and project state (FR-007, research R4) > a settings destination is exempt from the desktop null-client coercion; other routes are not	passed	5
+test/logic/settings-navigation.test.ts	null client and project state (FR-007, research R4) > with a project open, the project sections are kept	passed	4
+test/logic/settings-navigation.test.ts	route notifications (FR-002, FR-003, FR-006) > a canonical host route is not announced; each coercion is one replace	passed	8
+test/logic/settings-navigation.test.ts	route notifications (FR-002, FR-003, FR-006) > a host callback that sets the route it was told causes no second notification and no loop (US1 AS3)	passed	5
+test/logic/settings-navigation.test.ts	route notifications (FR-002, FR-003, FR-006) > navigate to a section that is not offered lands on the landing section with one push	passed	3
+test/logic/settings-navigation.test.ts	the capability wait (FR-033, US2 AS7) > a settings route waits: settings layout, loading, no action, no notification	passed	11
+test/logic/settings-navigation.test.ts	the capability wait (FR-033, US2 AS7) > once resolved to an empty offer, the default destination is shown with one replace	passed	5
+test/logic/settings-navigation.test.ts	the capability wait (FR-033, US2 AS7) > once resolved with the section offered, the route is shown with no notification, resolved once	passed	9
+test/logic/settings-navigation.test.ts	the capability wait (FR-033, US2 AS7) > once resolved without the section, the landing section is shown with one replace	passed	5
+test/logic/settings-navigation.test.ts	the capability wait (FR-033, US2 AS7) > routes outside Settings never wait, and leaving drops the pending route	passed	10
+test/logic/settings-offer.test.ts	sectionOffer (FR-007, FR-008, FR-011) > each section needs its own capability	passed	4
+test/logic/settings-offer.test.ts	sectionOffer (FR-007, FR-008, FR-011) > every capability, a project and in-development sections: every section, in sidebar order	passed	1
+test/logic/settings-offer.test.ts	sectionOffer (FR-007, FR-008, FR-011) > in-development sections off (the live default): External tools only	passed	2
+test/logic/settings-offer.test.ts	sectionOffer (FR-007, FR-008, FR-011) > no capability: nothing is offered	passed	2
+test/logic/settings-offer.test.ts	sectionOffer (FR-007, FR-008, FR-011) > no project open: the project group is not offered	passed	1
+test/logic/settings-offer.test.ts	the offer in the controller (FR-008) > asks the port with the project state and the in-development switch (default off)	passed	4
+test/logic/settings-offer.test.ts	the offer in the controller (FR-008) > setClient recomputes the offer, and a section no longer offered falls back with one replace	passed	10
+test/logic/settings-offer.test.ts	the offer in the controller (FR-008) > the Settings action is mounted only for a resolved, non-empty offer	passed	12
+test/logic/settings-offer.test.ts	the offer in the controller (FR-008) > with no port the offer is empty: no action, and a settings route falls back to the default destination (US2 AS5)	passed	10
+test/logic/settings-offer.test.ts	the section-to-capability table > has one row per section, in sidebar order, with its capability, project need and in-development flag	passed	1
+test/logic/settings-surface.test.ts	settings surface: guards > FR-009: host-settings.ts, late-results.ts and mission-ui rules.ts never mention the host label	passed	3
+test/logic/settings-surface.test.ts	settings surface: guards > SC-003 (mount half): no Shell.svelte, src/ui/** or src/controller/** source references a settings entry point	passed	2
+test/logic/settings-surface.test.ts	settings surface: guards > SC-003: the pre-existing ShellHost members and safe* wrappers keep their signatures	passed	14
+test/logic/settings-surface.test.ts	settings surface: no phase 4 shell source spells a settings literal (ARCH-013) > src/client/settings-fixture.ts spells no settings literal	passed	1
+test/logic/settings-surface.test.ts	settings surface: no phase 4 shell source spells a settings literal (ARCH-013) > src/core/host.ts spells no settings literal	passed	1
+test/logic/settings-surface.test.ts	settings surface: no phase 4 shell source spells a settings literal (ARCH-013) > src/core/late-results.ts spells no settings literal	passed	1
+test/logic/settings-surface.test.ts	settings surface: no phase 4 shell source spells a settings literal (ARCH-013) > src/settings/host-settings.ts spells no settings literal	passed	1
+test/logic/settings-surface.test.ts	settings surface: no phase 4 shell source spells a settings literal (ARCH-013) > src/shell.ts spells no settings literal	passed	1
+test/logic/settings-surface.test.ts	settings surface: no phase 4 shell source spells a settings literal (ARCH-013) > src/testing.ts spells no settings literal	passed	1
+test/logic/settings-surface.test.ts	settings surface: no phase 4 shell source spells a settings literal (ARCH-013) > the scanner sees quoted and template literals and skips comments	passed	1
+test/logic/settings-surface.test.ts	settings surface: no phase 4 shell source spells a settings literal (ARCH-013) > the vocabulary is collected from the constants module	passed	8
+test/logic/settings-surface.test.ts	settings surface: src/shell.ts re-exports exactly the plan D12 names > each value is a function of its module	passed	9
+test/logic/settings-surface.test.ts	settings surface: src/shell.ts re-exports exactly the plan D12 names > pins the names, their modules and type-only clauses for the types	passed	53
+test/logic/settings-tools-intents.test.ts	decode first (FR-020) > a relative test candidate ./bin/git is invalid-value (test) on the row, with no host call	passed	5
+test/logic/settings-tools-intents.test.ts	decode first (FR-020) > a relative test candidate bin/git is invalid-value (test) on the row, with no host call	passed	5
+test/logic/settings-tools-intents.test.ts	decode first (FR-020) > a relative test candidate git is invalid-value (test) on the row, with no host call	passed	5
+test/logic/settings-tools-intents.test.ts	decode first (FR-020) > any other undecodable detail is refused with no host call and nothing shown	passed	4
+test/logic/settings-tools-intents.test.ts	decodeDiagnostics (FR-039) > decodes with 030's decoder: a tool, no tool, or null	passed	5
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a browse answered host-failed: on the row, announced once, browsed unchanged, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a browse answered malformed-answer: on the row, announced once, browsed unchanged, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a browse answered not-available: on the row, announced once, browsed unchanged, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a browse answered not-permitted: on the row, announced once, browsed unchanged, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a rescan answered host-failed: a rescan notice, announced once, the inventory kept, no row failure	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a rescan answered malformed-answer: a rescan notice, announced once, the inventory kept, no row failure	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a rescan answered not-available: a rescan notice, announced once, the inventory kept, no row failure	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a rescan answered not-permitted: a rescan notice, announced once, the inventory kept, no row failure	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a reset answered host-failed: on the row, announced once, not reset, no reads, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a reset answered invalid-scope: on the row, announced once, not reset, no reads, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a reset answered invalid-value: on the row, announced once, not reset, no reads, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a reset answered malformed-answer: on the row, announced once, not reset, no reads, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a reset answered malformed-patch: on the row, announced once, not reset, no reads, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a reset answered not-available: on the row, announced once, not reset, no reads, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a reset answered not-permitted: on the row, announced once, not reset, no reads, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a reset answered unknown-field: on the row, announced once, not reset, no reads, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > a reset answered unknown-tool: on the row, announced once, not reset, no reads, no notice	passed	6
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > an apply answered host-failed: on the row, announced once, not applied, no reads, no notice	passed	7
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > an apply answered invalid-scope: on the row, announced once, not applied, no reads, no notice	passed	7
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > an apply answered invalid-value: on the row, announced once, not applied, no reads, no notice	passed	7
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > an apply answered malformed-answer: on the row, announced once, not applied, no reads, no notice	passed	7
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > an apply answered malformed-patch: on the row, announced once, not applied, no reads, no notice	passed	7
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > an apply answered not-available: on the row, announced once, not applied, no reads, no notice	passed	7
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > an apply answered not-permitted: on the row, announced once, not applied, no reads, no notice	passed	7
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > an apply answered unknown-field: on the row, announced once, not applied, no reads, no notice	passed	7
+test/logic/settings-tools-intents.test.ts	every code a host can cause, per request kind (FR-038 placement, FR-022, SC-009) > an apply answered unknown-tool: on the row, announced once, not applied, no reads, no notice	passed	7
+test/logic/settings-tools-intents.test.ts	one device patch at a time (FR-040) > while a patch is pending no Apply or Reset on any row is sent; its success is placed and the reads follow	passed	14
+test/logic/settings-tools-intents.test.ts	refusals without a host call (FR-024) > OQ-1: without tools.edit-path a location patch is refused, while Test still calls the host	passed	5
+test/logic/settings-tools-intents.test.ts	refusals without a host call (FR-024) > a patch that is not one location field of a known row is refused	passed	2
+test/logic/settings-tools-intents.test.ts	refusals without a host call (FR-024) > a row's permitted actions refuse what the row does not list	passed	4
+test/logic/settings-tools-intents.test.ts	refusals without a host call (FR-024) > a tool the shown inventory has no row for is refused	passed	2
+test/logic/settings-tools-intents.test.ts	refusals without a host call (FR-024) > nothing is sent outside a visit	passed	2
+test/logic/settings-tools-intents.test.ts	refusals without a host call (FR-024) > the dashboard capability set refuses every mutating or probing intent and shows nothing	passed	5
+test/logic/settings-tools-intents.test.ts	repeats of a pending request (FR-021) > Browse and Rescan send one request while pending	passed	4
+test/logic/settings-tools-intents.test.ts	repeats of a pending request (FR-021) > Test of the same candidate sends one request; a new candidate supersedes it and its answer alone is applied	passed	15
+test/logic/settings-tools-intents.test.ts	row results placed on the row (FR-038 placement, SC-009) > a browse: success becomes browsed with a new seq; cancelled shows and announces nothing; a failure is on the row	passed	7
+test/logic/settings-tools-intents.test.ts	row results placed on the row (FR-038 placement, SC-009) > a rescan failure is a screen notice and announced	passed	4
+test/logic/settings-tools-intents.test.ts	row results placed on the row (FR-038 placement, SC-009) > a successful test with an available observation	passed	2
+test/logic/settings-tools-intents.test.ts	row results placed on the row (FR-038 placement, SC-009) > a test answered host-failed	passed	5
+test/logic/settings-tools-intents.test.ts	row results placed on the row (FR-038 placement, SC-009) > a test answered malformed-answer	passed	5
+test/logic/settings-tools-intents.test.ts	row results placed on the row (FR-038 placement, SC-009) > a test answered not-available	passed	5
+test/logic/settings-tools-intents.test.ts	row results placed on the row (FR-038 placement, SC-009) > a test answered not-permitted	passed	5
+test/logic/settings-tools-intents.test.ts	row results placed on the row (FR-038 placement, SC-009) > apply invalid-value and other patch codes; a reset failure	passed	7
+test/logic/settings-tools-intents.test.ts	the shell's Apply check (FR-018) > a failed apply keeps the accepted test: the failure is on the row, announced once, and Apply can be sent again	passed	6
+test/logic/settings-tools-intents.test.ts	the shell's Apply check (FR-018) > a newer test of the tool issued since the accepted one refuses it	passed	3
+test/logic/settings-tools-intents.test.ts	the shell's Apply check (FR-018) > a relative candidate refused by the decode is a newer failed test: the earlier accepted test no longer allows it	passed	3
+test/logic/settings-tools-intents.test.ts	the shell's Apply check (FR-018) > a successful apply uses up the accepted test: applying the same location again needs a new test	passed	5
+test/logic/settings-tools-intents.test.ts	the shell's Apply check (FR-018) > a test answered with an observation that is not available, a failed test and an automatic test do not allow it	passed	3
+test/logic/settings-tools-intents.test.ts	the shell's Apply check (FR-018) > no accepted test: refused, nothing shown	passed	4
+test/logic/settings-tools-intents.test.ts	the shell's Apply check (FR-018) > only the exact candidate of the accepted test	passed	2
+test/logic/settings-tools-session.test.ts	a project change while External tools is shown (FR-035, FR-036; edge case "the open project changes") > a pending browse continues across the change	passed	4
+test/logic/settings-tools-session.test.ts	a project change while External tools is shown (FR-035, FR-036; edge case "the open project changes") > an Apply of a location tested under the old project is refused; a new available test under the new project allows it (FR-018)	passed	7
+test/logic/settings-tools-session.test.ts	a project change while External tools is shown (FR-035, FR-036; edge case "the open project changes") > clears accepted tests, pending tests and the pending rescan, and reads again under the new binding	passed	13
+test/logic/settings-tools-session.test.ts	announcements as data (FR-022) > at most 16, oldest dropped, seq increasing across the mount; emptied on entry	passed	6
+test/logic/settings-tools-session.test.ts	announcements as data (FR-022) > test-not-available and test-automatic carry the test answer observation and no label; test-available names the tool	passed	3
+test/logic/settings-tools-session.test.ts	entry reads (FR-035) > an entry before the capabilities resolve reads once they resolve	passed	5
+test/logic/settings-tools-session.test.ts	entry reads (FR-035) > enterTools reads the inventory and the snapshot once each, under the binding, and shows loading until they answer	passed	12
+test/logic/settings-tools-session.test.ts	entry reads (FR-035) > re-entry reads both again	passed	4
+test/logic/settings-tools-session.test.ts	entry reads (FR-035) > the dashboard capability set: no device scope, so the saved value is unknown (US3 AS8)	passed	2
+test/logic/settings-tools-session.test.ts	entry reads (FR-035) > with no binding the reads carry no project identity	passed	4
+test/logic/settings-tools-session.test.ts	entry reads (FR-035) > without settings.read no snapshot is read and the saved value is unknown	passed	4
+test/logic/settings-tools-session.test.ts	the Diagnostics link (FR-016) > true only with diagnostics.read and in-development sections	passed	4
+test/logic/settings-tools-session.test.ts	the newest issued inventory is shown (FR-036, US4 AS7) > a rescan answer shows its inventory and announces rescan-done	passed	5
+test/logic/settings-tools-session.test.ts	the newest issued inventory is shown (FR-036, US4 AS7) > a rescan issued before the inventory now shown is ignored and not announced, though it ends its pending state	passed	5
+test/logic/settings-tools-session.test.ts	the route tool (FR-041) > a route change before the first inventory moves the tool without applying it early	passed	4
+test/logic/settings-tools-session.test.ts	the route tool (FR-041) > a tool that is not a known tool expands nothing; re-entry starts again at 0	passed	5
+test/logic/settings-tools-session.test.ts	the route tool (FR-041) > is applied on the first accepted inventory, then on each route change; later inventories change nothing	passed	9
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > a later inventory read that fails with host-failed keeps the inventory shown and adds a notice, not announced	passed	6
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > a later inventory read that fails with malformed-answer keeps the inventory shown and adds a notice, not announced	passed	6
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > a later inventory read that fails with not-available keeps the inventory shown and adds a notice, not announced	passed	6
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > a later inventory read that fails with not-permitted keeps the inventory shown and adds a notice, not announced	passed	6
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > a snapshot read failure host-failed is a read-snapshot notice, not announced; the saved value stays unknown	passed	5
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > a snapshot read failure malformed-answer is a read-snapshot notice, not announced; the saved value stays unknown	passed	5
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > a snapshot read failure not-available is a read-snapshot notice, not announced; the saved value stays unknown	passed	5
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > a snapshot read failure not-permitted is a read-snapshot notice, not announced; the saved value stays unknown	passed	5
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > empty for an accepted inventory with scan state never	passed	2
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > error with the read-inventory notice when the first inventory read fails with host-failed (FR-038)	passed	4
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > error with the read-inventory notice when the first inventory read fails with malformed-answer (FR-038)	passed	4
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > error with the read-inventory notice when the first inventory read fails with not-available (FR-038)	passed	4
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > error with the read-inventory notice when the first inventory read fails with not-permitted (FR-038)	passed	4
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > loading while the first inventory answer is held, then ready	passed	4
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > with view state error the notice stays the inventory error when the snapshot read then fails with host-failed (data-model "Session transitions")	passed	8
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > with view state error the notice stays the inventory error when the snapshot read then fails with malformed-answer (data-model "Session transitions")	passed	8
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > with view state error the notice stays the inventory error when the snapshot read then fails with not-available (data-model "Session transitions")	passed	5
+test/logic/settings-tools-session.test.ts	the view state (FR-035, FR-015) > with view state error the notice stays the inventory error when the snapshot read then fails with not-permitted (data-model "Session transitions")	passed	8
+test/logic/settings-tools-session.test.ts	visit reset on enterTools (data-model "Session transitions") > entry empties the announcements, every row and the notice, and restarts expandSeq; patchPending is kept	passed	12
+test/logic/settings-tools-stale.test.ts	Apply in the SC-005 session cases (FR-018) > A to B with a newer test issued: A refused; once B is answered available, B alone is sent	passed	4
+test/logic/settings-tools-stale.test.ts	Apply in the SC-005 session cases (FR-018) > patch pending: no second patch	passed	1
+test/logic/settings-tools-stale.test.ts	Apply in the SC-005 session cases (FR-018) > test failed, or answered with an observation that is not available: no patch	passed	3
+test/logic/settings-tools-stale.test.ts	Apply in the SC-005 session cases (FR-018) > test pending: no patch	passed	3
+test/logic/settings-tools-stale.test.ts	answers after their visit ended (SPEC-3-05, FR-022) > a device patch answer clears patchPending only: no counter, no announcement, no reads	passed	3
+test/logic/settings-tools-stale.test.ts	answers after their visit ended (SPEC-3-05, FR-022) > a patch pending across visits blocks the next visit until it settles, which then changes no row	passed	6
+test/logic/settings-tools-stale.test.ts	answers after their visit ended (SPEC-3-05, FR-022) > a previous visit's test answer arriving in the next visit changes nothing	passed	3
+test/logic/settings-tools-stale.test.ts	answers after their visit ended (SPEC-3-05, FR-022) > a test answer is settled but changes nothing shown and is not announced	passed	3
+test/logic/settings-tools-stale.test.ts	answers after their visit ended (SPEC-3-05, FR-022) > an inventory answer is settled but shows nothing	passed	4
+test/logic/settings-tools-stale.test.ts	answers for a project no longer open > a test issued under the old binding is dropped after projectChanged	passed	3
+test/logic/settings-tools-stale.test.ts	browsed sequencing (data-model RowState.browsed) > a browse answer after its visit is not shown	passed	3
+test/logic/settings-tools-stale.test.ts	browsed sequencing (data-model RowState.browsed) > each accepted browse has a greater seq, across rows and visits; a cancelled browse keeps the last one	passed	5
+test/logic/settings-tools-stale.test.ts	superseded answers (SC-005: stale A answer) > A's late answer after a test of B is dropped by the helper and changes nothing; B's answer is applied	passed	7
+test/logic/settings-tools-stale.test.ts	the subjects (research R8) > are 030's subject names with their target, from the constants	passed	8
+test/logic/settings-tools-stale.test.ts	the subjects (research R8) > every request is issued under its subject; project-bound ones with the binding, browse and patch with none	passed	2
+test/shell/settings-focus-return.test.ts	deepActiveElement > is the focused element on plain DOM	passed	1
+test/shell/settings-focus-return.test.ts	deepActiveElement > walks open shadow roots, two levels deep	passed	2
+test/shell/settings-focus-return.test.ts	isFocusable > a connected, tabbable, enabled element can take focus	passed	1
+test/shell/settings-focus-return.test.ts	isFocusable > an element that is hidden, inert or not focusable cannot	passed	1
+test/shell/settings-focus-return.test.ts	record and restore through shadow roots > a shadow host removed while in Settings: the content region	passed	2
+test/shell/settings-focus-return.test.ts	record and restore through shadow roots > records the inner control of a shadow host and focuses it again on the return	passed	3
+test/shell/settings-focus-return.test.ts	record on entry, restore on the return (plain DOM) > a new token (Forward back into Settings) records the element focused at that moment	passed	2
+test/shell/settings-focus-return.test.ts	record on entry, restore on the return (plain DOM) > a removed element: focus goes to the content region	passed	2
+test/shell/settings-focus-return.test.ts	record on entry, restore on the return (plain DOM) > an element that can no longer take focus: focus goes to the content region	passed	2
+test/shell/settings-focus-return.test.ts	record on entry, restore on the return (plain DOM) > arriving outside at another destination (a host route): the content region	passed	2
+test/shell/settings-focus-return.test.ts	record on entry, restore on the return (plain DOM) > close back to the return destination focuses the element focused at entry	passed	3
+test/shell/settings-focus-return.test.ts	record on entry, restore on the return (plain DOM) > entered by a deep link (no return point): leaving goes to the content region	passed	2
+test/shell/settings-focus-return.test.ts	record on entry, restore on the return (plain DOM) > settings-internal navigation sends focus to the content region and keeps the record	passed	5
+test/shell/settings-focus-return.test.ts	record on entry, restore on the return (plain DOM) > the record is dropped when the return point clears inside Settings (a client swap)	passed	2
+test/shell/settings-focus-return.test.ts	record on entry, restore on the return (plain DOM) > the record is used once	passed	3
+test/shell/studio-external-tools-screen.a11y.test.ts	keyboard tab-through (US5 AS1; SC-004 element part) > dashboard, row git expanded: 0 focusable mutating or probing controls	passed	3
+test/shell/studio-external-tools-screen.a11y.test.ts	keyboard tab-through (US5 AS1; SC-004 element part) > dashboard, row mission-status expanded: 0 focusable mutating or probing controls	passed	3
+test/shell/studio-external-tools-screen.a11y.test.ts	keyboard tab-through (US5 AS1; SC-004 element part) > desktop (positive control): the expanded row’s mutating and probing controls take focus	passed	2
+test/shell/studio-external-tools-screen.a11y.test.ts	names and states (FR-018, FR-028) > each control has its accessible name	passed	18
+test/shell/studio-external-tools-screen.a11y.test.ts	names and states (FR-018, FR-028) > failures are not set as the draft field’s error, and notices do not announce	passed	5
+test/shell/studio-external-tools-screen.a11y.test.ts	names and states (FR-018, FR-028) > the untested Apply is exposed as unavailable; a busy control reports aria-busy and stays focusable	passed	4
+test/shell/studio-external-tools-screen.a11y.test.ts	the live region (FR-022) > each new announcement is spoken once, in seq order	passed	6
+test/shell/studio-external-tools-screen.a11y.test.ts	the live region (FR-022) > the test status label comes from the announcement’s observation; a cancelled browse says nothing	passed	5
+test/shell/studio-external-tools-screen.a11y.test.ts	the live region (FR-022) > two identical results are spoken twice	passed	7
+test/shell/studio-external-tools-screen.a11y.test.ts	themes (research R7) > dark: a focused control shows a solid outline	passed	3
+test/shell/studio-external-tools-screen.a11y.test.ts	themes (research R7) > light: a focused control shows a solid outline	passed	3
+test/shell/studio-external-tools-screen.editing.test.ts	expanded rows (FR-017, FR-041) > a new expandSeq re-applies the route’s tool; no tool collapses every row	passed	3
+test/shell/studio-external-tools-screen.editing.test.ts	expanded rows (FR-017, FR-041) > at most one row is expanded: expanding another closes the first	passed	6
+test/shell/studio-external-tools-screen.editing.test.ts	expanded rows (FR-017, FR-041) > the route’s tool expands its row; a later inventory does not change the expanded row	passed	5
+test/shell/studio-external-tools-screen.editing.test.ts	mode seeding on first expansion (FR-018) > a saved custom location: Custom with an empty draft field	passed	4
+test/shell/studio-external-tools-screen.editing.test.ts	mode seeding on first expansion (FR-018) > none saved, or unknown: Automatic, no draft field	passed	8
+test/shell/studio-external-tools-screen.editing.test.ts	reactions to the row state (FR-023; data-model rules) > a browse answer after the draft was edited is ignored	passed	1
+test/shell/studio-external-tools-screen.editing.test.ts	reactions to the row state (FR-023; data-model rules) > a data-seeded browse answer becomes the draft, untested (SET-S-09)	passed	2
+test/shell/studio-external-tools-screen.editing.test.ts	reactions to the row state (FR-023; data-model rules) > a successful apply clears the draft, stays in Custom and moves focus to the draft field	passed	3
+test/shell/studio-external-tools-screen.editing.test.ts	reactions to the row state (FR-023; data-model rules) > a successful reset sets Automatic, discards the draft and moves focus to the mode choice	passed	3
+test/shell/studio-external-tools-screen.editing.test.ts	the draft (FR-018, FR-021, FR-037) > the scope statement shows before Apply in Custom mode only	passed	7
+test/shell/studio-external-tools-screen.editing.test.ts	the draft (FR-018, FR-021, FR-037) > the tested state: an available answer for the draft makes Apply submittable; any edit makes it unavailable again	passed	7
+test/shell/studio-external-tools-screen.editing.test.ts	the draft (FR-018, FR-021, FR-037) > typing without blur: Test becomes available and sends the draft as typed, space and non-ASCII included	passed	6
+test/shell/studio-external-tools-screen.events.test.ts	exact payloads (FR-019, FR-028) > Browse, by keyboard (Space)	passed	1
+test/shell/studio-external-tools-screen.events.test.ts	exact payloads (FR-019, FR-028) > Rescan	passed	1
+test/shell/studio-external-tools-screen.events.test.ts	exact payloads (FR-019, FR-028) > Reset to automatic	passed	1
+test/shell/studio-external-tools-screen.events.test.ts	exact payloads (FR-019, FR-028) > Test connection, Automatic: the automatic candidate	passed	1
+test/shell/studio-external-tools-screen.events.test.ts	exact payloads (FR-019, FR-028) > Test connection, Custom, by keyboard (Enter): the draft as typed	passed	1
+test/shell/studio-external-tools-screen.events.test.ts	exact payloads (FR-019, FR-028) > the Diagnostics link, by keyboard (Enter), with the row’s tool	passed	2
+test/shell/studio-external-tools-screen.events.test.ts	expanding and collapsing emit nothing (FR-017) > Enter on a row header toggles it, keeps focus on the header and emits nothing	passed	5
+test/shell/studio-external-tools-screen.events.test.ts	expanding and collapsing emit nothing (FR-017) > the disclosure’s click() (find in page) opens the row and closes the others; nothing reaches the document	passed	4
+test/shell/studio-external-tools-screen.events.test.ts	repeats while pending (FR-021, FR-040) > Apply that is not submittable sends nothing	passed	1
+test/shell/studio-external-tools-screen.events.test.ts	repeats while pending (FR-021, FR-040) > Rescan while a rescan is pending is busy and sends nothing	passed	2
+test/shell/studio-external-tools-screen.events.test.ts	repeats while pending (FR-021, FR-040) > Reset while a device patch is pending is busy and sends nothing	passed	2
+test/shell/studio-external-tools-screen.events.test.ts	repeats while pending (FR-021, FR-040) > Test of the pending candidate is busy: activating it again sends nothing, and it keeps focus	passed	3
+test/shell/studio-external-tools-screen.events.test.ts	the document-level event list > an Ocelle event raised inside the screen’s shadow root is stopped there	passed	1
+test/shell/studio-external-tools-screen.events.test.ts	the document-level event list > every intent bubbles and is composed; no Ocelle event leaves the screen	passed	7
+test/shell/studio-external-tools-screen.events.test.ts	the document-level event list > positive control: an Ocelle event and an intent dispatched by the screen host, bubbling and composed, are recorded	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	paths and links by capability (FR-014, FR-016) > a Diagnostics link renders only when the row lists open-diagnostics and Diagnostics is offered	passed	2
+test/shell/studio-external-tools-screen.render.test.ts	paths and links by capability (FR-014, FR-016) > no row renders a setup guidance link, even when its actions list it (FR-016)	passed	4
+test/shell/studio-external-tools-screen.render.test.ts	paths and links by capability (FR-014, FR-016) > the dashboard inventory: rows, statuses and impact, and no location	passed	5
+test/shell/studio-external-tools-screen.render.test.ts	paths and links by capability (FR-014, FR-016) > without tools.edit-path no location is shown, even when an observation carries one	passed	6
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-button	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-disclosure	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-empty-state	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-fact	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-facts	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-form-input	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-link	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-metric	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-notice	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-pill-tag	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-segmented-choice	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > importing the element module defines ocelle-status-indicator	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	registration (research R7) > the element is defined under studio-external-tools-screen	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	rows (FR-014; SC-006) > a row shows its role, version, a labelled status, its source, its location and its viewing impact	passed	7
+test/shell/studio-external-tools-screen.render.test.ts	rows (FR-014; SC-006) > a row with no version and no location shows neither	passed	2
+test/shell/studio-external-tools-screen.render.test.ts	rows (FR-014; SC-006) > degraded: three distinct labels and impact texts for the missing service, the incompatible CLI and the missing optional CLI	passed	6
+test/shell/studio-external-tools-screen.render.test.ts	rows (FR-014; SC-006) > healthy: one named row per inventory row, in the known tools’ order	passed	2
+test/shell/studio-external-tools-screen.render.test.ts	rows (FR-014; SC-006) > partial scan: only the inventory’s three rows, no placeholder for the missing tool	passed	2
+test/shell/studio-external-tools-screen.render.test.ts	rows (FR-014; SC-006) > status is text as well as colour: every row’s pill has text and its indicator a label	passed	9
+test/shell/studio-external-tools-screen.render.test.ts	rows (FR-014; SC-006) > the files-only sentence appears on the missing Spec Kit CLI row only (FR-016)	passed	1
+test/shell/studio-external-tools-screen.render.test.ts	totals and scan (FR-014, FR-015) > degraded: the totals are 030’s inventoryTotals and add up to the rows shown	passed	2
+test/shell/studio-external-tools-screen.render.test.ts	totals and scan (FR-014, FR-015) > healthy: the totals are 030’s inventoryTotals and add up to the rows shown	passed	2
+test/shell/studio-external-tools-screen.render.test.ts	totals and scan (FR-014, FR-015) > partial: the totals are 030’s inventoryTotals and add up to the rows shown	passed	2
+test/shell/studio-external-tools-screen.render.test.ts	totals and scan (FR-014, FR-015) > the scan-state label and the last completed scan head the rows	passed	2
+test/shell/studio-external-tools-screen.states.test.ts	failures in their places (FR-038) > a cancelled browse, stale and capability-missing show nothing	passed	9
+test/shell/studio-external-tools-screen.states.test.ts	failures in their places (FR-038) > a later read failure with an inventory shown: a screen notice, the rows kept	passed	4
+test/shell/studio-external-tools-screen.states.test.ts	failures in their places (FR-038) > a row failure is shown on its row, not as a screen notice	passed	2
+test/shell/studio-external-tools-screen.states.test.ts	failures in their places (FR-038) > a snapshot read failure: a screen notice	passed	1
+test/shell/studio-external-tools-screen.states.test.ts	failures in their places (FR-038) > the decode refusal of a relative candidate: invalid-value (test) on the row	passed	1
+test/shell/studio-external-tools-screen.states.test.ts	saved locations (FR-018, FR-035) > a saved string, none saved, and unknown	passed	3
+test/shell/studio-external-tools-screen.states.test.ts	view states (FR-015, FR-035) > loading: the loading text, no rows, no scan-state label, status reflected	passed	8
+test/shell/studio-external-tools-screen.states.test.ts	view states (FR-015, FR-035) > never scanned: the empty-state text under the scan-state label "Never scanned"	passed	3
+test/shell/studio-external-tools-screen.states.test.ts	view states (FR-015, FR-035) > partial scan: the label "Partial scan" and its last completed scan	passed	3
+test/shell/studio-external-tools-screen.states.test.ts	view states (FR-015, FR-035) > read failed: the inventory read failure text, no rows, no scan-state label	passed	7
+test/shell/studio-external-tools-screen.states.test.ts	view states (FR-015, FR-035) > ready: status reflected, the scan state complete, the rows drawn, no loading or empty text	passed	5
+test/shell/studio-external-tools-screen.states.test.ts	view states (FR-015, FR-035) > scanning: the label "Scanning", the rows checking, no completed scan yet	passed	3

@@ -6,6 +6,39 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-31
 
+- After the landing merge of `main`, `tdd-check.sh` counts `main`'s own new tests among the phase's final tests and
+  runs them on the phase base and scaffold, where `main`'s code is missing: the cargo suite fails to build (exit 2) and
+  the check fails although the phase's own red and green hold. A landing fix round therefore cannot reach `pass`.
+  Evidence: 029-shell-settings-tools phase 4 round 4 (R4-01; `crates/studio-core/tests/retry_drain.rs` from 36397b68,
+  E0432/E0599), operator acceptance cbbc9c54; the same check passed before the merge at 0d898dd3. Candidate:
+  `tdd-check.sh` leaves out test files that reach the range only through merges of `origin/main`.
+- An operator round edited after its commit invalidates the whole phase (`story_review_integrity` counts every
+  modification, a revert included), and the only way back is a history without that commit. Evidence:
+  029-shell-settings-tools 3c2808bc on `round-3.md`; #230 was closed and the work moved to branch `-2` and #234.
+  Candidate: `record-gate.sh` or a helper writes operator rounds and their provenance in one commit, and the integrity
+  check names the fix.
+- `units.sh --require-all` fails after the landing merge of `main`: `verdict.sh` judges the last phase's freshness at
+  HEAD, so `main`'s code makes phase 4's approved round stale, although `/ocelle-land` says `--require-all` judges the
+  branch before `main` is merged. Evidence: 029-shell-settings-tools at 79fa2ded ("phase 4: code changed after review
+  round 2"); it passed at 77477b39. Candidate: `verdict.sh` ends the last phase at `reviews/landing/start.sha` when it
+  exists.
+- Review findings that are test gaps in code that already behaves correctly cannot have a red commit, so the fixes were
+  shown red by mutation and logged by hand. Evidence: 029-shell-settings-tools phase 3 round 1 (R1-01, R1-02), cabf2a73,
+  `reviews/phase-3/mutation-fix-1.log`; phase 4 ffdca1f5. Candidate: a scripted mutation-evidence record that
+  `tdd-check.sh` can verify.
+- The approved design artifacts disagreed on focus for a section switch (research R5 and the squad fix: content; T017
+  and `handoff-14.md` item 15: none), and the conflict reached code and needed an operator decision in phase 2.
+  Evidence: 029-shell-settings-tools `reviews/phase-2/architecture-1.json` ARCH-001, decision 16a2fa11. Candidate: the
+  analysis step cross-checks each task's behaviour clauses against the research decisions.
+- `tdd-check.sh` runs about 40 to 45 minutes per phase, mostly the node suite, so it outlives a 30-minute background
+  limit: the lane and the reviewer each lost runs to it, and one to a container restart. Evidence:
+  029-shell-settings-tools phases 2 to 4 (phase 2 round 1, phase 4 rounds 1 and 2). Candidate: `tdd-check.sh` runs only
+  the suites the phase touches, or caches the base and scaffold runs.
+- A scope check on the implement step with the phase base record as its base flags the coordinator's own `route.json`
+  commit as the implementer's. Evidence: 029-shell-settings-tools phase 3 (`scope-check.sh implement 5d7d5ef6` named
+  `reviews/phase-3/route.json`; base 7ac95394 passed). Candidate: `/ocelle-run` step 4.1 names HEAD after `route.sh` as
+  the base of the implement scope check.
+
 - 034's spec check, squad and first phase review used Kiblet's issues only through a paraphrase, and missed that a
   correction has two texts and that separating also undoes what the owner joined. A comparison with the exact words after
   the pull request was opened found it, so the operator approved the text a second time. Evidence: 034 phase 1 round 2,

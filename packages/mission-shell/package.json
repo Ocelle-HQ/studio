@@ -11,7 +11,9 @@
     "./shell": "./src/shell.ts"
   },
   "dependencies": {
-    "@moes-media/mission-ui": "workspace:*"
+    "@moes-media/mission-ui": "workspace:*",
+    "@ocelle/elements": "workspace:*",
+    "@ocelle/tokens": "workspace:*"
   },
   "peerDependencies": {
     "svelte": "5.60.2"

@@ -1,0 +1,52 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 2,
+  "phase": 2,
+  "base": "29f7a9d46230ccd89843c108c5643ee9b972a45f",
+  "head": "4b229c6d9ea0a12245cac64c77bc1a934bea22b5",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I, II; research R5; operator decision specs/029-shell-settings-tools/reviews/phase-2/architecture-1-decision.md (ARCH-001 remediate: a section switch inside Settings moves focus to the main content region). Reviewed git diff 7e9adb84..4b229c6d (fix round: cc1863cc red, ba56c1f9 fix, da17f0e4 round record, 4b229c6d tdd evidence). Receipt 1 ARCH-001 is resolved: focusPlan answers 'content' for withinSettings and its return type narrows to FocusTarget 'recorded' | 'content'; 'none' survives only as the restore result when nothing is planned. createFocusReturn.observe plans the content region when the destination changes while already in Settings and keeps the record, so a later close still restores the entry element (FR-005). The layer split of R5 holds: the controller keeps the return point and the overlay closing, the view (focus-return.ts, MissionShell.svelte) keeps the focus target and moves focus only through the frame's public focusContent(). The new restoreAfterRender awaits the view flush and then the frame's updateComplete; I read shell-overlays.ts: hostUpdated runs syncDrawer and syncFlyout, whose close paths focus the hamburger or the toggle synchronously, so updateComplete resolves after that focus and the planned move holds (R1-01). No new event, no frame change in this round, no I/O. The trigger is broader than 'a section switch'; see ARCH-002 (note)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III. git diff --name-only 7e9adb84..4b229c6d touches only packages/mission-shell/src/ui/{focus-return.ts,MissionShell.svelte}, two mission-shell tests and feature docs and evidence: no contract, Rust struct, generated type, fixture, host port, frame element or manifest change in the round. For the whole phase, git diff --name-only 29f7a9d4..4b229c6d -- contracts crates apps vendor Cargo.toml pnpm-workspace.yaml packages/mission-shell/src/core/host.ts prints nothing; the mission-ui frame changes are the additive ones assessed in receipt 1 (public focusContent(), settings layout toggle, CHANGELOG and custom-elements.json). FocusMove stays exported (now FocusTarget | 'none'); its only consumers are in mission-shell and typecheck passes."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md T017 now reads focusContent() on settings-internal navigation; data-model.md 'Focus return' gains withinSettings and the after-tick-and-updateComplete timing; handoff-14.md item 15 now asks the mounted check for content focus on a section switch, including the drawer and flyout close cases. That is the alignment the operator note asks for. tdd-check.json (head da17f0e4) status pass, problems [], red commits phase e8c63b77 and fix-1 cc1863cc each exit 1, head_exit 0; 4b229c6d adds only evidence. Phases 3 and 4 need from this phase the sidebar, the overlay rule and focusPlan; all present and unchanged in shape for them. Limit: research.md R5 'Pure part' still states the signature without withinSettings; its prose already says content focus for a section switch, and the data model carries the current signature, so not raised."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "not-applicable",
+      "evidence": "The fix round changes no workspace member, package manifest, export, generated artifact, lockfile or vendored pin (git diff --stat 7e9adb84..4b229c6d). The phase inventory was checked in receipt 1 and is unchanged; npm run hygiene exit 0 on 4b229c6d."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "docs/ci.md. The no-I/O gate (eslint.no-io.config.mjs, probed with an allowed and a prohibited case in receipt 1) still covers the changed files; pnpm lint:no-io exit 0 and pnpm lint exit 0 on 4b229c6d. The section-switch rule now has an executing Node check: settings-focus-plan.test.ts asserts focusPlan 'content' for every withinSettings case, that a section switch calls focusContent() once and only once, and the flush-then-frame-update order of restoreAfterRender; the fix log red-fix-1.log records them red on cc1863cc (expected 'none' to be 'content'; restoreAfterRender is not a function). Limit unchanged from receipt 1: the mounted-frame focus order (frame closes drawer or flyout, then content focus) has no executing check here; it is on handoff-14.md item 15 under the operator exception (sunset #14)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Run by me on 4b229c6d, clean tree, node v22.24.0, pnpm 11.18.0: pnpm --filter @moes-media/mission-shell test:logic exit 0 (31 files, 732 tests); pnpm --filter @moes-media/mission-shell typecheck exit 0 (svelte-check 0 errors, 0 warnings); pnpm lint:no-io exit 0; pnpm lint exit 0; npm run hygiene exit 0. Not run by me: pnpm test:scripts (the round changes no script; round-1-fixes.md reports 1591 pass on ba56c1f9), the supplementary browser test settings-focus-return.test.ts (round-1-fixes.md reports 15 pass with a local-only uncommitted config, not reproduced), and the frame, Storybook and visual projects (absent @spec-kitty/elements, dormant gates). contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json unchanged."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The content-focus trigger is any destination change while already in Settings, not only a section switch. observe plans 'content' whenever formatRoute(previous) differs and both snapshots are in Settings, so it also fires on a tool-segment change inside one section (/settings/tools/a to /settings/tools/b by Back, Forward or a host-set route) and on the FR-033 resolution of a provisional destination (a settings route arriving before the offer resolves is shown as requested, then shown again as resolved, for example the landing section or the section without an unknown tool), which moves focus on what is in effect an entry from outside. R5, the data model, T017 and the operator note say 'a section switch'; the code comment says the same while the behaviour is wider.",
+      "evidence": "packages/mission-shell/src/ui/focus-return.ts observe (moved && wasInSettings); packages/mission-shell/src/controller/shell-controller.ts reconcile, navigate and applyHostRoute (offer === null shows the requested destination, resolveSettings later shows the resolved one); packages/mission-shell/src/core/routes.ts formatRoute includes the tool segment; research.md R5; data-model.md 'Focus return'.",
+      "remedy": "Either narrow the trigger to a change of section (and skip the provisional-to-resolved step), with a logic test for each excluded case, or state in data-model.md and handoff-14.md item 15 that every settings-internal destination change, including tool and resolution steps, moves focus to the content region. Not blocking: the wider behaviour stays inside the approved boundary and focus target."
+    }
+  ]
+}

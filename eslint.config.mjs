@@ -74,6 +74,8 @@ const SHELL_BOUNDARY_PATTERNS = [
     // Mission 030 plan D12 (FR-007): the settings fixture host and the settings fixture JSON are reached only through ./testing.
     { group: ['**/settings-fixture'], message: 'Shell sources must not import the settings fixture host: it is reached only through the ./testing entry.' },
     { group: ['**/contracts/studio/**/*.json'], message: 'Shell sources must not import the settings fixture JSON: only the settings fixture host reads it.' },
+    // Mission 029 research R10 (FR-026): the controllable settings host is test and story support, reached only through ./testing.
+    { group: ['**/settings-controllable'], message: 'Shell sources must not import the controllable settings host: it is reached only through the ./testing entry.' },
 ];
 
 const SHELL_LAYERING_MESSAGE = 'shell-layering: core, controller and intents import neither svelte nor the mission-ui runtime';
