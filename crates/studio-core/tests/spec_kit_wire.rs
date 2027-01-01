@@ -5,8 +5,11 @@
 //! - Every struct's and variant struct's field set, read from serde's derive (a capturing `Deserializer`, R9), equals
 //!   the `properties` of its component schema or `oneOf` branch in `contracts/fixtures/spec-kit.openapi.json`, the
 //!   union's discriminator excluded.
-//! - Per class (examples, compared schemas), the number processed equals the `count` `generate.mjs` wrote, and that
-//!   count is at least 1, so a moved or emptied input never passes a loop that ran zero times.
+//! - Every fixture document of `contracts/fixtures/spec-kit.fixtures.json` (each situation's reads and each
+//!   replacement of the change script) round-trips the same way, read as the response schema its operation names in
+//!   `contracts/fixtures/spec-kit.routes.json` (SC-007, FR-005a).
+//! - Per class (examples, fixtures, compared schemas), the number processed equals the `count` `generate.mjs` wrote,
+//!   and that count is at least 1, so a moved or emptied input never passes a loop that ran zero times.
 //!
 //! Inputs are JSON only, read with `serde_json`; never YAML and never a Spec Kit file.
 
@@ -39,6 +42,15 @@ fn bundle() -> Value {
 
 fn examples() -> Value {
     read_json("spec-kit.examples.json")
+}
+
+/// A generated file that may not exist yet: a missing file reads as `Null`, whose count of 0 the floor rejects.
+fn read_json_if_present(name: &str) -> Value {
+    if fixtures_dir().join(name).exists() {
+        read_json(name)
+    } else {
+        Value::Null
+    }
 }
 
 /// The component schemas of the bundle, by name.
@@ -424,6 +436,69 @@ fn every_struct_field_set_equals_its_component_schema_or_branch() {
         failures.join("\n")
     );
     let floor = check_floor("schemas", compared, count_of(&bundle["x-count"]));
+    assert_eq!(floor, Ok(()));
+}
+
+#[test]
+fn every_fixture_document_round_trips_to_equivalent_json() {
+    let routes = read_json("spec-kit.routes.json");
+    let fixtures = read_json_if_present("spec-kit.fixtures.json");
+    let documents = rust_documents();
+    let response_schema: BTreeMap<&str, &str> = routes["routes"]
+        .as_array()
+        .expect("spec-kit.routes.json has a routes array")
+        .iter()
+        .filter_map(|r| Some((r["operationId"].as_str()?, r["responseSchema"].as_str()?)))
+        .collect();
+
+    // Every read of every situation, then every replacement, each with a label that names it.
+    let mut entries: Vec<(String, &Value)> = Vec::new();
+    if let Some(situations) = fixtures["situations"].as_object() {
+        for (name, reads) in situations {
+            for (i, read) in reads.as_array().into_iter().flatten().enumerate() {
+                entries.push((format!("situation {name} read {i}"), read));
+            }
+        }
+    }
+    if let Some(replacements) = fixtures["replacements"].as_object() {
+        for (id, read) in replacements {
+            entries.push((format!("replacement {id}"), read));
+        }
+    }
+
+    let mut failures = Vec::new();
+    let mut processed = 0usize;
+    for (label, read) in &entries {
+        let op = read["op"].as_str().unwrap_or("");
+        let Some(schema) = response_schema.get(op) else {
+            failures.push(format!(
+                "{label}: the operation {op:?} names no response schema in the routes"
+            ));
+            continue;
+        };
+        let Some(rt) = documents.get(schema) else {
+            failures.push(format!("{label}: no Rust type reads schema {schema}"));
+            continue;
+        };
+        processed += 1;
+        match rt(&read["document"]) {
+            Ok(back) if back == read["document"] => {}
+            Ok(back) => failures.push(format!(
+                "{label} ({op}, read as {schema}): not equivalent after the round trip\n  document: {}\n  back:     {back}",
+                read["document"]
+            )),
+            Err(e) => failures.push(format!("{label} ({op}, read as {schema}): {e}")),
+        }
+    }
+
+    assert!(
+        failures.is_empty(),
+        "{} of {} fixture documents fail the round trip:\n{}",
+        failures.len(),
+        entries.len(),
+        failures.join("\n")
+    );
+    let floor = check_floor("fixtures", processed, count_of(&fixtures["count"]));
     assert_eq!(floor, Ok(()));
 }
 

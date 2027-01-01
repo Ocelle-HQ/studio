@@ -3,6 +3,7 @@
 // the valid feature it mutates passes, so a check that reports nothing, or everything, fails here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import * as coherence from './coherence.mjs';
 import { deriveStage, derivationProblems, loadDerivationTable, stageProblems } from './derivation.mjs';
 
 const FILE = 'contracts/spec-kit/read-model/examples/FeatureDetail.test.yaml';
@@ -219,4 +220,34 @@ test('a feature summary is checked on its stage and its task count', () => {
   assert.deepEqual(derivationProblems(valid, { file: FILE, summary: true }), []);
   const flipped = summary({ stage: known('done', ROWS[4]().stage.evidence), taskTotals: { total: 3, checked: 0 } });
   assertFails(derivationProblems(flipped, { file: FILE, summary: true }), 1);
+});
+
+// The derivation invariants also run on every getFeature document, and every listFeatures summary, of the view after
+// each change-script step (data-model.md § Coherence): a step whose replacements leave a stage that no longer follows
+// from its evidence fails, naming the view (the base situation and the step's seq) and the feature.
+const viewDerivationProblems = (view) => {
+  assert.equal(typeof coherence.viewDerivationProblems, 'function', 'coherence.mjs exports viewDerivationProblems');
+  return coherence.viewDerivationProblems(view);
+};
+test('a view after a step whose getFeature stage no longer follows from its evidence fails, naming the view', () => {
+  const file = 'contracts/spec-kit/read-model/changes.yaml: base tasks-in-progress, step seq 2';
+  const read = (document) => ({ op: 'getFeature', params: { featureId: ID }, document });
+  const valid = { file, reads: [read(ROWS[3]()), { op: 'listFeatures', params: {}, document: { schemaVersion: '0.1', features: [] } }] };
+  assert.deepEqual(viewDerivationProblems(valid), []);
+  // The step checked the last task: the evidence now says done, the stage still says implementing.
+  const stale = ROWS[3]();
+  stale.taskCount = { total: 3, checked: 3 };
+  stale.stage.evidence = stale.stage.evidence.map((e) => (e.kind === 'task-count' ? { ...e, checked: 3 } : e));
+  const inViewFails = (problems) => {
+    const hit = problems.find((p) => p.rule === 'invariant 1');
+    assert.ok(hit, `expected invariant 1 among ${problems.map((p) => p.rule).join(', ') || 'nothing'}`);
+    assert.equal(hit.file, file);
+    assert.equal(hit.featureId, ID);
+    assert.ok(hit.message.includes(file) && hit.message.includes(ID), hit.message);
+    assert.ok(hit.message.includes('expected done') && hit.message.includes('found implementing'), hit.message);
+  };
+  inViewFails(viewDerivationProblems({ file, reads: [read(stale)] }));
+  // A listFeatures summary of the same view is checked too.
+  const summary = { id: ID, title: stale.title, path: DIR, stage: stale.stage, documentCount: 3, taskCount: stale.taskCount };
+  inViewFails(viewDerivationProblems({ file, reads: [{ op: 'listFeatures', params: {}, document: { schemaVersion: '0.1', features: [summary] } }] }));
 });

@@ -5,10 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { stringify } from 'yaml';
+import { parse, stringify } from 'yaml';
 import { ROOT, runChecks } from './check.mjs';
 import { generateAll } from './generate.mjs';
 
@@ -20,14 +20,24 @@ const GENERATED = [
   'contracts/fixtures/spec-kit.routes.json',
   'packages/mission-ui/src/contract/spec-kit.types.generated.ts',
   'packages/mission-shell/src/contract/spec-kit.generated.ts',
+  'contracts/fixtures/spec-kit.fixtures.json',
+  'contracts/fixtures/spec-kit.changes.json',
 ];
 const CAP = 262144;
+const FIXTURES = 'contracts/spec-kit/fixtures';
+const MODEL = `${FIXTURES}/model`;
+const PROVENANCE = `${FIXTURES}/PROVENANCE.md`;
+const CHANGES = 'contracts/spec-kit/read-model/changes.yaml';
+/** The situations of US3 scenario 5 (FR-018, research R11). */
+const SITUATIONS = ['empty-project', 'spec-only', 'tasks-in-progress', 'with-checklists', 'with-workflow-run', 'unknown-content'];
+/** What a scratch copy holds: the read model, the hand-authored model fixtures and the provenance record; never a raw tree. */
+const COPIED = ['contracts/spec-kit/README.md', 'contracts/spec-kit/read-model', MODEL, PROVENANCE];
 
 /** A scratch copy of the read model and its generated files; removed after the test. */
 function scratch(t) {
   const root = mkdtempSync(join(tmpdir(), 'spec-kit-check-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const rel of ['contracts/spec-kit', ...GENERATED]) {
+  for (const rel of [...COPIED, ...GENERATED]) {
     if (!existsSync(join(ROOT, rel))) continue;
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     cpSync(join(ROOT, rel), join(root, rel), { recursive: true });
@@ -191,4 +201,208 @@ test('a NotFound example whose resource is neither a feature nor a document fail
 test('an example of a schema the contract does not define fails', async (t) => {
   const { rel, problems } = await withExample(t, 'NoSuchSchema.test', { a: 1 });
   assertNamed(problems, rel, 'schema', 'unknown-schema', 'NoSuchSchema');
+});
+
+// ---- the model fixtures, the provenance mapping and the change script (research R10, R11; FR-015a, FR-018) ----------
+/** Every model YAML file under `root`, repository-relative and sorted; none when the model directory is missing. */
+function modelFiles(root) {
+  const out = [];
+  const walk = (rel) => {
+    const abs = join(root, rel);
+    if (!existsSync(abs)) return;
+    for (const entry of readdirSync(abs, { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(`${rel}/${entry.name}`);
+      else if (entry.name.endsWith('.yaml')) out.push(`${rel}/${entry.name}`);
+    }
+  };
+  walk(MODEL);
+  return out.sort();
+}
+
+/** A YAML file under `root`, parsed; a missing file reads as null, so the assertion that follows names what is missing. */
+const readYaml = (root, rel) => (existsSync(join(root, rel)) ? parse(readFileSync(join(root, rel), 'utf8')) : null);
+const writeYaml = (root, rel, value) => writeFileSync(join(root, rel), stringify(value));
+
+/** The first model file of `situation` whose read is `op` (and, when given, for `featureId`). */
+function modelOf(root, situation, op, featureId) {
+  const rel = modelFiles(root).find((f) => {
+    if (!f.startsWith(`${MODEL}/${situation}/`) || f.includes('/steps/')) return false;
+    const v = readYaml(root, f);
+    return v?.op === op && (featureId === undefined || v.params?.featureId === featureId);
+  });
+  assert.ok(rel, `the corpus has a ${op} model file in ${situation}`);
+  return rel;
+}
+
+/** Remove the mapping row of the model file `rel` from PROVENANCE.md; asserts there was one. */
+function dropMappingRow(root, rel) {
+  const text = readFileSync(join(root, PROVENANCE), 'utf8');
+  const cell = `\`${rel.slice(FIXTURES.length + 1)}\``;
+  const lines = text.split('\n');
+  const kept = lines.filter((l) => !(l.startsWith('|') && l.split('|')[1]?.trim() === cell));
+  assert.equal(kept.length, lines.length - 1, `PROVENANCE.md has one mapping row for ${cell}`);
+  writeFileSync(join(root, PROVENANCE), kept.join('\n'));
+}
+
+const has = (problems, check, rule, ...words) => {
+  const hit = problems.find((p) => p.check === check && p.rule === rule && words.every((w) => p.message.includes(w)));
+  assert.ok(hit, `expected ${check} ${rule} naming ${words.join(', ')}; got ${JSON.stringify(problems.map((p) => [p.check, p.rule, p.message]))}`);
+  return hit;
+};
+
+test('the check validates every model fixture and every change-script event beside the examples', async (t) => {
+  const root = scratch(t);
+  const models = modelFiles(root);
+  assert.ok(models.length > 0, 'the corpus has model files');
+  const steps = readYaml(root, CHANGES)?.steps ?? [];
+  assert.equal(steps.length, 6, 'changes.yaml has the six steps of client-port.md § Scripted sequence');
+  const examples = readdirSync(join(root, EXAMPLES)).filter((n) => n.endsWith('.yaml')).length;
+  const { problems, count } = await runChecks({ root });
+  assert.deepEqual(problems, []);
+  assert.equal(count, examples + models.length + steps.length);
+});
+
+test('every situation of US3 scenario 5 has a model directory, and each is a complete view that passes', async (t) => {
+  const root = scratch(t);
+  for (const situation of SITUATIONS) assert.ok(existsSync(join(root, MODEL, situation)), `model/${situation} exists`);
+  const fixtures = JSON.parse(readFileSync(join(ROOT, 'contracts/fixtures/spec-kit.fixtures.json'), 'utf8'));
+  assert.deepEqual(Object.keys(fixtures.situations).sort(), [...SITUATIONS].sort());
+  assert.ok(fixtures.count >= 1);
+});
+
+test('a model fixture that violates its schema fails, naming the model file', async (t) => {
+  const root = scratch(t);
+  const rel = modelOf(root, 'spec-only', 'getProject');
+  const doc = readYaml(root, rel);
+  doc.document.featureCount = String(doc.document.featureCount);
+  writeYaml(root, rel, doc);
+  await generateAll(root);
+  const { problems } = await runChecks({ root });
+  const hit = has(problems, 'schema', 'type', rel, '/featureCount');
+  assert.equal(hit.file, rel);
+});
+
+test('a truncated model document over DOCUMENT_TEXT_CAP fails, naming the model file', async (t) => {
+  const root = scratch(t);
+  const rel = modelFiles(root).find((f) => readYaml(root, f)?.document?.truncated === true);
+  assert.ok(rel, 'the corpus has a truncated DocumentContent');
+  const doc = readYaml(root, rel);
+  doc.document.text = `${doc.document.text}a`;
+  writeYaml(root, rel, doc);
+  await generateAll(root);
+  const { problems } = await runChecks({ root });
+  has(problems, 'document-size', 'document-size', rel, String(CAP));
+});
+
+test('a model file missing from the PROVENANCE.md mapping table fails, naming the file (FR-015a)', async (t) => {
+  const root = scratch(t);
+  const rel = modelOf(root, 'with-checklists', 'listFeatures');
+  dropMappingRow(root, rel);
+  const { problems } = await runChecks({ root });
+  const hit = has(problems, 'provenance', 'unmapped-model-file', rel.slice(FIXTURES.length + 1));
+  assert.equal(hit.file, PROVENANCE);
+});
+
+test('a replacement document missing from the mapping table fails too', async (t) => {
+  const root = scratch(t);
+  const rel = modelFiles(root).find((f) => f.includes('/steps/'));
+  assert.ok(rel, 'the corpus has replacement documents');
+  dropMappingRow(root, rel);
+  const { problems } = await runChecks({ root });
+  has(problems, 'provenance', 'unmapped-model-file', rel.slice(FIXTURES.length + 1));
+});
+
+test('a mapping row that names no model file fails, naming the row', async (t) => {
+  const root = scratch(t);
+  const text = readFileSync(join(root, PROVENANCE), 'utf8');
+  const lines = text.split('\n');
+  const at = lines.findIndex((l) => /^\|\s*`model\//.test(l));
+  assert.ok(at > 0, 'PROVENANCE.md has a mapping table');
+  lines.splice(at, 0, '| `model/spec-only/ghost.yaml` | raw/spec-only | none |');
+  writeFileSync(join(root, PROVENANCE), lines.join('\n'));
+  const { problems } = await runChecks({ root });
+  has(problems, 'provenance', 'mapping-without-model-file', 'model/spec-only/ghost.yaml');
+});
+
+test('a situation of US3 scenario 5 with no model directory fails, naming it (FR-018)', async (t) => {
+  const root = scratch(t);
+  assert.ok(existsSync(join(root, MODEL, 'with-checklists')), 'model/with-checklists exists');
+  rmSync(join(root, MODEL, 'with-checklists'), { recursive: true, force: true });
+  await generateAll(root);
+  const { problems } = await runChecks({ root });
+  has(problems, 'fixtures', 'situation-missing', 'with-checklists');
+});
+
+test('zero model fixtures fail (command: non-zero exit)', async (t) => {
+  const root = scratch(t);
+  assert.ok(modelFiles(root).length > 0, 'the corpus has model files');
+  rmSync(join(root, MODEL), { recursive: true, force: true });
+  await generateAll(root);
+  const { problems } = await runChecks({ root });
+  has(problems, 'fixtures', 'no-fixture');
+  const { code, out } = cli(root);
+  assert.notEqual(code, 0, out);
+  assert.match(out, /no model fixture/);
+});
+
+test('per R11, a situation that is not a complete view fails rule 6, naming the situation', async (t) => {
+  const root = scratch(t);
+  const rel = modelOf(root, 'spec-only', 'getTasks');
+  const featureId = readYaml(root, rel).params.featureId;
+  rmSync(join(root, rel));
+  dropMappingRow(root, rel);
+  await generateAll(root);
+  const { problems } = await runChecks({ root });
+  has(problems, 'coherence', 'rule 6', `${MODEL}/spec-only`, 'getTasks', featureId);
+});
+
+test('a changes.yaml step whose seq is not previous + 1 fails, naming the step (ChangeEvent.seq, R5)', async (t) => {
+  const root = scratch(t);
+  const script = readYaml(root, CHANGES);
+  assert.ok(script?.steps?.length >= 2, 'changes.yaml has steps');
+  script.steps[1].event.seq = 3;
+  writeYaml(root, CHANGES, script);
+  await generateAll(root);
+  const { problems } = await runChecks({ root });
+  has(problems, 'changes', 'change-seq', CHANGES, 'seq 3');
+});
+
+test('a changes.yaml that does not open with reset opened at seq 1 fails', async (t) => {
+  for (const mutate of [(e) => (e.reason = 'gap'), (e) => (e.seq = 2), (e) => Object.assign(e, { kind: 'changed', resource: { type: 'project' }, reason: undefined })]) {
+    const root = scratch(t);
+    const script = readYaml(root, CHANGES);
+    assert.ok(script?.steps?.length >= 1, 'changes.yaml has steps');
+    mutate(script.steps[0].event);
+    if (script.steps[0].event.reason === undefined) delete script.steps[0].event.reason;
+    writeYaml(root, CHANGES, script);
+    await generateAll(root);
+    const { problems } = await runChecks({ root });
+    has(problems, 'changes', 'change-seq', CHANGES, 'opened');
+  }
+});
+
+test('a changes.yaml event that violates ChangeEvent fails, naming the file', async (t) => {
+  const root = scratch(t);
+  const script = readYaml(root, CHANGES);
+  assert.ok(script?.steps?.length >= 6, 'changes.yaml has steps');
+  script.steps[5].event.resource = { type: 'workflow-run' };
+  writeYaml(root, CHANGES, script);
+  await generateAll(root);
+  const { problems } = await runChecks({ root });
+  const hit = problems.find((p) => p.check === 'schema' && p.file === CHANGES);
+  assert.ok(hit, JSON.stringify(problems.map((p) => [p.check, p.rule, p.file])));
+  assert.ok(hit.message.includes('ChangeEvent'), hit.message);
+});
+
+test('a change script that names an unknown situation or replacement fails (R10)', async (t) => {
+  for (const [mutate, word] of [[(s) => (s.base = 'no-such-situation'), 'no-such-situation'], [(s) => s.steps[1].replace.push('no-such-replacement'), 'no-such-replacement']]) {
+    const root = scratch(t);
+    const script = readYaml(root, CHANGES);
+    assert.ok(script?.steps?.length >= 2, 'changes.yaml has steps');
+    mutate(script);
+    writeYaml(root, CHANGES, script);
+    await generateAll(root);
+    const { problems } = await runChecks({ root });
+    has(problems, 'coherence', 'script-reference', word);
+  }
 });
