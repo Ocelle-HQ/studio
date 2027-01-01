@@ -54,7 +54,7 @@ export function makeCore(dir, rev, behaviour = null) {
  * playwright-core nested below it, as pnpm's layout reaches them, pinning `rev`. Returns the playwright-core directory.
  * `chain: 'flat'` puts the three side by side instead; `missing` leaves one of them out.
  */
-export function installProvider(nodeModules, { rev = 1234, behaviour = null, chain = 'nested', missing = null } = {}) {
+export function installProvider(nodeModules, { rev = 1234, behaviour = null, chain = 'nested', missing = '' } = {}) {
   const bp = join(nodeModules, '@vitest', 'browser-playwright');
   const pw = chain === 'nested' ? join(bp, 'node_modules', 'playwright') : join(nodeModules, 'playwright');
   const core = chain === 'nested' ? join(pw, 'node_modules', 'playwright-core') : join(nodeModules, 'playwright-core');
@@ -90,7 +90,7 @@ export function installVitestStub(root) {
 export function stubProject(data, project, { report = null, code = 0, unhandled = [], out = '', hang = null } = {}) {
   if (report !== null) writeFileSync(join(data, `${project}.json`), typeof report === 'string' ? report : JSON.stringify(report));
   writeFileSync(join(data, `${project}.code`), String(code));
-  if (unhandled !== null) writeFileSync(join(data, `${project}.unhandled`), JSON.stringify({ unhandled }));
+  if (Array.isArray(unhandled)) writeFileSync(join(data, `${project}.unhandled`), JSON.stringify({ unhandled }));
   writeFileSync(join(data, `${project}.out`), out);
   if (hang !== null) writeFileSync(join(data, `${project}.hang`), hang);
 }

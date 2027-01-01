@@ -18,13 +18,17 @@
 // gone) 1 s later. The runner reads the status file, never this exit code. Bad arguments: a usage line on stderr,
 // exit 2, nothing run and no status written. No dependencies.
 import { spawn, spawnSync } from 'node:child_process';
-import { realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, realpathSync, writeFileSync } from 'node:fs';
 import { constants } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_GRACE_MS = 5000;
 const USAGE = 'usage: story-bound.mjs --seconds <N> [--grace-ms <ms>] --status <file> -- <command> [args...]';
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+// ps comes from fixed system locations, never from PATH (the 001 fixed-paths precedent, as route-implementer resolves
+// git): a ps earlier on PATH cannot hide part of the tree from the walk.
+export const PS_LOCATIONS = ['/bin/ps', '/usr/bin/ps', '/usr/local/bin/ps', '/opt/homebrew/bin/ps'];
+const PS = PS_LOCATIONS.find((p) => existsSync(p)) ?? null;
 
 /**
  * The helper's arguments.
@@ -83,9 +87,10 @@ export function descendants(table, roots) {
   return seen;
 }
 
-// The process table: [{pid, ppid, zombie}], or [] when ps cannot run.
+// The process table: [{pid, ppid, zombie}], or [] when ps is not found or cannot run.
 function processTable() {
-  const r = spawnSync('ps', ['-A', '-o', 'pid=,ppid=,stat='], { encoding: 'utf8' });
+  if (!PS) return [];
+  const r = spawnSync(PS, ['-A', '-o', 'pid=,ppid=,stat='], { encoding: 'utf8' });
   const rows = [];
   for (const line of String(r.stdout ?? '').split('\n')) {
     const m = /^\s*(\d+)\s+(\d+)\s+(\S+)/.exec(line);
@@ -111,11 +116,9 @@ async function endTree(leader, graceMs) {
   send(-leader, 'SIGTERM');
   for (const pid of snapshot) send(pid, 'SIGTERM');
   const deadline = Date.now() + graceMs;
-  let alive = snapshot;
   while (Date.now() < deadline) {
     const now = live(processTable());
-    alive = new Set([...snapshot].filter((p) => now.has(p)));
-    if (!alive.size) break;
+    if (![...snapshot].some((p) => now.has(p))) break;
     await sleep(100);
   }
   const table = processTable();
@@ -151,6 +154,10 @@ function main(argv) {
     writeStatus({ timed_out: false, code: 127, signal: null });
     process.exit(127);
   }
+  const fail = (e) => {
+    process.stderr.write(`story-bound: ending the process tree failed: ${e?.message ?? e}\n`);
+    process.exit(2);
+  };
   const finish = async (why, sig) => {
     if (ending) return;
     ending = true;
@@ -165,8 +172,8 @@ function main(argv) {
   };
   // Installed before anything can time out, and kept during the sequence, so a further signal neither restarts it
   // nor ends the helper before it has written its status.
-  for (const sig of SIGNALS) process.on(sig, () => { finish('interrupted', sig); });
-  const timer = setTimeout(() => { finish('timeout'); }, opts.seconds * 1000);
+  for (const sig of SIGNALS) process.on(sig, () => { finish('interrupted', sig).catch(fail); });
+  const timer = setTimeout(() => { finish('timeout').catch(fail); }, opts.seconds * 1000);
   child.on('error', (e) => {
     if (ending) return;
     ending = true;
