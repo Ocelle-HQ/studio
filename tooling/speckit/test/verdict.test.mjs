@@ -202,3 +202,12 @@ test('op 019 s8: the landing redaction may edit round-1.md', () => {
   commitAll(d, 'chore(landing): redact sandbox paths');
   assertApproved(verdict(d));
 });
+
+// Review round 1 of op 019, R1-01: a staged rename of a review round to another round-* name is reported, because
+// the source path of the porcelain line is a review round, even though its destination is not.
+test('op 019 R1-01: a staged git mv of round-2.md to round-2-old.md makes the phase invalid', () => {
+  const d = fixture('reviewer-renata');
+  addRounds(d, 2);
+  git(d, 'mv', p(PHASE_DIR, 'round-2.md'), p(PHASE_DIR, 'round-2-old.md'));
+  assertInvalid(verdict(d), 'uncommitted change to a review file:');
+});
