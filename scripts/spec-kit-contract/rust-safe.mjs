@@ -1,8 +1,9 @@
 // The construct check (research R9, FR-005): the schema may use only what the Rust structs of studio_core::spec_kit
 // express without custom code. It fails on a oneOf or anyOf without a discriminator whose property is required and a
-// string const in every branch, an integer without both minimum and maximum, a type array, nullable or type null,
-// additionalProperties other than false on an object, allOf, not, if/then/else, patternProperties and a non-integer
-// number. Each finding names the construct (its rule) and the JSON pointer of the schema that holds it.
+// string const in every branch, an integer without both minimum and maximum, a type array, nullable, type null, a
+// null const or an enum that holds null, additionalProperties other than false on an object, allOf, not,
+// if/then/else, patternProperties and a non-integer number. Each finding names the construct (its rule) and the JSON
+// pointer of the schema that holds it.
 import { fileURLToPath } from 'node:url';
 
 const escape = (key) => String(key).replace(/~/g, '~0').replace(/\//g, '~1');
@@ -18,6 +19,7 @@ function ownProblems(s, pointer, report) {
   if (Array.isArray(s.type)) report('type-array', pointer, `type is the array ${JSON.stringify(s.type)}; one primitive type per field`);
   if (Object.hasOwn(s, 'nullable')) report('nullable', pointer, 'nullable is not allowed; optional means "may be absent", never null');
   if (s.type === 'null' || s.const === null) report('null-type', pointer, 'null is not allowed; optional means "may be absent", never null');
+  if (Array.isArray(s.enum) && s.enum.includes(null)) report('null-enum', pointer, 'an enum that holds null is not allowed; optional means "may be absent", never null');
   if (s.type === 'number') report('number', pointer, 'a number that is not an integer is not allowed');
   if (s.type === 'integer') {
     if (!Object.hasOwn(s, 'minimum')) report('integer-without-minimum', pointer, 'an integer needs a minimum');

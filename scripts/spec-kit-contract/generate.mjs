@@ -36,14 +36,19 @@ export const SPEC_KIT_FILES = Object.freeze({
 export const BUNDLE_COUNT_KEY = 'x-count';
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
-const sortedKeys = (o) => Object.keys(o).sort();
+/**
+ * Orders strings by UTF-16 code unit, the order of a default sort: deterministic and locale-independent, as the
+ * byte-compared generated files need. Named so that every sort states its order (SonarCloud javascript:S2871).
+ */
+export const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const sortedKeys = (o) => Object.keys(o).sort(byCodeUnit);
 
 /** The examples, parsed, keyed `<Schema>.<name>` in sorted order: `{ schema, file, value }`. */
 export function loadExamples(root = ROOT) {
   const dir = join(root, SPEC_KIT_LAYOUT.examples);
   if (!existsSync(dir)) return {};
   const out = {};
-  for (const name of readdirSync(dir).filter((n) => n.endsWith('.yaml')).sort()) {
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.yaml')).sort(byCodeUnit)) {
     const key = name.slice(0, -'.yaml'.length);
     const file = `${SPEC_KIT_LAYOUT.examples}/${name}`;
     out[key] = { schema: key.split('.')[0], file, value: parse(readFileSync(join(dir, name), 'utf8')) };
@@ -55,7 +60,7 @@ export function loadExamples(root = ROOT) {
 function sourceDigest(root) {
   const dir = join(root, SPEC_KIT_LAYOUT.schemas);
   const parts = [readFileSync(join(root, SPEC_KIT_LAYOUT.openapi), 'utf8')];
-  for (const name of readdirSync(dir).sort()) parts.push(`${name}\0${readFileSync(join(dir, name), 'utf8')}`);
+  for (const name of readdirSync(dir).sort(byCodeUnit)) parts.push(`${name}\0${readFileSync(join(dir, name), 'utf8')}`);
   return sha256(parts.join('\0\0'));
 }
 
@@ -212,7 +217,7 @@ export function buildRoutesDoc(openapi) {
       });
     }
   }
-  routes.sort((a, b) => (a.operationId < b.operationId ? -1 : a.operationId > b.operationId ? 1 : 0));
+  routes.sort((a, b) => byCodeUnit(a.operationId, b.operationId));
   return { count: routes.length, operationIds: routes.map((r) => r.operationId), routes };
 }
 
