@@ -888,7 +888,8 @@ const exit = Math.max(filesExit, tool.exit);
 // files part of 2 with no file at 2 (no files ran, or no result from the node mapping) must stay visible as such.
 fs.writeFileSync(nodeResult, JSON.stringify({ ...entry, exit, files_exit: filesExit, tools: { gates: tool } }));
 log(`exit ${exit} (the worst of its files and the gates tool)`);
-process.exit(exit);
+// exitCode, not process.exit(), as in NODE_MAP: exiting at once would drop the tail of a large log (ARCH-002).
+process.exitCode = exit;
 JS
 
 # Runs the gates tool from the repository root after the node suite's files (vitest from the root's node_modules/.bin),
@@ -1076,7 +1077,8 @@ entry.unattributed = unattributed;
 entry.orphan_tests = orphans;
 log(`exit ${entry.exit}`);
 fs.writeFileSync(outFile, JSON.stringify(entry));
-process.exit(entry.exit);
+// exitCode, not process.exit(), as in NODE_MAP: exiting at once would drop the tail of a large log (ARCH-002).
+process.exitCode = entry.exit;
 JS
 
 if runs cargo && [[ ! -f Cargo.toml ]]; then
@@ -1263,7 +1265,8 @@ if (unitArgs.length) {
 }
 entry.exit = exit;
 fs.writeFileSync(outFile, JSON.stringify(entry));
-process.exit(exit);
+// exitCode, not process.exit(), as in NODE_MAP: exiting at once would drop the tail of a large log (ARCH-002).
+process.exitCode = exit;
 JS
 
 ms_dir=packages/mission-shell
@@ -1311,7 +1314,8 @@ if (!args.length) log('no tool ran');
 const { browser, tools, exit: worst } = browserRun({ log, wt, pkgAbs: path.resolve(wt, pkgRel), browserDir, browserJson, boundSeconds, boundSource, args });
 const exit = args.length ? worst : 2;
 fs.writeFileSync(outFile, JSON.stringify({ exit, browser, tools }));
-process.exit(exit);
+// exitCode, not process.exit(), as in NODE_MAP: exiting at once would drop the tail of a large log (ARCH-002).
+process.exitCode = exit;
 JS
 
 mu_dir=packages/mission-ui

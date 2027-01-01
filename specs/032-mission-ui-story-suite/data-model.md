@@ -65,8 +65,10 @@ runs mission-shell `unit`. `STORY_TEST_NODE_FILES` never runs the `gates` tool, 
   `node` suite keeps its per-file entries (spec 014) beside `tools.gates`; their verdict key stays `node`.
 - `countBase` (tdd-check's base-run judge): a suite with only tools is judged per tool that gave 2
   (`<suite>.<tool>`), and a suite with only files under `<suite>`, as in spec 014. A suite with both judges its
-  top-level files under `<suite>` when any of them gave 2 and each tool that gave 2 under `<suite>.<tool>`; it counts
-  only when every part that gave 2 is accepted, and every reason is recorded.
+  top-level files under `<suite>` when their own exit is 2: `files_exit`, which the `node` suite writes beside
+  `tools.gates` (2 when no file ran or the node mapping wrote no result), else the worst file entry. That part is
+  refused when no file entry gave 2. Each tool that gave 2 is judged under `<suite>.<tool>`. The run counts only when
+  every part that gave 2 is accepted, and every reason is recorded.
 
 No absolute path; a path outside the worktree is `null`. The cache value and the per-run directory appear only as
 `$STORY_BROWSER_CACHE` and `<browser-dir>` in any recorded or printed line.
