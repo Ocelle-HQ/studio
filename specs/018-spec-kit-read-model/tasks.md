@@ -610,7 +610,7 @@ T038a's fix (its "Then implement" step) comes first, then T045 onwards.
 - [X] T050 [US2] Append the mission-shell plant to `gates/plants/mission-shell/plant.json`: an anchored edit of
   `contracts/fixtures/spec-kit.routes.json` adding `plantExtraOperation`, with `expectFailPattern`
   `plantExtraOperation`.
-- [ ] T051 Run all of the following:
+- [x] T051 Run all of the following:
   - `pnpm --filter @moes-media/mission-shell typecheck` (analysis I1);
   - `pnpm --filter @moes-media/mission-shell test:logic`;
   - the existing mission-shell suites, unchanged (FR-014);

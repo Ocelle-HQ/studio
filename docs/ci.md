@@ -303,29 +303,31 @@ the 8-minute budget, and the hygiene leg, at 105 s for 23 plants (84 s for 17 in
 
 **Spec Kit read model, phase 4 (specs/018, T051).** The phase adds the `SpecKitClient` port and stub to
 `packages/mission-shell`, three logic test files, a mission-shell plant (`plantExtraOperation`), and
-`scripts/spec-kit-contract/discriminator.test.mjs` with the union-tag mapping in `generate.mjs` (T038a). Run
-53161172421 (pull request event at `ac70c0a`, the phase-4 code; the later commits `8c78a4f` and `9dccb40` change only a
-test helper's types and review evidence; times from the checks API), 24 of 24 jobs green, SonarCloud passed (1.1%
-duplication):
+`scripts/spec-kit-contract/discriminator.test.mjs` with the union-tag mapping in `generate.mjs` (T038a). Three runs of
+the phase-4 code, all pull request events with 24 of 24 jobs green (times from the checks API; the later commits change
+only a test helper's types, review evidence and docs):
 
-| Job or step | Phase 4 | Phase-1 base | Growth | Budget (plan.md) | Within |
+| Run | Head | `contract` step | Growth over 173 s (budget +20 s) | `proof (contract)` | Growth over 450 s (budget +70 s) |
 |---|---|---|---|---|---|
-| `contract` step of `Gate: contract` (job 164621846439) | 242 s (15:48:46Z to 15:52:48Z) | 173 s | +69 s | +20 s | **no** |
-| `Gate: proof (contract)` (job 164621846422) | 439 s | 450 s | -11 s | +70 s | yes |
-| `Gate: contract` (whole job) | 273 s | | | | information |
-| `Gate: mission-shell` / `proof (mission-shell)` | 45 s / 73 s | | | | information |
-| `Gate: all` (run start 15:48:16Z to 15:56:11Z) | 475 s | | | | information only (issue #233) |
+| 53161172421 | `ac70c0a` | 242 s (job 164621846439) | +69 s, over | 439 s (job 164621846422) | -11 s, within |
+| 53166888725 | `9dccb40` | 232 s | +59 s, over | | |
+| 53167496003 | `ba1fe98` | 253 s | +80 s, over | 439 s | -11 s, within |
 
-The `contract` step is over its budget, so phase 4 stops here for the operator (T051 stays open). The step runs
-`pnpm contract:check && pnpm test:contract`; in this run `test:contract` reported `duration_ms 227978` for its 466
-tests, against about 110 s locally on the same code. Cause, as far as it can be judged: phase 4 adds one test file of
-4 tests (about 0.5 s locally) and a `mapping` per discriminator to the in-memory generator input; the local
-`test:contract` time at phase 4 shows no measurable growth (±0 s), and the phase-3 code, with the same contract tests
-minus that file, ran the step in 161 s (run 53152912765, at `bac0365`) and 174 s (run 53108260502, at `749ae47`). The spread on the
-same code is already 13 s, and the slowest tests of this run (`scripts/contract/check.test.mjs` C8 cases at 22-28 s,
-about twice their local time) come from the vendored contract tooling, which phase 4 does not change. This points to
-runner variance rather than to the phase's change, but one run cannot show it. Deciding whether to accept the figure,
-re-measure on another run, or shorten the step (see `scripts/contract/check.test.mjs` above) is the operator's call.
+In run 53161172421 `Gate: contract` took 273 s, `Gate: mission-shell` 45 s, `proof (mission-shell)` 73 s, and
+`Gate: all` 475 s from run start (information only, issue #233). SonarCloud passed in both runs that report it (1.1%
+duplication in the first).
+
+**Why the step grew (per-test analysis).** The step runs `pnpm contract:check && pnpm test:contract`. The
+`test:contract` wall time went from 152.6 s at `bac0365` (run 53152912765, phase-3 code) to 240.4 s. The 122 existing
+tests that take more than 0.5 s grew by a median factor of 1.57 (1.50 in run 53161172421), and the largest growers are
+`scripts/contract` tests of the vendored tooling, which phase 4 does not touch. Phase 4's own 4 discriminator tests take
+0.5 s together, and `generateTypesSource` takes 79-84 ms at base against 83-86 ms at head. Locally, on 2 cores, the
+full suite takes 107 s at base and 105 s at head. The runners used the same image, in the regions eastus2, westus and
+eastus. The growth is spread evenly over tests that phase 4 does not change, so it is runner variance, not the phase.
+
+**Decision.** The operator accepted the contract-step overrun as runner variance: `approvals.md` row `budget` |
+`option-a` (specs/018-spec-kit-read-model/approvals.md, recorded at `cfa141b` for candidate `ba1fe98`; see #233). The
+proof leg is within its budget in every run. T051 is closed on that decision.
 
 ### Rust caching
 
