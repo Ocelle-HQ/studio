@@ -1451,6 +1451,79 @@ test('in random sequences nothing that was written is lost: a text goes only whe
   assert.ok(counts.left >= 50 && counts['came back'] >= 25 && counts.closed >= 1000, JSON.stringify(counts));
 });
 
+// ---- what review round 1 of phase 5 found ----
+
+test('a new rule that began as another one is stored: it counts as opened by "Add a rule" (FR-034)', () => {
+  for (const isAsking of [false, true]) {
+    const it = changing();
+    it.supply({ details: [detail(plain, 8, 'gone')] });
+    it.write('write-new');
+    if (isAsking) it.edit('project', null);
+    saved(it, STORED(isAsking ? OPEN_TO_PUBLIC : {}), { order: 12 });
+    if (isAsking) {
+      assert.deepEqual([it.session.modal?.is, it.session.from?.rule], ['public', 'r-saved'], 'nothing of the other rule');
+      it.close();
+    }
+    assert.deepEqual([it.session.modal, it.focus], [null, { is: 'add-rule' }], `asked: ${isAsking}`);
+  }
+});
+
+test('the opened draft is saved and the form that was left is closed: the focus is on the tile of its own rule', () => {
+  const it = saved(withLeft(), STORED(), { order: 12 });
+  assertBack(it);
+  it.close();
+  assert.deepEqual(it.focus, TILE(plain));
+  const gone = withLeft({ proposals: read([proposal(other)]) });
+  saved(gone, STORED(), { order: 12 }).close();
+  assert.deepEqual(gone.focus, TILE(other), 'the one that took its place');
+});
+
+test('"Check if it was saved": the focus goes to the start line', () => {
+  const it = saved(writing(), { is: 'lost' });
+  it.press('check-save');
+  assert.deepEqual(it.focus, START);
+});
+
+test('a field problem that came after closing: the form that the message opens has the focus in the first such field (US5-6)', () => {
+  for (const [problems, focus] of [
+    [[{ field: 'paths', problem: 'path' }, { field: 'reason', problem: 'too-long' }], FIELD('reason')],
+    [[{ field: 'kinds', problem: 'kinds' }], { is: 'kind', kind: 'code' }],
+    [[{ field: 'something', problem: 'nothing-new' }], START],
+  ]) {
+    const it = saved(writing(), { is: 'fields', problems }, { isClosed: true });
+    it.press('open-message', { message: 9 });
+    assert.deepEqual([it.session.modal?.is, it.focus], ['form', focus]);
+  }
+});
+
+test('the form opens in the same moment as newer details come: it begins with what the person agreed to, and shows the change', () => {
+  const later = approved({ id: 'v-tests-3', rule: plain.rule, number: 3 });
+  for (const [of, next, seen] of [[plain, detail(plain, 8, { inForce: later }), later.id], [rule, ruleDetail({ ...rule, reason: 'Another reason.' }, 8), rule.id]]) {
+    const it = reading(of);
+    it.change({ details: [next] });
+    it.write('change');
+    assertForm(it, 11, ['go-on']);
+    assert.equal(it.draft(of.rule).seenVersion, of === rule ? rule.id : null, 'what was on the screen');
+    it.press('go-on');
+    it.press('save');
+    assert.deepEqual(it.taken().map(({ detail: { seenVersion, shown } }) => [seenVersion, shown.detail]), [[seen, 8]]);
+  }
+  const same = reading();
+  same.change({ details: [detail(plain, 8)] });
+  same.write('change');
+  assertForm(same, 15, ['save']);
+});
+
+test('another project is chosen: what was wrong with the kinds or the files in the one before is over; the rest stays', () => {
+  const problems = [{ field: 'kinds', problem: 'kinds' }, { field: 'paths', problem: 'path' }, { field: 'reason', problem: 'too-long' }];
+  const it = saved(writing(), { is: 'fields', problems });
+  it.edit('project', DOCS_SITE.id);
+  assert.deepEqual(it.problems(), ['reason: too-long']);
+  const long = saved(writing(), { is: 'fields', problems: [{ field: 'paths', problem: 'too-many' }] });
+  long.edit('project', DOCS_SITE.id);
+  assert.deepEqual(long.problems(), ['paths: too-many'], 'that is not about the project');
+});
+
 // ---- three more cases of the form ----
 
 test('only the details of another rule say that the version is over: the form waits for its own, and a refusal says it', () => {

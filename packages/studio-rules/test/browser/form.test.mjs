@@ -482,7 +482,7 @@ test('while the save is on its way nothing can be written, and it says so (US5-1
   });
 });
 
-for (const [what, outcome, says, actions] of [
+for (const [what, outcome, says, actions, values = {}] of [
   ['the proof was not given', { is: 'no-proof' }, 'Nothing was sent to your agents', ['Save and approve']],
   ['a refusal', refused('something-else'), 'You can save it again.', ['Save and approve']],
   ['a refusal that does not fit a save', refused('answered', { answer: { yes: true, by: 'Eve', at: '2026-12-30T09:40:00Z' } }), 'You can save it again.', ['Save and approve']],
@@ -492,7 +492,7 @@ for (const [what, outcome, says, actions] of [
   ['it was lost', { is: 'lost' }, 'Studio does not know if the rule was saved', ['Check if it was saved']],
   ['the check did not work', { is: 'not-checked' }, 'Checking it did not work.', ['Check if it was saved']],
   ['the sign-in ended', { is: 'signed-out' }, 'Your sign-in to Kiblet has ended', ['Sign in again']],
-  ['a separate yes', refused('separate-yes'), 'Public projects need a yes of their own for this rule', ['Save without the public project']],
+  ['a separate yes', refused('separate-yes'), 'Public projects need a yes of their own for this rule', ['Save without the public project'], { Project: 'docs-site (public)' }],
 ]) {
   test(`the save comes back, ${what}: its sentence, its action, and all that was written (US5-12 to US5-14)`, async () => {
     await written(async (page) => {
@@ -500,7 +500,7 @@ for (const [what, outcome, says, actions] of [
       const offered = (await modal(page)).actions.filter((each) => each !== 'Cancel');
       assert.deepEqual(offered, actions);
       assert.deepEqual([await valueOf(page, 'The rule'), await valueOf(page, 'Why')], [WORDS, REASON]);
-    }, { outcome });
+    }, { outcome, values });
   });
 }
 
