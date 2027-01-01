@@ -34,7 +34,9 @@ the changes in F and P, and pairs run only after some refusals.
 
 ## Time
 
-`to-come`, `says`, `says-public` and one test each of `covered` and `answers` play their sequences inside one page (`test/support/play.mjs`).
+`to-come`, `says`, `says-public` and one test each of `covered` and `answers` play their sequences inside one page (`playHere()` and
+`playAll()` in `test/support/screen.mjs`; first a file of its own, moved in `2efea73` because the proof on the scaffold needs a support
+file that the scaffold has; no test changed).
 `announce` runs three tests at a time; its expectations are the same. 19 deliberate breaks of the code for the five
 files: every test that failed before fails now. 8 of 17 breaks in `known.ts` and `tocome.ts` are seen by neither the old nor the
 new version of these files. The package check took 120 s in a fresh clone.
