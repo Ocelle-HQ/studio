@@ -822,12 +822,14 @@ kinds and files are left out.
 - In the cases of row 7, 8 and 12 the form does not say what saving does, also not that the proposal goes away.
 - *The first line of F* says what saving does ("You write it, so it counts as soon as you save it.", "Your version is saved
   and approved. The proposal goes away.", "The current version counts until you save this one.") only where "Save and
-  approve" is offered, no result of a save stands and no field has a problem. In every other state it says "What you wrote is
-  still here."; an empty form after a loss keeps its own line.
+  approve" is offered, no result of a save stands and no field has a problem. In every other state it says "What is in the
+  form is still here.", which is also true when nothing was written; an empty form after a loss keeps its own line.
 - *Row 11 of F* shows each field that changed, with its name and its new value, and the text if that changed: of the version
   in force, of the proposal, and of `next` after `newer-version`. "The change is in details that are not shown here" is only
   left for a change that has no field here, such as a source or links. They are not shown in F: a save keeps the source and
-  the links that the draft began with.
+  the links that the draft began with. Beside fields that are shown it says "Other details changed too. They are not
+  shown here." A new name of the chosen project is said: "The project has another name now."
+- A problem that belongs to no field stays until the next save.
 - *Row 8 of F* for an approved rule has the cases and words of row 8 of R: a newer version counts now; the list was read and
   the rule is not in it; the list could not be read.
 - "The form says what is wrong." is only said while a problem is shown. After that: "You can save it again."
