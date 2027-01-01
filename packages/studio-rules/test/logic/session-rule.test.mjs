@@ -1313,10 +1313,10 @@ for (const [what, project] of [['for one project', DOCS_SITE], ['for all project
 
 test('in random sequences the screen offers and sends exactly what data-model.md says, for approved rules and the question', () => {
   const counts = {};
-  for (let seed = 1; seed <= 1000; seed += 1) runAnswers(seed, ['rule'], 40, counts);
-  for (let seed = 1; seed <= 400; seed += 1) runAnswers(seed, ['proposal', 'rule'], 60, counts);
+  for (let seed = 1; seed <= 1000; seed += 1) runAnswers(seed, ['rule'], 40, counts, { saysNotStored: true });
+  for (let seed = 1; seed <= 400; seed += 1) runAnswers(seed, ['proposal', 'rule'], 60, counts, { saysNotStored: true });
   // Approvals whose modal is closed, and then news about the rule: the messages stay for longer.
-  for (let seed = 1; seed <= 800; seed += 1) runAnswers(seed, ['proposal', 'rule'], 60, counts, { isClosing: true });
+  for (let seed = 1; seed <= 800; seed += 1) runAnswers(seed, ['proposal', 'rule'], 60, counts, { isClosing: true, saysNotStored: true });
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15]) assert.ok(counts[`R${row}`] > 50, `row ${row} of an approved rule came up: ${JSON.stringify(counts)}`);
   for (const row of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, '10a', 11, '11a', 12, 14, 15]) assert.ok(counts[`U${row}`] > 50, `row ${row} of the question came up: ${JSON.stringify(counts)}`);
   assert.ok(counts.stop > 300 && counts['give-to-public'] > 500, JSON.stringify(counts));

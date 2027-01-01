@@ -124,27 +124,33 @@ test('the button of a short message does not close one that says that something 
 
 // ---- until newer data settles it ----
 
-test('a loss: the message goes with details that were read after it, not with older ones or with "reading"', () => {
+test('a loss: with details that were read after it, and still wait, the message says that nothing was stored; not with older ones or with "reading"', () => {
   const it = closed(first);
   it.supply({ results: [heard(first, 9, LOST)] });
   for (const [order, content] of [[8, {}], [10, 'reading'], [11, 'unread']]) {
     it.supply({ details: [detail(first, order, content)] });
-    assert.deepEqual(it.messages(), [`9: ${first.text}`], `${order}`);
+    assert.deepEqual([it.messages(), it.session.messages[0].result.outcome.is], [[`9: ${first.text}`], 'lost'], `${order}`);
   }
   it.supply({ details: [detail(first, 12)] });
+  assert.deepEqual([it.messages(), it.session.messages[0]?.result.outcome.is], [[`9: ${first.text}`], 'not-stored']);
+});
+
+test('a loss: the message goes with details that were read after it and show that the rule does not wait any more', () => {
+  const it = closed(first);
+  it.supply({ results: [heard(first, 9, LOST)] });
+  it.supply({ details: [detail(first, 12, 'gone')] });
   assert.deepEqual(it.messages(), []);
 });
 
-test('a loss that is settled while another modal is open, or in the same update: it has no message any more', () => {
+test('a loss that ends without an answer while another modal is open, or in the same update: one message, that nothing was stored', () => {
   const it = closed(first);
   it.open(second);
   it.supply({ results: [heard(first, 9, LOST)] });
   it.supply({ details: [detail(first, 12)] });
   it.close();
-  assert.deepEqual(it.messages(), []);
   const once = closed(first);
   once.supply({ results: [heard(first, 9, LOST)], details: [detail(first, 12)] });
-  assert.deepEqual(once.messages(), []);
+  for (const each of [it, once]) assert.deepEqual([each.messages(), each.session.messages[0]?.result.outcome.is], [[`9: ${first.text}`], 'not-stored']);
 });
 
 test('a proof that was not given: newer details of the item change nothing about it, the next answer does', () => {
@@ -814,7 +820,7 @@ function messagesModel() {
     closes() {
       const word = words.get(openId);
       if (word) {
-        const ends = ['no-proof', 'wait'].includes(word.is) || (word.is === 'signed-out' && word.isIn);
+        const ends = ['no-proof', 'wait', 'not-stored'].includes(word.is) || (word.is === 'signed-out' && word.isIn);
         const isThere = [...onScreen, ...held].some(({ order }) => order === word.order);
         if (!word.isShown && !isThere) held.push({ id: openId, is: word.is, order: word.order });
         if (word.isShown && ends) {
@@ -843,6 +849,12 @@ function messagesModel() {
       for (const [id, order] of Object.entries(details)) {
         const word = words.get(id);
         if (!word || order <= word.order || !['lost', 'answered'].includes(word.is)) continue;
+        if (word.is === 'lost') {
+          // The details show that it still waits: from now on it is said that nothing was stored, in the modal and in the message.
+          Object.assign(word, { is: 'not-stored', isShown: false });
+          for (const each of [...onScreen, ...held]) if (each.order === word.order) each.is = 'not-stored';
+          continue;
+        }
         words.delete(id);
         drop((each) => each.order === word.order);
       }
@@ -873,6 +885,8 @@ test('in random sequences each message is there exactly as long as its scenario 
       const { visible } = model;
       if (visible === null) return;
       assert.deepEqual(it.messages(), visible.map(({ order: number, id }) => `${number}: Text ${id.slice(2)}.`), where);
+      const says = (is) => is === 'not-stored';
+      assert.deepEqual(it.session.messages.map(({ result: { outcome } }) => says(outcome.is)), visible.map(({ is }) => says(is)), `which messages say that nothing was stored, ${where}`);
       for (const { order: number, is } of visible) {
         seen.add(number);
         reached[is] = (reached[is] ?? 0) + 1;
@@ -950,5 +964,5 @@ test('in random sequences each message is there exactly as long as its scenario 
     look();
     assert.deepEqual([...promised.keys()].filter((number) => !seen.has(number)), [], `a stored answer went unseen, seed ${seed}: ${log.join()}`);
   }
-  for (const is of ['stored', 'lost', 'no-proof', 'wait', 'proof', 'answered', 'signed-out']) assert.ok(reached[is] > 200, `${is}: ${JSON.stringify(reached)}`);
+  for (const is of ['stored', 'lost', 'not-stored', 'no-proof', 'wait', 'proof', 'answered', 'signed-out']) assert.ok(reached[is] > 200, `${is}: ${JSON.stringify(reached)}`);
 });

@@ -2,6 +2,7 @@
 // read from the live regions of the library.
 /* global document */
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { startGallery, supply } from '../support/gallery.mjs';
 import * as dataHelpers from '../support/data.mjs';
@@ -15,6 +16,13 @@ const refused = (...of) => dataHelpers.refused(...of);
 const forDocs = (...of) => dataHelpers.forDocs(...of);
 const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
 const openRule = (...of) => screenHelpers.openRule(...of);
+const load = async (name) => (existsSync(new URL(name, import.meta.url)) ? import(new URL(name, import.meta.url).href) : {});
+const later = { ...(await load('../support/forms.mjs')), ...(await load('../support/questions.mjs')) };
+const the = (name) => (...of) => {
+  assert.equal(typeof later[name], 'function', `test/support has ${name}()`);
+  return later[name](...of);
+};
+const [write, saveResult, question, summary, questionDetail, questionResult, answeredElsewhere] = ['write', 'saveResult', 'question', 'summary', 'questionDetail', 'questionResult', 'answeredElsewhere'].map(the);
 
 let gallery;
 before(async () => {
@@ -438,4 +446,147 @@ test('a rule was stopped, and one was given to public projects: each is said', a
       await hearsTimes(page, { [words]: 1 });
     });
   }
+});
+
+// ---- the form, questions, and a loss that ends without an answer (phase 5) ----
+
+const RULE = 'Run the tests before you ask for a review.';
+/** A new rule was saved; `isClosed`: and the form was closed. */
+const saving = (use, isClosed = false) => {
+  const data = view({ proposals: read([first]) });
+  return openScreen(gallery, { view: data }, async (page) => {
+    await press(page, 'Add a rule');
+    await write(page, { 'The rule': RULE, Why: 'It saves time.' });
+    await press(page, 'Save and approve');
+    if (isClosed) await page.keyboard.press('Escape');
+    await atRest(page);
+    return use(page, (order, outcome) => supply(page, { view: { ...data, results: [saveResult(null, order, outcome)] } }));
+  });
+};
+
+test('a save: that it is on its way, then lost, then that Studio checks it, then that it was not saved; each once', async () => {
+  await saving(async (page, answer) => {
+    await hearsTimes(page, { 'Your rule is on its way': 1 });
+    await answer(9, { is: 'lost' });
+    await hearsTimes(page, { 'Studio does not know if the rule was saved': 1 });
+    await press(page, 'Check if it was saved');
+    await hearsTimes(page, { 'Studio is checking if the rule was saved': 1 });
+    await answer(12, { is: 'not-stored' });
+    await hearsTimes(page, { 'The rule was not saved.': 1 });
+  });
+});
+
+test('a save that could not be checked, twice: each is announced', async () => {
+  await saving(async (page, answer) => {
+    await answer(9, { is: 'lost' });
+    for (const [index, order] of [12, 14].entries()) {
+      await press(page, 'Check if it was saved');
+      await answer(order, { is: 'not-checked' });
+      await hearsTimes(page, { 'Checking it did not work.': index + 1 });
+    }
+  });
+});
+
+test('a save after closing: that it was stored, or why not, is announced once with the text of the rule', async () => {
+  for (const [outcome, words] of [
+    [{ is: 'stored', version: approved({ text: RULE }) }, 'Your agents get it from now on.'],
+    [refused('something-else'), 'You can save it again.'],
+    [{ is: 'lost' }, 'Studio does not know if the rule was saved'],
+  ]) {
+    await saving(async (page, answer) => {
+      await answer(9, outcome);
+      await hearsTimes(page, { [words]: 1, [RULE]: 1 });
+    }, true);
+  }
+});
+
+test('the form: a change of the data is announced once', async () => {
+  await opened(async (page) => {
+    await press(page, 'Change the text');
+    await supply(page, { view: { ...DATA, details: [detail(first, 9, { inForce: approved({ id: 'v-now', rule: first.rule }) })] } });
+    await hearsTimes(page, { 'This rule has changed': 1 });
+  });
+});
+
+test('the form: that its version is gone is announced once', async () => {
+  await opened(async (page) => {
+    await press(page, 'Change the text');
+    await supply(page, { view: { ...DATA, details: [detail(first, 9, 'gone')] } });
+    await hearsTimes(page, { 'This rule no longer waits for you': 1 });
+  });
+});
+
+/** The question is open. */
+const asked = (use) => {
+  const own = question();
+  const data = view({ questions: read([summary(own)]), details: [questionDetail(own, 5)] });
+  return openScreen(gallery, { view: data }, async (page) => {
+    await page.locator('studio-rules-screen ocelle-tab[value="questions"]').click();
+    await openTile(page, own.title);
+    return use(page, own, data);
+  });
+};
+
+test('a question: each answer is confirmed by a short message of its own', async () => {
+  for (const [name, words] of [['Yes, it is decided', 'Agents can now look this up as a decision.'], ['No, leave it out', 'Left out. Agents do not see it as a decision.']]) {
+    await asked(async (page, own, data) => {
+      await press(page, name);
+      await hearsTimes(page, { 'Your answer is on its way': 1 });
+      await supply(page, { view: { ...data, questions: read([]), results: [questionResult(own, 9, { is: 'stored', version: null })] } });
+      await hearsTimes(page, { [words]: 1, [own.title]: 1 });
+    });
+  }
+});
+
+test('a question: that it changed, that the record changed, and that it was answered', async () => {
+  await asked(async (page, own, data) => {
+    await supply(page, { view: { ...data, details: [questionDetail({ ...own, seen: 'q-12-second', text: 'Another text.' }, 9)] } });
+    await hearsTimes(page, { 'This question has changed': 1, 'This rule has changed': 0 });
+  });
+  for (const [outcome, words] of [[refused('record-changed'), 'The decision record changed'], [answeredElsewhere(), 'This question was already answered']]) {
+    await asked(async (page, own, data) => {
+      await press(page, 'Yes, it is decided');
+      await supply(page, { view: { ...data, results: [questionResult(own, 9, outcome)] } });
+      await hearsTimes(page, { [words]: 1 });
+    });
+  }
+});
+
+const NOT_STORED = 'Your answer was not stored.';
+test('a loss that newer details end without an answer: that nothing was stored is announced once, in the modal and after closing', async () => {
+  for (const isClosed of [false, true]) {
+    await openScreen(gallery, { view: BOTH }, async (page) => {
+      if (isClosed) await approveAndClose(page, first);
+      else {
+        await openTile(page, first.text);
+        await press(page, 'Approve');
+      }
+      const lost = { ...BOTH, results: [result(first, 'approve', 9, { is: 'lost' })] };
+      await supply(page, { view: lost });
+      await hearsTimes(page, { [NOT_STORED]: 0 });
+      await supply(page, { view: { ...lost, details: [detail(first, 12), detail(second, 6)] } });
+      await hearsTimes(page, { [NOT_STORED]: 1 });
+    });
+  }
+});
+
+test('the same for a question', async () => {
+  await asked(async (page, own, data) => {
+    await press(page, 'No, leave it out');
+    const lost = { ...data, results: [questionResult(own, 9, { is: 'lost' })] };
+    await supply(page, { view: lost });
+    await supply(page, { view: { ...lost, details: [questionDetail(own, 12)] } });
+    await hearsTimes(page, { [NOT_STORED]: 1 });
+    assert.ok((await modalText(page)).includes('You can answer again.'));
+  });
+});
+
+test('a loss that newer details end with an answer: nothing says that it was not stored', async () => {
+  await openScreen(gallery, { view: BOTH }, async (page) => {
+    await openTile(page, first.text);
+    await press(page, 'Approve');
+    const done = { ...first, state: 'rejected', answer: { yes: false, by: 'Eve', at: '2026-12-30T09:40:00Z' } };
+    await supply(page, { view: { ...BOTH, results: [result(first, 'approve', 9, { is: 'lost' })], details: [detail(done, 12), detail(second, 6)] } });
+    await hearsTimes(page, { [NOT_STORED]: 0, 'This rule was already answered': 1 });
+  });
 });

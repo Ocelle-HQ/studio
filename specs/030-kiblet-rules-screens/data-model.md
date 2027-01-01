@@ -804,6 +804,14 @@ kinds and files are left out.
 - If the screen starts with a save that was refused, no empty form is made for it: the way into the form shows the words of
   the rule as always.
 - If a draft of a new rule is kept for its message, "Write it as a new rule" opens that draft, so nothing written is lost.
+  The form that was left is not lost either: if it has no message that opens it, it returns as soon as the opened form
+  is closed or saved. It says again that its version is over and offers "Write it as a new rule".
+- If only the details of another rule say that the version of the form is over, the form waits for its own details, like the
+  modal of a waiting rule. Kiblet refuses a save in between, and the form says so.
+- If the sign-in ends a second time during the same save or answer, the screen asks to sign in again until `status` is
+  `ready`.
+- If the screen starts with a refused save of a rule that is in no list, there is no message: there is nothing that it could
+  name or open.
 - In the cases of row 7, 8 and 12 the form does not say what saving does, also not that the proposal goes away.
 
 Tests: each of these cases.

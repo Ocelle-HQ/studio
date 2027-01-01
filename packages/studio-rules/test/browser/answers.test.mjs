@@ -50,7 +50,7 @@ const answered = (outcome, use, { isClosed = false, more = {} } = {}) =>
 const above = (page) => page.locator('studio-rules-screen ocelle-notice:visible').allTextContents().then((all) => all.map((each) => each.replace(/\s+/g, ' ').trim()));
 
 /** By result: the words that must be there, and the actions of the modal. */
-const BOTH = ['Approve', 'Reject'];
+const BOTH = ['Approve', 'Change the text', 'Reject'];
 const RESULTS = [
   ['a proof is needed', () => ({ is: 'proof' }), ['Studio asks for your password in its own window'], []],
   ['the proof was not given', () => ({ is: 'no-proof' }), ['Nothing was sent to your agents', 'Your answer did not count.', 'You can answer again.'], BOTH],
@@ -63,7 +63,7 @@ const RESULTS = [
   ['answered already, no', () => refused('answered', { answer: { yes: false, by: 'Eve', at: '2026-12-29T09:40:00Z' } }), ['This rule was already answered', 'Rejected by Eve, 29 December, 10:40.'], []],
   ['the question was answered', () => refused('question-answered', { yes: true, by: 'Eve', at: '2026-12-29T09:40:00Z' }), ['This question was already answered', 'Eve'], []],
   ['a replaced rule does not count any more', () => refused('replaced-not-in-force'), ['A rule that this one replaces does not count any more'], ['Write it as a new rule', 'Reject']],
-  ['it counts in fewer places', () => refused('reach'), ['This rule counts in fewer places than the rule it replaces'], ['Reject']],
+  ['it counts in fewer places', () => refused('reach'), ['This rule counts in fewer places than the rule it replaces'], ['Change the text', 'Reject']],
   ['wait, in seconds', () => refused('wait', { seconds: 30 }), ['Kiblet needs a short break', 'Your answer was not stored.', 'Try again in 30 seconds.'], BOTH],
   ['wait, in minutes', () => refused('wait', { seconds: 200 }), ['Try again in 4 minutes.'], BOTH],
   ['another refusal', () => refused('something-else'), ['Kiblet did not take your answer', 'Your answer was not stored.'], BOTH],
@@ -242,7 +242,7 @@ test('it needs a separate yes: what public projects lose without it is said, and
     includes(open.text, 'Public projects need a yes of their own for this rule', 'The project is public. Studio asks you about it next.');
     lacks(open.text, 'everyone can read the rule there');
     includes(await lost(page), 'Rule v-same.', 'Rule v-starter.', 'Only the project of this rule gets the new one, after a separate yes. The others lose the old one.');
-    assert.deepEqual(open.actions, ['Approve without the public project', 'Reject']);
+    assert.deepEqual(open.actions, ['Approve without the public project', 'Change the text', 'Reject']);
     await press(page, 'Approve without the public project');
     assert.deepEqual((await sentEvents(page)).at(-1).detail, { version: own.id, publicStatement: false, shown: { detail: 5, preview: null } });
   });
@@ -312,7 +312,7 @@ test('no state of an answer has a field to fill in or asks to type a password, i
   });
 });
 
-test('the tag "Not answered" is on the tile of an approved rule too, and goes with its result', async () => {
+test('the tag "Not answered" is on the tile of an approved rule too, and goes when newer details show that the rule does not count any more', async () => {
   const mine = forDocs();
   const data = view({ rules: read([mine, approved()]), details: [ruleDetail(mine, 5)] });
   await openRule(gallery, data, mine, async (page) => {
@@ -325,7 +325,11 @@ test('the tag "Not answered" is on the tile of an approved rule too, and goes wi
     await showApproved(page);
     const marked = async () => (await tiles(page)).filter(({ text }) => text.includes('Not answered')).map(({ id }) => id);
     assert.deepEqual(await marked(), [mine.id]);
+    // It still counts: the lost answer was not stored, so it is still not answered, and the message says so now.
     await supply(page, { view: { ...lost, details: [ruleDetail(mine, 12)] } });
-    assert.deepEqual(await marked(), []);
+    assert.deepEqual(await marked(), [mine.id]);
+    includes((await above(page)).join(' '), 'Your answer was not stored.', 'You can answer again.', mine.text);
+    await supply(page, { view: { ...lost, details: [ruleDetail({ ...mine, state: 'ended' }, 14)] } });
+    assert.equal((await above(page)).join(' ').includes('You can answer again.'), false);
   });
 });

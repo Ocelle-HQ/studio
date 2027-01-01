@@ -45,11 +45,12 @@ const CAN = [
   { says: 'You can answer again.', of: ['no-proof', 'signed-out', 'not-stored', 'something-else'], any: ANSWERS },
   { says: 'Try again in 30 seconds.', of: ['wait'], any: ANSWERS },
   { says: 'You can reject it and write it as a new rule.', of: ['replaced-not-in-force'], all: ['Reject', 'Write it as a new rule'] },
-  { says: 'You can reject it.', of: ['reach'], all: ['Reject'] },
+  { says: 'You can reject it, or change where it counts.', of: ['reach'], all: ['Reject', 'Change the text'] },
+  { says: 'You can reject it.', of: ['reach'], all: ['Reject'], without: 'Change the text' },
   { says: 'You can approve it without the public project.', of: ['separate-yes'], all: ['Approve without the public project'] },
 ];
 /** Old words that say something that is not so, in any row. */
-const NEVER = ['was not confirmed', 'while it was open', 'change where it counts', 'before your next try', 'undefined', 'null'];
+const NEVER = ['was not confirmed', 'while it was open', 'before your next try', 'undefined', 'null'];
 
 /**
  * Compares the words about the result `name` with the text and the actions. `isSaid`: this row says what happened. `isAnswer`
@@ -63,9 +64,9 @@ function assertResult(name, { text, actions }, isSaid, where, isAnswer = () => t
       else assert.ok(!text.includes(each), `${where}: "${each}", of "${other}", is there: ${text}`);
     }
   }
-  for (const { says, of, any, all } of CAN) {
+  for (const { says, of, any, all, without } of CAN) {
     const isOffered = any === undefined ? all.every((each) => actions.includes(each)) : any.some((each) => actions.includes(each) && isAnswer(each));
-    const wanted = isSaid && of.includes(name) && isOffered;
+    const wanted = isSaid && of.includes(name) && isOffered && !actions.includes(without);
     assert.equal(text.includes(says), wanted, `${where}, with ${JSON.stringify(actions)}: "${says}" ${wanted ? 'is missing' : 'is there'}: ${text}`);
   }
   for (const each of NEVER) assert.ok(!text.includes(each), `${where}: "${each}" is there: ${text}`);

@@ -91,15 +91,15 @@ test('an approved rule shows the same facts as a waiting one, its version, who a
       'Approved by': 'Ada, 3 December, 10:00',
       'Comes from': 'Review of pull request 41',
     });
-    assert.deepEqual(actions, ['Stop this rule']);
+    assert.deepEqual(actions, ['Change', 'Stop this rule']);
   });
 });
 
 test('whether public projects get it, and what is offered then', async () => {
   for (const [of, fact, actions, says] of [
-    [forAll, 'Do not get it yet', ['Give it to public projects', 'Stop this rule'], null],
-    [own, 'Do not get it yet', ['Give it to public projects', 'Stop this rule'], 'The project is public, so it does not get this rule yet.'],
-    [forDocs({ publicApproval: PUBLIC_YES }), 'Get it too, approved by Ada, 4 December, 10:00', ['Stop this rule'], null],
+    [forAll, 'Do not get it yet', ['Change', 'Give it to public projects', 'Stop this rule'], null],
+    [own, 'Do not get it yet', ['Change', 'Give it to public projects', 'Stop this rule'], 'The project is public, so it does not get this rule yet.'],
+    [forDocs({ publicApproval: PUBLIC_YES }), 'Get it too, approved by Ada, 4 December, 10:00', ['Change', 'Stop this rule'], null],
   ]) {
     await open(of, async (page) => {
       const now = await modal(page);
