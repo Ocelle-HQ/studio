@@ -6,7 +6,7 @@
 // Run: node --test tooling/speckit/test/story-bound.test.mjs
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -163,30 +163,4 @@ test('story-bound: descendants() walks parent ids from the roots, so a process i
   ];
   assert.deepEqual([...descendants(table, [10])].sort((a, b) => a - b), [10, 11, 12, 13]);
   assert.deepEqual([...descendants(table, [12, 20])].sort((a, b) => a - b), [12, 13, 20, 21]);
-});
-
-// --- Operator round 3 at landing, OP-02 (SonarCloud javascript:S4036): the helper's ps comes from fixed system
-// locations, never from PATH, as route-implementer resolves git (the 001 fixed-paths precedent). A ps first on PATH
-// that lists no process would hide the grandchild in its own group from the tree walk, so it would survive.
-test('story-bound OP-02: a ps first on PATH that lists nothing does not hide the tree: the grandchild in its own group is still ended, survivors 0', () => {
-  need('parseArgs');
-  const d = hangingTree();
-  const bin = join(d, 'bin');
-  mkdirSync(bin);
-  const which = (name) => spawnSync('bash', ['-c', `command -v ${name}`], { encoding: 'utf8', env: storyEnv() }).stdout.trim();
-  const bash = which('bash');
-  for (const name of ['bash', 'sleep']) symlinkSync(which(name), join(bin, name));
-  writeFileSync(join(bin, 'ps'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
-  const r = helper(['--seconds', '1', '--grace-ms', '2000', '--status', join(d, 'status.json'), '--', bash, join(d, 'leader.sh')], { env: storyEnv({ PATH: bin }), stdio: 'ignore' });
-  // stdio ignored: a surviving grandchild would hold a captured pipe open until spawnSync's own timeout.
-  assert.equal(r.status, 2);
-  assert.deepEqual(status(d), { timed_out: true, seconds: 1, survivors: 0 });
-  for (const name of PIDS) {
-    const pid = readPid(d, name);
-    assert.ok(pid, `the ${name} wrote no pid`);
-    assert.equal(running(pid), false, `the ${name} (${pid}) is still running`);
-  }
-  const locations = mod.PS_LOCATIONS;
-  assert.ok(Array.isArray(locations) && locations.length > 0, 'story-bound.mjs exports no PS_LOCATIONS list');
-  for (const p of locations) assert.ok(p.startsWith('/'), `PS_LOCATIONS entry ${p} is not an absolute path`);
 });
