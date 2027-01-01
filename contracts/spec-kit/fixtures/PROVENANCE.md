@@ -73,7 +73,13 @@ the prompt runs (`create-new-feature.sh`, `setup-plan.sh`, `check-prerequisites.
 3. `/speckit.tasks` (exit 0)
 
 Each `/speckit.specify` also wrote the stock quality checklist, `checklists/requirements.md`, with every item
-ticked and the agent's one-line validation result after it.
+ticked and the agent's one-line validation result after it. These per-item results are the agent's output, not a
+hand edit, and they stay in the corpus. no-copy reads a ticked `- [x]` as the stock `- [ ]`, so the ticked stock
+items are stock text. The header line the agent fills in, `**Feature**: [spec.md](../spec.md)`, is not stock (the
+stock prompt holds `**Feature**: [Link to spec.md]`), and every Studio `specs/*/checklists/requirements.md` carries
+it too. So a replay whose checklist carries the items without a result after them shares a run of about 234
+characters with a Studio checklist that does the same (that line, then the stock items), and no-copy reports it. A
+replay keeps a result after each item, as here.
 
 ## Hand edits
 

@@ -18,7 +18,7 @@ import { reasonProblems, scriptProblems, situationProblems } from './coherence.m
 import { documentDerivationProblems, loadDerivationTable } from './derivation.mjs';
 import {
   BUNDLE_COUNT_KEY, FIXTURE_SITUATIONS, SPEC_KIT_FILES, SPEC_KIT_LAYOUT, buildRoutesDoc, documentTextCap, generateBundle, generateSources,
-  loadChanges, loadExamples, loadModel, schemaVersionOf,
+  byCodeUnit, loadChanges, loadExamples, loadModel, schemaVersionOf,
 } from './generate.mjs';
 import { bundleConstructProblems } from './rust-safe.mjs';
 
@@ -118,7 +118,7 @@ const READ_KEYS = ['document', 'op', 'params'];
 /** The shape and parameters of one model file `{ op, params, document }`, against the routes. */
 function readShapeProblems(read, responseSchema) {
   const { file } = read;
-  const keys = Object.keys(read).filter((k) => k !== 'file').sort();
+  const keys = Object.keys(read).filter((k) => k !== 'file').sort(byCodeUnit);
   if (JSON.stringify(keys) !== JSON.stringify(READ_KEYS)) {
     return [problem('fixtures', 'read-shape', file, `${file}: a model file holds exactly op, params and document (found ${keys.join(', ')})`)];
   }
@@ -178,7 +178,7 @@ function provenanceProblems(root, files) {
   const models = new Set(files.map((f) => f.slice(prefix.length)));
   const mapped = new Set(rows);
   const out = [];
-  for (const m of [...models].sort()) {
+  for (const m of [...models].sort(byCodeUnit)) {
     if (!mapped.has(m)) out.push(problem('provenance', 'unmapped-model-file', file, `${file}: the model file ${m} has no row in the model-to-raw mapping table`));
   }
   for (const r of rows) {
@@ -197,7 +197,7 @@ function changesProblems(bundle, script, expected) {
     envelope('the script is not an object with base and steps');
     return { problems: out, events: 0 };
   }
-  const keys = Object.keys(script).sort().join(', ');
+  const keys = Object.keys(script).sort(byCodeUnit).join(', ');
   if (keys !== 'base, steps') envelope(`the script holds exactly base and steps (found ${keys})`);
   if (typeof script.base !== 'string') envelope('base is not a situation name');
   const steps = Array.isArray(script.steps) ? script.steps : [];
@@ -206,7 +206,7 @@ function changesProblems(bundle, script, expected) {
   steps.forEach((step, i) => {
     const event = step?.event;
     const where = `${file}: step ${i + 1} (seq ${event?.seq})`;
-    const stepKeys = step && typeof step === 'object' ? Object.keys(step).sort().join(', ') : '';
+    const stepKeys = step && typeof step === 'object' ? Object.keys(step).sort(byCodeUnit).join(', ') : '';
     if (stepKeys !== 'event, replace') envelope(`step ${i + 1} holds exactly event and replace (found ${stepKeys})`);
     if (!Array.isArray(step?.replace) || step.replace.some((r) => typeof r !== 'string')) envelope(`step ${i + 1}: replace is not a list of replacement ids`);
     out.push(...schemaProblems(bundle, 'ChangeEvent', file, event).map((p) => ({ ...p, message: p.message.replace(`${file}:`, `${where}:`) })));

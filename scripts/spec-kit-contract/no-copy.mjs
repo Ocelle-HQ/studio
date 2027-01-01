@@ -4,14 +4,17 @@
 //   node scripts/spec-kit-contract/no-copy.mjs [<root>]
 // Exit 0 with `no-copy: 0 findings (...)`, 1 on a finding, 2 when a side or the stock set is empty (fail closed).
 //
+// Every side's list checkboxes are unticked first (`- [x]` reads as `- [ ]`; review R1-02, operator answer A), so the
+// ticked stock checklist a generated spec carries is stock text too.
+//
 // Method (informative in contracts/no-copy.md): every 200-character window of each normalized text is hashed with a
 // rolling hash. The corpus windows go into a set; the Studio windows are looked up in it; every hit whose window also
 // occurs in the stock set is dropped; the hits left are checked character by character and merged into runs. The
 // corpus files of the stock set are never a body-copy source: each of their windows is a stock window.
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { trackedFiles } from './no-parse.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -28,9 +31,23 @@ const RAW_STOCK = /^contracts\/spec-kit\/fixtures\/raw\/[^/]+\/(\.specify|\.agen
 // its leading NNN- or timestamp prefix" rules out. Both orders match the same segments.
 const SLUG = /^(\d{8}-\d{6}|\d{3,})-(.+)$/;
 
-/** Normalize a text as both sides are: CRLF to LF, every whitespace run to one space, trimmed; case kept. */
+/** A ticked list checkbox at the start of a line: `- [x]` or `- [X]` (also `*` and `+` items). */
+const TICKED = /^([ \t]*[-*+][ \t]+)\[[xX]\]/gm;
+
+/**
+ * Every ticked list checkbox as the unticked stock form `[ ]` (review R1-02, operator answer A). The stock
+ * /speckit.specify prompt tells the agent to tick each quality-checklist item it validates, so a generated checklist
+ * holds `- [x]` where the stock set holds `- [ ]`; without this, the stock checklist text every Studio spec repeats
+ * would be a body copy. Applied to every side before the whitespace normalization (the line starts are gone after
+ * it); the length is kept, so a run's character count is unchanged.
+ */
+export function uncheck(text) {
+  return String(text).replace(TICKED, '$1[ ]');
+}
+
+/** Normalize a text as both sides are: checkboxes unticked, CRLF to LF, every whitespace run to one space, trimmed; case kept. */
 export function normalize(text) {
-  return String(text).replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim();
+  return uncheck(text).replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim();
 }
 
 /** The slug of a path segment `NNN-slug` or `YYYYMMDD-HHMMSS-slug` (`.md` dropped), or null. */
@@ -39,14 +56,7 @@ export function slugOf(segment) {
   return m ? m[2] : null;
 }
 
-const gitEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
-
-/** The tracked files of `root`, repository-relative. */
-function trackedFiles(root) {
-  const r = spawnSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', env: gitEnv(), maxBuffer: 1 << 28 });
-  if (r.status !== 0) throw new Error(`git ls-files failed in ${root}: ${r.stderr.trim()}`);
-  return r.stdout.split('\0').filter(Boolean);
-}
+// The tracked files come from no-parse.mjs's trackedFiles, which runs git from a fixed location, never from PATH.
 
 // ---- rolling hash over 200-character windows --------------------------------------------------------------------
 // The scanner normalizes on the fly (it yields exactly the characters of normalize(text), in order) and keeps two
@@ -156,10 +166,10 @@ function bodyFindings(root, corpus, studio, stock) {
       const key = keyOf(h1, h2);
       if (corpusKeys.has(key) && !hits.has(key)) hits.set(key, { studio: path, start });
     };
-    eachWindow(readFileSync(join(root, path), 'utf8'), visit, filter);
+    eachWindow(uncheck(readFileSync(join(root, path), 'utf8')), visit, filter);
   }
   if (hits.size === 0) return [];
-  for (const path of stock) eachWindow(readFileSync(join(root, path), 'utf8'), (h1, h2) => hits.delete(keyOf(h1, h2)));
+  for (const path of stock) eachWindow(uncheck(readFileSync(join(root, path), 'utf8')), (h1, h2) => hits.delete(keyOf(h1, h2)));
   if (hits.size === 0) return [];
 
   const studioTexts = new Map();

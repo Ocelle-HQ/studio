@@ -8,9 +8,10 @@
 // Exit 0 with `no-parse: 0 findings (...)`, 1 on a finding, 2 when there is no raw tree (fail closed).
 // It cannot see a reader that builds the path at run time; the phase review covers that (R13).
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { byCodeUnit } from './generate.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -47,9 +48,17 @@ export const RAW_SPECIFY_ENTRIES = Object.freeze([
 const allowed = (path) => REFERENCE_ALLOW_LIST.some((entry) => (entry.endsWith('/') ? path.startsWith(entry) : path === entry));
 const gitEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 
-/** The tracked files of `root`, repository-relative. */
-export function trackedFiles(root = ROOT) {
-  const r = spawnSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', env: gitEnv(), maxBuffer: 1 << 28 });
+/**
+ * The git both checks run: the first of these fixed system locations that exists, never a PATH entry the caller
+ * controls (SonarCloud S4036; the fixed-path precedent of tooling/speckit/bin/route-implementer.mjs).
+ */
+export const GIT_LOCATIONS = Object.freeze(['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git', '/bin/git']);
+const GIT = GIT_LOCATIONS.find((p) => existsSync(p)) ?? null;
+
+/** The tracked files of `root`, repository-relative, listed by `gitBin` (tests: null = no git); no git fails closed. */
+export function trackedFiles(root = ROOT, gitBin = GIT) {
+  if (!gitBin) throw new Error(`git not found in ${GIT_LOCATIONS.map((p) => dirname(p)).join(', ')}`);
+  const r = spawnSync(gitBin, ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', env: gitEnv(), maxBuffer: 1 << 28 });
   if (r.status !== 0) throw new Error(`git ls-files failed in ${root}: ${r.stderr.trim()}`);
   return r.stdout.split('\0').filter(Boolean);
 }
@@ -65,8 +74,8 @@ function entryFindings(rawPaths) {
     else if (top === '.specify' && child !== undefined && !RAW_SPECIFY_ENTRIES.includes(child)) entries.add(`.specify/${child}`);
   }
   const findings = [];
-  for (const [tree, entries] of [...trees].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-    for (const entry of [...entries].sort()) findings.push({ kind: 'entry', tree: `${RAW_DIR}${tree}`, entry });
+  for (const [tree, entries] of [...trees].sort(([a], [b]) => byCodeUnit(a, b))) {
+    for (const entry of [...entries].sort(byCodeUnit)) findings.push({ kind: 'entry', tree: `${RAW_DIR}${tree}`, entry });
   }
   return { trees: trees.size, findings };
 }
