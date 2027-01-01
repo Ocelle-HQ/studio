@@ -5,8 +5,13 @@
 // N2 (WP05 review): the table's `via` constraint accepts any hosting tag that declares the same event, so a wrong host still
 // typechecks. The case therefore also asserts that the nested element sits, in the real mounted tree, inside the host the
 // table names. N1: the command detail types stop at `unknown`; the details below are typed by MissionUiIntents only.
+// 029 phase 4 (review round 1, ARCH-001): the five `studio-external-tools-screen` pairs join the sweep. They mount
+// `/settings/tools` over the settings fixture host (desktop capabilities, in-development sections offered so Diagnostics
+// is), with each settings member recorded on the host; the four forwarded intents reach exactly one host request through
+// `settingsIntent`, and `studio-open-diagnostics` navigates through `openDiagnostics` without one.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFixtureClient } from '../../src/client/fixture';
+import { createSettingsFixtureHost } from '../../src/client/settings-fixture';
 import type { MissionStatusClient } from '../../src/client/port';
 import type { MissionUiIntents } from '../../src/generated/elements';
 import type { ShellMode } from '../../src/core/routes';
@@ -31,6 +36,8 @@ interface Spec {
   readonly mode?: ShellMode;
   readonly viewport?: readonly [number, number];
   readonly flakyProject?: boolean;
+  /** Mount over the settings fixture host, recorded, with the in-development sections offered (029 phase 4). */
+  readonly settingsHost?: boolean;
   readonly detail: unknown;
   readonly effect: (ctx: Ctx) => void | Promise<void>;
 }
@@ -62,6 +69,32 @@ const readsMatching = (ctx: Ctx, op: string, ...fragments: string[]): void => {
   for (const fragment of fragments) expect(reads[0]).toContain(fragment);
 };
 const property = (element: Element, name: string): unknown => (element as unknown as Record<string, unknown>)[name];
+
+/** The settings members of ShellHost that the fixture host answers; every call is recorded on the host. */
+const SETTINGS_MEMBERS = ['capabilities', 'readPreferences', 'applyPreferencesPatch', 'readToolInventory', 'rescanTools', 'testTool', 'browseExecutable'] as const;
+/** The settings members an External tools intent can call (the reads are the visit's). */
+const SETTINGS_INTENT_MEMBERS: readonly string[] = ['applyPreferencesPatch', 'rescanTools', 'testTool', 'browseExecutable'];
+
+/** Gives `host` the settings fixture host's members (desktop capabilities), each call recorded in `host.calls`. */
+function withSettings(host: RecordingHost): void {
+  const fixture = createSettingsFixtureHost({ capabilities: 'desktop' }) as unknown as Record<string, (...args: unknown[]) => unknown>;
+  const target = host as unknown as Record<string, unknown>;
+  for (const member of SETTINGS_MEMBERS) {
+    const answer = fixture[member];
+    if (answer === undefined) throw new Error(`the settings fixture host has no ${member}`);
+    target[member] = (...args: unknown[]) => {
+      host.calls.push({ member, args });
+      return answer(...args);
+    };
+  }
+}
+/** Exactly one settings request an intent can make was sent: `member`, with `request` as its second argument. */
+const settingsRequested = (ctx: Ctx, member: string, request: unknown): void => {
+  const calls = ctx.host.calls.filter((call) => SETTINGS_INTENT_MEMBERS.includes(call.member));
+  expect(calls.map((call) => call.member)).toEqual([member]);
+  expect(calls[0]?.args[1]).toEqual(request);
+};
+const TOOLS = '/settings/tools';
 
 const EXPECTATIONS = new Map<PairKey, Spec>([
   spec('sk-mission-shell', 'sk-navigate', { id: 'nav-drift', href: '#/drift' }, {
@@ -330,6 +363,44 @@ const EXPECTATIONS = new Map<PairKey, Spec>([
       hostCalled(ctx, 'listFolders', '');
     },
   }),
+  spec('studio-external-tools-screen', 'studio-tool-test', { schemaVersion: 1, tool: 'git', candidate: { kind: 'automatic' } }, {
+    route: TOOLS,
+    settingsHost: true,
+    effect: (ctx) => {
+      settingsRequested(ctx, 'testTool', { tool: 'git', candidate: { kind: 'automatic' } });
+    },
+  }),
+  spec('studio-external-tools-screen', 'studio-tool-browse', { schemaVersion: 1, tool: 'git' }, {
+    route: TOOLS,
+    settingsHost: true,
+    effect: (ctx) => {
+      settingsRequested(ctx, 'browseExecutable', { tool: 'git' });
+    },
+  }),
+  spec('studio-external-tools-screen', 'studio-settings-patch', { schemaVersion: 1, scope: 'device', reset: ['tools.spec-kitty.customLocation'] }, {
+    route: TOOLS,
+    settingsHost: true,
+    effect: (ctx) => {
+      const calls = ctx.host.calls.filter((call) => SETTINGS_INTENT_MEMBERS.includes(call.member));
+      expect(calls.map((call) => call.member)).toEqual(['applyPreferencesPatch']);
+      expect(calls[0]?.args[1]).toMatchObject({ schemaVersion: 1, scope: 'device', reset: ['tools.spec-kitty.customLocation'] });
+    },
+  }),
+  spec('studio-external-tools-screen', 'studio-tools-rescan', { schemaVersion: 1 }, {
+    route: TOOLS,
+    settingsHost: true,
+    effect: (ctx) => {
+      settingsRequested(ctx, 'rescanTools', undefined);
+    },
+  }),
+  spec('studio-external-tools-screen', 'studio-open-diagnostics', { schemaVersion: 1, tool: 'git' }, {
+    route: TOOLS,
+    settingsHost: true,
+    effect: (ctx) => {
+      routeChangedTo(ctx, '/settings/diagnostics/git');
+      expect(ctx.host.calls.filter((call) => SETTINGS_INTENT_MEMBERS.includes(call.member))).toEqual([]);
+    },
+  }),
 ]);
 
 type Table = Record<string, Record<string, unknown>>;
@@ -362,10 +433,10 @@ function flaky(inner: MissionStatusClient): MissionStatusClient {
 }
 
 describe('the sweep is generated from INTENT_TABLE (R5-10, non-vacuity)', () => {
-  it('has 40 pairs and 23 distinct event names, nine hosting tags and one expectation per pair', () => {
-    expect(INTENT_PAIRS.length).toBe(40);
-    expect(new Set(INTENT_PAIRS.map(([, event]) => event)).size).toBe(23);
-    expect(HOSTING.length).toBe(9);
+  it('has 45 pairs and 28 distinct event names, ten hosting tags and one expectation per pair', () => {
+    expect(INTENT_PAIRS.length).toBe(45);
+    expect(new Set(INTENT_PAIRS.map(([, event]) => event)).size).toBe(28);
+    expect(HOSTING.length).toBe(10);
     const keys = INTENT_PAIRS.map(([tag, event]) => `${tag} ${event}`);
     expect(keys.filter((key) => !EXPECTATIONS.has(key as PairKey)), 'pairs without an expectation').toEqual([]);
     expect([...EXPECTATIONS.keys()].filter((key) => !keys.includes(key)), 'expectations without a pair').toEqual([]);
@@ -403,7 +474,15 @@ describe('every (tag, event) pair of INTENT_TABLE on a real element', () => {
         const base = createFixtureClient({ scheduler });
         const client = recordingClient(wanted.flakyProject === true ? flaky(base) : base);
         const host = recordingHost();
-        const harness = await mountAt(wanted.route, { scheduler, client, host, mode: wanted.mode ?? 'desktop', ...(wanted.viewport === undefined ? {} : { viewport: wanted.viewport }) });
+        if (wanted.settingsHost === true) withSettings(host);
+        const harness = await mountAt(wanted.route, {
+          scheduler,
+          client,
+          host,
+          mode: wanted.mode ?? 'desktop',
+          ...(wanted.viewport === undefined ? {} : { viewport: wanted.viewport }),
+          ...(wanted.settingsHost === true ? { settings: { inDevelopment: true } } : {}),
+        });
         const ctx: Ctx = { harness, host, client };
 
         const element = deepQueryAll(harness.target, tag)[0];
@@ -435,7 +514,7 @@ describe('unknown pairs do nothing and never throw in the view bindings', () => 
     const harness = await mountAt('/missions', { host });
     host.calls.length = 0;
     const counted = Object.values(table).flatMap((events) => Object.keys(events));
-    expect(counted.length).toBe(40);
+    expect(counted.length).toBe(45);
     for (const name of ['sk-unknown', 'constructor', '__proto__', 'toString', 'hasOwnProperty', 'sk-open-project', 'sk-navigate-away']) {
       for (const element of [harness.shell, screenElement(harness.shell, 'sk-missions-screen')]) {
         element.dispatchEvent(new CustomEvent(name, { detail: { href: '#/ops', open: true }, bubbles: true, composed: true }));

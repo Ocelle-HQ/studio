@@ -70,7 +70,8 @@ describe('route round trip', () => {
 
   it('covers every screen', () => {
     expect(new Set(ROWS.map((r) => r.destination.screen))).toEqual(new Set(ALL_SCREENS));
-    expect(Object.keys(LAYOUT).sort()).toEqual(ALL_SCREENS);
+    // 029 R13 amendment (FR-004 kind 1): Settings is one more destination; its round trips are in settings-routes.test.ts.
+    expect(Object.keys(LAYOUT).sort()).toEqual([...ALL_SCREENS, 'settings'].sort());
   });
 
   it('formats to the literal routes of the grammar', () => {
@@ -91,6 +92,8 @@ describe('route round trip', () => {
       'work-packages': 'mission',
       artifacts: 'mission',
       projects: 'picker',
+      // 029 R13 amendment (FR-004 kind 1): the settings layout.
+      settings: 'settings',
     });
   });
 

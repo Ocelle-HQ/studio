@@ -36,14 +36,22 @@ test('the flow-only list holds the worktree reproduction and the real-tool fixtu
 });
 
 // Top-level scripts/*.test.mjs files are separate processes named one by one (specs/028-hygiene-leg-cpu, plan D9): each
-// tracked one is in exactly one of test:scripts (the hygiene gate) and test:scripts:dormant (kept, not run by a gate).
-test('every tracked top-level scripts test file is in exactly one of test:scripts and test:scripts:dormant', () => {
+// tracked one is in exactly one of test:scripts (the hygiene gate), test:scripts:dormant (kept, not run by a gate) and
+// the `node --test` step of manifest:check (the manifest gate, which installs the workspace: a test that needs
+// `typescript`; 029 phase 4 review round 3, OP-03).
+test('every tracked top-level scripts test file is in exactly one of test:scripts, test:scripts:dormant and manifest:check', () => {
   const tracked = execFileSync('git', ['ls-files', '-z', '--', 'scripts/*.test.mjs'], { cwd: root, encoding: 'utf8' }) // NOSONAR S4036: git from PATH, test-only
     .split('\0').filter((f) => /^scripts\/[^/]+\.test\.mjs$/.test(f));
   assert.ok(tracked.length >= 4, 'git lists the top-level scripts test files');
   const words = (name) => (scripts[name] ?? '').split(/\s+/);
   const active = words('test:scripts');
   const dormant = words('test:scripts:dormant');
-  const wrong = tracked.filter((f) => active.filter((x) => x === f).length + dormant.filter((x) => x === f).length !== 1);
+  // The manifest gate's test files: the file arguments of its `node --test` step only.
+  const manifest = (scripts['manifest:check'] ?? '').split('&&').map((step) => step.trim().split(/\s+/))
+    .filter((step) => step[0] === 'node' && step[1] === '--test').flatMap((step) => step.slice(2));
+  assert.ok(manifest.length >= 1, 'manifest:check names its scripts test file');
+  const count = (list, f) => list.filter((x) => x === f).length;
+  const wrong = tracked.filter((f) => count(active, f) + count(dormant, f) + count(manifest, f) !== 1);
   assert.deepEqual(wrong, []);
+  assert.deepEqual(manifest.filter((f) => !tracked.includes(f)), [], 'manifest:check names a file that is not a tracked scripts test');
 });

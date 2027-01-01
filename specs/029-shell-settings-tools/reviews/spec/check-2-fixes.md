@@ -1,0 +1,21 @@
+# Spec check 2: fixes
+
+The 030 dependency now references commit `ec3df333` (030's approved plan, with the spec amendments FR-024, FR-027 to
+FR-030 and US5 scenarios 10 to 12, and the contract § Entry points and failures and § Host enforcement). The names
+`not-permitted` and `@moes-media/mission-shell/shell` are fixed there, and the entry points live in the shell
+settings module. The operator's relayed answer to 030's OQ-1 (yes) is recorded: the apply entry point answers
+`capability-missing` for a patch that sets or resets a `tools.<id>.customLocation` field without `tools.edit-path`,
+matching 030 FR-017's offer rule. 029 still adds nothing to the 030 contract (FR-030, SC-008).
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| SPEC-2-01 | fixed | Decision: one row per inventory row, in the known tools' order; a known tool the inventory leaves out gets no row and no placeholder and counts in no total, so the totals (derived by 030 FR-018) always add up to the rows shown. FR-014; FR-003 (a known tool id without a row keeps its route, no row expanded); FR-041; US3 intro, Independent Test, AS9 (three-row inventory); Edge Cases (tool missing from the inventory); FR-026 (fixture host inventory with fewer than four rows); FR-027 (story); SC-006 |
+| SPEC-2-02 | fixed | Decision: row expansion is screen-internal; the route's tool only sets the row expanded on arrival, passed as a property; the shell neither replaces nor pushes the route after applying it, so the route keeps naming the tool; a route change between two External tools destinations is not an entry, reads nothing and only changes the expanded row. FR-041 (new); FR-001; FR-013 (property); FR-017 (no event, no route change); FR-035 ("entering" and "visit" defined); US2 AS3, AS8 (new); Key Entities "Settings destination" |
+| SPEC-2-03 | answered | Operator: A. FR-018 (Apply submittable only with an accepted successful test of the current draft, `available` observation; not while untested, pending or failed; any draft edit disables it, even back to a tested value; a failed apply keeps the test; the shell sends no patch otherwise); FR-023; US4 intro, AS1, AS4, AS5, AS10, AS12 (new); Edge Cases (the "plan decides" case replaced; project change clears tests so Apply is unavailable); FR-027 (untested and tested stories); SC-005; Key Entities "Row editing state" |
+| SPEC-2-04 | fixed | FR-008 (mounted when the section offer, of capabilities, project state and in-development switch, has a section; mounted or removed as the offer changes; fallback per FR-002 when it empties while Settings is shown; `settings.read` alone in the live default mounts nothing) |
+| SPEC-2-05 | fixed | FR-031 (a): stable accessible name "Settings", exposed as pressed while Settings is open; no "Close settings" name. US1 AS6 |
+| SPEC-2-06 | fixed | FR-031: the sidebar item is reachable in tab order at the expanded tier, and at the collapsed and mobile tiers once the flyout or drawer is open; it reads "Back to projects" when close goes to the project picker. Edge Cases (entered from the picker) |
+| SPEC-2-07 | fixed | FR-018 (initial mode on the row's first expansion in a visit: Custom with an empty draft when the accepted snapshot holds a device-scope custom location, otherwise Automatic, including an unknown saved value; the snapshot decides, not the observation's source; later reads keep the mode, a successful reset sets Automatic); US4 AS13; Key Entities "Row editing state" |
+| SPEC-2-08 | fixed | Edge Cases (empty draft: Test and Apply not submittable, no request; relative draft: sent to Test unchanged, answer shown per FR-023 and FR-038, and Apply, if it becomes available, refused by the entry point with `invalid-value`); FR-018; FR-021 |
+| SPEC-2-09 | fixed | Assumptions (`storybook-build`, `visual` and `unit-tests` dormant per `gates/dormant.json`; the plan says where SC-004, SC-007 and the visual baselines are checked; each that cannot run is reported "not run" with the reason, constitution VIII) |
+| SPEC-2-10 | fixed | Background and Assumptions now cite `ec3df333`, where the names are fixed in 030's spec and contract; the spec follows the delivered contract if it differs, and the plan records the difference |

@@ -23,7 +23,7 @@ credential, so every gate that only needed the install is active again:
 | `stylelint` | `pnpm lint:styles` | frozen install |
 | `no-io` | `pnpm lint:no-io && pnpm test:no-io` | frozen install |
 | `data-driven` | `pnpm lint:data-driven && pnpm test:data-driven` | frozen install |
-| `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest and the shell's element typings) | frozen install |
+| `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest, the shell's element typings and the manifest rules tests, which need `typescript`) | frozen install |
 | `vendor` | `pnpm vendor:check`: rebuilds `@ocelle/*` from the commit `VENDOR.json` records with upstream's toolchain and compares with `vendor/ocelle/` (below) | Node and pnpm; the script fetches and verifies Node 26.13.0 and pnpm 12.16.1 |
 | `supply-chain` | `node scripts/supply-chain/check.mjs --online`: lists every security age exception in the job summary and as a warning, re-checks each against api.osv.dev and its registry, and checks that every crate in `Cargo.lock` is at least 14 days old (index.crates.io) unless an entry covers it ("Supply chain", below) | Node only (built-ins); api.osv.dev, registry.npmjs.org and index.crates.io, no credential |
 

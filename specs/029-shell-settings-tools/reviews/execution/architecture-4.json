@@ -1,0 +1,42 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 4,
+  "head": "8d05a44c22eecc057274e50d7f90cb120d071ec8",
+  "input_digest": "sha256:9ac1ec90176f973e97b26a2c77ac9ff7e9b51041c99aa0b2e56c91e6bce7aab0",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I, II; receipt 3 ARCH-001 rechecked and resolved by d26cc513: data-model.md 'Where types live' and SettingsPort.intent row, research.md R1 'Import paths' and R2 '030 guard', plan.md D2, tasks.md header '030 guard', T010, T033, T052 now say src/controller/** and src/ui/** take 030's vocabulary types only by import type from the mission-ui root (packages/mission-ui/src/index.ts:176 re-exports contract/settings; IntentName is constants.ts:152) and contain no scanned text; runtime vocabulary imports stay in src/settings/**, src/testing.ts, src/client/settings-controllable.ts and test/logic/**. MissionShell.svelte imports only ../settings/session; the controller reaches diagnostics decoding through SettingsPort.decodeDiagnostics (T039, T044), so no runtime 030 import enters src/controller or src/intents. No regression in the other units: only specs/029-shell-settings-tools changed since receipt 3 (git diff 9b6b2245..HEAD)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; no change to contracts/, the Rust structs, generated types or 030's contract since receipt 3 (diff limited to the feature's design artifacts); FR-030 '030 surface consumed unchanged' kept in the tasks header; the root type import adds no export to mission-ui (architecture-3-fixes.md chose the existing root re-export over a new re-export in external-tools-types.ts)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md: no task id, order or prerequisite changed in d26cc513; T007 drops the conditional settings-surface.test.ts amendment and its Modifies entry, phase 1 Touches no longer lists it (plan.md phase table), and T001 now records the guard form with a stop-for-planner branch if it differs, so phase 1 red/green no longer depends on a conditional edit of 030's test."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan.md Project Structure now lists the new root scripts/manifest-rules.mjs (analysis I10, R12), matching T053, T040, T044; no workspace member, package export or vendored pin changes; the 029 view types keep the deep path @moes-media/mission-ui/src/logic/external-tools-types, which holds no scanned text."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "packages/mission-shell/test/logic/settings-surface.test.ts:146-167 read: SETTINGS_REFERENCES (the seven safe* names, createLateResults, host-settings, late-results, settings-fixture, contract/settings) substring-matched over Shell.svelte, src/ui/**, src/controller/**; the design now keeps it unamended (research R13 row 'no amendment'). eslint.config.mjs:485-499 shell-layering allows @moes-media/mission-ui and @moes-media/mission-ui/* in src/{core,controller,intents} only with allowTypeImports, so the prescribed root import type passes and a runtime import stays refused. Run on the candidate: npx vitest run test/logic/settings-surface.test.ts --project logic (packages/mission-shell, vitest 4.1.11) exit 0, 13 passed. The allowed/prohibited probe of the import form was run in receipt 3 and not repeated; no source or config changed since."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "analysis-report.md input_digest equals this round's input_digest (sha256:9ac1ec90...), 0 critical, 0 high, 2 low (I3, I11: spec wording only; I11 notes FR-004 kind 3 is unused permission, a subset meets FR-004 and SC-003). No code, CI or pin (contracts/spec-kitty/PIN.json, vendor/ocelle/VENDOR.json) changed since receipt 3; full build and test suites were not re-run for this design-only round."
+    }
+  ],
+  "findings": []
+}
