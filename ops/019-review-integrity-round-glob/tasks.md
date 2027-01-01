@@ -46,7 +46,7 @@ s3 cases having failed on the red commit.
 
 ### Evidence
 
-- [ ] T004 [US1] On the green commit, run plan.md "Test approach", step 3: `node --test
+- [X] T004 [US1] On the green commit, run plan.md "Test approach", step 3: `node --test
   tooling/speckit/test/verdict.test.mjs`; `cmp` of the two `common.sh` copies; `node tooling/speckit/bin/sync-check.mjs`;
   `pnpm test:scripts`; `pnpm hygiene`. Write the commands, the red and green SHAs and the results, redacted with
   `tooling/speckit/bin/redact-sandbox-paths.sh`. A failing run is recorded as failing and reported to the
