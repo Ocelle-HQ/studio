@@ -285,11 +285,11 @@ proves the rust plant. quickstart.md § 2, examples class.
 
 ### Red: tests first (one tests-only commit, then `red.sh 2 phase`)
 
-- [ ] T017 [US1] Scaffold: create `crates/studio-core/src/spec_kit.rs` declaring every struct, variant struct and enum the
+- [X] T017 [US1] Scaffold: create `crates/studio-core/src/spec_kit.rs` declaring every struct, variant struct and enum the
   wire test names (research R9), with serde derives and no fields, and add `pub mod spec_kit;` to
   `crates/studio-core/src/lib.rs`. The crate builds. Commit alone (`chore(core): scaffold …`, signed off), then run
   `.specify/extensions/story/scripts/scaffold.sh 2`.
-- [ ] T018 [US1] Create `crates/studio-core/tests/spec_kit_wire.rs` per R8 and R9 (FR-005a, SC-007). It:
+- [X] T018 [US1] Create `crates/studio-core/tests/spec_kit_wire.rs` per R8 and R9 (FR-005a, SC-007). It:
   - reads `contracts/fixtures/spec-kit.openapi.json` and `spec-kit.examples.json` with `serde_json` only;
   - round-trips each example through `studio_core::spec_kit` and asserts `Value` equality (R8);
   - for each struct and variant struct, compares the field names serde reports (the R9 mechanism) with the bundle's
@@ -297,17 +297,17 @@ proves the rust plant. quickstart.md § 2, examples class.
   - asserts each class count equals the bundle's `x-` count and is ≥ 1.
 
   Against the scaffold, the test compiles and fails on its assertions (analysis U1). No inline `#[cfg(test)]` module.
-- [ ] T019 [P] [US1] Create `scripts/spec-kit-contract/rust-scope.test.mjs` (FR-020, analysis C9): reading
+- [X] T019 [P] [US1] Create `scripts/spec-kit-contract/rust-scope.test.mjs` (FR-020, analysis C9): reading
   `crates/studio-core/src/spec_kit.rs` as text, it fails on any `std::fs`, `std::io`, `tokio::fs`, `std::process` or
   `std::net` use. It reads the file inside a test, never at module top level, so a file missing on the phase-2 base
   is an assertion failure (red), not a load error. Against the scaffold it passes, so it is a guard, not a red test.
   Name this in the commit message.
-- [ ] T020 Commit T018 and T019 alone (`test(core): …`, signed off), then run
+- [X] T020 Commit T018 and T019 alone (`test(core): …`, signed off), then run
   `.specify/extensions/story/scripts/red.sh 2 phase`. It must report `red: true`.
 
 ### Green: implementation
 
-- [ ] T021 [US1] Create `crates/studio-core/src/spec_kit.rs` with serde structs only, per R9:
+- [X] T021 [US1] Create `crates/studio-core/src/spec_kit.rs` with serde structs only, per R9:
   - `deny_unknown_fields`, with the renames R9 lists;
   - tagged enums with one named struct per variant;
   - `Option` with `skip_serializing_if`;
@@ -317,9 +317,9 @@ proves the rust plant. quickstart.md § 2, examples class.
   Add `pub mod spec_kit;` to `crates/studio-core/src/lib.rs`. Cite data-model.md: `Project.*`, `FeatureSummary.*`,
   `Stage.*`, `DocumentRef.*`, `UnknownEntry.*`, `WorkflowRun.*`, `ChangeEvent.*` and `ResourceRef.type`. Serves
   FR-005a.
-- [ ] T022 [US1] Append the rust plant of R10 to `gates/plants/rust/plant.json`: a Rust-only `Option` field added to
+- [X] T022 [US1] Append the rust plant of R10 to `gates/plants/rust/plant.json`: a Rust-only `Option` field added to
   one struct, with the `expectFailPattern` R10 gives. Keep the existing entries.
-- [ ] T023 Run `pnpm hygiene`, `pnpm test:scripts && pnpm test:terminology` (the CI `hygiene` gate runs both, README.md
+- [X] T023 Run `pnpm hygiene`, `pnpm test:scripts && pnpm test:terminology` (the CI `hygiene` gate runs both, README.md
   `Gate: hygiene` row, and they catch "feature" in the unlisted `crates/studio-core/src/lib.rs`), `pnpm lint:no-io`,
   `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --frozen -- -D warnings`,
   `cargo test --workspace --frozen` and `node scripts/gate-proof.mjs local --only rust`. Commit (`feat(core): …`,
