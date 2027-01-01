@@ -8,7 +8,7 @@ import * as dataHelpers from '../support/data.mjs';
 import { DOCS_SITE, STARTER_KIT, WEBSHOP, approved, detail, preview, projects, proposal, read, version, view } from '../support/data.mjs';
 
 // The base of this phase does not have these helpers. They are looked up when a test uses them, not while the file loads.
-const playAll = async (scripts) => (await import('../support/play.mjs')).playAll(gallery, scripts);
+const playAll = async (scripts) => (await import('../support/screen.mjs')).playAll(gallery, scripts);
 const [refused, ruleDetail] = ['refused', 'ruleDetail'].map((name) => (...of) => dataHelpers[name](...of));
 
 let gallery;

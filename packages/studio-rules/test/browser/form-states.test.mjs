@@ -16,7 +16,7 @@ before(async () => {
 after(() => gallery?.close());
 
 /** What each of these forms shows, all on one page: a list of states for each. */
-const playAll = async (scripts) => (await import('../support/play.mjs')).playAll(gallery, scripts);
+const playAll = async (scripts) => (await import('../support/screen.mjs')).playAll(gallery, scripts);
 
 /** The result of a save; `rule` is null for a new one. */
 const saveResult = (about, order, outcome) => ({ subject: { kind: 'form', rule: about }, action: 'save', order, outcome });

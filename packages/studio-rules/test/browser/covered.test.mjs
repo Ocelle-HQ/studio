@@ -16,8 +16,8 @@ const { PUBLIC_YES } = dataHelpers;
 const changesOf = (...of) => dataHelpers.changesOf(...of);
 const hiddenIn = (...of) => dataHelpers.hiddenIn(...of);
 const marksOf = (...of) => screenHelpers.marksOf(...of);
-// Many states of one modal: the page is used in the page itself (`play.mjs`).
-const playHere = async (...of) => (await import('../support/play.mjs')).playHere(...of);
+// Many states of one modal: the page is used in the page itself (`screen.mjs`).
+const playHere = async (...of) => (await import('../support/screen.mjs')).playHere(...of);
 
 let gallery;
 before(async () => {

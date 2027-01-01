@@ -13,9 +13,9 @@ const refused = (...of) => dataHelpers.refused(...of);
 const ruleDetail = (...of) => dataHelpers.ruleDetail(...of);
 const openRule = (...of) => screenHelpers.openRule(...of);
 
-// What these tests look at are words, in many states. So the page is used in the page itself (`play.mjs`): real keys and the
+// What these tests look at are words, in many states. So the page is used in the page itself (`screen.mjs`): real keys and the
 // pointer have their tests in `focus.test.mjs` and the files of each modal.
-const playHere = async (...of) => (await import('../support/play.mjs')).playHere(...of);
+const playHere = async (...of) => (await import('../support/screen.mjs')).playHere(...of);
 const supply = (page, data) => playHere(page, { data });
 const press = (page, name) => playHere(page, { press: name });
 const openTile = (page, words) => playHere(page, { words });
