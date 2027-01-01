@@ -427,7 +427,7 @@ proves the rust plant. quickstart.md § 2, examples class.
   contracts/no-copy.md § Gate-proof plant on `contracts/spec-kit/fixtures/PROVENANCE.md`, with `expectFailPattern`
   `text copied from`.
   - The anchor line exists from the phase-3 scaffold.
-- [ ] T038 Run all of the following:
+- [x] T038 Run all of the following:
   - `pnpm contract:generate` (clean);
   - `pnpm contract:check && pnpm test:contract`;
   - `pnpm hygiene`, then `pnpm test:scripts && pnpm test:terminology`: the CI `hygiene` gate runs both

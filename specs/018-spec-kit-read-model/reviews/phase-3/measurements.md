@@ -13,8 +13,27 @@ Run 53099945556 at cea6302, 24 of 24 jobs green:
 | proof (rust) | 167 s | |
 | contract | 204 s | |
 
-The CI figure for phase 3 itself does not exist yet: nothing was pushed. It must be read from the branch's first CI
-run after this phase is pushed.
+## CI, phase 3 (T038, review round 1 R1-01)
+
+Run 53108260502 at `749ae47`, 24 of 24 jobs green. `749ae47` holds the same code as the review candidate `ba9a15b`
+(the commits after it touch only `reviews/phase-3/`). The figures were relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck; the implementer did not read the run itself.
+
+| Figure | Base (phase 1, run 53047290640) | Phase 3 (run 53108260502) | Growth | Budget | Within |
+|---|---|---|---|---|---|
+| `contract` job (gate step `pnpm contract:check && pnpm test:contract` inside it) | job 198 s (step 173 s) | job 207 s | +9 s (job to job) | +20 s on the step | yes, see below |
+| `proof (contract)` | 450 s | 357 s | -93 s | +70 s | yes |
+| `proof (rust)` | 159 s | 148 s | -11 s | none | information only |
+
+The relay gives the `contract` job time, not the step alone. Job against job, the growth is +9 s. That is inside the
++20 s step budget, as long as the job's set-up time outside the step has not shrunk by more than 11 s. The proof leg
+ran 154 s faster than at the phase-2 head (511 s), so the estimate of 526 to 536 s (local section below) did not
+occur. CI runner variance is the likely cause, and the figure is recorded as read. No budget is exceeded, so nothing
+stops the phase for the operator.
+
+The round-1 fixes after `749ae47` add a little to both: no-parse now loads `generate.mjs` for `byCodeUnit` (about
+0.4 s a run locally), and no-copy unticks each file's checkboxes before hashing it. The next CI run of the branch
+shows the figure for the fixed candidate.
 
 ## Local, contract proof leg (`node scripts/gate-proof.mjs local --only contract`)
 
