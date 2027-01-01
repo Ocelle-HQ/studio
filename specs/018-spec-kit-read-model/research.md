@@ -641,8 +641,9 @@ session_01PdRUzGZ2MN9Y3wkMF2MBmg.
     3. a Studio-side mapping layer replaces Spec Kit's term at the boundary, so no listed path holds it.
   - **Review.** The exception is reviewed again at mission 019's design. The 019 reader adds files: each new path
     needs its own operator decision recorded the same way, never a silent extension of the list.
-  - **Approval.** The operator chose option A in session. The operator's id is recorded in `approvals.md` by
-    `tooling/speckit/bin/record-gate.sh` at the re-approval gate; this entry records no operator id itself.
+  - **Approval.** The operator chose option A in session. The operator's id was recorded in `approvals.md` by
+    `tooling/speckit/bin/record-gate.sh` at the re-approval gate (the `c009-exception` row, approvals.md:L13); this
+    entry records no operator id itself.
 
 ## R19. Generated union tags equal the wire `const`
 

@@ -128,8 +128,13 @@ added, and no exception is introduced.
 uses of Spec Kit's upstream term "feature" in the two generated phase-1 files, and phases 2 and 4 would add more. The
 operator chose option A: a narrow, exact-path-listed exception in `scripts/terminology.mjs`, tested in
 `scripts/terminology.test.mjs` (research R18, tasks.md T015a). R18's "Exception record" gives the scope, rationale
-and sunset criteria § Governance asks for, and a review at mission 019's design. The operator's id is recorded in
-`approvals.md` by `record-gate.sh` at the re-approval gate (VIII, IX). No other principle changes status.
+and sunset criteria § Governance asks for, and a review at mission 019's design. The operator's id was recorded in
+`approvals.md` by `record-gate.sh` at the re-approval gate (the `c009-exception` row, approvals.md:L13; VIII, IX). No
+other principle changes status.
+
+**Re-check during phase 4 (R19):** unchanged in status. Row III stays Pass: the generator fix makes the generated
+TypeScript union tags equal the wire `const`s, which brings the frontend types closer to the contract; the schema
+YAML, the bundle and the Rust code do not change (research R19, tasks.md T038a).
 
 ## Project Structure
 
@@ -139,7 +144,7 @@ and sunset criteria § Governance asks for, and a review at mission 019's design
 specs/018-spec-kit-read-model/
 ├── spec.md, checklists/, reviews/spec/      # approved
 ├── plan.md                                  # this file
-├── research.md                              # R1–R18
+├── research.md                              # R1–R19
 ├── adr/0001-spec-kit-client-port.md         # FR-010 decision
 ├── data-model.md                            # component schemas
 ├── contracts/
@@ -173,7 +178,7 @@ contracts/fixtures/spec-kit.{fixtures,changes}.json     # generated, byte-checke
 
 scripts/spec-kit-contract/
 ├── generate.mjs, check.mjs, rust-safe.mjs, derivation.mjs, coherence.mjs, no-copy.mjs, no-parse.mjs
-└── *.test.mjs                               # one per script + wiring.test.mjs + layout.test.mjs
+└── *.test.mjs                               # one per script + wiring.test.mjs + layout.test.mjs + discriminator.test.mjs (R19)
 
 packages/mission-ui/src/contract/spec-kit.types.generated.ts   # generated types
 packages/mission-shell/src/contract/spec-kit.generated.ts      # schema-derived lists, generated (R17)

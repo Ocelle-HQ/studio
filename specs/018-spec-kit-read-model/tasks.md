@@ -506,12 +506,19 @@ checks R13's dynamic-path caveat and SC-005.
     The test uses only existing exports of `generate.mjs`, through the namespace import
     `import * as generate from './generate.mjs'`, and keeps its comparison helper in the test file. So at the phase
     base it fails on assertions (the 25 schema-name literals), never on a load error. Do not commit it alone: it goes
-    in T044's tests-only red commit, and T044's `red.sh 4 phase` records it (the `contract` suite of
-    `story-test.sh`).
+    in T044's tests-only red commit, and T044's `red.sh 4 phase` records it (the `node` suite of
+    `story-test.sh`, which runs every `scripts/spec-kit-contract/*.test.mjs`; `story-suites.mjs` puts only
+    `scripts/contract/*.test.mjs` in the `contract` suite).
   - **Then implement** (the first green task). T046 derives from the generated `ChangeEvent`, so the fix comes
     before T045 to T047. In `generate.mjs`'s `generateTypesSource`, before `openapiTS` is called, copy the input in
     memory. In that copy, give each discriminator a `mapping` from each branch's `const` to that branch, as a
-    reference that openapi-typescript 7.13.0 resolves to the branch. Constraints:
+    reference that openapi-typescript 7.13.0 resolves to the branch. "The input" is `openapi.yaml` together with the
+    schema files its relative `$ref`s reach (`./<Branch>.yaml` in `ChangeEvent.yaml` and seven others); today
+    openapi-typescript resolves those itself from the file URL. Any mechanism is acceptable if the external
+    references still resolve to the same components and the outcome constraints below and the byte comparison hold
+    (for example, parse the schema files, add the mappings to the parsed objects, and let the references resolve
+    against them). Do not feed openapi-typescript the dereferenced bundle of `generateBundle`: it inlines every
+    `$ref`, so the `components["schemas"]["<Name>"]` references would change. Constraints:
     - Nothing else changes: the schema YAML under `contracts/spec-kit/read-model/`, the bundle
       `contracts/fixtures/spec-kit.openapi.json`, the ajv options of `check.mjs`, and the Rust code
       (`crates/studio-core/`). Do not mutate the bundle `generateBundle` caches, because its callers share it
@@ -558,9 +565,11 @@ checks R13's dynamic-path caveat and SC-005.
     `malformed` for a missing field (data-model.md § Version field; R2; PLAN-TESTABILITY-1-003 (a));
   - the stub routes injected bad documents through it.
 - [ ] T043 [US2] Update the two entry key lists in `packages/mission-shell/test/port-coverage.test.ts` to expect the
-  port exports on `.` and, on `./testing`, exactly `['createFixtureClient', 'createSettingsFixtureHost',
-  'createSpecKitStub', 'settingsFixtures']` (plan.md Phase 4). Mission 030 added two exports to `src/testing.ts`, so
-  main's `['createFixtureClient']` is already stale. `test/package.test.ts` stays unchanged.
+  port exports on `.` and, on `./testing`, exactly `['createControllableSettingsHost', 'createFixtureClient',
+  'createSettingsFixtureHost', 'createSpecKitStub', 'settingsFixtures']` (plan.md Phase 4). Three exports besides
+  `createFixtureClient` already come from main: mission 030 added `createSettingsFixtureHost` and
+  `settingsFixtures`, and mission 029 (merged from main in `6a34ce4`) added `createControllableSettingsHost`; 018
+  adds only `createSpecKitStub`. So main's `['createFixtureClient']` is already stale. `test/package.test.ts` stays unchanged.
 - [ ] T044 Commit T038a's test and T040 to T043 alone (`test: …`, signed off), then run
   `.specify/extensions/story/scripts/red.sh 4 phase`. It must report `red: true`.
 
@@ -595,7 +604,8 @@ T038a's fix (its "Then implement" step) comes first, then T045 onwards.
   D1). Do not change `MissionStatusClient` or its consumers
   (FR-014).
 - [ ] T049 [P] [US2] Update the Entries table of `packages/mission-shell/README.md`
-  (the `./testing` row lists `createFixtureClient`, `createSettingsFixtureHost`, `createSpecKitStub` and `settingsFixtures`, as T043 expects)
+  (the `./testing` row lists `createControllableSettingsHost`, `createFixtureClient`, `createSettingsFixtureHost`,
+  `createSpecKitStub` and `settingsFixtures`, as T043 expects)
   and the `packages/mission-shell` row of the root `README.md` layout.
 - [ ] T050 [US2] Append the mission-shell plant to `gates/plants/mission-shell/plant.json`: an anchored edit of
   `contracts/fixtures/spec-kit.routes.json` adding `plantExtraOperation`, with `expectFailPattern`
