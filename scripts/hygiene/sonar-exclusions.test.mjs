@@ -1,0 +1,200 @@
+// Op 019 (triage 035, #237): SonarCloud analyses no machine-written file. This suite holds the `sonar.exclusions`
+// entry of .sonarcloud.properties to exactly that set: its value is pinned, its comment names the reason and the
+// gates that check those files instead, every machine-written file matches a pattern, no hand-written file does,
+// and the two paths mission 018 (#126) will add match as well. The set is derived independently of the patterns:
+// from the outputs the generators declare, and from a header marker scan of the code files in the tree.
+// Node built-ins and repository modules that need no dependency only: the hygiene job runs without node_modules.
+// Nothing is written.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { LAYOUT } from '../contract/common.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..', '..');
+const PROPERTIES = '.sonarcloud.properties';
+const EXPECTED_PATTERNS = ['**/*.generated.ts', '**/src/generated/**'];
+const CPD_LINE = 'sonar.cpd.exclusions=crates/studio-core/examples/support/**';
+// The files on main when the op landed; the set must hold at least these.
+const ON_MAIN = [
+  'packages/mission-shell/src/generated/elements.d.ts',
+  'packages/mission-ui/src/contract/fixtures.generated.ts',
+  'packages/mission-ui/src/contract/types.generated.ts',
+];
+// Mission 018 (#126) adds these; they are not on main yet.
+const MISSION_018 = [
+  'packages/mission-ui/src/contract/spec-kit.types.generated.ts',
+  'packages/mission-shell/src/contract/spec-kit.generated.ts',
+];
+const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.svelte', '.rs']);
+const HEADER_LINES = 8;
+const MARKER_A = 'generated';
+const MARKER_B = ['do', 'not', 'edit'].join(' ');
+
+// ---- properties reader ---------------------------------------------------------------------------------------------
+
+/**
+ * A Java-properties subset: `#`/`!` comments, blank lines, `key=value` or `key: value` (trimmed), `\` continuation
+ * joined first. Each entry carries `commentAbove`, the comment lines directly above it with no blank line between.
+ */
+function readProperties(text) {
+  const physical = text.split(/\r?\n/);
+  const logical = [];
+  for (let i = 0; i < physical.length; i++) {
+    let line = physical[i];
+    const start = i + 1;
+    const isComment = /^\s*[#!]/.test(line);
+    while (!isComment && /(^|[^\\])(\\\\)*\\$/.test(line) && i + 1 < physical.length) {
+      line = line.slice(0, -1) + physical[++i].replace(/^\s+/, '');
+    }
+    logical.push({ text: line, line: start });
+  }
+  const entries = [];
+  let comments = [];
+  for (const { text: raw, line } of logical) {
+    if (/^\s*$/.test(raw)) { comments = []; continue; }
+    if (/^\s*[#!]/.test(raw)) { comments.push(raw.trim()); continue; }
+    const m = /^\s*([^=:\s]+)\s*[=:]\s*(.*)$/.exec(raw);
+    if (m) entries.push({ key: m[1].trim(), value: m[2].trim(), line, commentAbove: comments.join('\n') });
+    comments = [];
+  }
+  return entries;
+}
+
+// ---- Sonar wildcard matcher ----------------------------------------------------------------------------------------
+
+/** SonarQube wildcards on a posix, repository-relative path: `**` directories, `*` and `?` within one segment. */
+function sonarMatch(pattern, path) {
+  let re = '';
+  let i = 0;
+  while (i < pattern.length) {
+    if (pattern.startsWith('**/', i)) { re += '(?:.*/)?'; i += 3; continue; }
+    if (pattern.startsWith('/**', i) && i + 3 === pattern.length) { re += '/.*'; i += 3; continue; }
+    if (pattern.startsWith('**', i)) { re += '.*'; i += 2; continue; }
+    const c = pattern[i];
+    if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    i += 1;
+  }
+  return new RegExp(`^${re}$`).test(path);
+}
+
+const excluded = (path, patterns) => patterns.some((p) => sonarMatch(p, path));
+
+// ---- the repository ------------------------------------------------------------------------------------------------
+
+const propertiesText = () => readFileSync(join(ROOT, PROPERTIES), 'utf8');
+const exclusionEntries = () => readProperties(propertiesText()).filter((e) => e.key === 'sonar.exclusions');
+const patternsOf = (entries) => entries.flatMap((e) => e.value.split(',').map((p) => p.trim()).filter(Boolean));
+
+function listedFiles() {
+  const out = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
+    cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+  });
+  const seen = new Set();
+  for (const f of out.split('\0')) {
+    if (!f || seen.has(f)) continue;
+    const abs = join(ROOT, f);
+    if (existsSync(abs) && statSync(abs).isFile()) seen.add(f);
+  }
+  return [...seen].sort();
+}
+
+// `ELEMENTS_FILE` of scripts/typings.mjs, read from its source: that module imports `typescript`, which the hygiene
+// job does not install, so it cannot be imported here. Only the two literal constants it is built from are read.
+function declaredElementsFile() {
+  const src = readFileSync(join(ROOT, 'scripts', 'typings.mjs'), 'utf8');
+  const dir = /^export const GENERATED_DIR = '([^']+)';$/m.exec(src);
+  const file = /^export const ELEMENTS_FILE = `\$\{GENERATED_DIR\}\/([^`$]+)`;$/m.exec(src);
+  assert.ok(dir && file, 'scripts/typings.mjs: GENERATED_DIR or ELEMENTS_FILE is no longer a literal this test reads');
+  return `${dir[1]}/${file[1]}`;
+}
+
+function hasMarkerHeader(rel) {
+  const head = readFileSync(join(ROOT, rel), 'utf8').split(/\r?\n/, HEADER_LINES).join('\n').toLowerCase();
+  return head.includes(MARKER_A) && head.includes(MARKER_B);
+}
+
+/** The declared outputs of the generators and every code file with a marker header; never the patterns. */
+function generatedSet(files) {
+  const declared = [declaredElementsFile(), LAYOUT.types, LAYOUT.fixtures];
+  const marked = files.filter((f) => CODE_EXTENSIONS.has(extname(f)) && hasMarkerHeader(f));
+  return [...new Set([...declared, ...marked])].sort();
+}
+
+// ---- tests ---------------------------------------------------------------------------------------------------------
+
+test('the Sonar wildcard matcher follows SonarQube semantics', () => {
+  const yes = [
+    ['**/*.generated.ts', 'a.generated.ts'],
+    ['**/*.generated.ts', 'a/b/c.generated.ts'],
+    ['**/src/generated/**', 'p/src/generated/x.d.ts'],
+    ['**/src/generated/**', 'p/src/generated/a/b.ts'],
+    ['**/src/generated/**', 'src/generated/x.ts'],
+    ['a/?.ts', 'a/b.ts'],
+    ['**', 'any/path/at/all.md'],
+  ];
+  const no = [
+    ['**/*.generated.ts', 'a/b.generated.tsx'],
+    ['**/*.generated.ts', 'a/generated.ts'],
+    ['**/src/generated/**', 'p/src/generated.ts'],
+    ['**/src/generated/**', 'p/src/generatedx/y.ts'],
+    ['a/?.ts', 'a/bc.ts'],
+    ['a/?.ts', 'a/.ts'],
+    ['a/?/c.ts', 'a/b/x/c.ts'],
+    ['a/*.ts', 'a/b/c.ts'],
+    ['a.b', 'axb'],
+  ];
+  for (const [p, path] of yes) assert.equal(sonarMatch(p, path), true, `${p} should match ${path}`);
+  for (const [p, path] of no) assert.equal(sonarMatch(p, path), false, `${p} should not match ${path}`);
+});
+
+test('sonar.cpd.exclusions of 006 D3 is unchanged', () => {
+  const hits = propertiesText().split(/\r?\n/).filter((l) => l === CPD_LINE);
+  assert.equal(hits.length, 1, `${PROPERTIES} must hold "${CPD_LINE}" exactly once`);
+});
+
+test('sonar.exclusions is exactly the two generated-file patterns', () => {
+  const entries = exclusionEntries();
+  assert.notEqual(entries.length, 0, `${PROPERTIES} has no sonar.exclusions entry`);
+  assert.equal(entries.length, 1, `${PROPERTIES} has ${entries.length} sonar.exclusions entries; expected one`);
+  assert.deepEqual(entries[0].value.split(',').map((p) => p.trim()), EXPECTED_PATTERNS);
+});
+
+test('the sonar.exclusions comment names #237 and the gates that check generated files', () => {
+  const entries = exclusionEntries();
+  assert.equal(entries.length, 1, `${PROPERTIES} needs exactly one sonar.exclusions entry; found ${entries.length}`);
+  const missing = ['#237', 'contract:check', 'manifest:check'].filter((w) => !entries[0].commentAbove.includes(w));
+  assert.deepEqual(missing, [], `the comment above sonar.exclusions does not mention: ${missing.join(', ')}`);
+});
+
+test('every generated file matches sonar.exclusions', () => {
+  const patterns = patternsOf(exclusionEntries());
+  assert.notEqual(patterns.length, 0, `${PROPERTIES} has no sonar.exclusions patterns, so nothing is excluded`);
+  const set = generatedSet(listedFiles());
+  const absentFromSet = ON_MAIN.filter((f) => !set.includes(f));
+  assert.deepEqual(absentFromSet, [], `the generated set lacks files on main: ${absentFromSet.join(', ')}`);
+  const absentOnDisk = set.filter((f) => !existsSync(join(ROOT, f)));
+  assert.deepEqual(absentOnDisk, [], `generated files that do not exist: ${absentOnDisk.join(', ')}`);
+  const misses = set.filter((f) => !excluded(f, patterns));
+  assert.deepEqual(misses, [], `generated files not excluded by sonar.exclusions: ${misses.join(', ')}`);
+});
+
+test('no hand-written file matches sonar.exclusions', () => {
+  const patterns = patternsOf(exclusionEntries());
+  const files = listedFiles();
+  const set = new Set(generatedSet(files));
+  const matches = files.filter((f) => !set.has(f) && excluded(f, patterns));
+  assert.deepEqual(matches, [], `hand-written files excluded by sonar.exclusions: ${matches.join(', ')}`);
+});
+
+test('mission 018 generated paths (#126) match sonar.exclusions', () => {
+  const patterns = patternsOf(exclusionEntries());
+  assert.notEqual(patterns.length, 0, `${PROPERTIES} has no sonar.exclusions patterns, so nothing is excluded`);
+  const misses = MISSION_018.filter((f) => !excluded(f, patterns));
+  assert.deepEqual(misses, [], `mission 018 paths not excluded by sonar.exclusions: ${misses.join(', ')}`);
+});
