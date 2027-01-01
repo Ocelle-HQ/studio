@@ -22,7 +22,8 @@ the screen when the person acted.
 - `kind: 'rule'` is an approved rule; `id` is then its version in force. For a proposal it is the waiting version.
 - `rule: null` means a new rule. `seenVersion: null` means that no version was in force on the screen.
 - `content` is the complete rule: `{ text, reason, priority, project: string | null, kinds, paths, source, links }`.
-  `project: null` means all projects. `source` and `links` are those of the version that is changed, unchanged.
+  `project: null` means all projects. `source` and `links` are those of the version that the form was opened with, unchanged,
+  also after "Go on with the new state".
 - After the refusal `newer-version`, `kind` and `id` of `studio-rules-open-item` are those of `next`, also when the item
   is opened from its message (data-model.md, "An item that gets a newer version").
 - `seen` is the identifier of the state of the record that was shown.
@@ -77,5 +78,5 @@ The host answers by setting `view` and `status` again. There is no reply through
     answer is still offered, and Kiblet refuses it.
     Start both after the answer was stored: a read that began before it has a lower number and does not count. Until
     then the screen says only what the result says.
-12. Keep supplying the details of an item that was opened while the element is in the page, or `gone` or `unread` for it. A
-    form that is opened again or comes back sends no intent and waits for them.
+12. Keep supplying the details of an item that was opened while the element is in the page, or `gone` or `unread` for it,
+    and those of the version that a refusal `newer-version` named. A form that is opened again or comes back sends no intent and waits for them.
