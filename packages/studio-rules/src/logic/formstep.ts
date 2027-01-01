@@ -11,15 +11,12 @@ import { closed, focusAfter, show, withoutOldStep } from './modal.ts';
 import { offers } from './offers.ts';
 import { withMessage } from './results.ts';
 import { NO_FORM, withoutForm } from './saves.ts';
-import { hasTabs, highest, isLost, keyOf, NEW_STATE, NOTHING_AWAITED, openItem, refusalOf, standingOf, START_LINE, without } from './state.ts';
+import { endedByGoingOn, hasTabs, highest, isLost, keyOf, NOTHING_AWAITED, openItem, refusalOf, standingOf, START_LINE, without } from './state.ts';
 import type { Action, Followed, OfForm, ScreenSession, Step } from './state.ts';
 
 const stay = (session: ScreenSession): Step => ({ session, intent: null, focus: null });
 const formKey = (rule: string | null): string => keyOf({ kind: 'form', rule });
 const TEXT: FocusTarget = { is: 'field', field: 'text' };
-
-/** These end when the person goes on with a changed state. */
-export const UNTIL_GOING_ON = new Set<Refusal['why'] | undefined>([...NEW_STATE, 'replaced-not-in-force', 'reach', 'separate-yes']);
 
 /** The rule whose save has no known result; undefined without one. */
 function awaitedRule({ waitingFor, standing, drafts }: ScreenSession): string | null | undefined {
@@ -34,7 +31,8 @@ function awaitedRule({ waitingFor, standing, drafts }: ScreenSession): string | 
 /** Shows the form of this rule, which has a draft. What changed while it was closed is shown as a change. */
 function showDraft(session: ScreenSession, rule: string | null, view: RulesView, focus: FocusTarget): Step {
   const key = formKey(rule);
-  const agreed = (session.waitingFor[key] ?? session.standing[key])?.state ?? session.forms[key]?.agreed ?? null;
+  // That of the form is the newest: saving and leaving it note what was agreed to then, with the project that was chosen last.
+  const agreed = session.forms[key]?.agreed ?? (session.waitingFor[key] ?? session.standing[key])?.state ?? null;
   const opened: ScreenSession = { ...session, modal: { is: 'form', rule, step: 'write' }, shown: null, agreed, last: null, given: null, awaited: NOTHING_AWAITED };
   return { session: show(opened, view), intent: null, focus };
 }
@@ -189,7 +187,7 @@ function save(session: ScreenSession, rule: string | null, draft: Draft, form: O
   return {
     session: {
       ...next,
-      forms: { ...session.forms, [key]: { ...form, problems: [] } },
+      forms: { ...session.forms, [key]: { ...form, problems: [], agreed: session.agreed } },
       standing: without(session.standing, key),
       waitingFor: { ...session.waitingFor, [key]: sent },
       messages: withoutOld(session.messages, key).filter((each) => isShort(each) || each.result.order !== old),
@@ -205,11 +203,10 @@ function save(session: ScreenSession, rule: string | null, draft: Draft, form: O
 /** "Go on with the new state": the next save names the version that counts now, and a refusal that this answers ends. */
 function goOn(session: ScreenSession, rule: string | null, draft: Draft): Step {
   const key = formKey(rule);
-  const standing = session.standing[key];
-  const isDone = standing !== undefined && UNTIL_GOING_ON.has(refusalOf(standing.result)?.why);
+  const ended = endedByGoingOn(session);
   const seenVersion = touchedBy(session.shown?.detail ?? null).inForce?.id ?? null;
   const next: ScreenSession = { ...session, agreed: session.shown, drafts: { ...session.drafts, [draftName(rule)]: { ...draft, seenVersion } } };
-  return { session: isDone ? { ...next, standing: without(session.standing, key), messages: withoutThis(session.messages, standing.result) } : next, intent: null, focus: START_LINE };
+  return { session: ended === null ? next : { ...next, standing: without(session.standing, key), messages: withoutThis(session.messages, ended.result) }, intent: null, focus: START_LINE };
 }
 
 /** The details are being read from this moment on, so a second press finds nothing to press. */

@@ -84,16 +84,16 @@ function endings(detail: Detail | null): unknown {
   return waiting !== null ? [waiting.ends, waiting.clashes, waiting.partly] : detail?.kind === 'rule' && typeof detail.content === 'object' ? detail.content.waiting : null;
 }
 
-/** Row 11 in words. `others`: what the form shows of the rules that saving touches, as one value for each state. */
-export function changeSays(agreed: Snapshot | null, shown: Snapshot, detail: Detail | null, others: (of: Detail | null) => unknown): Said {
+/** Row 11 in words. `isOther`: what the form shows of saving is not what it showed of `agreed`. */
+export function changeSays(agreed: Snapshot | null, shown: Snapshot, detail: Detail | null, isOther: boolean): Said {
   const before = agreed?.detail ?? null;
   const changes = changesIn(before, detail);
   const ofProject = projectSays(agreed?.project ?? null, shown.project);
-  const isOthers = others(before) !== others(detail);
-  const isShown = ofProject.length > 0 || isOthers || changes.some(({ names }) => names.length > 0);
-  const isMore = changes.some((each) => each.isMore) || (!isOthers && !equal(endings(before), endings(detail)));
+  const isEnded = touchedBy(before).inForce !== null && touchedBy(detail).inForce === null;
+  const isShown = isEnded || isOther || ofProject.length > 0 || changes.some(({ names }) => names.length > 0);
+  const isMore = changes.some((each) => each.isMore) || (!isOther && !equal(endings(before), endings(detail)));
   return [
     words.OF_WAITING.IT_CHANGED,
-    html`${words.NEW_STATE_FORM} ${ofProject} ${isShown ? (isMore ? html`<div>${words.MORE_NOT_SHOWN}</div>` : nothing) : html`<div>${words.CHANGE_NOT_SHOWN}</div>`}`,
+    html`${words.NEW_STATE_FORM} ${isEnded ? html`<div>${words.NONE_COUNTS}</div>` : nothing} ${ofProject} ${isShown ? (isMore ? html`<div>${words.MORE_NOT_SHOWN}</div>` : nothing) : html`<div>${words.CHANGE_NOT_SHOWN}</div>`}`,
   ];
 }

@@ -17,11 +17,11 @@ import { hasContent, versionIn } from '../../logic/differences.ts';
 import { draftName, FORM_FIELDS, hiddenInDraft, kindsToSwitch, lostBySaving, problemsOf, returnsIn, savesStatement, textsOf, touchedBy, unfitKinds } from '../../logic/form.ts';
 import type { FormField } from '../../logic/form.ts';
 import { pieces, plainText } from '../../logic/hidden.ts';
-import { offers } from '../../logic/offers.ts';
+import { described, offers } from '../../logic/offers.ts';
 import type { Offer } from '../../logic/offers.ts';
 import { isLost, keyOf, refusalOf, standingOf } from '../../logic/state.ts';
 import type { Action, OfForm, ScreenSession } from '../../logic/state.ts';
-import { canComeTo, isStillOpen } from '../../logic/tocome.ts';
+import { canCome, canComeTo, isStillOpen } from '../../logic/tocome.ts';
 import type { Detail, Draft, FieldProblem, Result, RulesView, Snapshot } from '../../types.ts';
 import { answeredBy, buttons, notice, rowKey, ruleGoneSays, seconds } from './answer-parts.ts';
 import type { ModalParts, Said } from './answer-parts.ts';
@@ -125,8 +125,7 @@ function rowSays(form: Form): Said | null {
     case 10:
       return [words.DETAILS_UNREAD, nothing];
     case 11:
-      // The same templates with the same values are the same.
-      return changeSays(session.agreed, shown, detail, (each) => JSON.stringify(canBeSaved(form) ? touched({ ...form, detail: each }) : null));
+      return changeSays(session.agreed, shown, detail, isOtherSaving(form));
     case 12:
       return [words.STATE_NOT_KNOWN_FORM, exactText(version?.state ?? '')];
     case 13:
@@ -304,7 +303,7 @@ function kept({ draft }: Form): Part {
 /** Whether a save can still come to the version that the form started from; for a new rule always. */
 function canBeSaved({ session, offer, base, rule }: Form): boolean {
   if (base === null) return rule === null;
-  const standing = standingOf(session);
+  const standing = standingOf(described(session));
   const why = standing === null ? undefined : refusalOf(standing.result)?.why;
   if (why === 'rule-ended' || why === 'replaced-not-in-force' || base.kind === 'question') return false;
   return canComeTo(session, base.kind, base.id, versionIn(session.shown), offer.row);
@@ -349,6 +348,22 @@ function touched({ session, detail }: Form): Part {
   return html`<ocelle-notice tone="warning" size="compact"><strong slot="heading">${words.WAITS_AND_GOES}</strong><div data-stack="close">${otherRule(waiting.version)}</div></ocelle-notice>`;
 }
 
+/** Everything that the form says of saving. */
+const ofSaving = (form: Form): Part => html`${statement(form)} ${touched(form)} ${losses(form)}`;
+
+/**
+ * Whether that is not what the form said of it for `agreed`: the same templates with the same values are the same. What the
+ * lists have said since does not count for `agreed`: what was there was there.
+ */
+function isOtherSaving(form: Form): boolean {
+  const { session, base } = form;
+  const before = session.agreed?.detail ?? null;
+  const wasPossible = base !== null && base.kind !== 'question' && canCome(base.kind, versionIn(session.agreed), null);
+  const [then, now] = [wasPossible ? ofSaving({ ...form, detail: before, session: { ...session, known: {} } }) : null, canBeSaved(form) ? ofSaving(form) : null];
+  return JSON.stringify(then ?? NO_SAVING) !== JSON.stringify(now ?? NO_SAVING);
+}
+const NO_SAVING: Part = html`${nothing} ${nothing} ${nothing}`;
+
 // ---- the modal ----
 
 /** The fields of the draft with a hidden character, each with its marks (US5-7). */
@@ -387,7 +402,7 @@ export function formModal(session: ScreenSession, view: RulesView, act: Act): Mo
   const { rule } = modal;
   const own = session.drafts[draftName(rule)];
   if (own === undefined) return null;
-  const standing = standingOf(session);
+  const standing = standingOf(described(session));
   const isWithout = standing !== null && refusalOf(standing.result)?.why === 'separate-yes';
   const base = session.forms[keyOf({ kind: 'form', rule })]?.base ?? null;
   // While the details are read again, what was read before is shown.
@@ -395,13 +410,12 @@ export function formModal(session: ScreenSession, view: RulesView, act: Act): Mo
   const form: Form = { session, view, act, offer, rule, draft: isWithout ? { ...own, withoutStatement: true } : own, base, detail, shown };
   const label = rule === null ? words.ADD_RULE : base?.kind === 'proposal' ? words.CHANGE_TEXT : words.CHANGE_RULE;
   if (modal.step === 'check-characters') return { label, body: check(form), footer: buttons(session, act) };
-  const isPossible = canBeSaved(form);
   return {
     label,
     body: html`<div data-modal>
       <div data-start tabindex="-1">${firstLine(form)}</div>
       ${formState(form)} ${textArea(form, 'text', words.RULE_LABEL, words.RULE_HELP, true)} ${textArea(form, 'reason', words.WHY, words.WHY_HELP)}
-      ${places(form)} ${projectAndPriority(form)} ${isPossible ? html`${statement(form)} ${touched(form)} ${losses(form)}` : nothing}
+      ${places(form)} ${projectAndPriority(form)} ${canBeSaved(form) ? ofSaving(form) : nothing}
       ${onlyFor(form)} ${kept(form)}
     </div>`,
     // Closing does not stop a save that is out or can have arrived, so nothing is called "Cancel" there.

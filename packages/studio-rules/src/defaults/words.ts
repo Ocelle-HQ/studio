@@ -456,6 +456,7 @@ export const CAN_SAVE_WITHOUT = 'You can save it without the public project. Stu
 export const SIGN_IN_TO_SAVE = 'Sign in again before you save.';
 export const NO_ANSWER_FORM = 'You cannot save until Kiblet runs again. What is in the form stays.';
 export const NEW_STATE_FORM = 'This is the new state. Read it before you save.';
+export const NONE_COUNTS = 'No version of this rule counts now.';
 export const PROJECT_RENAMED = 'The project has another name now.';
 export const KINDS_CHANGED = 'The kinds of work of the project have changed.';
 export const COUNTS_NOW = 'The version that counts now';
