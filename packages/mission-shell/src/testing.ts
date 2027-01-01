@@ -17,3 +17,4 @@ export type {
   HostFailure,
   SettingsMember,
 } from './client/settings-controllable';
+export { createSpecKitStub, type SpecKitSituation, type SpecKitStub, type SpecKitStubFailure, type SpecKitStubOptions } from './client/spec-kit/stub';

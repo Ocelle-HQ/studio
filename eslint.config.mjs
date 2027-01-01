@@ -467,9 +467,10 @@ export default tseslint.config(
     // adapter, the binding harness or the fixture JSON of contracts/fixtures, nor the settings fixture host and the settings
     // fixture JSON of contracts/studio (mission 030). Only the adapters themselves, the ./testing entry and the harness may;
     // the package's tests live outside src/. The `**/fixture` pattern catches the sibling import
-    // './fixture' from inside client/, which `**/client/fixture` does not match.
+    // './fixture' from inside client/, which `**/client/fixture` does not match. The Spec Kit stub (018) is an adapter of
+    // the same kind: it reads the Spec Kit fixtures JSON and is reached only through ./testing.
     files: ['packages/mission-shell/src/**'],
-    ignores: ['**/testing.ts', '**/client/fixture.ts', '**/client/settings-fixture.ts', '**/harness/**'],
+    ignores: ['**/testing.ts', '**/client/fixture.ts', '**/client/settings-fixture.ts', '**/client/spec-kit/stub.ts', '**/harness/**'],
     rules: {
       'no-restricted-imports': [
         'error',

@@ -7,3 +7,4 @@
 export * from './client/port';
 export { toStreamCursorString } from './contract/stream';
 export type { StreamPosition } from './contract/stream';
+export * from './client/spec-kit';
