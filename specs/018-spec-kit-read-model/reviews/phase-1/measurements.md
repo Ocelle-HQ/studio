@@ -48,10 +48,24 @@ scales the same way. Each new plant stops inside `contract:check`, before `test:
 - `node scripts/gate-proof.mjs local --only contract`: ok.
 - `pnpm lint`, `pnpm lint:no-io`, `pnpm lint:data-driven`, mission-shell `typecheck` (svelte-check): clean.
 
-**Open, escalated.** `pnpm test:terminology` and `scripts/terminology.test.mjs` (both run by the `hygiene` CI gate)
-fail: the C-009 rule forbids the word "feature" in `packages/*/src` (and in `crates/*/src` and `tests`), and the two
-generated files this phase adds under `packages/*/src/contract/` carry the read model's own vocabulary
-(`FeatureSummary`, `featureId`, `listFeatures`, the resource types `feature` and `feature-list`): 44 findings. The
-spec, data-model.md and the plan's paths require both the names and the locations, so this needs an operator decision
-(for example a scoped C-009 exception for Spec Kit read-model files, which would also cover phase 2's
-`crates/studio-core/src/spec_kit.rs` and phase 4's port), not a change made in this phase.
+**Resolved by T015a.** The 44 terminology findings (the two generated files under `packages/*/src/contract/` carry the
+read model's vocabulary) were escalated, and the operator chose option A: the C-009 exception of 018 research R18
+(`SPEC_KIT_UPSTREAM_TERM_PATHS` in `scripts/terminology.mjs`, commits `36ba063` red, `56cd8c9` fix, `73500e7` README).
+
+## T016: the local checks rerun after T015a
+
+At `73500e7`, same environment as above, 2027-01-01:
+
+- `pnpm contract:generate`: exit 0, git clean afterwards.
+- `pnpm contract:check && pnpm test:contract`: exit 0, `spec-kit-contract: validated 54 documents`, 395 tests pass,
+  144 s.
+- `pnpm contract:drift`: exit 0, in sync (204 files match PIN.json), no `contracts/spec-kit/` path in its output
+  (FR-008).
+- `pnpm hygiene` and `npm run -s hygiene`: sync-check in sync, 0 findings.
+- `pnpm test:scripts && pnpm test:terminology`: exit 0; 1624 and 15 tests pass; `terminology: 304 file(s) scanned, 0
+  finding(s)`.
+- `node scripts/gate-proof.mjs local --only contract`: `contract ok (planted exit 1, 322700 ms)`, 326 s wall clock.
+
+**Still open (T016):** the contract gate step and proof-leg times from the branch's pull-request CI run, and their
+growth over 173 s (budget +20 s) and 450 s (budget +70 s). They need the branch pushed, which the implementer does
+not do.
