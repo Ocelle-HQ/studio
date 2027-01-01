@@ -2488,6 +2488,10 @@ test('gates: a node suite the caller adds with STORY_TEST_SUITES runs its files 
   assert.match(out, /story-test: node: a\.test\.mjs exit 0/);
   assert.equal(gatesRan(fx), false, 'the gates tool ran');
   assert.ok(out.split('\n').includes(NOT_SELECTED_GATES), out);
+  const node = nodeEntry(result);
+  assert.equal(node?.exit, 0, JSON.stringify(result));
+  assert.equal(node?.files?.['a.test.mjs']?.exit, 0, JSON.stringify(node));
+  assert.equal(node?.tools, undefined, JSON.stringify(node));
 });
 
 // ---- the mappings' log tail through a slow pipe (phase 3 review round 1, ARCH-002) ----
