@@ -9,7 +9,9 @@ in_scope: [237]
 out_of_scope: [183, 126]
 semver: none
 spec_prompt: "Exclude generated files from SonarCloud analysis as the operator decided in #237: add sonar.exclusions for **/*.generated.ts and **/src/generated/** to .sonarcloud.properties with a comment naming the reason and the gates that check those files instead (contract:check byte-compares types.generated.ts and fixtures.generated.ts; manifest:check runs typings.mjs --check for elements.d.ts), keep the sonar.cpd.exclusions entry of 006 D3 unchanged, and add a hygiene test, red first, that the patterns match every generated file in the tree (including the two files mission 018 adds) and no hand-written file; record the PR's SonarCloud analysis as evidence; the operator merges; one op of class bounded-op (operator routing decision, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; #237; triage 035)"
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2027-01-01T12:55:13Z
 ---
 # Triage 035: SonarCloud, exclude generated files from analysis
 
