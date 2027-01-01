@@ -391,6 +391,16 @@ waiting rule, R an approved rule, Q a question, U the public-projects modal, F a
 - Row 11: if the version shown is not one that waits (P) or not in force (R, U), the box also says its state, in the
   words of row 12. The line that the change is in details that are not shown is then not needed. Tests, by the words: P,
   R and U, each for one project and for all, with a state that Studio does not know.
+- *Row 11 shows what follows "Go on".* Everything that stands beside the yes or the save in the next row is there in row 11
+  already, and nothing there says otherwise: what ends, what public projects get or lose, the public statement or preview,
+  the version that waits. "Go on" ends a refusal, so row 11 describes the yes or the save without that refusal. This holds
+  for P, R, Q, U and F, whichever refusal stood. Only the controls and what the refusal itself says can differ.
+- "The change is in details that are not shown here" is only said if nothing on the screen differs from what was there for
+  `agreed`, whatever the lists say by now. In F that counts for every part: what ends, the public statement, the losses, the
+  version that waits. If the version in force went away, F says "No version of this rule counts now.", also beside other
+  changes.
+  Tests, for each modal and after each refusal that leads to row 11, with each part of the details changed alone: what is
+  there after "Go on" was there before it; the sentence is there only if nothing else differs.
 - An approved rule has an `answer` in its details. That is not row 7: a test with such a rule reaches row 15.
 - U has no details of its own after an approval; rows 9 and 10 then do not apply. For a new rule in F they do not
   either.
@@ -529,6 +539,9 @@ approved until the list is read again, and neither the tile nor the modal names 
 is shown, and Kiblet takes only one of the two. If the person closes a form that showed a loss, nothing on the screen names
 that loss any more; every way into a form opens it again.
 
+Known limit: row 8 calls every other version of the rule in the list "newer". If the list is older than the details, it can
+be an older one until the list is read again; no yes and no save is offered there.
+
 Known limits: these do not end a waiting version until its own details or its list say so: a refusal `newer-version` for
 it, a newer version of the same rule in the list of approved rules, and `gone` for the same version as an approved rule.
 More of them: after a stored approval, the version that it replaces counts until the list is read again; Kiblet refuses
@@ -663,7 +676,7 @@ and nothing was sent to the agents.
 | `reach` | it counts in fewer places than the rule it replaces | reject it; change where it counts |
 | `separate-yes` | public projects need a yes of their own | approve or save it without the public project |
 
-While `separate-yes` decides, the modal describes only the yes without the public project: no public statement, what
+While `separate-yes` decides, except in row 11, the modal describes only the yes without the public project: no public statement, what
 public projects lose by this yes, and that Studio asks about them next. In row 14 it then does not say that the rule
 cannot be approved.
 
@@ -718,7 +731,7 @@ project. It looks at the version in force and at each ending version. Public pro
 Saving (F) uses the same function and the same sentences, with "by saving". Saving with the statement needs a rule
 without links and a version in force for the same project, so usually nothing is lost then. After `separate-yes`,
 `carries` is false for the yes without the public project, and the list is made again (FR-015). In row 14 the list and
-the sentence are those of the yes when its preview is there, except while `separate-yes` decides.
+the sentence are those of the yes when its preview is there, except while `separate-yes` decides in a row other than 11.
 
 `takenAway` of the public-projects modal is true if this list was not empty for the approval or save just before, as it
 was when that was sent. A flag that changes later does not change it. The modal then has a sentence at "Private projects
@@ -830,6 +843,8 @@ kinds and files are left out.
   the links that the draft began with. Beside fields that are shown it says "Other details changed too. They are not
   shown here." A new name of the chosen project is said: "The project has another name now."
 - A problem that belongs to no field stays until the next save.
+- A form that is opened again compares the project with the one that the person chose last, so another choice is never called
+  a change of the project.
 - *Row 8 of F* for an approved rule has the cases and words of row 8 of R: a newer version counts now; the list was read and
   the rule is not in it; the list could not be read.
 - "The form says what is wrong." is only said while a problem is shown. After that: "You can save it again."
