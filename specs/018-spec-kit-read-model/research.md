@@ -128,7 +128,8 @@ Operator decision on PLAN-CORRECTNESS-1-008, option (a), relayed by orchestrator
     - `KnownString`: `{ state: 'known', value: string(1..128) }`
     - `UnknownValue`: `{ state: 'unknown', reason: 'no-marker' | 'unreadable' | 'not-recorded' }`
   - The reasons that apply to each field (data-model.md § Project):
-    - `specKitVersion`: `no-marker`, `unreadable`;
+    - `specKitVersion`: `no-marker` (the project has no version file), `unreadable` (the version file cannot be
+      read);
     - `integration`: `not-recorded`, `unreadable`;
     - `title`: `not-recorded`, `unreadable`.
 
@@ -349,6 +350,60 @@ Operator decision on PLAN-CORRECTNESS-1-008, option (a), relayed by orchestrator
     | `with-workflow-run` | a project with a recorded workflow run |
     | `unknown-content` | a document and a task line the model reports as unknown |
 
+  - **Per-situation generation** (analysis U9 and C12; operator decision relayed by orchestrator
+    session_01PdRUzLLMTUsYhrGHpfXHck, tasks approval: "C12/U9 fixed first in phase 3"). Each tree starts with the
+    1.4.8 command line above, `<name>` being the situation. The commands after it run in the order given, with
+    exactly these arguments; a slash command runs the stock prompt of the same name in `.agent-commands/`, and
+    `/speckit.tasks` takes no argument. No other command runs, and no hand edit other than those listed is made.
+
+    | Situation | Commands after `specify init`, in order, with their fixed arguments | Feature directories | Hand edits |
+    |---|---|---|---|
+    | `empty-project` | none | none | none |
+    | `spec-only` | `/speckit.specify Let members of a community garden book a weekly watering slot and see who waters on which day` | `specs/001-watering-rota` | none |
+    | `tasks-in-progress` | `/speckit.specify Compress and rotate the log files of one application server every night, keeping fourteen days`; `/speckit.plan Bash with gzip, run nightly by cron on one Debian server; no other dependencies`; `/speckit.tasks`; `/speckit.specify Email the operator a weekly summary of the backup jobs that failed`; `/speckit.plan Python 3.12 standard library only; reads the backup tool's JSON log; sends mail through the local SMTP relay`; `/speckit.tasks` | `specs/001-log-rotation` (some tasks checked), `specs/002-backup-report` (F of the change script) | E1, E2 |
+    | `with-checklists` | `/speckit.specify Let library members renew the books they have on loan from the library website`; `/speckit.plan An addition to the library's existing Django 5 site, with server-rendered pages and PostgreSQL`; `/speckit.checklist accessibility` | `specs/001-loan-renewals` | none |
+    | `with-workflow-run` | `specify workflow run speckit --input "spec=Keep a shared rota of household chores"` (the stock `speckit` workflow) | none | none |
+    | `unknown-content` | `/speckit.specify Track the sourdough starters a small bakery keeps and when each was last fed`; `/speckit.plan A single-page web app that keeps its data in the browser's IndexedDB; no server`; `/speckit.tasks` | `specs/001-starter-log` | E3, E4, E5 |
+
+    The slash commands pick the short name of each feature directory; the table fixes the one expected, and
+    PROVENANCE.md records the one produced. The hand edits, each one only where stock output cannot produce the
+    situation (FR-015):
+
+    - **E1** (`tasks-in-progress`, checked tasks): in `specs/001-log-rotation/tasks.md`, the first three task lines
+      (`T001` to `T003`) change from `- [ ]` to `- [x]`.
+    - **E2** (`tasks-in-progress`, the change script's base): `specs/002-backup-report/research.md`, written by
+      `/speckit.plan`, is deleted, because step 3 of the change script adds a `research.md` to F. Its replacement
+      document, `getDocumentContent` of that path, carries the deleted file's text, so the view after step 3 mirrors
+      the tree as `/speckit.plan` left it.
+    - **E3** (`unknown-content`, an unknown task line): in `specs/001-starter-log/tasks.md`, the checkbox of one task
+      line changes from `- [ ]` to `- [~]`, a marker the stock template does not define. The model reports that line
+      as an unknown task line.
+    - **E4** (`unknown-content`, an unknown document): a one-line text file, `specs/001-starter-log/handover.txt`, is
+      added. The model lists it with the kind `unknown` and reports it as an unknown file.
+    - **E5** (`unknown-content`, a document over `DOCUMENT_TEXT_CAP`; analysis C12): `specs/001-starter-log/research.md`
+      grows past 262144 bytes, because no stock command writes a file that large. The edit appends a heading and
+      6000 generated table rows with exactly these two commands, run from the tree's root:
+
+      ```sh
+      printf '\n## Appendix: feeding log\n\n| Row | Entry | Status |\n|---|---|---|\n' >> specs/001-starter-log/research.md
+      for i in $(seq 1 6000); do printf '| F%04d | feeding log row %04d | pending review |\n' "$i" "$i"; done >> specs/001-starter-log/research.md
+      ```
+
+      This raw file is the one behind the truncated fixture: the model's `getDocumentContent` of
+      `specs/001-starter-log/research.md` in `unknown-content` has `truncated: true`, its first 262144 bytes as
+      `text`, and the raw file's size as `size`.
+
+    **How the `with-workflow-run` run is produced.** `specify workflow run` of the stock `speckit` workflow records a
+    run under `.specify/workflows/runs/<run id>/` (`inputs.json`, `log.jsonl`, `state.json`, `workflow.yml`). Its
+    first step dispatches `speckit.specify` to the integration's CLI, and the `generic` integration has none, so the
+    command exits 1 and the run ends `failed` at that step. That failed run is the recorded run: stock output, with
+    no hand edit. Its `state.json` holds the absolute path of the scratch directory, which the redaction step
+    rewrites.
+
+    **The change script's new feature G** (step 4, a spec-only feature) mirrors no raw tree of its own. It is the
+    directory the next `/speckit.specify` in `tasks-in-progress` would create, `specs/003-pantry-stock`, at the
+    moment that command has written the stock spec template to its `spec.md` and nothing else (its step 3). Its
+    `getDocumentContent` text is therefore the tree's own `.specify/templates/spec-template.md`.
   - Raw trees live in `contracts/spec-kit/fixtures/raw/<situation>/`.
   - Hand-authored contract-shaped documents live in `contracts/spec-kit/fixtures/model/<situation>/*.yaml`. The
     change script's replacement documents live in `contracts/spec-kit/fixtures/model/<base situation>/steps/`.
@@ -375,7 +430,8 @@ Operator decision on PLAN-CORRECTNESS-1-008, option (a), relayed by orchestrator
     - version and source commit;
     - integration and agent;
     - each command with its arguments and exit status;
-    - each hand edit, with file and change;
+    - each hand edit, with file and change (E1 to E5 above);
+    - how the `with-workflow-run` run was produced (above), with the command's exit status and the run's id;
     - the model-to-raw mapping table, the replacement documents included;
     - the top-level entries of each raw tree, and the files left untracked by the nested `.gitignore`;
     - the measured size of each raw tree and the total (one empty 1.4.8 tree is about 356 KiB and 30 files, so the

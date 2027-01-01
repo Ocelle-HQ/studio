@@ -45,7 +45,7 @@ consumer accepts only the exact `major.minor` it was built for.
 
 | Field | Reasons | Meaning |
 |---|---|---|
-| `specKitVersion` | `no-marker`, `unreadable` | no version marker file; the marker exists but cannot be read |
+| `specKitVersion` | `no-marker`, `unreadable` | the project has no version file; the version file exists but cannot be read |
 | `integration` | `not-recorded`, `unreadable` | the init options record no integration; they cannot be read |
 | `FeatureSummary.title` | `not-recorded`, `unreadable` | the spec has no first heading; the spec cannot be read |
 

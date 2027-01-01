@@ -25,8 +25,9 @@ plays for spec-kitty.
 This mission defines that model, a shell client port for it, a stub that serves it, and the base fixtures it is
 checked against. Under constitution III it also adds the Rust side of the same contract: serialization-only Rust
 structs in the existing core crate, with a wire-format round-trip test against the same examples and fixtures. That
-Rust side has no reader and no file access. No code in this mission reads Spec Kit files. Under constitution II,
-that waits for the amendment in triage 021. Principle III holds for this mission without an exception (operator
+Rust side has no reader and no file access. No code in this mission reads Spec Kit files. Amended principle II
+lets only the Spec Kit reader adapter read a project's Spec Kit files, and its read rules bind the product hosts and
+their adapters; that reader is mission 019's. Principle III holds for this mission without an exception (operator
 answer relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on 2026-12-22).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -333,8 +334,8 @@ Studio's own feature directories into a scratch copy of the corpus and see the c
 - **SC-005**: Following the provenance record alone (commands with their arguments, then the recorded hand edits)
   reproduces the same set of fixture situations, not necessarily the same bytes, since the slash commands are run by
   an agent.
-- **SC-006**: The hygiene gate and the no-I/O gate pass on every commit of this mission. The vendored spec-kitty
-  checks report no Spec Kit files.
+- **SC-006**: The hygiene gate and the no-I/O gate pass on every commit that lands (the squash commit) and on every
+  phase's final commit. The vendored spec-kitty checks report no Spec Kit files.
 - **SC-007**: 100% of the Spec Kit examples and fixtures round-trip through the Rust structs, and a field added to
   one side only is caught.
 

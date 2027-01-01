@@ -391,8 +391,8 @@ proves the rust plant. quickstart.md § 2, examples class.
   command line (`specify init <name> --integration generic --integration-options="--commands-dir .agent-commands"
   --script sh --non-interactive --ignore-agent-tools`).
   - Run the stock commands from `.agent-commands/` with the fixed arguments R11 lists, one tree per situation of
-    US3 scenario 5.
-  - Apply only the hand edits R11 allows.
+    US3 scenario 5 (R11 § Per-situation generation: the table, and how the `with-workflow-run` run is produced).
+  - Apply only the hand edits R11 allows (E1 to E5).
   - Keep only the entries R11 allows, then run `tooling/speckit/bin/redact-sandbox-paths.sh`.
   - Copy the trees into `contracts/spec-kit/fixtures/raw/<situation>/`.
 
@@ -402,7 +402,9 @@ proves the rust plant. quickstart.md § 2, examples class.
   - Each mirrors its raw tree. No script reads the raw trees (FR-015a, FR-019).
   - Include one truncated document: a `DocumentContent` with `truncated: true`, `text` cut at `DOCUMENT_TEXT_CAP`
     and the original `size` (data-model.md `DocumentContent.truncated`, `DocumentContent.size`). T041 reads it
-    (analysis C12).
+    (analysis C12). It is `getDocumentContent` of `specs/001-starter-log/research.md` in `unknown-content`, and it
+    mirrors the raw file `raw/unknown-content/specs/001-starter-log/research.md`, grown past 262144 bytes by hand
+    edit E5 of R11. PROVENANCE.md's mapping row for it names that raw file and E5.
   - Write `contracts/spec-kit/read-model/changes.yaml` with the six steps of contracts/client-port.md § Scripted
     sequence, citing data-model.md `ChangeEvent.seq`, `ChangeEvent.kind` and `ResourceRef.type`.
 - [ ] T033 [US3] Complete `contracts/spec-kit/fixtures/PROVENANCE.md` with every item of R11 and quickstart.md § 4.

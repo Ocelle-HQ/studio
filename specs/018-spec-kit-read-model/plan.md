@@ -82,7 +82,9 @@ Further changes:
     size.
 - **Constraints:**
   - Constitution I: the port and the stub perform no I/O.
-  - Constitution II: no Spec Kit file is parsed (FR-019).
+  - Constitution II, as amended (triage 021): only the Spec Kit reader adapter reads a project's Spec Kit files,
+    and the read rules bind the product hosts and their adapters. That reader is 019's; this mission parses no Spec
+    Kit file (FR-019).
   - Constitution III: the schema, the generated types, the Rust structs, the examples, the fixtures and the wire
     test change together.
   - Constitution VII: hygiene. The C-009 terminology rule gets a narrow, exact-path exception for the Spec Kit
@@ -102,7 +104,7 @@ and SPEC-3-01 to SPEC-3-04 are settled in [research.md](research.md), R5 to R15.
 | Principle | Status | How |
 |---|---|---|
 | I. Screens perform no I/O | Pass | The port and the stub get their data by JSON import and are stepped by calls, with no timers (R5). The no-I/O gate covers `packages/*/src` (FR-013). |
-| II. Explicit host and app boundaries | Pass | No reader, no host code and no file access to Spec Kit content. The raw trees are read only as plain text by the hygiene gate and the no-copy check. The no-parse check enforces this (R13). Reading Spec Kit files waits for triage 021. |
+| II. Explicit host and app boundaries | Pass | No reader, no host code and no file access to Spec Kit content. The raw trees are read only as plain text by the hygiene gate and the no-copy check. The no-parse check enforces this (R13). Amended principle II lets only the Spec Kit reader adapter read a project's Spec Kit files, and its read rules bind the product hosts and their adapters; that reader is 019's. |
 | III. Rust and frontend contracts stay compatible | Pass | The serialization-only structs and the wire round-trip test against the same examples and fixtures, plus a field-set comparison derived from serde, with a per-class zero floor (R8, R9), satisfy it without an exception (operator answer Q1 A). Integer ranges are checked by ajv in the gate, not by the structs (R9, operator decision on PLAN-CONTRACT-1-008). |
 | IV. Accessibility, keyboard and visual regression | N/A | No screen or story in this mission. The stub enables later stories. |
 | V. Design-system conventions | N/A | No UI. |
@@ -137,7 +139,7 @@ and sunset criteria § Governance asks for, and a review at mission 019's design
 specs/018-spec-kit-read-model/
 ├── spec.md, checklists/, reviews/spec/      # approved
 ├── plan.md                                  # this file
-├── research.md                              # R1–R17
+├── research.md                              # R1–R18
 ├── adr/0001-spec-kit-client-port.md         # FR-010 decision
 ├── data-model.md                            # component schemas
 ├── contracts/
@@ -195,7 +197,7 @@ scripts/terminology.mjs                       # + C-009 exact-path exception for
 scripts/terminology.test.mjs                  # + its cases
 eslint.config.mjs                             # ignore raw trees; stub.ts in the boundary ignores
 NOTICE                                        # Spec Kit section
-README.md                                     # contracts/fixtures/ contents; mission-shell layout row
+README.md                                     # contracts/fixtures/ contents; mission-shell layout row; Gate: hygiene row and Known limits terminology bullet (R18)
 docs/ci.md                                    # contract gate row; performance table figures
 ```
 
