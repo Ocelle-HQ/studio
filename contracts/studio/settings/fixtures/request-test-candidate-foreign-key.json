@@ -1,0 +1,16 @@
+{
+  "name": "request-test-candidate-foreign-key",
+  "document": "request:testTool",
+  "input": {
+    "tool": "git",
+    "candidate": {
+      "kind": "automatic",
+      "location": "/usr/bin/git"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/candidate/location"
+  }
+}

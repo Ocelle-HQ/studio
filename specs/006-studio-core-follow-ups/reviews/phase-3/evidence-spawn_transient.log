@@ -1,0 +1,11 @@
+candidate: d48f3859
+
+running 5 tests
+test a_non_transient_error_is_cannot_execute_after_one_attempt ... ok
+test a_second_transient_error_is_cannot_execute_with_no_third_attempt ... ok
+test a_busy_executable_is_still_cannot_execute ... ok
+test text_file_busy_once_is_retried_and_the_start_succeeds ... ok
+test resource_unavailable_once_is_retried_and_the_start_succeeds ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+

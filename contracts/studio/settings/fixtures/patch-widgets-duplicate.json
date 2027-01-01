@@ -1,0 +1,26 @@
+{
+  "name": "patch-widgets-duplicate",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "project",
+    "projectId": "project-example-1",
+    "set": {
+      "dashboard.widgets": [
+        {
+          "id": "missions",
+          "visible": true
+        },
+        {
+          "id": "missions",
+          "visible": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/set/dashboard.widgets/1/id"
+  }
+}

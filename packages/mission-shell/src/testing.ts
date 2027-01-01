@@ -6,3 +6,14 @@
  */
 export { createFixtureClient } from './client/fixture';
 export type { ChangesEnvelope, ExampleTable, FixtureClientOptions, RouteEntry, Scheduler } from './client/fixture';
+// The settings fixtures and fixture host (mission 030 FR-007, FR-011, plan D12): reached only through this entry.
+export { createSettingsFixtureHost, settingsFixtures } from './client/settings-fixture';
+// The controllable settings host (mission 029 FR-026, research R10): holds, releases, rejects and reorders the settings
+// answers of any host, for tests and stories. Reached only through this entry.
+export { createControllableSettingsHost } from './client/settings-controllable';
+export type {
+  CapabilitiesAnswer,
+  ControllableSettingsHost,
+  HostFailure,
+  SettingsMember,
+} from './client/settings-controllable';

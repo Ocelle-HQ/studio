@@ -1,0 +1,14 @@
+{
+  "name": "first-error-unknown-keys-reversed",
+  "document": "envelope",
+  "input": {
+    "requestId": "r1",
+    "zeta": 1,
+    "alpha": 1
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/alpha"
+  }
+}

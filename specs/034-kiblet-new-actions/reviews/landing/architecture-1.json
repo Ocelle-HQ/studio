@@ -1,0 +1,67 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "landing",
+  "round": 1,
+  "base": "9013b30bb5932dc1e15a66da4df93ad3ffda738b",
+  "head": "a343ff2198b8ee28e9f6bf68cb3e25cea753831c",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution II names specs/029-constitution-kiblet-boundary/spec.md as the binding list of actions and hosts, and the candidate extends only that list. All seven actions are refused to the dashboard (T4 with O2); each new write needs an act for exactly one item (FR-025); a yes stays a separate act with its fresh proof (FR-026); private text goes to no agent, other program or other server (FR-027). The rust-host lens speaks of what is sent, lit and svelte of intents and of what the page shows, so constitution I holds. Against the base, crates, apps, packages, contracts, docs, vendor, .specify and .claude are unchanged. Mission 006, which came in with the merge, changes the Mission Status client in studio-core; a search of crates, apps and packages finds no Kiblet code."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III: no contract, Rust struct, generated type, fixture, event or CLI verb changes against the base. The record at the candidate has SHA-256 9c48d2a8..., the digest that the operator round names (reviews/phase-1/round-2.md). A script took both edits out: the rest equals the record of origin/main byte for byte (9749ec27...), and both edits stand verbatim in this mission's spec.md. The new meanings of item and write are limited to their own actions, so D4, D16, D17, D24 and FR-003 to FR-009 keep their meaning. The wording that #214 has to read narrowly is ARCH-002."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "One phase, no migration; record, lenses and guard land in one pull request and are reverted together. phase-1/round-3.md and landing/round-1.md approve. After the reviewed merge 4e122b8a only review records, the landing record, the run summary and the flow log were added. The older receipts are stale as expected: phase-status 1 exits 2 because of the merge, execution-status exits 2 because of the operator round (ARCH-001). The next work, #214, can start from the record; the answer that corrections do not belong together stays unconnected for entries with three or more parts or a group until #214 has checked it (FR-025)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "Against the base, outside the mission directory, its triage record and knowledge/speckit-flows, only the record, tooling/speckit/governance/classes.json and tooling/speckit/test/constitution-ii.test.mjs change. Key by key, classes.json differs only in the lenses rust-host, lit and svelte, each the base string, one space and a string found in plan.md P2. The addition has 7 actions and 22 examples, as plan.md and quickstart.md say. No workspace member, export, manifest, lockfile, generated artifact or pin changes; sync-check: in sync. The run summary leaves out the operator round's findings: ARCH-003."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Read the guard diff: G8 and G13 stay exact comparisons with new literals, G14 is new, nothing was removed or loosened. Exercised in a disposable clone. Allowed: the candidate passes 14 of 14. Prohibited, each refused: FR-026 turned around (G13); a changed word in the older text (G13 and G14); 'Studio never joins or separates by itself' taken out of rust-host (G8); 'one press answers one entry' taken out of lit and svelte (G8). The guard is listed in test:scripts. No suppression or exception was added. The limits on product code have no check yet, because there is no such code; plan.md P4 leaves those tests to #214."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "The candidate includes origin/main; the tree of merge 4e122b8a equals the output of git merge-tree for its parents, so nothing was changed by hand. On the candidate, node v22.24.0 (the repository asks for 22.22.2): pnpm test:scripts exit 0, 1622 of 1622 pass; npm run hygiene 0 findings. CI run 53016784834 on 4e122b8a: success, 24 of 24 jobs. CI run 53037315889 on the candidate was still in progress when read. A trial merge with the branch of #190 (claude/kiblet-rules-screens at 44f78a8) conflicts in classes.json only, as plan.md P4 foresees. Not run: tdd-check.sh again, and local cargo, build and packaging jobs, whose inputs this diff does not change. Not checked: Kiblet's issues behind K18 to K22 (HTTP 403); the record hands that check to #214."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The post-task receipt does not match tasks.md any more (ARCH-001 of phase receipt 2, unchanged).",
+      "evidence": "architecture-check.sh execution-status exits 2: the tasks digest changed. 98746bcc changed the count of examples after the tasks gate, following the operator round; no task was added.",
+      "remedy": "Nothing for the landing. If the tasks gate is recorded again, take a new execution receipt first; never edit the committed one."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "FR-025 can be read in two ways for an entry with two single corrections: it lists the effect 'through a third correction' as open, and then keeps the answer unconnected 'for such an entry' (ARCH-002 of phase receipt 2, unchanged).",
+      "evidence": "The rust-host lens and OP-02 of reviews/phase-1/round-2.md limit this to an entry with three or more parts or with a group. For two single corrections D29 promises only that Kiblet does not show this pair again.",
+      "remedy": "No change of the approved text. #214 uses the sentence of D29 for two single corrections, and does not claim that they can never come together through a third one until it has checked that."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The run summary still shows 0 blocking findings, although the operator round has six; making it again fixed the rounds and red commits of L1-04, but not this number.",
+      "evidence": "knowledge/speckit-flows/runs/034-kiblet-new-actions.md says 0, 0, 0. summary.sh counts only rows whose id is R<n>-<n> or ARCH-<n>; reviews/phase-1/round-2.md uses OP-01 to OP-06. No gate reads the number.",
+      "remedy": "Nothing in this pull request: summary.sh is flow tooling outside this mission. A separate op can let it count the ids of operator rounds."
+    }
+  ]
+}

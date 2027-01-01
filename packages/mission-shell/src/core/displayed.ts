@@ -95,6 +95,9 @@ export function displayedSet(destination: Destination): DisplayedSet {
     }
     case 'projects':
       return { policy: [], explicit: [] };
+    case 'settings':
+      // The open project's name heads the sidebar's project group (029 data-model `projectName`); nothing else is read.
+      return { policy: [{ kind: 'project' }], explicit: [] };
   }
 }
 

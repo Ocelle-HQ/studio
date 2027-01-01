@@ -1,0 +1,102 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "visual",
+  "input_digest": "sha256:a69443ce69a71e40d7694ff30c70966bb63d7f9e198f663a5f908f894a74ca3a",
+  "findings": [
+    {
+      "id": "PLAN-VISUAL-1-001",
+      "severity": 3,
+      "title": "The 'untested draft' and 'tested (Apply submittable)' stories cannot be rendered from properties: the draft and the test-issued marker are element-internal",
+      "evidence": [
+        "spec.md FR-027: stories MUST cover \"collapsed, untested draft (Apply not submittable), testing, tested (Apply submittable), saved\"; contracts/external-tools-screen.md § Stories repeats \"untested draft, testing, tested, saved\"",
+        "research.md:119 R7: \"Expansion state, the mode choice and the draft text are internal UI state of the element\"; data-model.md:112 `mode` \"seeded on first expansion ... Custom with empty draft when saved[tool] is a string\"",
+        "data-model.md:115-116: `testIssuedAt` is set only \"when Test was emitted\", and `testedOk` requires `revision === testIssuedAt.revision`; data-model.md:118 Apply submittable iff ... `testedOk`. No property in contracts/external-tools-screen.md § Properties seeds a draft, a revision or testIssuedAt",
+        "packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.stories.ts:133-134: \"Drawer and flyout stories open through the element's own `drawer-open` / `flyout-open` properties; there are no play functions and no timers.\"",
+        "apps/storybook/tests/visual/stories.visual.spec.ts: the harness loads the story, waits for settle, presses Tab `tab-<n>` times and screenshots; it drives no other interaction"
+      ],
+      "claim": "Passing `rows[tool].test` with an `available` outcome cannot make Apply submittable in a story, because `testIssuedAt` is null until the element itself emits Test after a typed edit. A Custom row with a non-empty, untested draft is reachable only through a browse answer (`rows[tool].browsed`), which the plan does not name for stories. So two FR-027 states have no deterministic, property-driven story. The repository's convention (no play functions) and the visual harness, which runs no interaction, mean these states cannot get a baseline. Implementers are left to write play functions that the harness does not wait for, or to skip the states.",
+      "remedies": [
+        "Give the element a story/test-only way to set its initial row state through data in (for example an `initialRowUi` property `{ tool, mode, draft, testedRevision }` that is read once on first expansion and is documented as not part of the shell's binding), and list in contracts/external-tools-screen.md § Stories which property values produce each FR-027 row state.",
+        "Keep the state internal, state in the contract that the 'untested draft' story is seeded through `saved` + `rows[tool].browsed`, and record the 'tested (Apply submittable)' state as covered only by the element browser test, not by a story or baseline. That is a spec delta to FR-027 for the operator."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-002",
+      "severity": 3,
+      "title": "\"Light and dark through the Storybook theme toolbar\" relies on a toolbar that does not exist; the preview forces dark on every story and nothing checks SC-007's 'both themes'",
+      "evidence": [
+        "contracts/external-tools-screen.md:49: \"light and dark through the Storybook theme toolbar\"",
+        "apps/storybook/.storybook/preview.ts: no `globalTypes`/toolbar; `document.documentElement.setAttribute('data-theme', 'dark')` at module load and again in the global decorator on every render (\"Pin the theme\")",
+        "apps/storybook/playwright.config.ts: `colorScheme: 'dark'`; stories.visual.spec.ts takes one screenshot per story id (`toHaveScreenshot(`${id}.png`)`), so a toolbar global could never produce a light baseline",
+        "spec.md SC-007: \"At 1280, 900 and 390 CSS pixels in both themes the settings stories show exactly one sidebar region ...\"; spec.md FR-027 \"both themes\"; research.md R9 moves SC-007's layout part to browser tests \"at 1280, 900 and 390 CSS pixels\" and names no theme"
+      ],
+      "claim": "No story in the repository renders in light (a search for `data-theme`/`light` in `*.stories.ts` finds nothing), and the plan adds no mechanism. The 'both themes' half of FR-027 and SC-007 therefore has no story, no baseline and no browser test, so a light-theme regression in the sidebar or the screen cannot be caught. Ocelle does ship a light theme (vendor/ocelle/tokens/dist/tokens.css has `data-theme=\"light\"` rules).",
+      "remedies": [
+        "Plan explicit light-theme stories (a story-level decorator that sets `data-theme=\"light\"` after the global one, one story id per theme for the FR-027 cases that name themes), state it in contracts/external-tools-screen.md § Stories and plan.md, and add the theme to R9's SC-007 browser tests at the three widths."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-003",
+      "severity": 3,
+      "title": "The fallback evidence of reviewing stories by hand in `pnpm storybook` cannot run: the Storybook preview imports @spec-kitty/*, which is gone from the lockfile",
+      "evidence": [
+        "quickstart.md:26-27: \"`storybook-build` and `visual` stay dormant: stories are reviewed by hand in `pnpm storybook`\"; quickstart.md:29 \"## Walkthrough (Storybook, `pnpm storybook`)\"",
+        "apps/storybook/.storybook/preview.ts:5 `import '@spec-kitty/tokens';` and :7 `import '@spec-kitty/elements';`",
+        "probe: `grep -c \"spec-kitty/\" pnpm-lock.yaml` -> 0; `grep -n @spec-kitty apps/storybook/package.json package.json packages/*/package.json` -> no match",
+        "gates/dormant.json `why`: \"#8 ... removed @spec-kitty/* from every package.json and the lockfile\"; `storybook-build`: \"Storybook builds mission-ui stories, which import @spec-kitty/* until #9-#14\""
+      ],
+      "claim": "`pnpm storybook` loads preview.ts for every story, so it fails to resolve the @spec-kitty imports before any new story renders. The quickstart's hand review and its five-step walkthrough, which are the plan's only visual evidence while the gates are dormant, cannot be done. Under constitution VIII the implementation would have to report them 'not run', yet the plan presents them as the check.",
+      "remedies": [
+        "Record in plan.md D11, research.md R9 and quickstart.md that story review is 'not run' for the same reason as `storybook-build`, and drop the walkthrough as evidence.",
+        "Plan a working local path, for example a scoped Storybook config that loads only the new story files with `@ocelle/tokens`/`@ocelle/elements` in place of the @spec-kitty preview imports, or browser tests that render the story exports and screenshot them, and record its command and output per phase."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-004",
+      "severity": 2,
+      "title": "The '390 CSS pixels' element story does not fit the visual harness: `vw-<n>` stories must render a `tier`-reflecting shell as their first element, and shellFrame has no settings layout",
+      "evidence": [
+        "spec.md FR-027: \"External tools at 390 CSS pixels with a long custom location, a long version string and a long project name\"; contracts/external-tools-screen.md § Stories: \"mobile with long values\" in `studio-external-tools-screen.stories.ts`, with no frame named",
+        "apps/storybook/tests/visual/stories.visual.spec.ts: \"Mandatory for every vw-* story: the element must report the tier that matches the viewport width\" (`element.getAttribute('tier')` on the story's first element); stories without a `vw-` tag render at the 800 px default",
+        "packages/mission-ui/src/elements/sk-ops-screen/sk-ops-screen.paging.stories.ts:20-35: screen stories render inside `shellFrame(...)` (sk-mission-shell, which reflects `tier`); packages/mission-ui/src/story-support/shell-frame.ts:62-63 supports only `project` and `mission` layouts",
+        "packages/mission-ui/src/elements/sk-drift-screen/sk-drift-screen.ts:244: screens take their mobile layout from the enclosing shell's tier (ShellTierController), so a bare element at 390 px does not show the shell's mobile layout"
+      ],
+      "claim": "If the 390 px element story is tagged `vw-390` without a frame, it fails the harness's tier assertion. Without the tag it is shot at 800 px and the long-value case is never seen at 390. A bare element also never enters the shell's mobile tier. The plan does not say that element stories are framed, or that shellFrame gains the new `settings` layout, so the mobile long-value baseline FR-027 asks for will be wrong or fail.",
+      "remedies": [
+        "State in contracts/external-tools-screen.md § Stories that the screen's stories render inside `shellFrame` with the new `settings` layout and `vw-1280`/`vw-900`/`vw-390` tags where a width is named. Add `packages/mission-ui/src/story-support/shell-frame.ts` (layout `settings`) to phase 2 or phase 3's files in plan.md."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-005",
+      "severity": 2,
+      "title": "The Settings action changes every existing shell baseline, but the plan does not list those baselines for a deliberate update",
+      "evidence": [
+        "plan.md D5: \"Settings action is an `ocelle-button` toggle in `top-bar-actions`\"; plan.md:97 `src/ui/SettingsAction.svelte # NEW`, rendered by `ui/MissionShell.svelte` in every layout the offer allows",
+        "packages/mission-shell/src/ui: today only RefreshButton.svelte:8 uses `slot: 'top-bar-actions'`, so the shell stories (`Shell/Layouts`, `Shell/Connection banners`) have no Settings action in the top bar",
+        "apps/storybook/tests/visual/__snapshots__: 6 `shell-layouts--*.png` and 5 `shell-connection-banners--*.png` committed baselines; playwright.config.ts `maxDiffPixelRatio: 0`",
+        ".specify/memory/constitution.md IV: \"a baseline is only updated deliberately, with the reason in the change\"; plan.md D11 says only \"visual baselines 'not run'\""
+      ],
+      "claim": "When the `visual` gate returns, the 11 shell baselines will fail because of this mission's intended change. If no record names them as changed on purpose, the person who reactivates the gate has to bulk-update them without knowing which diffs are intended, and that hides real regressions. This is the opposite of constitution IV's deliberate update. Additive changes to sk-mission-shell (plan.md phase 2) could also move the 43 `mission-shell--*` baselines.",
+      "remedies": [
+        "Add a plan section listing the committed baselines this mission knowingly invalidates (shell-layouts, shell-connection-banners, and any mission-shell story whose rendering changes) with the reason, to be carried into the phase-2 commit message and the evidence, so that the update on gate reactivation is deliberate."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-006",
+      "severity": 2,
+      "title": "FR-027's story matrix has no CI-run check, although the repository has a CI-active story-catalogue pattern for exactly this",
+      "evidence": [
+        "research.md R9: \"Stories are written (FR-027)\"; plan.md:141 \"stories written\": nothing checks that each FR-027 state has a story",
+        "scripts/ops-story-catalogue.test.mjs:1-3: \"the state-matrix rows of the Ops specification and the stories ... must agree, with exact counts\"; similar artifact-, wp- and drift-story-catalogue tests are in package.json `test:scripts`, which CI runs (.github/workflows/ci.yml:78 `pnpm test:scripts`)",
+        "apps/storybook/tests/visual/stories.visual.spec.ts: `MIN_STORIES_PER_COMPONENT = 4` per story title, or the whole visual run throws; plan.md names no titles for `settings.stories.ts` or the element's story file"
+      ],
+      "claim": "With `storybook-build` and `visual` dormant, a missing FR-027 story would go unnoticed until #9-#14. The repository already catches this in active CI by tying spec state rows to story tags. The plan neither gives FR-027's states ids nor adds a catalogue test. It also does not fix story titles, so a title that ends up with fewer than four stories (for example a separate 'Shell/Settings/Dashboard') would break the visual gate when it returns.",
+      "remedies": [
+        "Give each FR-027 state an id (for example `SET-S-nn`) in contracts/external-tools-screen.md and a new shell-stories contract section, tag each story with its id, add `scripts/settings-story-catalogue.test.mjs` to `test:scripts` asserting exact counts per title (each title at least four stories), and list it in plan.md's phase files and quickstart's CI-gated checks."
+      ]
+    }
+  ]
+}

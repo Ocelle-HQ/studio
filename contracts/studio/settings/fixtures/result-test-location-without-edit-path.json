@@ -1,0 +1,47 @@
+{
+  "name": "result-test-location-without-edit-path",
+  "document": "result:testTool",
+  "input": {
+    "issued": {
+      "requestId": "r1",
+      "projectId": "project-example-1"
+    },
+    "request": {
+      "tool": "git",
+      "candidate": {
+        "kind": "automatic"
+      }
+    },
+    "capabilities": "dashboard",
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "projectId": "project-example-1",
+      "outcome": {
+        "ok": true,
+        "value": {
+          "tool": "git",
+          "purpose": "version-control",
+          "kind": "cli",
+          "requirement": "optional",
+          "source": {
+            "kind": "automatic",
+            "via": "search-path"
+          },
+          "availability": "available",
+          "lastCheckedAt": "2026-10-01T09:30:00Z",
+          "location": "/usr/bin/git",
+          "actions": [
+            "open-diagnostics"
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "malformed-answer"
+    }
+  }
+}
