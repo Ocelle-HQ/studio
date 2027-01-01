@@ -406,7 +406,7 @@ conditions; everything else stays 2.
   members only (HEAD's `pnpm-workspace.yaml` and member manifests).
 - [X] T043 [US7] In `tooling/speckit/bin/story-suites.mjs` and `tooling/speckit/bin/story-test.sh` (plan D8):
   `workspace-deep` kind with all conditions; `story-test.sh` header for it.
-- [ ] T044 [US7] Record `test:scripts` and `test:story-flow` times in
+- [X] T044 [US7] Record `test:scripts` and `test:story-flow` times in
   `specs/032-mission-ui-story-suite/reviews/phase-4/measurements.md`. Adds: that file.
 
 **Checkpoint**: `pnpm test:scripts`, `pnpm test:story-flow`, hygiene and sync-check pass.
