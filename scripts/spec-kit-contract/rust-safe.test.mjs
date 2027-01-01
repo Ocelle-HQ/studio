@@ -116,6 +116,20 @@ test('type null fails', () => {
   assertRejects(withProperty('name', { type: 'null' }), 'null-type', '/properties/name');
 });
 
+test('an enum that holds null fails, with a type and without one (review R1-02)', () => {
+  assertRejects(withProperty('kind', { enum: ['spec', null] }), 'null-enum', '/properties/kind');
+  assertRejects(withProperty('kind', { type: 'string', enum: ['spec', null] }), 'null-enum', '/properties/kind');
+});
+
+test('an enum that holds null fails inside an array item and a union branch (review R1-02)', () => {
+  const s = allowed();
+  s.properties.items.items.properties.tag = { enum: [null] };
+  assertRejects(s, 'null-enum', '/properties/items/items/properties/tag');
+  const u = allowed();
+  u.properties.value.oneOf[1].properties.reason = { type: 'string', enum: ['x', null] };
+  assertRejects(u, 'null-enum', '/properties/value/oneOf/1/properties/reason');
+});
+
 test('additionalProperties: true fails', () => {
   const s = allowed();
   s.additionalProperties = true;
