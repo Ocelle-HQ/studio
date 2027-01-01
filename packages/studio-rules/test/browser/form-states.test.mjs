@@ -1,11 +1,10 @@
 // The form in every state (data-model.md, the column F and "Cases of the form"): a table of all its sentences, each with the
 // states in which it is true. A sentence that is there in another state, or that is missing, fails. In the same states the
 // focus is never lost, whichever control has it.
-/* global document, customElements, CustomEvent, Event, InputEvent, MessageChannel, requestAnimationFrame */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startGallery } from '../support/gallery.mjs';
-import { DOCS_SITE, WEBSHOP, approved, detail, projects, proposal, read, refused, result, ruleDetail, version, view } from '../support/data.mjs';
+import { DOCS_SITE, WEBSHOP, approved, detail, preview, projects, proposal, read, refused, result, ruleDetail, version, view } from '../support/data.mjs';
 
 // The base of this phase does not have these helpers. They are looked up when a test uses them, not while the file loads.
 const questions = () => import('../support/questions.mjs');
@@ -16,92 +15,8 @@ before(async () => {
 });
 after(() => gallery?.close());
 
-// ---- one page for many forms ----
-
-/**
- * Runs in the page: plays each list of steps on a screen of its own, and gives what its last state shows. There are hundreds
- * of them, so they are not opened one by one from here. A step is data, a tab, a tile, a press, a field, or the focus.
- */
-async function play(scripts) {
-  await customElements.whenDefined('studio-rules-screen');
-  const words = (node) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim();
-  const seen = [];
-  for (const steps of scripts) {
-    const screen = document.createElement('studio-rules-screen');
-    document.body.append(screen);
-    const root = () => screen.shadowRoot;
-    const dialog = () => root().querySelector('ocelle-dialog[open]');
-    const inner = (each) => each.shadowRoot?.querySelector('button, textarea, select') ?? each;
-    // The browser takes the focus from a control that is disabled when it draws the page.
-    const rest = async (isDrawn = false) => {
-      for (let turn = 0; turn < 3; turn += 1) {
-        await screen.updateComplete;
-        await new Promise((resolve) => {
-          const { port1, port2 } = new MessageChannel();
-          port1.onmessage = resolve;
-          port2.postMessage(0);
-        });
-      }
-      if (isDrawn) for (let turn = 0; turn < 2; turn += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
-    };
-    const only = (all, what) => {
-      if (all.length !== 1) throw new Error(`${all.length} of ${what} in: ${words(dialog() ?? root())}`);
-      return all[0];
-    };
-    const states = [];
-    const show = () => {
-      const open = dialog();
-      const own = root().activeElement;
-      return open === null
-        ? null
-        : {
-            title: open.label,
-            text: words(open),
-            first: words(open.querySelector('[data-start]')),
-            actions: [...open.querySelectorAll('ocelle-button')].map(words),
-            isLost: document.activeElement === document.body || document.activeElement === null,
-            isStart: own?.hasAttribute('data-start') === true,
-            parts: [...open.querySelectorAll('h3')].map((heading) => {
-              const part = heading.closest('[data-stack]');
-              return { heading: words(heading), text: words(part), facts: Object.fromEntries([...part.querySelectorAll('ocelle-fact')].map((each) => [each.label, words(each)])) };
-            }),
-          };
-    };
-    for (const step of steps) {
-      if (step.data !== undefined) Object.assign(screen, step.data);
-      if (step.tab !== undefined) root().querySelector('ocelle-tabs').dispatchEvent(new CustomEvent('ocelle-tabs-change', { detail: { value: step.tab } }));
-      if (step.tile !== undefined) only([...root().querySelectorAll('ocelle-action-row')].filter((row) => row.getAttribute('row-id') === step.tile), step.tile).dispatchEvent(new CustomEvent('ocelle-action-row-activate'));
-      if (step.press !== undefined) {
-        const button = inner(only([...(dialog() ?? root()).querySelectorAll('ocelle-button, ocelle-segment')].filter((each) => words(each) === step.press), step.press));
-        button.focus();
-        button.click();
-      }
-      if (step.field !== undefined) {
-        const field = inner(only([...dialog().querySelectorAll(`[data-field="${step.field}"]`)], step.field));
-        field.value = step.value;
-        field.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
-        field.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      if (step.more === true) dialog().querySelector('ocelle-disclosure').open = true;
-      await rest();
-      if (step.focus !== undefined) {
-        const control = step.focus === 'close' ? [...dialog().shadowRoot.querySelectorAll('button')][0] : only([...dialog().querySelectorAll(step.focus)], step.focus);
-        (control.localName === 'ocelle-disclosure' ? (control.querySelector('summary') ?? control.shadowRoot.querySelector('summary')) : inner(control)).focus();
-        if (document.activeElement !== screen) throw new Error(`${step.focus} cannot have the focus`);
-      }
-      if (step.look === true) {
-        await rest(true);
-        states.push(show());
-      }
-    }
-    seen.push(states);
-    screen.remove();
-  }
-  return seen;
-}
-
-/** What each of these forms shows: a list of states for each. */
-const playAll = (scripts) => gallery.visit({ story: 'screen-reading' }, {}, (page) => page.evaluate(play, scripts));
+/** What each of these forms shows, all on one page: a list of states for each. */
+const playAll = async (scripts) => (await import('../support/play.mjs')).playAll(gallery, scripts);
 
 /** The result of a save; `rule` is null for a new one. */
 const saveResult = (about, order, outcome) => ({ subject: { kind: 'form', rule: about }, action: 'save', order, outcome });
@@ -525,9 +440,129 @@ test('a rule that saving ends changed in a part that the form does not show: tha
     it.details(11, { reason: 'A reason of its own.' }, ends({ reason: 'Another reason.' }));
     it.look();
   });
-  assert.ok(!first.text.includes(NOT_SHOWN), 'the form shows the rule that ends');
+  assert.ok(!first.text.includes(NOT_SHOWN) && !first.text.includes('Other details changed too.'), 'the form shows the rule that ends');
   assert.ok(second.text.includes(NOT_SHOWN), second.text);
   assert.ok(third.text.includes('A reason of its own.') && third.text.includes('Other details changed too. They are not shown here.'), third.text);
+});
+
+test('a separate yes is needed: the form says what the save without it does, and with new details what the next save does', async () => {
+  const [WITH, WITHOUT] = ['The project is public, so everyone can read the rule there.', 'Studio asks you about public projects after you save.'];
+  const of = { ...plain, project: { ...DOCS_SITE }, appliesToPublicProject: true };
+  const data = view({ proposals: read([proposal(of)]), details: [detail(of, 5)], previews: [preview(of, 6)] });
+  const answered = { ...data, results: [saveResult(of.rule, 9, refused('separate-yes'))] };
+  const [[before_, after_, changed, then]] = await playAll([
+    [
+      { data: { status: 'ready', view: data } },
+      { tile: of.id },
+      { press: 'Change the text', look: true },
+      { press: 'Save and approve' },
+      { data: { view: answered }, look: true },
+      { data: { view: { ...answered, details: [detail({ ...of, reason: 'Another reason.' }, 10)] } }, look: true },
+      { press: 'Go on with the new state', look: true },
+    ],
+  ]);
+  for (const [what, { text }, is, not] of [
+    ['before the save', before_, WITH, WITHOUT],
+    ['after the refusal', after_, WITHOUT, WITH],
+    ['with new details', changed, WITH, WITHOUT],
+    ['after going on', then, WITH, WITHOUT],
+  ]) assert.ok(text.includes(is) && !text.includes(not), `${what}: ${text}`);
+  assert.ok(after_.actions.includes('Save without the public project') && then.actions.includes('Save and approve'), JSON.stringify([after_.actions, then.actions]));
+});
+
+const NONE = 'No version of this rule counts now.';
+test('the version in force does not count any more: that is said, alone and beside every other change (US5-10)', async () => {
+  const stopped = (over = {}, more = {}) => [{ details: [detail({ ...plain, ...over }, 9, {})], ...more }];
+  const renamed = projects().map((each) => (each.id === WEBSHOP.id ? { ...each, name: 'shop' } : each));
+  for (const [what, [news], beside] of [
+    ['alone', stopped(), []],
+    ['with a new reason', stopped({ reason: 'Another reason.' }), ['Another reason.']],
+    ['with a new source', stopped({ source: 'Another source' }), ['Other details changed too. They are not shown here.']],
+    ['its project is public now', stopped({}, { projects: projects({ [WEBSHOP.id]: true }) }), ['webshop is public now']],
+    ['its project has another name', stopped({}, { projects: renamed }), ['The project has another name now.']],
+  ]) {
+    const [now, then] = await seenIn('proposal', (it) => {
+      it.put(news);
+      it.look();
+      it.press('Go on with the new state');
+      it.look();
+    });
+    for (const each of [NONE, ...beside]) assert.ok(now.text.includes(each), `${what}: "${each}" in: ${now.text}`);
+    assert.ok(!now.text.includes(NOT_SHOWN), `${what}: ${now.text}`);
+    assert.ok(!then.text.includes(NONE), `${what}, after going on`);
+  }
+  const [newer] = await seenIn('proposal', (it) => {
+    it.save(NEWER(it), { details: [detail(NEXT(it), 10, {})] });
+    it.look();
+  });
+  assert.ok(newer.text.includes(NONE) && newer.text.includes('A newer reason.'), newer.text);
+  // There was none before, or there is one: nothing of it is said.
+  const [[none]] = await playAll([
+    [
+      { data: { status: 'ready', view: view({ proposals: read([proposal(plain)]), details: [detail(plain, 5)] }) } },
+      { tile: plain.id },
+      { press: 'Change the text' },
+      { data: { view: view({ proposals: read([proposal(plain)]), details: [detail({ ...plain, reason: 'Another reason.' }, 9)] }) }, look: true },
+    ],
+  ]);
+  const [other] = await seenIn('proposal', (it) => {
+    it.details(9, {}, { inForce: LATER });
+    it.look();
+  });
+  for (const { text } of [none, other]) assert.ok(!text.includes(NONE), text);
+});
+
+test('the version in force has the yes for public projects now: that they lose it is the change, and it is shown', async () => {
+  const forAll = { ...inForce, project: null, appliesToPublicProject: true };
+  const [now] = await seenIn('proposal', (it) => {
+    it.details(9, {}, { inForce: forAll });
+    it.press('Go on with the new state');
+    it.details(10, {}, { inForce: { ...forAll, publicApproval: { by: 'Ada', at: '2026-12-04T09:00:00Z' } } });
+    it.look();
+  });
+  assert.ok(now.text.includes('Public projects lose a rule by saving') && !now.text.includes(NOT_SHOWN), now.text);
+});
+
+test('the version that waited is gone: its box was the change, whichever comes first, the list or the details', async () => {
+  const waits = version({ id: 'v-waits', rule: rule.rule, number: 2, text: 'It waits here.' });
+  const before_ = view({ proposals: read([proposal(waits)]), rules: read([rule]), details: [ruleDetail(rule, 5, { waiting: { id: waits.id, version: waits } })] });
+  const [LIST, DETAILS] = [{ proposals: read([]) }, { details: [ruleDetail(rule, 9)] }];
+  for (const press of [[], [{ press: 'Change' }]]) {
+    const open = [{ data: { status: 'ready', view: before_ } }, { tab: 'rules' }, { tile: rule.id }, ...press, { look: true }];
+    const all = await playAll([[], [LIST], [DETAILS]].map((first) => [...open, ...first.map((each) => ({ data: { view: { ...before_, ...each } } })), { data: { view: { ...before_, ...LIST, ...DETAILS } }, look: true }]));
+    for (const [was, now] of all) {
+      assert.ok(was.text.includes(waits.text) && !now.text.includes(waits.text) && now.text.includes('This rule has changed'), now.text);
+      assert.ok(!now.text.includes(NOT_SHOWN), now.text);
+    }
+  }
+});
+
+test('a form that was left for a kept draft and opens again from its message: the project that was chosen last did not change', async () => {
+  // A new rule is saved and closed, so what was written is kept. A change is refused, and its form gives way to that one.
+  const data = view({ proposals: read([proposal(plain)]), details: [detail(plain, 5)] });
+  const refusedNew = saveResult(null, 9, refused('something-else'));
+  const results = [refusedNew, saveResult(plain.rule, 12, refused('replaced-not-in-force'))];
+  const left = [
+    { data: { status: 'ready', view: data } },
+    { press: 'Add a rule' },
+    { field: 'text', value: 'Mine.' },
+    { field: 'reason', value: 'Because.' },
+    { press: 'Save and approve' },
+    { close: true },
+    { data: { view: { ...data, results: [refusedNew] } } },
+    { tile: plain.id },
+    { press: 'Change the text' },
+    { press: 'Save and approve' },
+    { data: { view: { ...data, results } } },
+    { field: 'project', value: DOCS_SITE.id },
+    { press: 'Write it as a new rule' },
+    { close: true },
+  ];
+  const again = { data: { view: { ...data, results, projects: projects({ [DOCS_SITE.id]: false }) } } };
+  const open = { press: 'Open this rule', look: true };
+  const [[same], [changed]] = await playAll([[...left, open], [...left, again, open]]);
+  assert.ok(!same.text.includes('This rule has changed') && !same.text.includes('public now') && !same.text.includes('another name'), same.text);
+  assert.ok(changed.text.includes('docs-site is private now.'), changed.text);
 });
 
 test('the chosen project has another name: the form says so', async () => {
@@ -545,6 +580,13 @@ test('hidden characters in what changed: each has its mark and a warning that na
   });
   const { text } = partOf(state, NOW);
   assert.ok(text.includes('Look at: why, the files.') && text.includes('zero-width space'), text);
+  // One that only Kiblet names has no mark, so the warning is all that there is (FR-010).
+  const [named] = await seenIn('proposal', (it) => {
+    it.details(9, {}, { inForce: { ...LATER, reason: 'Another reason.', hiddenCharacters: ['reason', 'source'] } });
+    it.look();
+  });
+  const said = partOf(named, NOW).text;
+  assert.ok(said.includes('This rule has a character you cannot see') && said.includes('why') && !said.includes('where it comes from'), said);
 });
 
 test('a hidden character in a field that did not change: its value is not there, so nothing speaks of it', async () => {

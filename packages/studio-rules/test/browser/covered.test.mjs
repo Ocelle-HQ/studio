@@ -16,6 +16,8 @@ const { PUBLIC_YES } = dataHelpers;
 const changesOf = (...of) => dataHelpers.changesOf(...of);
 const hiddenIn = (...of) => dataHelpers.hiddenIn(...of);
 const marksOf = (...of) => screenHelpers.marksOf(...of);
+// Many states of one modal: the page is used in the page itself (`play.mjs`).
+const playHere = async (...of) => (await import('../support/play.mjs')).playHere(...of);
 
 let gallery;
 before(async () => {
@@ -209,12 +211,12 @@ test('each part that the comparison counts as a change is visible: the words of 
     await openTile(page, '');
     /** The words after the person went on, so without the sentence that something changed. */
     const wordsFor = async (parts, path) => {
-      await supply(page, { view: dataOf(parts) });
+      await playHere(page, { data: { view: dataOf(parts) } });
       if (parts !== base) {
         const { actions } = await modal(page);
         assert.ok(!actions.includes('Approve'), `${path} is a change`);
         // An item that was answered elsewhere says so, and there is nothing to go on with.
-        if (actions.includes('Go on with the new state')) await press(page, 'Go on with the new state');
+        if (actions.includes('Go on with the new state')) await playHere(page, { press: 'Go on with the new state' });
       }
       const words = await modalText(page);
       lacks(words, 'This rule has changed');
