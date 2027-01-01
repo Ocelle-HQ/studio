@@ -1,3 +1,0 @@
-candidate 1cab4f6f: cargo build -p studio-core --examples --frozen
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
-exit 0

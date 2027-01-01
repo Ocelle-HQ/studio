@@ -14,7 +14,6 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 percent-encoding = { workspace = true }
 yaml_serde = { workspace = true }
-libyaml-rs = { workspace = true }
 sha2 = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
@@ -23,8 +22,8 @@ libc = { workspace = true }
 [dev-dependencies]
 studio-stub = { path = "../studio-stub" }
 
-# The supervised stand-in of the integration tests (Studio #31): an example, so `cargo build --release` never builds
-# it and `cargo test` always does.
-[[example]]
+[[bin]]
 name = "studio-fake-service"
-path = "examples/studio-fake-service/main.rs"
+path = "src/bin/studio-fake-service.rs"
+test = false
+doc = false

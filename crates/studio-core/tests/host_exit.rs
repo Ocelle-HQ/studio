@@ -12,7 +12,9 @@ use std::time::Duration;
 
 use common::claims::{release_port, unique_port};
 use common::{assert_no_panics, gone, kill_fakes_of, live_fakes_of, wait_gone, wait_no_fakes};
-use common::{fake_service, within, write_scenario, TempDir};
+use common::{within, write_scenario, TempDir};
+
+const FAKE: &str = env!("CARGO_BIN_EXE_studio-fake-service");
 
 /// Kills what this test started, by exact scratch root, and gives the ports back, whatever happens.
 struct Cleanup {
@@ -57,7 +59,7 @@ async fn a_service_does_not_outlive_a_host_that_exits_without_stop() {
         host: None,
     };
     cleanup.host = Some(
-        std::process::Command::new(fake_service())
+        std::process::Command::new(FAKE)
             .arg(format!("--mission-status.project-root={}", root.display()))
             .arg(format!("--mission-status.port={host_port}"))
             .stdin(std::process::Stdio::null())

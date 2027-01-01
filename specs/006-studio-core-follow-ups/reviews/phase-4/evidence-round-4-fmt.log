@@ -1,3 +1,0 @@
-# candidate 236ba27a, CARGO_TARGET_DIR=<tmp>/006-p4f4-target (fresh)
-$ cargo fmt --all --check
-fmt exit 0

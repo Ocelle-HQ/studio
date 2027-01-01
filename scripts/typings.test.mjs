@@ -179,15 +179,15 @@ test('--check reports a file in the generated directory that the generator does 
   }
 });
 
-test('the real run types exactly the 16 elements of custom-elements.json and matches the committed file', () => {
+test('the real run types exactly the 15 elements of custom-elements.json and matches the committed file', () => {
   const manifest = JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8'));
   // Oracle: the manifest itself, read independently of the generator.
   const tags = manifest.modules.flatMap((m) => (m.declarations ?? []).filter((d) => d.tagName).map((d) => d.tagName));
-  assert.equal(tags.length, 16);
+  assert.equal(tags.length, 15);
   const text = generate(manifest, readFileSync(join(ROOT, INDEX), 'utf8')).get(ELEMENTS_FILE);
   const svelteBlock = text.slice(text.indexOf('export interface SvelteHTMLElements {'), text.indexOf('\n  }\n', text.indexOf('export interface SvelteHTMLElements {')));
-  const typed = [...svelteBlock.matchAll(/^ {4}'((?:sk|studio)-[a-z-]+)': /gm)].map((m) => m[1]);
-  assert.equal(typed.length, 16);
+  const typed = [...svelteBlock.matchAll(/^ {4}'(sk-[a-z-]+)': /gm)].map((m) => m[1]);
+  assert.equal(typed.length, 15);
   assert.deepEqual(typed, [...tags].sort());
   let events = 0;
   for (const tag of tags) {
@@ -224,14 +224,14 @@ test('an element without events maps to an empty record, and MissionUiTag is emi
   assert.equal(text.split('export type MissionUiTag = keyof MissionUiIntents;').length - 1, 1);
 });
 
-test('the real run: 45 pairs and 28 distinct intents outside sk-mission-sample, 16 tags, from the manifest as oracle (R1-07)', () => {
+test('the real run: 40 pairs and 23 distinct intents outside sk-mission-sample, 15 tags, from the manifest as oracle (R1-07)', () => {
   const manifest = JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8'));
   const decls = manifest.modules.flatMap((m) => m.declarations ?? []).filter((d) => d.tagName);
   const hosted = decls.filter((d) => d.tagName !== 'sk-mission-sample');
   const pairs = hosted.flatMap((d) => (d.events ?? []).map((e) => `${d.tagName} ${e.name}`));
-  assert.equal(pairs.length, 45);
-  assert.equal(new Set(hosted.flatMap((d) => (d.events ?? []).map((e) => e.name))).size, 28);
-  assert.equal(decls.length, 16);
+  assert.equal(pairs.length, 40);
+  assert.equal(new Set(hosted.flatMap((d) => (d.events ?? []).map((e) => e.name))).size, 23);
+  assert.equal(decls.length, 15);
   const sample = decls.find((d) => d.tagName === 'sk-mission-sample');
   assert.ok((sample.events ?? []).some((e) => e.name === 'sk-mission-retry'));
   const text = generate(manifest, readFileSync(join(ROOT, INDEX), 'utf8')).get(ELEMENTS_FILE);

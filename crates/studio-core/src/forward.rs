@@ -42,17 +42,6 @@ fn is_safe_target(target: &str) -> bool {
         .any(|segment| matches!(segment.replace("%2e", ".").as_str(), "." | ".."))
 }
 
-/// The pass-through's acceptance test, shared with [`crate::routes::classify`] so the two never disagree (SPEC-3-01,
-/// Studio #31): the `/api/v1/` prefix, [`is_safe_target`], and a successful parse as an `http::Uri` (the parse
-/// `Request::builder().uri()` does in `forward`).
-pub(crate) fn pass_through_accepts(target: &str) -> bool {
-    target
-        .strip_prefix(API_PREFIX)
-        .is_some_and(|rest| rest.starts_with('/'))
-        && is_safe_target(target)
-        && target.parse::<hyper::http::Uri>().is_ok()
-}
-
 impl ContractClient {
     /// Relays one `GET` of `path_and_query` (which must start with `/api/v1/`) and returns the response as soon as its
     /// head arrives. `read_timeout` bounds connecting and the response head only: the body is the caller's, with no
@@ -62,7 +51,8 @@ impl ContractClient {
         path_and_query: &str,
         accept: HeaderValue,
     ) -> Result<Response<Incoming>, TransportFailure> {
-        if !pass_through_accepts(path_and_query) {
+        let prefix = format!("{API_PREFIX}/");
+        if !path_and_query.starts_with(&prefix) || !is_safe_target(path_and_query) {
             return Err(TransportFailure::InvalidParameter(
                 "path_and_query".to_owned(),
             ));

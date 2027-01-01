@@ -42,10 +42,6 @@ touches another stack goes to `implementer-ivan`.
   request.
 - The Tauri webview makes no network requests and credentials never reach a webview: commands and events expose only
   what the contract names, and the capability and CSP configuration stays as narrow as the plan allows.
-- Kiblet: in the Studio app, only the Kiblet adapter in `studio-core` talks to it, within the limits of constitution II
-  and the decision record in `specs/029-constitution-kiblet-boundary/spec.md`. Test the refusals too: a write without an
-  act of the person, a write for several items, a failed certificate check, a redirect, and a secret in an event, log or
-  file.
 - Rust structs that serialize contract data change only together with `contracts/`, their fixtures and the tests that
   pin the wire format (constitution III); such a change is a cross-runtime contract change and says so.
 - No `unwrap` or `expect` on input from outside the process; a panic in a host task is caught by its supervisor and

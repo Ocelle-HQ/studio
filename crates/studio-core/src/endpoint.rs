@@ -26,9 +26,8 @@ impl fmt::Display for EndpointError {
 
 impl std::error::Error for EndpointError {}
 
-/// A loopback endpoint of the service. `generation` 0 is reserved for [`ServiceEndpoint::loopback`] and
-/// `TryFrom<SocketAddr>`; the supervisor hands out generations from 1 (FS-12). An endpoint from the supervisor is
-/// valid until the next status transition.
+/// A loopback endpoint of the service. `generation` 0 is reserved for [`ServiceEndpoint::loopback`]; the supervisor
+/// hands out generations from 1 (FS-12). An endpoint from the supervisor is valid until the next status transition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ServiceEndpoint {
     port: u16,
@@ -36,17 +35,8 @@ pub struct ServiceEndpoint {
 }
 
 impl ServiceEndpoint {
-    /// An endpoint for `127.0.0.1:<port>` with the reserved generation 0 (tests and lower-level use). Port 0 is
-    /// refused with [`EndpointError::ZeroPort`]: nothing listens on it.
-    pub fn loopback(port: u16) -> Result<Self, EndpointError> {
-        if port == 0 {
-            return Err(EndpointError::ZeroPort);
-        }
-        Ok(Self::unsupervised(port))
-    }
-
-    /// Generation 0 for a port already checked by the caller.
-    fn unsupervised(port: u16) -> Self {
+    /// An endpoint for `127.0.0.1:<port>` with the reserved generation 0 (tests and lower-level use).
+    pub fn loopback(port: u16) -> Self {
         Self {
             port,
             generation: 0,
@@ -89,7 +79,7 @@ impl TryFrom<SocketAddr> for ServiceEndpoint {
         if addr.port() == 0 {
             return Err(EndpointError::ZeroPort);
         }
-        Ok(Self::unsupervised(addr.port()))
+        Ok(Self::loopback(addr.port()))
     }
 }
 
@@ -133,8 +123,7 @@ mod tests {
 
     #[test]
     fn generation_zero_is_loopback_only() {
-        let loopback = ServiceEndpoint::loopback(9).expect("port 9 is accepted");
-        assert_eq!(loopback.generation(), 0);
+        assert_eq!(ServiceEndpoint::loopback(9).generation(), 0);
         assert_eq!(ServiceEndpoint::supervised(9, 1).generation(), 1);
     }
 }

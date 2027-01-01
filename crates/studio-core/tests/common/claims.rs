@@ -1,27 +1,20 @@
-//! Test ports below the ephemeral range, claimed through a directory. This file exists twice, byte for byte: once
-//! in the integration-test harness and once beside the fake service example, which includes its copy with `#[path]`
-//! for its `host` mode, so the example depends on no file of the harness (Studio #31). Change both copies together;
-//! the `packaging` test fails when they differ.
+//! Test ports below the ephemeral range, claimed through a directory (shared by the test harness and, through a
+//! `#[path]` include, by the fake service's `host` mode).
 //!
 //! Ports picked by `bind(0)` come from the ephemeral range, which is where a client socket's local port comes from,
 //! so a client that polls a port nobody has bound yet can connect to itself and occupy exactly the port the service
 //! is about to bind. Scenarios that assert an exact sequence therefore draw from 20000..30000, which the OS never
 //! hands to a client socket. Between test processes running side by side, a port is claimed by holding an exclusive
-//! `flock` on `<tmp>/studio-core-test-ports-<euid>/<port>` (the owner's pid is written inside for humans). The kernel
-//! drops the lock when its owner dies, so a dead owner's claim is free at once and needs no takeover; owners also
-//! remove their claim files when they release a port and at process exit.
-//!
-//! The claim directory belongs to one user: its name carries the effective uid, so a directory another user made in a
-//! shared temp directory never blocks this one, and [`check_claim_dir`] creates it owner-only and refuses a symbolic
-//! link, a non-directory, a foreign owner or a group- or other-writable mode before any port is claimed through it.
-//! Two users on one machine therefore share no claims and can race for the same port (a known limit).
+//! `flock` on `<tmp>/studio-core-test-ports/<port>` (the owner's pid is written inside for humans). The kernel drops
+//! the lock when its owner dies, so a dead owner's claim is free at once and needs no takeover; owners also remove
+//! their claim files when they release a port and at process exit.
 #![allow(dead_code)]
 
 use std::fs::File;
 use std::io::Write as _;
 use std::net::TcpListener;
 use std::os::fd::AsRawFd as _;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, Once};
 
@@ -38,13 +31,20 @@ fn held() -> MutexGuard<'static, Vec<(PathBuf, File)>> {
 /// The next offset into the port range, shared by every way of claiming so that none hands out a port twice.
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
-/// This user's claim directory, `<tmp>/studio-core-test-ports-<euid>`, created or checked by [`check_claim_dir`] so
-/// that a foreign or unsafe one fails by name instead of being used.
+/// The claim directory, checked to be ours so that a foreign one fails by name instead of looping.
 fn claim_dir() -> PathBuf {
-    // SAFETY: geteuid has no arguments and cannot fail.
-    let euid = unsafe { libc::geteuid() };
-    let dir = std::env::temp_dir().join(format!("studio-core-test-ports-{euid}"));
-    check_claim_dir(&dir, euid);
+    use std::os::unix::fs::MetadataExt as _;
+    let dir = std::env::temp_dir().join("studio-core-test-ports");
+    std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("create {}: {e}", dir.display()));
+    let meta = std::fs::metadata(&dir).unwrap_or_else(|e| panic!("stat {}: {e}", dir.display()));
+    // SAFETY: geteuid has no arguments.
+    let me = unsafe { libc::geteuid() };
+    assert_eq!(
+        meta.uid(),
+        me,
+        "{} belongs to another user; remove it or set TMPDIR",
+        dir.display()
+    );
     dir
 }
 
@@ -214,58 +214,4 @@ impl PortPicker for ClaimingPorts {
         self.picked_guard().push(port);
         Ok(port)
     }
-}
-
-/// Checks the port-claim directory `path` for the user `euid` (Studio #31). A missing directory is created first, with
-/// mode 0700 (`DirBuilder::create`; an `AlreadyExists` race with another process falls through to the check). An
-/// existing one is accepted only as a real directory (not a symbolic link) owned by `euid` with no group or other
-/// write bit; anything else panics with a message naming `path`, so no port is claimed through it.
-pub fn check_claim_dir(path: &Path, euid: u32) {
-    use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _};
-    match std::fs::DirBuilder::new().mode(0o700).create(path) {
-        // `mkdir` never follows a symbolic link: a link, a file or another process's new directory is checked below.
-        Ok(()) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
-        Err(e) => panic!(
-            "cannot create the port-claim directory {}: {e}",
-            path.display()
-        ),
-    }
-    let meta = std::fs::symlink_metadata(path).unwrap_or_else(|e| {
-        panic!(
-            "cannot stat the port-claim directory {}: {e}",
-            path.display()
-        )
-    });
-    if meta.file_type().is_symlink() {
-        refuse_claim_dir(path, "is a symbolic link");
-    }
-    if !meta.is_dir() {
-        refuse_claim_dir(path, "is not a directory");
-    }
-    if meta.uid() != euid {
-        refuse_claim_dir(path, &format!("belongs to uid {}, not {euid}", meta.uid()));
-    }
-    if meta.mode() & 0o022 != 0 {
-        let mode = meta.mode() & 0o7777;
-        refuse_claim_dir(
-            path,
-            &format!("is writable by its group or by others (mode {mode:o})"),
-        );
-    }
-}
-
-/// The refusal of an unsafe claim directory, naming it.
-fn refuse_claim_dir(path: &Path, why: &str) -> ! {
-    panic!(
-        "the port-claim directory {} {why}; remove it or set TMPDIR",
-        path.display()
-    )
-}
-
-/// Creates the directory `path` with mode 0700 (`DirBuilder::create`), failing when anything already exists there,
-/// so a scratch directory is never one somebody else prepared (Studio #31).
-pub fn create_fresh(path: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::DirBuilderExt as _;
-    std::fs::DirBuilder::new().mode(0o700).create(path)
 }

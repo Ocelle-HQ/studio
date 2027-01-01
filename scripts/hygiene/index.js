@@ -16,6 +16,3 @@ void import('./supply-chain-gate.test.mjs');
 void import('./licence.test.mjs');
 void import('./community-templates.test.mjs');
 void import('./crate-names.test.mjs');
-void import('./line-guards.test.mjs');
-void import('./equivalence.test.mjs');
-void import('./equivalence-fixtures.test.mjs');

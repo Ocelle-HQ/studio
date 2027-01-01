@@ -1,3 +1,0 @@
-$ cargo clippy --workspace --all-targets --frozen -- -D warnings  (HEAD ece4f6e2)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
-exit 0

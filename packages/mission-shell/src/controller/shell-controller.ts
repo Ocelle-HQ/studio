@@ -8,7 +8,6 @@ import type {
   DriftCopyResult,
   DriftFindingKey,
   FolderEntry,
-  IntentName,
   OpsLoadMoreError,
   RetryLoadDetail,
   ShellNavigateDetail,
@@ -31,7 +30,6 @@ import type {
   SkSelectFindingDetail,
   SkSelectWorkPackageDetail,
   SkViewArtifactsDetail,
-  StudioOpenDiagnosticsDetail,
   ToggleDrawerDetail,
   ToggleFlyoutDetail,
   TreeToggleDetail,
@@ -66,8 +64,7 @@ import {
 } from '../core/scheduler';
 import { INTENT_TABLE } from '../intents/table';
 import { readKey } from './read-key';
-import type { SectionOffer, SettingsPort } from './settings-port';
-import { buildSnapshot, dataLoaded, type PickerState, type ReturnPoint, type ShellSnapshot, type SlotRead } from './snapshot';
+import { buildSnapshot, dataLoaded, type PickerState, type ShellSnapshot, type SlotRead } from './snapshot';
 
 export type { ShellSnapshot } from './snapshot';
 
@@ -82,19 +79,8 @@ export interface ShellControllerOptions {
   /** Default: the system clock. */
   clock?: () => Date;
   copy?: ShellCopyOverrides;
-  settings?: {
-    /** Offer the in-development settings sections (029 FR-011). Default false. */
-    inDevelopment?: boolean;
-  };
-  /** The open project's identity, bound to project-bound settings requests (029 research R4). Ignored while `client` is null. */
-  projectId?: string;
   /** Flushes the screen after a snapshot (T017). The view supplies Svelte's `tick`; the default resolves at once. */
   afterRender?: () => Promise<void>;
-  /**
-   * The settings session (029 research R2), controller-only like `afterRender`: the view creates it and passes it here.
-   * Without it nothing is offered: no Settings action, and settings routes fall back to the default destination.
-   */
-  settingsPort?: SettingsPort;
 }
 
 /**
@@ -135,13 +121,6 @@ export interface IntentCommands {
   browseFolder(detail: SkBrowseFolderDetail): Promise<void>;
   confirmOpenProject(detail: SkConfirmOpenProjectDetail): void;
   retryFolders(detail: RetryLoadDetail): Promise<void>;
-  /** An External tools intent (029 data-model "Intent commands"): handed, undecoded, to the settings port; nothing without one. */
-  settingsIntent(name: IntentName, detail: unknown): void;
-  /**
-   * `studio-open-diagnostics` (029 FR-039): a push to Diagnostics, with the detail's tool, only when the settings port
-   * decodes the detail and the Diagnostics section is offered; otherwise nothing.
-   */
-  openDiagnostics(detail: StudioOpenDiagnosticsDetail): void;
 }
 
 export interface ShellController {
@@ -151,16 +130,8 @@ export interface ShellController {
   subscribe(run: (snapshot: ShellSnapshot) => void): () => void;
   navigate(destination: Destination): void;
   setRoute(route: string): void;
-  /**
-   * A new client and its project identity, replaced together: releases the old subscription and listener, drops all state
-   * and starts the new client's gate. Without a route, a settings destination stays (re-resolved for the new client's
-   * offer); any other goes to the default route.
-   */
-  setClient(client: MissionStatusClient | null, route?: string, projectId?: string): void;
-  /** The Settings action (029 FR-031a): enters Settings at the landing section, or closes it while it is shown. */
-  toggleSettings(): void;
-  /** Closes Settings (029 FR-005, FR-031): a push to the return destination, or to the default destination without one. */
-  closeSettings(): void;
+  /** A new client: releases the old subscription and listener, drops all state and starts the new client's gate. */
+  setClient(client: MissionStatusClient | null, route?: string): void;
   /** Replaces the host's banner copy overrides as a whole (not a merge); `{}` restores the defaults. Shown on the next render. */
   setCopy(copy: ShellCopyOverrides): void;
   destroy(): void;
@@ -263,70 +234,17 @@ function defaultRouteOf(client: MissionStatusClient | null, mode: ShellMode): st
   return client === null && mode === 'desktop' ? '/projects' : '/missions';
 }
 
-type SettingsDestination = Extract<Destination, { screen: 'settings' }>;
-
-/** A route normalised and resolved for a client. `pending`: a settings route waiting for the offer (029 FR-033). */
-interface Target {
-  readonly destination: Destination;
-  readonly route: string;
-  readonly canonical: boolean;
-  readonly pending: boolean;
-}
-
 export function createShellController(options: ShellControllerOptions): ShellController {
   const { mode } = options;
   const defaultRoute = (forClient: MissionStatusClient | null): string => defaultRouteOf(forClient, mode);
-  /**
-   * A null client on the desktop has one destination, the picker (data-model "Destination"), except Settings: a settings
-   * destination stays, and its project sections fall back through the offer (029 research R4).
-   */
+  /** A null client on the desktop has one destination, the picker (data-model "Destination"). */
   const coerce = (requested: Destination, forClient: MissionStatusClient | null): Destination =>
-    forClient === null && mode === 'desktop' && requested.screen !== 'projects' && requested.screen !== 'settings' ? { screen: 'projects' } : requested;
-  /** The default destination of a client: Missions, or the picker for a null client on the desktop. */
-  const defaultDestination = (forClient: MissionStatusClient | null): Destination =>
-    forClient === null && mode === 'desktop' ? { screen: 'projects' } : { screen: 'missions' };
-
-  // ---- settings (029 research R2 to R5): the port, the switch, the project identity ----
-  const port: SettingsPort | null = options.settingsPort ?? null;
-  const inDevelopment = options.settings?.inDevelopment === true;
-  /** The open project's identity; the External tools visit boundaries bind requests to it (029 research R4). */
-  const project: { id: string | undefined } = { id: options.projectId };
-  /** The binding of project-bound settings requests: the identity while a project is open, else none (data-model). */
-  const bindingNow = (): string | null => (client !== null && project.id !== undefined ? project.id : null);
-  /** The External tools visit shown: its route tool and binding; `null` outside External tools. */
-  let toolsVisit: { readonly tool: string | null; readonly binding: string | null } | null = null;
-  /** The sections offered for a client; `null` while the first capability resolution is pending; empty without a port. */
-  const offerFor = (forClient: MissionStatusClient | null): SectionOffer | null =>
-    port === null ? [] : port.offer({ projectOpen: forClient !== null, inDevelopment });
-
-  /**
-   * Resolution order of a settings destination once the offer is known (contracts/settings-routes.md): the landing
-   * marker or a section not offered gives the landing section (the first offered), an empty offer the default
-   * destination, and a tool that is not a known tool is dropped (FR-002, FR-003).
-   */
-  function resolveSettings(requested: SettingsDestination, landing: boolean, offer: SectionOffer, forClient: MissionStatusClient | null): Destination {
-    const first = offer[0];
-    if (first === undefined) return defaultDestination(forClient);
-    if (landing || !offer.includes(requested.section)) return { screen: 'settings', section: first };
-    if (requested.tool !== undefined && port?.isKnownTool(requested.tool) !== true) return { screen: 'settings', section: requested.section };
-    return requested;
-  }
-
-  /** A route normalised, coerced and resolved for a client: `canonical` is false when what is shown differs from the input. */
-  function reconcile(route: string, forClient: MissionStatusClient | null): Target {
-    const normalised = normaliseRoute(route, mode);
-    const requested = normalised.destination;
-    let destination: Destination;
-    if (requested.screen === 'settings') {
-      const offer = offerFor(forClient);
-      // Waiting: the provisional destination is shown and nothing is announced until the offer resolves (FR-033).
-      if (offer === null) return { destination: requested, route, canonical: true, pending: true };
-      destination = resolveSettings(requested, normalised.settings === 'landing', offer, forClient);
-    } else {
-      destination = coerce(requested, forClient);
-    }
+    forClient === null && mode === 'desktop' && requested.screen !== 'projects' ? { screen: 'projects' } : requested;
+  /** A route normalised and coerced for a client: `canonical` is false when what is shown differs from the input. */
+  function reconcile(route: string, forClient: MissionStatusClient | null): { destination: Destination; route: string; canonical: boolean } {
+    const destination = coerce(normaliseRoute(route, mode).destination, forClient);
     const canonicalRoute = formatRoute(destination);
-    return { destination, route: canonicalRoute, canonical: canonicalRoute === route, pending: false };
+    return { destination, route: canonicalRoute, canonical: canonicalRoute === route };
   }
   const host: ShellHost = options.host ?? {};
   const timers = options.scheduler ?? defaultScheduler;
@@ -338,12 +256,6 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   let client: MissionStatusClient | null = null;
   const initial = reconcile(options.route ?? defaultRoute(options.client), options.client);
   let destination: Destination = initial.destination;
-  // The return point of Settings (029 FR-005, FR-032) and the settings route waiting for the offer (FR-033): its raw
-  // route, and whether it came from a navigation of the shell's own (a push) or from the host.
-  let returnPoint: ReturnPoint | null = null;
-  let returnToken = 0;
-  let pending: { readonly route: string; readonly push: boolean } | null =
-    initial.pending && options.route !== undefined ? { route: options.route, push: false } : null;
   let destroyed = false;
   // The clock when the controller is created, and again whenever a port read or a host result is applied (CP-1 A4).
   let now: string | null = clock().toISOString();
@@ -424,61 +336,8 @@ export function createShellController(options: ShellControllerOptions): ShellCon
       now,
       picker,
       noProject: client === null && mode === 'dashboard',
-      settings: settingsState(),
       ...(bannerEpisode === null ? {} : { bannerDataLoaded: bannerEpisode.dataLoaded }),
     });
-  }
-
-  /** Where closing Settings goes: the return destination, else the default destination (FR-005, FR-031). */
-  const closeTarget = (): Destination => returnPoint?.destination ?? defaultDestination(client);
-
-  function settingsState(): Omit<ShellSnapshot['settings'], 'projectName'> {
-    const offer = offerFor(client);
-    const target = closeTarget();
-    return {
-      actionMounted: offer !== null && offer.length > 0,
-      actionPressed: destination.screen === 'settings',
-      offer,
-      pendingRoute: pending?.route ?? null,
-      returnPoint,
-      closeLabel: target.screen === 'projects' ? 'projects' : 'missions',
-      closeRoute: formatRoute(target),
-      tools: toolsVisit === null ? null : (port?.toolsView?.() ?? null),
-    };
-  }
-
-  /**
-   * The External tools visit (029 FR-035, FR-041): entered when the shell arrives at `settings/tools` from outside it
-   * (never while the route waits for the offer), left when it arrives anywhere else. Within the visit a route change
-   * passes the route's tool and a change of the project binding is a project change. Called after every change of the
-   * destination or the client; each port member is optional, so a port without External tools gets no call.
-   */
-  function syncToolsVisit(): void {
-    if (port === null || destroyed) return;
-    const shown = destination.screen === 'settings' && destination.section === 'tools' && pending === null ? destination : null;
-    if (shown === null) {
-      if (toolsVisit !== null) {
-        toolsVisit = null;
-        port.leaveTools?.();
-      }
-      return;
-    }
-    const tool = shown.tool ?? null;
-    const binding = bindingNow();
-    if (toolsVisit === null) {
-      toolsVisit = { tool, binding };
-      port.enterTools?.(binding);
-      port.toolsRoute?.(tool);
-      return;
-    }
-    if (binding !== toolsVisit.binding) {
-      toolsVisit = { ...toolsVisit, binding };
-      port.projectChanged?.(binding);
-    }
-    if (tool !== toolsVisit.tool) {
-      toolsVisit = { ...toolsVisit, tool };
-      port.toolsRoute?.(tool);
-    }
   }
 
   /**
@@ -673,27 +532,14 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   };
 
   // ---- navigation ----
-  /**
-   * Shows a destination: all the state work, and no `routeChanged`. Answers whether it re-selected the one shown. `wait`
-   * is the settings route the destination stands in for while the offer is pending; any other show drops it.
-   */
-  function show(requested: Destination, wait: { route: string; push: boolean } | null = null): boolean {
+  /** Shows a destination: all the state work, and no `routeChanged`. Answers whether it re-selected the one shown. */
+  function show(requested: Destination): boolean {
     if (destroyed) return false;
     // The picker does not exist on the dashboard: `/projects` is Missions there, as in parseRoute.
     const hosted: Destination = requested.screen === 'projects' && !pickerAllowed ? { screen: 'missions' } : requested;
-    // A null client on the desktop shows the picker whatever is asked for (ARCH-001), Settings excepted.
+    // A null client on the desktop shows the picker whatever is asked for (ARCH-001).
     const next = coerce(hosted, client);
     const same = formatRoute(destination) === formatRoute(next);
-    // Arriving in Settings from outside remembers where from; arriving anywhere outside clears it (FR-032).
-    if (next.screen !== 'settings') returnPoint = null;
-    else if (destination.screen !== 'settings') returnPoint = { destination, token: ++returnToken };
-    // Every settings navigation (entering, a section change, closing, Back out of it) closes the drawer and the flyout:
-    // the frame closes them only on `sk-navigate`, which the settings sidebar never emits (029 research R5).
-    if (next.screen === 'settings' || destination.screen === 'settings') {
-      drawerOpen = false;
-      flyoutOpen = false;
-    }
-    pending = wait;
     destination = next;
     if (next.screen !== 'projects') leavePicker();
     copyToken += 1;
@@ -707,25 +553,14 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     for (const id of [...loadMoreErrors.keys()]) if (!shown.has(id)) loadMoreErrors.delete(id);
     if (rescanKey !== null && !shown.has(rescanKey)) rescanKey = null;
     if (next.screen === 'projects') void loadProjects();
-    syncToolsVisit();
     emit();
     return same;
   }
 
   /** A navigation the shell makes itself: the state first, then `routeChanged` with the canonical route. Another
    *  destination is a push; re-selecting the one shown re-reads it, like Refresh, so it is a replace (US4). */
-  function navigate(requested: Destination): void {
+  function navigate(next: Destination): void {
     if (destroyed) return;
-    let next = requested;
-    if (next.screen === 'settings') {
-      const offer = offerFor(client);
-      // Waiting for the offer: shown provisionally, announced as a push once resolved (FR-033).
-      if (offer === null) {
-        show(next, { route: formatRoute(next), push: true });
-        return;
-      }
-      next = resolveSettings(next, false, offer, client);
-    }
     const same = show(next);
     safeRouteChanged(host, formatRoute(destination), same);
   }
@@ -734,52 +569,10 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   function applyHostRoute(route: string): void {
     if (destroyed) return;
     const normalised = normaliseRoute(route, mode);
-    if (normalised.destination.screen === 'settings') {
-      const offer = offerFor(client);
-      if (offer === null) {
-        show(normalised.destination, { route, push: false });
-        return;
-      }
-      show(resolveSettings(normalised.destination, normalised.settings === 'landing', offer, client));
-      const shown = formatRoute(destination);
-      if (shown !== route) safeRouteChanged(host, shown, true);
-      return;
-    }
     show(normalised.destination);
     // Announce what is shown when it is not the route given: a normalisation, or the null-client coercion.
     const shown = formatRoute(destination);
     if (!normalised.canonical || shown !== normalised.route) safeRouteChanged(host, shown, true);
-  }
-
-  /**
-   * The offer resolved or changed: a waiting route is resolved once (a push for the shell's own navigation; for a host
-   * route a replace only when it falls back), and a settings destination no longer offered is replaced by the landing
-   * section, or by the default destination when nothing is offered (FR-002, FR-008, FR-033).
-   */
-  function offerChanged(): void {
-    if (destroyed) return;
-    const offer = offerFor(client);
-    if (offer === null) return;
-    if (pending !== null) {
-      const { route, push } = pending;
-      const normalised = normaliseRoute(route, mode);
-      const requested = normalised.destination;
-      show(requested.screen === 'settings' ? resolveSettings(requested, normalised.settings === 'landing', offer, client) : requested);
-      const shown = formatRoute(destination);
-      if (push) safeRouteChanged(host, shown, false);
-      else if (shown !== route) safeRouteChanged(host, shown, true);
-      return;
-    }
-    if (destination.screen === 'settings') {
-      const resolved = resolveSettings(destination, false, offer, client);
-      if (formatRoute(resolved) !== formatRoute(destination)) {
-        show(resolved);
-        safeRouteChanged(host, formatRoute(destination), true);
-        return;
-      }
-    }
-    syncToolsVisit();
-    emit();
   }
 
   function explicitRefresh(trigger: 'refresh' | 'refocus'): void {
@@ -801,7 +594,6 @@ export function createShellController(options: ShellControllerOptions): ShellCon
       case 'artifacts':
         return [{ kind: 'mission', missionId: destination.missionId }];
       case 'projects':
-      case 'settings':
         return [];
     }
   }
@@ -905,14 +697,6 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     return missionId === undefined || kind === undefined || artifactPath === undefined ? null : { missionId, kind, artifactPath };
   }
 
-  /** `studio-open-diagnostics` (029 FR-039): decoded by the port first; a push only while Diagnostics is offered. */
-  function openDiagnostics(detail: StudioOpenDiagnosticsDetail): void {
-    if (destroyed) return;
-    const decoded = port?.decodeDiagnostics?.(detail) ?? null;
-    if (decoded === null || offerFor(client)?.includes('diagnostics') !== true) return;
-    navigate(decoded.tool === undefined ? { screen: 'settings', section: 'diagnostics' } : { screen: 'settings', section: 'diagnostics', tool: decoded.tool });
-  }
-
   const intentCommands: IntentCommands = {
     mode,
     navigateHref: (d) => go(hrefDestination(d)),
@@ -943,8 +727,6 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     browseFolder: (d) => controller.browseFolder(text(d, 'location') ?? ''),
     confirmOpenProject: (d) => controller.confirmOpenProject(text(d, 'location') ?? ''),
     retryFolders: (d) => (text(d, 'target') === 'folders' ? controller.retryFolders() : Promise.resolve()),
-    settingsIntent: (name, d) => port?.intent?.(name, d),
-    openDiagnostics,
   };
 
   const controller: ShellController = {
@@ -958,42 +740,19 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     },
     navigate,
     setRoute: applyHostRoute,
-    setClient(next, route, projectId) {
+    setClient(next, route) {
       if (destroyed) return;
       detach();
       scheduler.setDisplayed([]);
       resetSession();
-      project.id = projectId;
-      // The return destination belonged to the old project: closing goes to the new client's default (029 FR-005).
-      returnPoint = null;
-      // No route: the default of (client, mode), never the old client's destination (ARCH-001a). A settings destination
-      // is not the project's: it stays, re-resolved for the new client's offer (029 FR-008, edge case "the project
-      // closes while Settings shows a project section").
+      // No route: the default of (client, mode), never the old client's destination (ARCH-001a).
       const previous = formatRoute(destination);
-      const stay = route === undefined && destination.screen === 'settings';
-      const waiting = pending;
-      const target = reconcile(route ?? (stay ? (waiting?.route ?? previous) : defaultRoute(next)), next);
+      const target = reconcile(route ?? defaultRoute(next), next);
       destination = target.destination;
-      pending = target.pending ? { route: route ?? waiting?.route ?? previous, push: waiting?.push === true && route === undefined } : null;
       attach(next);
-      syncToolsVisit();
       emit();
-      if (target.pending) return;
       // A given route is announced when it was not canonical; a defaulted one when it moves the host's screen.
       if (route === undefined ? target.route !== previous : !target.canonical) safeRouteChanged(host, target.route, true);
-    },
-    toggleSettings() {
-      if (destroyed) return;
-      if (destination.screen === 'settings') {
-        controller.closeSettings();
-        return;
-      }
-      const landing = offerFor(client)?.[0];
-      if (landing !== undefined) navigate({ screen: 'settings', section: landing });
-    },
-    closeSettings() {
-      if (destroyed || destination.screen !== 'settings') return;
-      navigate(closeTarget());
     },
     setCopy(copy) {
       mutate(() => {
@@ -1004,8 +763,6 @@ export function createShellController(options: ShellControllerOptions): ShellCon
       if (destroyed) return;
       detach();
       scheduler.dispose();
-      releaseOffer?.();
-      releaseSession?.();
       destroyed = true;
       listeners.clear();
     },
@@ -1067,11 +824,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     },
   };
 
-  // The session's state is re-emitted; the offer resolving or changing resolves any waiting route (029 FR-033).
-  const releaseOffer = port?.onOfferChange(offerChanged) ?? null;
-  const releaseSession = port?.subscribe(emit) ?? null;
   attach(options.client);
-  syncToolsVisit();
   if (options.route !== undefined && !initial.canonical) safeRouteChanged(host, initial.route, true);
   return controller;
 }

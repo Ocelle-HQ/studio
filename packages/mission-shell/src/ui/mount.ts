@@ -8,11 +8,8 @@ import type { ShellOptions } from './options';
 
 export interface MountedShell {
   setRoute(route: string): void;
-  /**
-   * A new project: releases the old subscriptions, drops all state, subscribes the new client, and optionally sets the
-   * route in the same step. The client and its project identity are replaced together.
-   */
-  setClient(client: MissionStatusClient | null, route?: string, projectId?: string): void;
+  /** A new project: releases the old subscriptions, drops all state, subscribes the new client, and optionally sets the route in the same step. */
+  setClient(client: MissionStatusClient | null, route?: string): void;
   /** Replaces the banner copy overrides (`ShellOptions.copy`) as a whole; `{}` restores the defaults. */
   setCopy(copy: ShellCopyOverrides): void;
   destroy(): void;
@@ -28,8 +25,8 @@ export function mountShell(target: Element, options: ShellOptions): MountedShell
     setRoute(route) {
       if (mounted) app.setRoute(route);
     },
-    setClient(client, route, projectId) {
-      if (mounted) app.setClient(client, route, projectId);
+    setClient(client, route) {
+      if (mounted) app.setClient(client, route);
     },
     setCopy(copy) {
       if (mounted) app.setCopy(copy);

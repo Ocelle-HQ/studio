@@ -19,9 +19,7 @@ import type {
 } from '@moes-media/mission-ui';
 import { bannerCopy, SHELL_COPY, type BannerText, type ConnectionCondition, type ShellCopyOverrides } from '../core/connection';
 import { displayedKeys, type ResourceKey } from '../core/displayed';
-import { LAYOUT, routeHref, type Destination, type Layout, type SettingsSection, type ShellMode } from '../core/routes';
-import type { ExternalToolsView } from '@moes-media/mission-ui/src/logic/external-tools-types';
-import type { SectionOffer } from './settings-port';
+import { LAYOUT, routeHref, type Destination, type Layout, type ShellMode } from '../core/routes';
 
 /** What the builder reads of a slot: the value, the EFFECTIVE view (loading/degraded rules applied) and the refusal. */
 export interface SlotRead {
@@ -126,43 +124,6 @@ export interface ArtifactsScreen {
   readonly refusalCode: string | null;
 }
 
-/** A settings section (029). Every section shows its placeholder in this phase; `loading` while the route waits (FR-033). */
-export interface SettingsScreen {
-  readonly screen: 'settings';
-  readonly status: ViewState;
-  readonly section: SettingsSection;
-  readonly tool: string | undefined;
-}
-
-/** Where the return point of Settings leads (029 data-model "Controller settings state", FR-005, FR-032). */
-export interface ReturnPoint {
-  readonly destination: Destination;
-  /** Increases with every new return point, so the view can tell one entry from the next. */
-  readonly token: number;
-}
-
-/** The controller's settings state (029 data-model "Controller settings state"). */
-export interface SettingsSnapshot {
-  /** The offer is resolved and not empty: the top bar shows the Settings action (FR-008). */
-  readonly actionMounted: boolean;
-  /** The destination is a settings destination: the action is pressed (FR-031a). */
-  readonly actionPressed: boolean;
-  /** The offered sections, or `null` while the first capability resolution is pending. */
-  readonly offer: SectionOffer | null;
-  /** A settings route waiting for the capability resolution (FR-033). */
-  readonly pendingRoute: string | null;
-  /** Set on arriving in Settings from outside it; cleared on arriving outside (FR-032). */
-  readonly returnPoint: ReturnPoint | null;
-  /** `projects` when closing goes to the project picker (FR-031b). */
-  readonly closeLabel: 'missions' | 'projects';
-  /** The canonical route of the close target. */
-  readonly closeRoute: string;
-  /** The open project's name from the project read, for the project group heading; `null` before it answers. */
-  readonly projectName: string | null;
-  /** The External tools screen's data while the destination is `settings/tools`, else `null` (029 phase 3). */
-  readonly tools: ExternalToolsView | null;
-}
-
 /** The open-project dialog's properties, by the element's own names (desktop picker only). */
 export interface DialogModel {
   readonly open: boolean;
@@ -187,15 +148,7 @@ export interface PickerState {
   readonly dialog: DialogModel;
 }
 
-export type ScreenModel =
-  | MissionsScreen
-  | DriftScreen
-  | OpsScreen
-  | PipelineScreen
-  | WorkPackagesScreen
-  | ArtifactsScreen
-  | ProjectsScreen
-  | SettingsScreen;
+export type ScreenModel = MissionsScreen | DriftScreen | OpsScreen | PipelineScreen | WorkPackagesScreen | ArtifactsScreen | ProjectsScreen;
 
 export interface ShellSnapshot {
   readonly mode: ShellMode;
@@ -210,7 +163,6 @@ export interface ShellSnapshot {
   readonly showRefresh: boolean;
   /** The clock at the time the latest result was applied; `null` before any. */
   readonly now: string | null;
-  readonly settings: SettingsSnapshot;
 }
 
 export interface SnapshotInput {
@@ -235,8 +187,6 @@ export interface SnapshotInput {
   readonly picker: PickerState;
   /** A dashboard without a client: the project layout shows the shell error "No project is open.". */
   readonly noProject: boolean;
-  /** The controller's settings state, without the project name, which the builder reads from the project slot. */
-  readonly settings: Omit<SettingsSnapshot, 'projectName'>;
   /**
    * The with-data or without-data choice of the degraded banner body, latched by the controller when the degraded episode
    * started (CP-1 A2, FR-006). Absent: computed from the data the destination shows.
@@ -373,9 +323,6 @@ function chromeOf(input: SnapshotInput): ChromeSnapshot {
   switch (LAYOUT[destination.screen]) {
     case 'picker':
       return { status: 'ready', errorMessage: '', project: null, mission: null };
-    case 'settings':
-      // Settings draws no project or mission head; the frame shows loading while a route waits (FR-033).
-      return { status: input.settings.pendingRoute === null ? 'ready' : 'loading', errorMessage: '', project: null, mission: null };
     case 'project': {
       if (input.noProject) return { status: 'error', errorMessage: SHELL_COPY.noProjectOpen, project: null, mission: null };
       const slot = read({ kind: 'project' });
@@ -529,21 +476,7 @@ function screenOf(input: SnapshotInput): ScreenModel {
     }
     case 'projects':
       return { screen: 'projects', status: input.picker.status, entries: input.picker.entries, dialog: input.picker.dialog };
-    case 'settings':
-      return {
-        screen: 'settings',
-        status: input.settings.pendingRoute === null ? 'ready' : 'loading',
-        section: destination.section,
-        tool: destination.tool,
-      };
   }
-}
-
-/** The open project's name, from the project slot (the chrome's own read). */
-function projectNameOf(input: SnapshotInput): string | null {
-  if (input.noProject) return null;
-  const name = field(input.read({ kind: 'project' }).value, 'name');
-  return typeof name === 'string' ? name : null;
 }
 
 /** Whether any data is on screen: a key the destination displays holds a value (CP-1 A2). The controller latches it when a
@@ -570,6 +503,5 @@ export function buildSnapshot(input: SnapshotInput): ShellSnapshot {
     copyResult: input.copyResult,
     showRefresh: destination.screen === 'artifacts' || destination.screen === 'ops',
     now: input.now,
-    settings: { ...input.settings, projectName: projectNameOf(input) },
   };
 }

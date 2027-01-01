@@ -1,8 +1,0 @@
-load loop iterations at start: 7
-measure: one staircase 1414530 bytes
-measure: staircase alone: 1414530 bytes, worst of 5 76.075174ms: not YAML (recursion limit exceeded at line 2 column 257)
-measure: staircase repeated to 4 MiB: 4194060 bytes, worst of 5 218.08068ms: not YAML (recursion limit exceeded at line 2 column 257)
-measure: flow nesting 128 repeated: 4194048 bytes, worst of 5 5.970496486s: parsed
-measure: 128 compact levels per line repeated: 4194048 bytes, worst of 5 2.724920769s: parsed
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 42.59s
-load loop iterations at end: 9

@@ -15,8 +15,6 @@ import { SkShellNavItem } from './elements/sk-shell-nav-item/sk-shell-nav-item.j
 import { SkShellTree } from './elements/sk-shell-tree/sk-shell-tree.js';
 import { SkWorkPackageBoard } from './elements/sk-work-package-board/sk-work-package-board.js';
 import { SkWorkPackageScreen } from './elements/sk-work-package-screen/sk-work-package-screen.js';
-// Self-registering (guarded): importing the module defines `studio-external-tools-screen`.
-import { StudioExternalToolsScreen } from './elements/studio-external-tools-screen/studio-external-tools-screen.js';
 
 if (!customElements.get('sk-mission-sample')) {
   customElements.define('sk-mission-sample', SkMissionSample);
@@ -80,7 +78,6 @@ export {
   SkShellTree,
   SkWorkPackageBoard,
   SkWorkPackageScreen,
-  StudioExternalToolsScreen,
 };
 export { SHELL_MOBILE_STATE, ShellTierController } from './shell-tier.js';
 export { buildArtifactTree, pathOfArtifactNode } from './logic/artifact-tree.js';
@@ -173,30 +170,3 @@ export type {
   TreeNode,
   TreeToggleDetail,
 } from './shell-types.js';
-// The Studio settings vocabulary (contracts/studio/settings/README.md) for screens (constitution I). Node code imports
-// the side-effect-free deep path `@moes-media/mission-ui/src/contract/settings/index` instead: this root registers
-// elements.
-export * from './contract/settings/index.js';
-// The External tools screen (029 contracts/external-tools-screen.md): its view state, the property types of
-// logic/external-tools-types.ts, its intent details, and the vocabulary types its properties name (named here so the
-// shell's generated typings, scripts/typings.mjs, find them; they are also in the star export above).
-export type {
-  ExternalToolsScreenStatus,
-  StudioOpenDiagnosticsDetail,
-  StudioSettingsPatchDetail,
-  StudioToolBrowseDetail,
-  StudioToolTestDetail,
-  StudioToolsRescanDetail,
-} from './elements/studio-external-tools-screen/studio-external-tools-screen.js';
-export type {
-  Announcement,
-  AnnouncementKey,
-  ExternalToolsView,
-  RowFailure,
-  RowState,
-  SavedLocations,
-  ScreenNotice,
-  TestCandidate,
-  TestOutcome,
-} from './logic/external-tools-types.js';
-export type { CapabilitySet, ToolId, ToolInventory } from './contract/settings/index.js';

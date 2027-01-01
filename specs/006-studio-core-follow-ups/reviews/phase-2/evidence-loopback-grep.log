@@ -1,6 +1,0 @@
-candidate a1b6ef7b: grep -rn ::loopback( crates/ apps/
-crates/studio-core/src/endpoint.rs:136:        let loopback = ServiceEndpoint::loopback(9).expect("port 9 is accepted");
-crates/studio-core/tests/endpoint_port_zero.rs:9:        ServiceEndpoint::loopback(0).err(),
-crates/studio-core/tests/endpoint_port_zero.rs:15:        let endpoint = ServiceEndpoint::loopback(port)
-crates/studio-core/tests/stream_generation.rs:63:    let endpoint = ServiceEndpoint::loopback(port).expect("a non-zero port");
-exit 0

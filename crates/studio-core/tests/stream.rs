@@ -779,14 +779,7 @@ async fn a_refused_connection_and_a_silent_server_are_unavailable() {
     let probe = std::net::TcpListener::bind("127.0.0.1:0").expect("binds");
     let port = probe.local_addr().expect("address").port();
     drop(probe);
-    let mut stream = open(
-        &client(
-            ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
-                .expect("a non-zero port"),
-        ),
-        mission(None),
-    )
-    .await;
+    let mut stream = open(&client(ServiceEndpoint::loopback(port)), mission(None)).await;
     assert_terminal(
         &mut stream,
         unavailable(UnavailableReason::ConnectRefused, None, None),
@@ -857,14 +850,7 @@ async fn next_is_cancel_safe_and_a_dropped_stream_closes_the_connection() {
         }
     }
     let _server = AbortOnDrop(server);
-    let live = open(
-        &client(
-            ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
-                .expect("a non-zero port"),
-        ),
-        mission(None),
-    )
-    .await;
+    let live = open(&client(ServiceEndpoint::loopback(port)), mission(None)).await;
     drop(live);
     within("the server sees the connection close", closed_rx)
         .await

@@ -1,2 +1,0 @@
-candidate 7299f8e5: $ cargo fmt --all --check
-exit 0

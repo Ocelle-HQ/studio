@@ -1,6 +1,0 @@
-candidate: 344ef33d
-command: node scripts/supply-chain/check.mjs --online (index.crates.io reached through the sandbox proxy; with 0 entries in .github/security-age-exceptions.json the gate makes no OSV advisory lookup, by design)
-supply-chain: 0 entries (no advisory lookup)
-supply-chain: cargo: 63 crates at least 14 days old
-supply-chain: pass (0 entries)
-exit 0

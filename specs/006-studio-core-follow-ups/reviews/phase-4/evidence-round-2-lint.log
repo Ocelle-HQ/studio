@@ -1,4 +1,0 @@
-candidate 7299f8e5: $ pnpm lint
-[WARN] Unsupported engine: wanted: {"node":"22.22.2"} (current: {"node":"v22.23.5","pnpm":"11.18.0"})
-$ eslint . --max-warnings 0 --concurrency=auto
-exit 0

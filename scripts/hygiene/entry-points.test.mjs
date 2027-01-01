@@ -3,9 +3,8 @@
 // This guard derives the directories from `package.json`, compares each directory's test files with the imports in
 // its `index.js`, and lists every gap at once.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { builtinModules } from 'node:module';
-import { dirname, join, relative, resolve } from 'node:path';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -212,87 +211,4 @@ test('entry points: a failure lists every gap with repository-relative paths', (
     'dead: scripts/x/gone.test.mjs',
     "unrecognised: scripts/x/index.js: await import('./b.test.mjs');",
   ]);
-});
-
-// ---- The hygiene job's install covers what `test:scripts` loads (029 phase 4 review round 3, OP-03). The job fetches
-// only the packages named in its `fetch:` input (.github/actions/node: a locked fetch, no workspace install), so every
-// bare package that a `test:scripts` test file reaches through its static imports, followed through relative imports,
-// must be a Node built-in or one of those packages. A test that needs another package (`typescript` for the manifest
-// rules) runs in a job that installs the workspace: `manifest:check`. Read as text, built-ins only. ----
-
-/** The `fetch:` packages of the hygiene job in ci.yml: its block from `  hygiene:` to the next job. */
-function hygieneFetch(ci) {
-  const lines = ci.split('\n');
-  const start = lines.indexOf('  hygiene:');
-  assert.ok(start >= 0, 'no job hygiene in ci.yml');
-  let end = start + 1;
-  while (end < lines.length && !/^ {2}\S/.test(lines[end]) && !/^\S/.test(lines[end])) end += 1;
-  const fetch = lines.slice(start, end).map((line) => /^\s+fetch:\s*(.*)$/.exec(line)).find((m) => m !== null);
-  assert.ok(fetch, 'the hygiene job has no fetch: input');
-  return fetch[1].trim().split(/\s+/).filter((name) => name !== '');
-}
-
-/** The test files `test:scripts` runs: each file argument, and each `*.test.mjs` in a directory argument. */
-function testFiles(script) {
-  const tokens = script.trim().split(/\s+/);
-  assert.deepEqual(tokens.slice(0, 2), ['node', '--test'], `test:scripts is not a "node --test" command: ${script}`);
-  const files = [];
-  for (const token of tokens.slice(2).filter((t) => !t.startsWith('-'))) {
-    const abs = resolve(ROOT, token);
-    if (statSync(abs).isDirectory()) files.push(...readdirSync(abs).filter((f) => f.endsWith('.test.mjs')).map((f) => join(abs, f)));
-    else files.push(abs);
-  }
-  return files;
-}
-
-// Static import and re-export declarations at the start of a line (a declaration may span lines up to `from`). Text in
-// a string or a template, such as a fixture source, does not start a line with `import`, so it is not followed.
-const STATIC = /^(?:import|export)\b[^'"`;]*?\bfrom\s*(['"])([^'"]+)\1|^import\s*(['"])([^'"]+)\3/gm;
-
-/** The package name of a bare specifier (`@scope/name/sub` is `@scope/name`, `name/sub` is `name`). */
-const packageOf = (specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/');
-
-/** Every `file -> package` for a bare, non-built-in package reached from `entries`, sorted. */
-function bareImports(entries, read = (f) => readFileSync(f, 'utf8'), exists = existsSync) {
-  const seen = new Set();
-  const found = new Set();
-  const pending = [...entries];
-  while (pending.length > 0) {
-    const file = pending.pop();
-    if (seen.has(file) || !exists(file)) continue;
-    seen.add(file);
-    for (const match of read(file).matchAll(STATIC)) {
-      const specifier = match[2] ?? match[4];
-      if (specifier.startsWith('.')) pending.push(resolve(dirname(file), specifier));
-      else if (!specifier.startsWith('node:') && !builtinModules.includes(specifier)) {
-        found.add(`${relative(ROOT, file).split('\\').join('/')} -> ${packageOf(specifier)}`);
-      }
-    }
-  }
-  return [...found].sort();
-}
-
-test('test:scripts imports: the walk follows relative imports to a bare package and skips built-ins and string text (positive control)', () => {
-  const files = new Map([
-    [join(ROOT, 'plant/a.test.mjs'), ["import assert from 'node:assert/strict';", "import { x } from './lib.mjs';", "const src = \"import y from 'not-followed';\";"].join('\n')],
-    [join(ROOT, 'plant/lib.mjs'), ["import fs from 'fs';", 'export {', '  z,', "} from '@scope/pkg/sub.js';", "import 'side-effect-pkg';"].join('\n')],
-  ]);
-  const got = bareImports([join(ROOT, 'plant/a.test.mjs')], (f) => files.get(f), (f) => files.has(f));
-  assert.deepEqual(got, ['plant/lib.mjs -> @scope/pkg', 'plant/lib.mjs -> side-effect-pkg']);
-});
-
-test('test:scripts imports: every bare package a test:scripts file reaches is fetched by the hygiene job', () => {
-  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  const fetched = new Set(hygieneFetch(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')));
-  assert.ok(fetched.size > 0, 'the hygiene job fetches nothing; the check would compare against an empty list');
-  const files = testFiles(pkg.scripts['test:scripts']);
-  assert.ok(files.length > 50, `test:scripts names only ${files.length} test files`);
-  const missing = bareImports(files).filter((line) => !fetched.has(line.slice(line.indexOf(' -> ') + 4)));
-  assert.deepEqual(missing, [], `packages the hygiene job does not fetch (fetch: ${[...fetched].join(' ')}):\n${missing.join('\n')}`);
-});
-
-test('test:scripts imports: the manifest rules test runs in manifest:check, not in test:scripts', () => {
-  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  assert.ok(!pkg.scripts['test:scripts'].split(/\s+/).includes('scripts/check-manifest.test.mjs'), 'test:scripts still runs scripts/check-manifest.test.mjs');
-  assert.match(pkg.scripts['manifest:check'], /&& node --test scripts\/check-manifest\.test\.mjs$/);
 });

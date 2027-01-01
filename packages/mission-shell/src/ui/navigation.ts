@@ -36,9 +36,7 @@ export function navigationOf(snapshot: ShellSnapshot): NavigationModel {
   const desktop = mode === 'desktop';
   const copy = UI_COPY.nav;
   switch (snapshot.layout) {
-    // The settings layout draws no frame navigation: the settings sidebar is composed in the sidebar-section slot.
     case 'picker':
-    case 'settings':
       return NONE;
     case 'project':
       return {
