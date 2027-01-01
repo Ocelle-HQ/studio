@@ -391,20 +391,20 @@ conditions; everything else stays 2.
 
 ### Tests (red commit)
 
-- [ ] T039 [P] [US7] In `tooling/speckit/test/tdd-check.test.mjs`: `moduleRed` on recorded results, one accepted case
+- [X] T039 [P] [US7] In `tooling/speckit/test/tdd-check.test.mjs`: `moduleRed` on recorded results, one accepted case
   per error source (node/contract `ERR_MODULE_NOT_FOUND`, each vitest tool, svelte-check TS2307) and one per refused
   case (non-workspace package, package-root import, target absent at HEAD, target present at base, package absent at
   base, no scaffold, not red on the scaffold, source-file importer, child-process error), each naming its error source;
   together the refused cases use every source at least once.
-- [ ] T040 [P] [US7] Create `tooling/speckit/test/fixtures/workspace-deep/**` and, in
+- [X] T040 [P] [US7] Create `tooling/speckit/test/fixtures/workspace-deep/**` and, in
   `tooling/speckit/test/story-test-fixtures.test.mjs`, one whole `tdd-check` run for the Node accepted case.
-- [ ] T041 [US7] Commit T039-T040 alone and run `red.sh 4 phase`; it must record exit 1.
+- [X] T041 [US7] Commit T039-T040 alone and run `red.sh 4 phase`; it must record exit 1.
 
 ### Implementation (green)
 
-- [ ] T042 [US7] In `tooling/speckit/bin/story-missing-hook.mjs`: module-log records for bare specifiers of workspace
+- [X] T042 [US7] In `tooling/speckit/bin/story-missing-hook.mjs`: module-log records for bare specifiers of workspace
   members only (HEAD's `pnpm-workspace.yaml` and member manifests).
-- [ ] T043 [US7] In `tooling/speckit/bin/story-suites.mjs` and `tooling/speckit/bin/story-test.sh` (plan D8):
+- [X] T043 [US7] In `tooling/speckit/bin/story-suites.mjs` and `tooling/speckit/bin/story-test.sh` (plan D8):
   `workspace-deep` kind with all conditions; `story-test.sh` header for it.
 - [ ] T044 [US7] Record `test:scripts` and `test:story-flow` times in
   `specs/032-mission-ui-story-suite/reviews/phase-4/measurements.md`. Adds: that file.

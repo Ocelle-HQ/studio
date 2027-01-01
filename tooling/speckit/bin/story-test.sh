@@ -29,6 +29,12 @@
 #             file). Each file's result entry lists every reason it is 2 (signals) and those records (module_errors);
 #             a "Cannot find module '<path>' imported from <importer>" line that no record of the file matches gets
 #             the signal `other`. tdd-check's FR-018 rule reads them; the runner's exit stays 2.
+#             A workspace member's deep path (specs/032 FR-017, plan D8: a bare <pkg>/<subpath> whose node_modules/<pkg>
+#             is a link to a directory outside every node_modules directory, as pnpm installs a member, and whose target
+#             is missing) is no missing package for missing-deps.mjs, so the file runs; the hook writes a module record
+#             for it beside its missing-package record, and the runner reads that pair as the module error: the file
+#             is 2 with the signal module-not-found (from the "Cannot find module" line, as above; `other` when the
+#             file exits 0 on a caught miss), never missing-package. tdd-check's workspace-deep rule reads it.
 #   cargo     cargo test --workspace --locked --offline --no-run --message-format=json (the build), then, when it
 #             built, cargo test --workspace --locked --offline --no-fail-fast; root: Cargo.toml. CARGO_TARGET_DIR
 #             defaults to the main checkout's target/ (STORY_CARGO_TARGET_DIR overrides it) so worktrees do not build
@@ -56,7 +62,11 @@
 #             reporter (story-vitest-reporter.mjs, a second --reporter) recorded, or no record from it (plan D14), else
 #             1 on a failed test. Without `unit` the suite is the worse of the two. For FR-018, a relative TS2307 in a
 #             test file and a vitest file-level import error record module_errors with the specifier's TypeScript
-#             candidates; svelte-check's tool-level problems are recorded as problems[]. `unit` runs in a flow run when
+#             candidates; for specs/032 FR-017, a TS2307 or a vitest file-level import error of a workspace member's
+#             deep path (as for the node suite: the package a link to a workspace directory) in the test file's own
+#             import gives the signal module-not-found, not missing-package, and records module_errors with the
+#             subpath's candidates in the member's directory; svelte-check's tool-level problems are recorded as
+#             problems[]. `unit` runs in a flow run when
 #             STORY_TEST_BROWSER names mission-shell:unit, for a mission-shell the caller adds with STORY_TEST_SUITES,
 #             and in a hand run only when STORY_TEST_ONLY or STORY_TEST_SUITES names mission-shell (otherwise "hand run:
 #             mission-shell unit not run (...)" is logged); the suite is the worst of the three tools and of the browser
@@ -73,7 +83,9 @@
 #             --browser.api.port=<free port>` in the package directory with PLAYWRIGHT_BROWSERS_PATH set to the per-run
 #             directory and PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, and is mapped by the classification every vitest tool
 #             shares (plan D4, mission-shell's logic included): the rules above, plus a file that fails to import is 2
-#             with missing-package when vite's resolve or dependency-scan output names a bare specifier, and a browser
+#             with missing-package when vite's resolve or dependency-scan output names a bare specifier (a workspace
+#             member's deep path in the file's own import: module-not-found with its candidates, specs/032 FR-017),
+#             and a browser
 #             gone mid-run (a "Failed to run the test" unhandled error, Playwright's closed wording, or vitest's
 #             "still running" warning) is 2 with the signal disconnected and the browser cause disconnected. The cache
 #             path is redacted to $STORY_BROWSER_CACHE and the per-run directory to <browser-dir> in every line.
@@ -379,11 +391,20 @@ const log = (s) => console.log(`story-test: ${s}`);
 const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
 const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
 const roots = [...new Set([path.resolve(wt), real(path.resolve(wt))])];
-// A path as worktree-relative, or null when it is outside the worktree (constitution VII).
+// A path with its longest existing ancestor replaced by that ancestor's real path: a file Node looked for under a
+// workspace member's node_modules link, in a directory the phase adds, as the member's own path (specs/032 FR-017).
+const realAncestor = (abs) => {
+  let d = abs;
+  while (!fs.existsSync(d) && path.dirname(d) !== d) d = path.dirname(d);
+  return path.join(real(d), path.relative(d, abs));
+};
+// A path as worktree-relative, or null when it is outside the worktree (constitution VII). A path through a
+// node_modules directory is taken by its real path first, so a workspace member's file is named in the member.
 const rel = (p) => {
   if (typeof p !== 'string' || p === '') return null;
   const abs = path.resolve(wt, p);
-  const variants = new Set([abs, real(abs), path.join(real(path.dirname(abs)), path.basename(abs))]);
+  const plain = [abs, real(abs), path.join(real(path.dirname(abs)), path.basename(abs))];
+  const variants = new Set(/[\\/]node_modules[\\/]/.test(abs) ? [realAncestor(abs), ...plain] : [...plain, realAncestor(abs)]);
   for (const variant of variants) {
     for (const r of roots) {
       const x = path.relative(r, variant);
@@ -397,6 +418,7 @@ const lines = (text) => (text ?? '').split('\n');
 const REC_FALSE = /^\{"package":"([^"]*)","in_node_modules":false\}$/;
 const REC_TRUE = /^\{"package":"([^"]*)","in_node_modules":true\}$/;
 const REC_ANY = /^\{"package":"[^"]*","in_node_modules":(true|false)\}$/;
+const packageOf = (s) => (s.startsWith('@') ? s.split('/').slice(0, 2).join('/') : s.split('/')[0]);
 const ESM_LINE = /Cannot find module '{1,2}(\/[^']*)'{1,2} imported from ([^\s'"]+)/;
 const files_ = {};
 let ran = 0;
@@ -418,13 +440,6 @@ files.forEach((f, i) => {
     worst = 2;
     return;
   }
-  // Records with in_node_modules false, and any line that is no record (the hook's marker), always count; records
-  // with in_node_modules true count when the file exits non-zero (operator decision R1-02).
-  const missingLines = lines(read(`${base}.missing`)).filter((l) => l !== '');
-  const recFalse = missingLines.map((l) => REC_FALSE.exec(l)?.[1]).filter((x) => x !== undefined);
-  const markers = missingLines.filter((l) => !REC_ANY.test(l));
-  const missing = sortedUnique([...recFalse, ...markers]).join(' ');
-  const inside = sortedUnique(missingLines.map((l) => REC_TRUE.exec(l)?.[1]).filter((x) => x !== undefined)).join(' ');
   // The module records (D14), worktree-relative; a line that is no record is a signal `other` for a file that is 2.
   let badRecord = false;
   const errors = [];
@@ -437,6 +452,28 @@ files.forEach((f, i) => {
     const e = { specifier: r.specifier, importer: rel(r.importer), resolved: rel(r.resolved), own_process: r.own_process === true };
     if (!errors.some((x) => JSON.stringify(x) === JSON.stringify(e))) errors.push(e);
   }
+  // Records with in_node_modules false, and any line that is no record (the hook's marker), always count; records
+  // with in_node_modules true count when the file exits non-zero (operator decision R1-02). A record with
+  // in_node_modules false that a workspace-deep module record of the same package explains (specs/032 FR-017: the
+  // hook writes both for a workspace member's deep path) is that module error: the file is still 2, with the module
+  // records' signals, not missing-package.
+  const missingLines = lines(read(`${base}.missing`)).filter((l) => l !== '');
+  const deepLeft = new Map();
+  for (const r of raw) {
+    if (/^(\.|\/|node:|file:|data:)/.test(r.specifier)) continue;
+    const pkg = packageOf(r.specifier);
+    deepLeft.set(pkg, (deepLeft.get(pkg) ?? 0) + 1);
+  }
+  const recFalse = [];
+  const deepMissing = [];
+  for (const pkg of missingLines.map((l) => REC_FALSE.exec(l)?.[1]).filter((x) => x !== undefined)) {
+    if ((deepLeft.get(pkg) ?? 0) > 0) { deepLeft.set(pkg, deepLeft.get(pkg) - 1); deepMissing.push(pkg); }
+    else recFalse.push(pkg);
+  }
+  const markers = missingLines.filter((l) => !REC_ANY.test(l));
+  const missing = sortedUnique([...recFalse, ...markers]).join(' ');
+  const inside = sortedUnique(missingLines.map((l) => REC_TRUE.exec(l)?.[1]).filter((x) => x !== undefined)).join(' ');
+  const deepSpecs = sortedUnique(raw.map((r) => r.specifier).filter((x) => deepMissing.includes(packageOf(x)))).join(' ');
   let reason = '';
   const signals = new Set();
   if (missing) {
@@ -446,6 +483,10 @@ files.forEach((f, i) => {
   } else if (code !== 0 && inside) {
     reason = `missing packages, imported inside node_modules, in a failing file: ${inside}`;
     signals.add('missing-package');
+  } else if (deepMissing.length) {
+    reason = `missing modules of workspace packages: ${deepSpecs}`;
+    // A caught miss in a file that exits 0 leaves no line to read: it is 2 with nothing that FR-017 could count.
+    if (code === 0) signals.add('other');
   } else if (code !== 0 && /SyntaxError|MODULE_NOT_FOUND|Cannot find package '|Cannot find module '[^./']/.test(out)) {
     const tokens = sortedUnique(lines(out).flatMap((l) => l.match(/SyntaxError|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|Cannot find package '[^']*'|Cannot find module '[^./'][^']*'/g) ?? [])).slice(0, 3);
     reason = `syntax or module error: ${tokens.join(' ')}`;
@@ -587,6 +628,27 @@ function tsCandidates(spec, importerAbs, rel) {
   else if (ext === '') list.push(`${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts'));
   return [...new Set(list.map(rel).filter((p) => p !== null))];
 }
+// specs/032 FR-017 (plan D8, workspace-deep): the TypeScript candidates of a bare `<pkg>/<subpath>` specifier whose
+// package is an installed workspace member, or null. The member is the nearest node_modules/<pkg> above the importer
+// whose real path lies inside the worktree and outside every node_modules directory (pnpm's link to the member, by the
+// manifests the install used: HEAD's in the flow's base and scaffold runs); the candidates are those of the subpath in
+// that directory. A package-root specifier, a subpath with an empty, `.` or `..` segment, a package that is not
+// installed or not a workspace member gives null, and the import stays a missing package.
+function workspaceCandidates(spec, importerAbs, rel) {
+  if (typeof spec !== 'string' || isRelativeSpec(spec) || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(spec)) return null;
+  const parts = spec.split('/');
+  const n = spec.startsWith('@') ? 2 : 1;
+  if (parts.length <= n || parts.slice(n).some((x) => x === '' || x === '.' || x === '..')) return null;
+  for (let d = path.dirname(importerAbs); ; d = path.dirname(d)) {
+    const link = path.join(d, 'node_modules', ...parts.slice(0, n));
+    if (fs.existsSync(link)) {
+      const dir = realOf(link);
+      if (/[\\/]node_modules([\\/]|$)/.test(dir) || rel(dir) === null) return null;
+      return tsCandidates(path.join(dir, ...parts.slice(n)), importerAbs, rel);
+    }
+    if (path.dirname(d) === d) return null;
+  }
+}
 // A package or module that did not resolve, in the wordings vitest 4 and vite 7 print (operator decision R1-01 option a):
 // null when the message carries none, else the D14 signal. A specifier that cannot be parsed, or a resolution failure
 // that is not a missing module, gets `other`.
@@ -620,10 +682,13 @@ function vitestSignal(message) {
 const DISCONNECT = /Target page, context or browser has been closed|Browser has been disconnected|browser has disconnected|Failed to run the test /;
 const STILL_RUNNING = /Some tests are still running when generating the JSON report/;
 // The specifier and the importer of a vitest import error, or null when the message names no relative specifier
-// and no importer inside the worktree. vite writes the importer relative to the tool's working directory (pkgAbs).
-function importError(message, pkgAbs, rel) {
+// (with `bare`, no specifier) and no importer inside the worktree. vite writes the importer relative to the tool's
+// working directory (pkgAbs).
+function importError(message, pkgAbs, rel, { bare = false } = {}) {
   const forms = [
     [/Cannot find module '([^']+)' imported from (\S+)/, (imp) => path.resolve(imp)],
+    // vitest's form for a bare specifier whose package path did not resolve (a workspace member's deep path included).
+    [/Cannot find package '([^']+)' imported from (\S+)/, (imp) => path.resolve(imp)],
     [/Cannot find module (\S+) imported from (\S+)/, (imp) => path.resolve(imp)],
     [/Failed to resolve import "([^"]+)" from "([^"]+)"/, (imp) => path.resolve(pkgAbs, imp)],
   ];
@@ -632,7 +697,7 @@ function importError(message, pkgAbs, rel) {
     if (!m) continue;
     const importerAbs = abs(m[2]);
     const importer = rel(importerAbs);
-    if (!isRelativeSpec(m[1]) || importer === null) return null;
+    if ((!bare && !isRelativeSpec(m[1])) || importer === null) return null;
     return { spec: m[1], importer, importerAbs };
   }
   return null;
@@ -714,9 +779,10 @@ function vitestTool({ label, log, wt, pkgAbs, json, code: codeArg, unhandledFile
         const own = vite.filter((v) => v.importer !== null && v.importer === file);
         if (own.length) {
           for (const v of own) {
-            if (isRelativeSpec(v.spec)) {
+            const deep = isRelativeSpec(v.spec) ? null : workspaceCandidates(v.spec, v.importerAbs, rel);
+            if (isRelativeSpec(v.spec) || deep) {
               addSignal(entry, 'module-not-found');
-              addModuleError(entry, { specifier: v.spec, importer: file, candidates: tsCandidates(v.spec, v.importerAbs, rel) });
+              addModuleError(entry, { specifier: v.spec, importer: file, candidates: deep ?? tsCandidates(v.spec, v.importerAbs, rel) });
             } else {
               addSignal(entry, 'missing-package');
             }
@@ -730,15 +796,26 @@ function vitestTool({ label, log, wt, pkgAbs, json, code: codeArg, unhandledFile
           detail = ' (file-level error: the test file did not load, and the output names no import that did not resolve)';
         }
       } else {
-        const signal = vitestSignal(message);
+        let signal = vitestSignal(message);
+        // A workspace member's deep path that did not resolve, in a file with no assertion results (specs/032 FR-017):
+        // the import is that file's own, and its module error carries the candidates in the member's directory.
+        let parsed = null;
+        if (signal === 'missing-package' && asserts.length === 0) {
+          const bare = importError(message, pkgAbs, rel, { bare: true });
+          const deep = bare && bare.importer === file ? workspaceCandidates(bare.spec, bare.importerAbs, rel) : null;
+          if (deep) {
+            signal = 'module-not-found';
+            parsed = { ...bare, candidates: deep };
+          }
+        }
         // A relative module that did not resolve, in a file with no assertion results (D14): its module error from
         // vitest 4's "Cannot find module '<spec>' imported from <importer>" (or vite's "Failed to resolve import"
         // form), the importer made worktree-relative; a message that cannot be parsed, or an importer outside the
         // worktree, gets `other`.
-        const parsed = signal === 'module-not-found' && asserts.length === 0 ? importError(message, pkgAbs, rel) : null;
+        if (!parsed) parsed = signal === 'module-not-found' && asserts.length === 0 ? importError(message, pkgAbs, rel) : null;
         if (signal === 'module-not-found' && asserts.length === 0 && !parsed) addSignal(entry, 'other');
         else addSignal(entry, signal);
-        if (parsed) addModuleError(entry, { specifier: parsed.spec, importer: parsed.importer, candidates: tsCandidates(parsed.spec, parsed.importerAbs, rel) });
+        if (parsed) addModuleError(entry, { specifier: parsed.spec, importer: parsed.importer, candidates: parsed.candidates ?? tsCandidates(parsed.spec, parsed.importerAbs, rel) });
         detail = ` (file-level error: ${clean(firstLine(message))})`;
       }
     } else if (resolved.length) {
@@ -1209,10 +1286,13 @@ function svelteCheck() {
     let exit = 1;
     let signal = null;
     let spec;
+    let deep = null;
     if (code === 2307) {
       exit = 2;
       spec = /Cannot find module '([^']+)'/.exec(d.message ?? '')?.[1];
-      signal = spec === undefined ? 'other' : isRelativeSpec(spec) ? 'module-not-found' : 'missing-package';
+      // A workspace member's deep path (specs/032 FR-017) is a missing module in that member, not a missing package.
+      deep = spec !== undefined && !isRelativeSpec(spec) && abs ? workspaceCandidates(spec, abs, rel) : null;
+      signal = spec === undefined ? 'other' : isRelativeSpec(spec) || deep ? 'module-not-found' : 'missing-package';
     } else if (UNRESOLVED.has(code)) {
       exit = 2;
       signal = 'other';
@@ -1232,8 +1312,9 @@ function svelteCheck() {
     }
     entry.exit = Math.max(entry.exit, exit);
     if (exit === 2) addSignal(entry, signal);
-    // A relative TS2307 in a test file: its module error, with the importer (the file) and the candidates (D14, O3 a).
-    if (signal === 'module-not-found' && file !== null) addModuleError(entry, { specifier: spec, importer: file, candidates: candidates(spec, abs) });
+    // A relative TS2307 in a test file: its module error, with the importer (the file) and the candidates (D14, O3 a);
+    // a workspace member's deep path: the candidates in the member's directory (FR-017).
+    if (signal === 'module-not-found' && file !== null) addModuleError(entry, { specifier: spec, importer: file, candidates: deep ?? candidates(spec, abs) });
     details.set(key, [...(details.get(key) ?? []), `${d.type ?? 'ERROR'} TS${d.code} ${firstLine(d.message)}`]);
   }
   tool.outside = [...outside.values()];

@@ -58,6 +58,13 @@
 # HEAD and scaffold commits. A bare package, an error in a source file or a child process, a module missing at HEAD,
 # no scaffold or any other signal stays 2; each unusable suite is accepted by its own rule (FR-016 or FR-018), and the
 # reason records each accepted rule.
+# Workspace-package deep import on base (specs/032 FR-017, plan D8, kind workspace-deep): the same rule also accepts,
+# from node/contract, the vitest projects of the test command and svelte-check TS2307, a bare <pkg>/<subpath> import of
+# an overlaid test file when pkg is a workspace member by HEAD's pnpm-workspace.yaml and member manifests
+# (story-suites.mjs's workspaceAt, read with git from the HEAD commit), its directory's package.json is in the base
+# commit, and the deep target (Node's resolved file, or the TypeScript candidates) lies inside that directory, is not
+# in base and is in HEAD, with the other conditions above. A package-root import, a package that is no member, a
+# package absent at base or anything else stays 2.
 # Writes reviews/phase-N/tdd-check.json and prints it, both redacted. status: pass | fail | exempt | unavailable.
 # Exits 0 whatever the status, so the story workflow goes on to the review, which reads tdd-check.json and records a
 # "fail" as a blocking finding; units.sh and summary.sh read the JSON too. Every caller must read the status, not the
@@ -177,8 +184,9 @@ else
   vs_scaffold=null
 fi
 
-# The counted exit of the final tests on base (FR-016 and FR-018, plan D12 and D14): a raw 2 is judged by
-# story-suites.mjs's compileRed (the cargo suite), moduleRed (node, contract and the mission-shell tools) and
+# The counted exit of the final tests on base (FR-016 and FR-018, plan D12 and D14; specs/032 FR-017): a raw 2 is judged
+# by story-suites.mjs's compileRed (the cargo suite), moduleRed (node, contract, the vitest tools and svelte-check, with
+# the workspace members at HEAD from workspaceAt) and
 # countBase (every suite; O5 a) over the base and scaffold result files, the overlaid paths, the bin targets and member
 # packages cargo metadata shows at HEAD and not at base, and which files exist in the base, HEAD and scaffold commits
 # (git cat-file on this repository's objects, for the paths the base result file names). Every other exit counts as
@@ -197,7 +205,7 @@ if [[ "$vs_base" == 2 ]]; then
     import { pathToFileURL } from "node:url";
     import { execFileSync } from "node:child_process";
     const [baseFile, scaffoldFile, membersBase, membersHead, required, baseSha, headSha, scaffoldSha] = process.argv.slice(1);
-    const { compileRed, moduleRed, countBase } = await import(pathToFileURL(process.env.STORY_JUDGE_MODULE).href);
+    const { compileRed, moduleRed, countBase, workspaceAt } = await import(pathToFileURL(process.env.STORY_JUDGE_MODULE).href);
     const read = (f) => { if (!f) return null; try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
     const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
     const base = read(baseFile);
@@ -228,7 +236,9 @@ if [[ "$vs_base" == 2 ]]; then
       }
       return seen.get(key);
     };
-    Object.assign(verdicts, moduleRed(base, scaffold, overlaid, existsAt));
+    // specs/032 FR-017: the workspace members at the HEAD commit (null when unreadable: no bare import counts).
+    const workspace = typeof workspaceAt === "function" ? workspaceAt(headSha) : null;
+    Object.assign(verdicts, moduleRed(base, scaffold, overlaid, existsAt, workspace));
     const missing = required.split(",").filter((s) => s && base?.suites && !base.suites[s]);
     const res = missing.length
       ? { exit: 2, reasons: [`the base run result file has no entry for the selected suite(s) ${missing.join(", ")}`] }

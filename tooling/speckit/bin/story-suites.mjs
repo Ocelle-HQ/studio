@@ -10,8 +10,10 @@
 // the regression gate for the rest (PLAN-FRESH-1-004 b).
 // It also holds FR-016's rule for Rust compile-red on base (compileRed), FR-018's rule for a missing relative module on
 // base (moduleRed: Node, vitest `logic`, svelte-check TS2307 and, since specs/032 FR-018 and plan D7, the browser tools
-// mission-ui `unit` and `perf`, mission-shell `unit` and the node suite's `gates` tool) and the combination of the
-// per-suite rules (countBase), which tdd-check.sh applies to the final-tests-on-base run (plan D12, D14, O5 a).
+// mission-ui `unit` and `perf`, mission-shell `unit` and the node suite's `gates` tool; since specs/032 FR-017 and plan
+// D8 also a workspace-package deep import whose target the phase adds, the `workspace-deep` kind, with the workspace
+// members at HEAD that workspaceAt reads) and the combination of the per-suite rules (countBase), which tdd-check.sh
+// applies to the final-tests-on-base run (plan D12, D14, O5 a).
 //
 //   node story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]
 //
@@ -369,8 +371,10 @@ const isRelSpec = (s) => typeof s === 'string' && /^(\.{1,2}(\/|$)|\/|file:)/.te
 const shownSpec = (s) => (typeof s !== 'string' ? 'null' : /^(\/|file:|[A-Za-z]:)/.test(s) ? '<path specifier>' : s);
 
 // The per-file part of FR-018 for one suite or tool: every file that gave 2 has exactly the signal module-not-found
-// and module errors that `check` accepts (conditions 1 and 2); `scaffoldOk` then judges condition 3 per file.
-function judgeModuleFiles(label, entry, { pre = [], check, scaffold, scaffoldOk }) {
+// and module errors that `check` accepts (conditions 1 and 2); `scaffoldOk` then judges condition 3 per file. A module
+// error with a bare specifier is judged by `deep` (specs/032 FR-017, the workspace-deep kind) when the tool has that
+// source, and is otherwise a bare package that keeps the file at 2.
+function judgeModuleFiles(label, entry, { pre = [], check, deep = null, scaffold, scaffoldOk }) {
   const no = (why) => ({ accepted: false, reason: `${label}: ${why}` });
   const outside = list(entry?.outside);
   if (outside.length) return no(`${outside.length} result entr${outside.length === 1 ? 'y' : 'ies'} outside the worktree (outside[])`);
@@ -380,6 +384,7 @@ function judgeModuleFiles(label, entry, { pre = [], check, scaffold, scaffoldOk 
   const two = files.filter(([, e]) => e.exit === 2);
   if (!two.length) return no('gave 2 with no file that gave 2 (a failure FR-018 does not cover)');
   const counted = [];
+  const kinds = new Set();
   for (const [f, e] of two) {
     if (!isRel(f)) return no(`${shown(f)}: not a worktree-relative file`);
     const signals = list(e.signals);
@@ -387,9 +392,11 @@ function judgeModuleFiles(label, entry, { pre = [], check, scaffold, scaffoldOk 
     const errors = list(e.module_errors);
     if (!errors.length) return no(`${f}: module-not-found with no module error recorded (no hook record, or a message that names no specifier and importer)`);
     for (const m of errors) {
-      if (!isRelSpec(m?.specifier)) return no(`${f}: specifier ${shownSpec(m?.specifier)} is a bare package, not a relative module or a path`);
-      const why = check(f, m);
+      const bare = !isRelSpec(m?.specifier);
+      if (bare && !(deep && typeof m?.specifier === 'string' && m.specifier !== '')) return no(`${f}: specifier ${shownSpec(m?.specifier)} is a bare package, not a relative module or a path`);
+      const why = bare ? deep(f, m) : check(f, m);
       if (why) return no(why);
+      kinds.add(bare ? WORKSPACE_DEEP_REASON : MODULE_REASON);
       counted.push(`${f} imports ${shownSpec(m.specifier)}`);
     }
   }
@@ -398,7 +405,90 @@ function judgeModuleFiles(label, entry, { pre = [], check, scaffold, scaffoldOk 
     const why = scaffoldOk(f);
     if (why) return no(why);
   }
-  return { accepted: true, reason: `${MODULE_REASON} (${label}: ${counted.join('; ')})` };
+  return { accepted: true, reason: `${[MODULE_REASON, WORKSPACE_DEEP_REASON].filter((k) => kinds.has(k)).join('; ')} (${label}: ${counted.join('; ')})` };
+}
+
+// ---- specs/032 FR-017 (#194): a workspace-package deep import on base (plan D8, the workspace-deep kind) ----
+export const WORKSPACE_DEEP_REASON = 'missing workspace-package deep import target in overlaid tests (workspace-deep)';
+// FR-017 conditions 1 to 3 for a bare specifier: `<pkg>/<subpath>` with a plain subpath, pkg a workspace member by
+// HEAD's manifests (`members`, name -> worktree-relative directory; none given refuses), its directory's manifest present
+// at base; then `target(dir)` judges the rest (the importer, the process, the deep target inside the package's directory
+// absent at base and present at HEAD). Every refusal names the kind.
+function deepWhy(f, m, members, exists, target) {
+  const s = m.specifier;
+  const parts = s.split('/');
+  const n = s.startsWith('@') ? 2 : 1;
+  const pkg = parts.slice(0, n).join('/');
+  if (parts.length <= n) return `${f}: specifier ${shownSpec(s)} is a bare package (a package-root import), not a relative module, a path or a workspace package deep import (workspace-deep)`;
+  const sub = parts.slice(n);
+  if (/^(\/|file:|[A-Za-z]:)/.test(s) || sub.some((p) => p === '' || p === '.' || p === '..')) return `${f}: ${shownSpec(s)}: the subpath is not a plain path inside the package (workspace-deep)`;
+  const dir = members && typeof members === 'object' && Object.hasOwn(members, pkg) ? members[pkg] : null;
+  if (!isRel(dir)) return `${f}: ${s}: ${pkg} is a bare package that is not a workspace member at HEAD (pnpm-workspace.yaml and member manifests), so the workspace-deep rule does not apply`;
+  if (!exists('base', `${dir}/package.json`)) return `${f}: ${s}: the workspace package ${dir} is absent at base (no ${dir}/package.json there) (workspace-deep)`;
+  const why = target(dir);
+  return why && !why.includes('workspace-deep') ? `${why} (workspace-deep)` : why;
+}
+// FR-017 condition 2 for vitest and svelte-check: every TypeScript candidate of the subpath inside the package directory.
+function insideWhy(f, m, dir) {
+  const cands = list(m.candidates).filter(isRel);
+  if (!cands.length || cands.some((c) => !c.startsWith(`${dir}/`))) return `${f}: ${m.specifier}: candidates ${cands.join(', ') || 'none inside the worktree'} are not inside the workspace package ${dir}`;
+  return null;
+}
+
+// Whether a worktree-relative directory is a workspace package directory by a pnpm-workspace.yaml text: its `packages`
+// globs (block list; `*` one path segment, `**` any, a leading `!` excludes). No list, or another form, selects none.
+function workspaceDirs(yamlText) {
+  const globs = [];
+  let inPackages = false;
+  for (const line of String(yamlText ?? '').split('\n')) {
+    if (/^packages:\s*(#.*)?$/.test(line)) { inPackages = true; continue; }
+    if (!inPackages) continue;
+    if (/^\S/.test(line)) { inPackages = false; continue; }
+    const item = /^\s+-\s+(['"]?)([^'"#]+?)\1\s*(#.*)?$/.exec(line);
+    if (item) globs.push(item[2].trim().replace(/\/+$/, ''));
+  }
+  const toRe = (g) => new RegExp(`^${g.split('/').map((seg) => (seg === '**' ? '.*' : seg.split('*').map((x) => x.replace(/[.+^${}()|[\]\\?]/g, '\\$&')).join('[^/]*'))).join('/')}$`);
+  const include = globs.filter((g) => !g.startsWith('!')).map(toRe);
+  const exclude = globs.filter((g) => g.startsWith('!')).map((g) => toRe(g.slice(1)));
+  return (dir) => isRel(dir) && !dir.split('/').includes('node_modules') && include.some((re) => re.test(dir)) && !exclude.some((re) => re.test(dir));
+}
+
+/**
+ * The workspace members by a commit's manifests (FR-017: HEAD's pnpm-workspace.yaml and member manifests): each
+ * directory the globs select whose package.json names a package. The root is no member here. Pure: the caller reads
+ * the files.
+ * @param {string} yamlText pnpm-workspace.yaml
+ * @param {{path: string, text: string}[]} manifests package.json files (worktree-relative paths) and their text
+ * @returns {Record<string, string>} package name -> worktree-relative directory
+ */
+export function workspaceMembers(yamlText, manifests) {
+  const isDir = workspaceDirs(yamlText);
+  const out = {};
+  for (const { path, text } of list(manifests)) {
+    if (typeof path !== 'string' || !path.endsWith('/package.json') || !isDir(path.slice(0, -'/package.json'.length))) continue;
+    let name;
+    try { name = JSON.parse(text)?.name; } catch { name = undefined; }
+    if (typeof name === 'string' && name !== '' && !Object.hasOwn(out, name)) out[name] = path.slice(0, -'/package.json'.length);
+  }
+  return out;
+}
+
+// workspaceMembers at a commit of the repository in `cwd`, read with git (ls-tree and cat-file, never a worktree), or
+// null when git or the commit cannot be read. A commit without pnpm-workspace.yaml has no members ({}).
+export function workspaceAt(sha, { gitBin = GIT_LOCATIONS.find((loc) => existsSync(loc)) ?? null, cwd = process.cwd() } = {}) {
+  if (!gitBin || !/^[0-9a-f]{40,64}$/.test(sha ?? '')) return null;
+  const git = (...args) => execFileSync(gitBin, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 });
+  try {
+    git('cat-file', '-e', `${sha}^{commit}`);
+    let yaml;
+    try { yaml = git('cat-file', 'blob', `${sha}:pnpm-workspace.yaml`); } catch { return {}; }
+    const isDir = workspaceDirs(yaml);
+    const paths = git('ls-tree', '-r', '-z', '--name-only', sha).split('\0')
+      .filter((p) => p.endsWith('/package.json') && isDir(p.slice(0, -'/package.json'.length)));
+    return workspaceMembers(yaml, paths.map((path) => ({ path, text: git('cat-file', 'blob', `${sha}:${path}`) })));
+  } catch {
+    return null;
+  }
 }
 
 // A vitest tool's `unhandled` (FR-018 condition 4): an array, and empty. A missing or non-array value fails closed.
@@ -409,14 +499,15 @@ function unhandledWhy(tool, rec) {
 
 // The vitest tools specs/032 FR-018 adds (plan D7), keyed as countBase keys them. `dir` is the tool's working
 // directory, worktree-relative: the package directory for the browser tools, the repository root ('') for gates,
-// which gates/vitest.config.ts also sets as vite's root.
+// which gates/vitest.config.ts also sets as vite's root. `deep`: the tool is an error source of FR-017 (the vitest
+// projects of the test command; the gate self-tests are not).
 const MU_TEST = /^packages\/mission-ui\/test\/.+\.test\.ts$/;
 const MS_UNIT_TEST = /^packages\/mission-shell\/test\/(?!logic\/).+\.test\.ts$/;
 const VITEST_TOOLS = [
-  { key: 'mission-ui.unit', suite: 'mission-ui', tool: 'unit', dir: 'packages/mission-ui', browser: true, isTest: (f) => MU_TEST.test(f), kind: 'packages/mission-ui/test/**/*.test.ts' },
-  { key: 'mission-ui.perf', suite: 'mission-ui', tool: 'perf', dir: 'packages/mission-ui', browser: true, isTest: (f) => MU_TEST.test(f), kind: 'packages/mission-ui/test/**/*.test.ts' },
-  { key: 'mission-shell.unit', suite: 'mission-shell', tool: 'unit', dir: 'packages/mission-shell', browser: true, isTest: (f) => MS_UNIT_TEST.test(f), kind: 'packages/mission-shell/test/**/*.test.ts (outside test/logic/)' },
-  { key: 'node.gates', suite: 'node', tool: 'gates', dir: '', browser: false, isTest: isGateSelftest, kind: GATES_INCLUDE.join(', ') },
+  { key: 'mission-ui.unit', suite: 'mission-ui', tool: 'unit', dir: 'packages/mission-ui', browser: true, deep: true, isTest: (f) => MU_TEST.test(f), kind: 'packages/mission-ui/test/**/*.test.ts' },
+  { key: 'mission-ui.perf', suite: 'mission-ui', tool: 'perf', dir: 'packages/mission-ui', browser: true, deep: true, isTest: (f) => MU_TEST.test(f), kind: 'packages/mission-ui/test/**/*.test.ts' },
+  { key: 'mission-shell.unit', suite: 'mission-shell', tool: 'unit', dir: 'packages/mission-shell', browser: true, deep: true, isTest: (f) => MS_UNIT_TEST.test(f), kind: 'packages/mission-shell/test/**/*.test.ts (outside test/logic/)' },
+  { key: 'node.gates', suite: 'node', tool: 'gates', dir: '', browser: false, deep: false, isTest: isGateSelftest, kind: GATES_INCLUDE.join(', ') },
 ];
 // An import error's importer as a worktree-relative path (plan D7): vite writes it relative to the tool's working
 // directory, and the runner may already have made it worktree-relative. A path inside `dir` is taken as
@@ -446,30 +537,41 @@ function candidatesWhy(f, m, exists) {
  * @param {string[]} overlaid the overlaid paths (STORY_TEST_OVERLAY)
  * @param {(commit: 'base'|'head'|'scaffold', path: string) => boolean} existsAt whether a worktree-relative file exists
  *   in that commit's tree (tdd-check.sh backs it with git cat-file on the base, HEAD and scaffold commits)
+ * @param {Record<string, string>|null} [workspace] the workspace members at HEAD (workspaceAt: package name ->
+ *   worktree-relative directory) for specs/032 FR-017's workspace-deep kind: a bare `<pkg>/<subpath>` import of an
+ *   overlaid test file whose target the phase adds, from node/contract, the vitest projects of the test command and
+ *   svelte-check TS2307; without it every bare specifier stays 2
  * @returns {Record<string, {accepted: boolean, reason: string}>} one verdict per suite or tool that gave 2, under
  *   countBase's keys: `node`, `contract`, `mission-shell.logic`, `mission-shell.svelte_check` and (specs/032 FR-018,
  *   plan D7) `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`, `node.gates`
  */
-export function moduleRed(base, scaffold, overlaid, existsAt) {
+export function moduleRed(base, scaffold, overlaid, existsAt, workspace = null) {
   const over = new Set(list(overlaid));
   const exists = (commit, p) => isRel(p) && typeof existsAt === 'function' && existsAt(commit, p) === true;
   const suites = base?.suites && typeof base.suites === 'object' ? base.suites : {};
   const out = {};
+  // FR-017 (workspace-deep) for a bare specifier: `check(f, m, dir)` is the tool's own rule with the deep target kept
+  // inside the package directory `dir`.
+  const deep = (check) => (f, m) => deepWhy(f, m, workspace, exists, (dir) => check(f, m, dir));
   // Node (`node`, `contract`): the error in the test file's own process, for an import in an overlaid test file;
-  // the resolved file absent at base and present at HEAD; that file exit 1 on the scaffold.
+  // the resolved file absent at base and present at HEAD (for workspace-deep, inside the package directory, as Node
+  // resolved it through the member's `exports` or its path); that file exit 1 on the scaffold.
   for (const id of ['node', 'contract']) {
     const s = suites[id];
     if (s?.exit !== 2) continue;
     const sc = scaffold?.suites?.[id];
+    const check = (f, m, dir = null) => {
+      if (!isRel(m.importer) || !over.has(m.importer)) return `${f}: the error is raised for an import in ${shown(m.importer)}, not in an overlaid test file`;
+      if (m.own_process !== true) return `${f}: the error is raised in a child process the test starts (own_process false), not in the test file's own process`;
+      if (!isRel(m.resolved)) return `${f}: ${shownSpec(m.specifier)} resolves to null (outside the worktree)`;
+      if (dir !== null && !m.resolved.startsWith(`${dir}/`)) return `${f}: ${m.specifier} resolves to ${m.resolved}, not inside the workspace package ${dir}`;
+      if (exists('base', m.resolved)) return `${f}: ${m.resolved} exists at base already`;
+      if (!exists('head', m.resolved)) return `${f}: ${m.resolved} does not exist at HEAD`;
+      return null;
+    };
     out[id] = judgeModuleFiles(id, s, {
-      check: (f, m) => {
-        if (!isRel(m.importer) || !over.has(m.importer)) return `${f}: the error is raised for an import in ${shown(m.importer)}, not in an overlaid test file`;
-        if (m.own_process !== true) return `${f}: the error is raised in a child process the test starts (own_process false), not in the test file's own process`;
-        if (!isRel(m.resolved)) return `${f}: ${shownSpec(m.specifier)} resolves to null (outside the worktree)`;
-        if (exists('base', m.resolved)) return `${f}: ${m.resolved} exists at base already`;
-        if (!exists('head', m.resolved)) return `${f}: ${m.resolved} does not exist at HEAD`;
-        return null;
-      },
+      check,
+      deep: deep(check),
       scaffold,
       scaffoldOk: (f) => {
         const e = sc?.files?.[f];
@@ -486,13 +588,15 @@ export function moduleRed(base, scaffold, overlaid, existsAt) {
   // and none at base; no unhandled error in the run (a missing or non-array `unhandled` is refused, specs/032 D7); the
   // file a failed assertion and no file-level error on the scaffold (its entry exit 1).
   if (ms?.exit === 2 && tools.logic?.exit === 2) {
+    const check = (f, m, dir = null) => {
+      if (!MS_LOGIC.test(f) || !over.has(f)) return `${f}: not an overlaid test/logic/**/*.test.ts file`;
+      if (m.importer !== f) return `${f}: the import error names ${shown(m.importer)} as importer, not the test file`;
+      return (dir !== null && insideWhy(f, m, dir)) || candidatesWhy(f, m, exists);
+    };
     out['mission-shell.logic'] = judgeModuleFiles('mission-shell logic', tools.logic, {
       pre: [unhandledWhy('logic', tools.logic)],
-      check: (f, m) => {
-        if (!MS_LOGIC.test(f) || !over.has(f)) return `${f}: not an overlaid test/logic/**/*.test.ts file`;
-        if (m.importer !== f) return `${f}: the import error names ${shown(m.importer)} as importer, not the test file`;
-        return candidatesWhy(f, m, exists);
-      },
+      check,
+      deep: deep(check),
       scaffold,
       scaffoldOk: (f) => {
         const e = sms?.tools?.logic?.files?.[f];
@@ -505,13 +609,15 @@ export function moduleRed(base, scaffold, overlaid, existsAt) {
   // `logic` or, for a `unit` test file, `unit` (specs/032 FR-018), or a svelte-check entry of exit 1 for it).
   if (ms?.exit === 2 && tools.svelte_check?.exit === 2) {
     const problems = list(tools.svelte_check.problems);
+    const check = (f, m, dir = null) => {
+      if (!f.startsWith(MS_TEST) || !over.has(f)) return `${f}: not an overlaid file under ${MS_TEST}`;
+      if (m.importer !== f) return `${f}: the diagnostic's importer ${shown(m.importer)} is not the file`;
+      return (dir !== null && insideWhy(f, m, dir)) || candidatesWhy(f, m, exists);
+    };
     out['mission-shell.svelte_check'] = judgeModuleFiles('mission-shell svelte_check', tools.svelte_check, {
       pre: [problems.length ? `tool-level problem(s): ${problems.map(String).join('; ')}` : null],
-      check: (f, m) => {
-        if (!f.startsWith(MS_TEST) || !over.has(f)) return `${f}: not an overlaid file under ${MS_TEST}`;
-        if (m.importer !== f) return `${f}: the diagnostic's importer ${shown(m.importer)} is not the file`;
-        return candidatesWhy(f, m, exists);
-      },
+      check,
+      deep: deep(check),
       scaffold,
       scaffoldOk: (f) => {
         if (sms?.exit !== 1) return `the scaffold run's mission-shell suite gave ${sms ? sms.exit : 'no result'}, not 1`;
@@ -531,6 +637,12 @@ export function moduleRed(base, scaffold, overlaid, existsAt) {
     if (s?.exit !== 2 || rec?.exit !== 2) continue;
     const label = `${t.suite} ${t.tool}`;
     const browser = s.browser;
+    const check = (f, m, dir = null) => {
+      if (!t.isTest(f) || !over.has(f)) return `${f}: not an overlaid ${t.kind} file`;
+      const importer = importerAt(m.importer, t.dir);
+      if (importer !== f) return `${f}: the import error names ${shown(importer)} as importer, not the test file`;
+      return (dir !== null && insideWhy(f, m, dir)) || candidatesWhy(f, m, exists);
+    };
     out[t.key] = judgeModuleFiles(label, rec, {
       pre: [
         causeWhy(rec),
@@ -539,12 +651,8 @@ export function moduleRed(base, scaffold, overlaid, existsAt) {
         unhandledWhy(t.tool, rec),
         rec.files === null || typeof rec.files !== 'object' || Array.isArray(rec.files) ? `${t.tool}.files is not an object in the result file` : null,
       ],
-      check: (f, m) => {
-        if (!t.isTest(f) || !over.has(f)) return `${f}: not an overlaid ${t.kind} file`;
-        const importer = importerAt(m.importer, t.dir);
-        if (importer !== f) return `${f}: the import error names ${shown(importer)} as importer, not the test file`;
-        return candidatesWhy(f, m, exists);
-      },
+      check,
+      deep: t.deep ? deep(check) : null,
       scaffold,
       scaffoldOk: (f) => {
         const e = scaffold?.suites?.[t.suite]?.tools?.[t.tool]?.files?.[f];
