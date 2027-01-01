@@ -217,5 +217,21 @@
         ]
       }
     ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "text copied from",
+    "overlays": [
+      {
+        "target": "contracts/spec-kit/fixtures/PROVENANCE.md",
+        "edits": [
+          {
+            "find": "<!-- no-copy gate-proof anchor: keep this line unchanged -->",
+            "replace": "<!-- no-copy gate-proof anchor: keep this line unchanged -->\n\n**The change script's new feature G** (step 4, a spec-only feature) mirrors no raw tree of its own. It is the directory the next `/speckit.specify` in `tasks-in-progress` would create, `specs/003-pantry-stock`, at the moment that command has written the stock spec template to its `spec.md` and nothing else (its step 3). Its `getDocumentContent` text is therefore the tree's own `.specify/templates/spec-template.md`."
+          }
+        ]
+      }
+    ]
   }
 ]

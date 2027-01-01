@@ -97,9 +97,16 @@ test('a clean copy passes: exit 0 and "validated <n> documents" with n > 0', (t)
 });
 
 test('zero examples: prints validated 0 documents and exits 2', (t) => {
+  // Since phase 3 the model fixtures and the change script are validated documents too, so a copy with no example
+  // still validates those: zero documents means none of the three. A copy without examples alone still fails.
   const root = scratch(t);
   rmSync(join(root, EXAMPLES), { recursive: true, force: true });
   mkdirSync(join(root, EXAMPLES), { recursive: true });
+  const some = cli(root);
+  assert.equal(some.code, 1, some.out);
+  assert.match(some.out, /the component Project has no example/);
+  rmSync(join(root, MODEL), { recursive: true, force: true });
+  rmSync(join(root, CHANGES), { force: true });
   const { code, out } = cli(root);
   assert.equal(code, 2, out);
   assert.match(out, /spec-kit-contract: validated 0 documents/);

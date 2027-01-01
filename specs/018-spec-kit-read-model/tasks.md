@@ -349,20 +349,20 @@ proves the rust plant. quickstart.md § 2, examples class.
 
 ### Red: tests first (one tests-only commit, then `red.sh 3 phase`)
 
-- [ ] T024 [US3] Scaffold: create `scripts/spec-kit-contract/no-copy.mjs` and `no-parse.mjs` with their signatures and
+- [X] T024 [US3] Scaffold: create `scripts/spec-kit-contract/no-copy.mjs` and `no-parse.mjs` with their signatures and
   no behaviour (no findings, exit 0), and an empty `contracts/spec-kit/fixtures/PROVENANCE.md` holding only the
   section headings of R11 and the anchor line of contracts/no-copy.md § Gate-proof plant. Commit alone, then run
   `.specify/extensions/story/scripts/scaffold.sh 3`.
-- [ ] T025 [P] [US3] Create `scripts/spec-kit-contract/no-copy.test.mjs` with every case of contracts/no-copy.md
+- [X] T025 [P] [US3] Create `scripts/spec-kit-contract/no-copy.test.mjs` with every case of contracts/no-copy.md
   § Tests: a scratch tree per case; name copy; body copy at ≥ 250 chars; stock checklist text not flagged; 199 chars
   not flagged; empty corpus and empty stock set exit 2. The file also imports `no-copy.mjs` directly (analysis U6).
   Serves FR-017.
-- [ ] T026 [P] [US3] Create `scripts/spec-kit-contract/no-parse.test.mjs` per R13 (FR-019). `no-parse` scans every
+- [X] T026 [P] [US3] Create `scripts/spec-kit-contract/no-parse.test.mjs` per R13 (FR-019). `no-parse` scans every
   tracked file **outside** `contracts/spec-kit/fixtures/raw/`, so it is not a third reader of the raw trees (analysis
   I3); a test asserts that it opens no file under that path. A seeded reference to the
   raw-tree path from a file outside the closed allow-list fails, and every allow-listed file passes. The file also
   imports `no-parse.mjs` directly (analysis U6).
-- [ ] T027 [US3] Extend `scripts/spec-kit-contract/coherence.test.mjs` and `derivation.test.mjs` with the step red
+- [X] T027 [US3] Extend `scripts/spec-kit-contract/coherence.test.mjs` and `derivation.test.mjs` with the step red
   cases of R10 (data-model.md § Coherence; contracts/client-port.md § Scripted sequence):
   - a partial replacement that breaks rule 4, rule 1 or rule 2;
   - a replacement the step's event does not cover (data-model.md "Reads a change covers");
@@ -372,7 +372,7 @@ proves the rust plant. quickstart.md § 2, examples class.
   - per R11, a situation that is not a complete view;
   - a change-script step that names an unknown situation or replacement file (research R10; analysis C7);
   - both rule-3 cases of data-model.md § Coherence (analysis C8).
-- [ ] T028 [US3] Extend `scripts/spec-kit-contract/wiring.test.mjs` to the full R10 `contract:check` form, with
+- [X] T028 [US3] Extend `scripts/spec-kit-contract/wiring.test.mjs` to the full R10 `contract:check` form, with
   no-copy and no-parse (analysis I4). Extend `scripts/spec-kit-contract/check.test.mjs` so it:
   - fails when a model file is missing from PROVENANCE.md's mapping table, or a mapping row names no model file
     (FR-015a), and when a US3 scenario-5 situation has no model directory (FR-018). PROVENANCE.md is a Studio file,
@@ -380,14 +380,14 @@ proves the rust plant. quickstart.md § 2, examples class.
   - fails on zero model fixtures;
   - fails on a `changes.yaml` step whose event breaks data-model.md `ChangeEvent.seq` (not +1 within the
     subscription, or not opening with `reset` `opened` at 1, R5).
-- [ ] T029 [US3] In `crates/studio-core/tests/spec_kit_wire.rs`, add the fixtures class: round-trip every document of
+- [X] T029 [US3] In `crates/studio-core/tests/spec_kit_wire.rs`, add the fixtures class: round-trip every document of
   `contracts/fixtures/spec-kit.fixtures.json`, with its count floor (SC-007, FR-005a).
-- [ ] T030 Commit T025 to T029 alone (`test(contract): …`, signed off), then run
+- [X] T030 Commit T025 to T029 alone (`test(contract): …`, signed off), then run
   `.specify/extensions/story/scripts/red.sh 3 phase`. It must report `red: true`.
 
 ### Green: implementation
 
-- [ ] T031 [US3] Generate the six raw trees outside the repository with Spec Kit 1.4.8, using exactly the R11
+- [X] T031 [US3] Generate the six raw trees outside the repository with Spec Kit 1.4.8, using exactly the R11
   command line (`specify init <name> --integration generic --integration-options="--commands-dir .agent-commands"
   --script sh --non-interactive --ignore-agent-tools`).
   - Run the stock commands from `.agent-commands/` with the fixed arguments R11 lists, one tree per situation of
@@ -397,7 +397,7 @@ proves the rust plant. quickstart.md § 2, examples class.
   - Copy the trees into `contracts/spec-kit/fixtures/raw/<situation>/`.
 
   No Studio record may be copied in (FR-017). Serves FR-015 and FR-016.
-- [ ] T032 [US3] Hand-author the contract-shaped model documents in `contracts/spec-kit/fixtures/model/<situation>/*.yaml`
+- [X] T032 [US3] Hand-author the contract-shaped model documents in `contracts/spec-kit/fixtures/model/<situation>/*.yaml`
   (each situation a complete view, rule 6), and the replacement documents in `model/<base>/steps/*.yaml`.
   - Each mirrors its raw tree. No script reads the raw trees (FR-015a, FR-019).
   - Include one truncated document: a `DocumentContent` with `truncated: true`, `text` cut at `DOCUMENT_TEXT_CAP`
@@ -407,13 +407,13 @@ proves the rust plant. quickstart.md § 2, examples class.
     edit E5 of R11. PROVENANCE.md's mapping row for it names that raw file and E5.
   - Write `contracts/spec-kit/read-model/changes.yaml` with the six steps of contracts/client-port.md § Scripted
     sequence, citing data-model.md `ChangeEvent.seq`, `ChangeEvent.kind` and `ResourceRef.type`.
-- [ ] T033 [US3] Complete `contracts/spec-kit/fixtures/PROVENANCE.md` with every item of R11 and quickstart.md § 4.
+- [X] T033 [US3] Complete `contracts/spec-kit/fixtures/PROVENANCE.md` with every item of R11 and quickstart.md § 4.
   Add the Spec Kit section to `NOTICE` (upstream, version, commit, paths, licence text from the pinned source).
   Serves FR-015 and FR-015a.
-- [ ] T034 [US3] Implement `scripts/spec-kit-contract/no-copy.mjs` (contracts/no-copy.md: root argument, tracked files
+- [X] T034 [US3] Implement `scripts/spec-kit-contract/no-copy.mjs` (contracts/no-copy.md: root argument, tracked files
   only, 200-char windows, stock-set exclusion, fail-closed exits) and `no-parse.mjs` (R13 allow-list). Serves FR-017
   and FR-019.
-- [ ] T035 [US3] Extend the scripts:
+- [X] T035 [US3] Extend the scripts:
   - `generate.mjs` writes `contracts/fixtures/spec-kit.fixtures.json` and `spec-kit.changes.json`, each with its
     count;
   - `check.mjs` validates the model fixtures and the steps;
@@ -422,8 +422,8 @@ proves the rust plant. quickstart.md § 2, examples class.
 
   Add `no-copy` and `no-parse` to `contract:check` in `package.json` (R10). Add `contracts/spec-kit/fixtures/raw/**`
   to the ESLint `ignores` in `eslint.config.mjs` (R14). Run `pnpm contract:generate`.
-- [ ] T036 [P] [US3] Update `README.md`: the `contracts/fixtures/` table gains the fixtures and changes JSON.
-- [ ] T037 [US3] Append plant 4 to `gates/plants/contract/plant.json`. It is the anchored body-copy edit of
+- [X] T036 [P] [US3] Update `README.md`: the `contracts/fixtures/` table gains the fixtures and changes JSON.
+- [X] T037 [US3] Append plant 4 to `gates/plants/contract/plant.json`. It is the anchored body-copy edit of
   contracts/no-copy.md § Gate-proof plant on `contracts/spec-kit/fixtures/PROVENANCE.md`, with `expectFailPattern`
   `text copied from`.
   - The anchor line exists from the phase-3 scaffold.

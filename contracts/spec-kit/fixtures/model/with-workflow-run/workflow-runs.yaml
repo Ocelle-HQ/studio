@@ -1,0 +1,13 @@
+op: listWorkflowRuns
+params: {}
+document:
+  schemaVersion: "0.1"
+  runs:
+    - id: 714c501f
+      workflow: speckit
+      state: failed
+      startedAt: 2027-01-01T07:04:20.640682+00:00
+      endedAt: 2027-01-01T07:04:20.686920+00:00
+      steps:
+        - id: specify
+          state: failed

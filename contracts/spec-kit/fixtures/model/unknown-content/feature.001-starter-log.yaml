@@ -1,0 +1,78 @@
+op: getFeature
+params:
+  featureId: 001-starter-log
+document:
+  schemaVersion: "0.1"
+  id: 001-starter-log
+  title:
+    state: known
+    value: "Feature Specification: Sourdough Starter Log"
+  path: specs/001-starter-log
+  stage:
+    state: known
+    value: tasked
+    evidence:
+      - kind: document-present
+        document: spec
+        path: specs/001-starter-log/spec.md
+      - kind: document-present
+        document: plan
+        path: specs/001-starter-log/plan.md
+      - kind: document-present
+        document: tasks
+        path: specs/001-starter-log/tasks.md
+      - kind: task-count
+        path: specs/001-starter-log/tasks.md
+        total: 10
+        checked: 0
+        unknownLines: 1
+      - kind: checklist-state
+        path: specs/001-starter-log/checklists/requirements.md
+        total: 16
+        checked: 16
+      - kind: unknown-content
+        path: specs/001-starter-log/handover.txt
+        rawKind: file
+      - kind: unknown-content
+        path: specs/001-starter-log/tasks.md
+        line: 44
+        rawKind: task-line
+  documentCount: 8
+  taskCount:
+    total: 10
+    checked: 0
+  documents:
+    - kind: checklist
+      path: specs/001-starter-log/checklists/requirements.md
+      size: 1787
+    - kind: data-model
+      path: specs/001-starter-log/data-model.md
+      size: 508
+    - kind: unknown
+      path: specs/001-starter-log/handover.txt
+      size: 56
+    - kind: plan
+      path: specs/001-starter-log/plan.md
+      size: 2264
+    - kind: quickstart
+      path: specs/001-starter-log/quickstart.md
+      size: 342
+    - kind: research
+      path: specs/001-starter-log/research.md
+      size: 300854
+    - kind: spec
+      path: specs/001-starter-log/spec.md
+      size: 2884
+    - kind: tasks
+      path: specs/001-starter-log/tasks.md
+      size: 2721
+  unknown:
+    - path: specs/001-starter-log/handover.txt
+      rawKind: file
+    - path: specs/001-starter-log/tasks.md
+      rawKind: task-line
+      line: 44
+  checklists:
+    - path: specs/001-starter-log/checklists/requirements.md
+      total: 16
+      checked: 16

@@ -1,0 +1,6 @@
+op: getTasks
+params:
+  featureId: 003-pantry-stock
+document:
+  schemaVersion: "0.1"
+  state: absent

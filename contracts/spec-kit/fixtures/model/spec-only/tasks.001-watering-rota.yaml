@@ -1,0 +1,6 @@
+op: getTasks
+params:
+  featureId: 001-watering-rota
+document:
+  schemaVersion: "0.1"
+  state: absent

@@ -100,6 +100,9 @@ export default tseslint.config(
       // The vendored @ocelle/* packages are upstream's built output, pinned byte for byte by vendor/ocelle/VENDOR.json
       // (#8). They are linted upstream; here they are checked by the hygiene gate's vendor-integrity rule instead.
       'vendor/**',
+      // The raw Spec Kit fixture trees are stock generated output, kept as evidence and read by nothing (research R13,
+      // R14); contracts/spec-kit/fixtures/PROVENANCE.md records them.
+      'contracts/spec-kit/fixtures/raw/**',
       // Exception E-05: openapi-typescript emits `unknown & unknown`, which the type rules reject; gate contract C2
       // regenerates and byte-compares this one file, so it is ignored by exact path and nothing else.
       'packages/mission-ui/src/contract/types.generated.ts',

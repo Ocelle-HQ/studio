@@ -275,7 +275,8 @@ dependency is pinned exactly (`=x.y.z`) in `[workspace.dependencies]`, and `Carg
 
 `contracts/fixtures/` holds two sets of JSON files. The `mission-status.*` files are derived only from the pinned
 contract under `contracts/spec-kitty/`; the `spec-kit.*` files are generated from Studio's own Spec Kit read model under
-`contracts/spec-kit/read-model/` (`contracts/spec-kit/README.md`):
+`contracts/spec-kit/read-model/` and its model fixtures under `contracts/spec-kit/fixtures/model/`
+(`contracts/spec-kit/README.md`):
 
 | File | Source | Content |
 |---|---|---|
@@ -286,6 +287,8 @@ contract under `contracts/spec-kitty/`; the `spec-kit.*` files are generated fro
 | `spec-kit.openapi.json` | generated | the Spec Kit read model with every `$ref` inlined, and its count of component schemas under `x-count` |
 | `spec-kit.examples.json` | generated | every Spec Kit example, keyed `<Schema>.<name>`, with their `count` |
 | `spec-kit.routes.json` | generated | one entry per Spec Kit operation: path, kind, success schema and the refusal statuses per schema, with their `count` |
+| `spec-kit.fixtures.json` | generated | the Spec Kit model fixtures, one complete view per situation and the change script's replacement reads, with their `count` |
+| `spec-kit.changes.json` | generated | the Spec Kit stub's scripted change sequence: its base situation and steps, with their `count` |
 
 Never edit the generated files by hand: run `pnpm contract:generate`. `Gate: contract` fails when they are stale,
 checks `examples.json` against an independent parse of the YAML, and validates every item of `changes.json` against the

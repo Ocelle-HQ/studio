@@ -1,0 +1,91 @@
+op: getTasks
+params:
+  featureId: 001-starter-log
+document:
+  schemaVersion: "0.1"
+  state: present
+  path: specs/001-starter-log/tasks.md
+  groups:
+    - title: ""
+      line: 1
+      tasks: []
+    - title: "Tasks: Sourdough Starter Log"
+      line: 6
+      tasks: []
+    - title: "Format: `[ID] [P?] [Story] Description`"
+      line: 16
+      tasks: []
+    - title: "Phase 1: Setup (Shared Infrastructure)"
+      line: 21
+      tasks:
+        - line: 23
+          checked: false
+          text: Create the Vite project with TypeScript in the repository root
+          id: T001
+        - line: 24
+          checked: false
+          text: "Add the service worker `src/sw.ts` that caches the built files (research.md: working offline)"
+          id: T002
+          parallel: true
+    - title: "Phase 2: Foundational (Blocking Prerequisites)"
+      line: 28
+      tasks:
+        - line: 30
+          checked: false
+          text: Open the IndexedDB database with the `starters` and `feedings` stores in `src/store.ts` (data-model.md Starter, Feeding)
+          id: T003
+        - line: 31
+          checked: false
+          text: Add starter creation and retiring in `src/store.ts` (data-model.md Starter.name, Starter.intervalHours)
+          id: T004
+    - title: "Phase 3: User Story 1 - Record a feeding (Priority: P1) 🎯 MVP"
+      line: 37
+      tasks:
+        - line: 43
+          checked: false
+          text: Save a feeding with the device time in `src/store.ts` (data-model.md Feeding.fedAt)
+          id: T005
+          story: US1
+        - line: 45
+          checked: false
+          text: "Add the five-minute undo in `src/ui/feed-form.ts` (research.md: undo)"
+          id: T007
+          story: US1
+    - title: "Phase 4: User Story 2 - See which starters need feeding (Priority: P2)"
+      line: 51
+      tasks:
+        - line: 57
+          checked: false
+          text: "Compute the time since the last feeding and the due flag in `src/due.ts` (data-model.md Derived: due)"
+          id: T008
+          story: US2
+        - line: 58
+          checked: false
+          text: Render the sorted list with due markers in `src/ui/list.ts`
+          id: T009
+          story: US2
+    - title: "Phase 5: Polish & Cross-Cutting Concerns"
+      line: 62
+      tasks:
+        - line: 64
+          checked: false
+          text: Write `tests/store.test.ts` and `tests/due.test.ts`
+          id: T010
+          parallel: true
+        - line: 65
+          checked: false
+          text: Check the touch target sizes on the kitchen tablet and run quickstart.md
+          id: T011
+    - title: Dependencies & Execution Order
+      line: 69
+      tasks: []
+    - title: Parallel Example
+      line: 73
+      tasks: []
+    - title: Implementation Strategy
+      line: 79
+      tasks: []
+  unknown:
+    - path: specs/001-starter-log/tasks.md
+      rawKind: task-line
+      line: 44

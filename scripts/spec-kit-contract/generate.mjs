@@ -1,5 +1,6 @@
 // pnpm contract:generate (Spec Kit part): generate the frontend types, the runtime constants and the JSON files of
-// contracts/fixtures/ from the Studio-owned Spec Kit read model in contracts/spec-kit/read-model/ (research R10, R17).
+// contracts/fixtures/ from the Studio-owned Spec Kit read model in contracts/spec-kit/read-model/ and the hand-authored
+// model fixtures in contracts/spec-kit/fixtures/model/ (research R10, R11, R17). It never reads a raw tree.
 // Exports the pure generators too: check.mjs regenerates in memory and byte-compares. This directory shares no code
 // with scripts/contract/ (the vendored spec-kitty tooling, FR-008).
 //   node scripts/spec-kit-contract/generate.mjs [--root <dir>]
@@ -21,7 +22,17 @@ export const SPEC_KIT_LAYOUT = Object.freeze({
   examples: 'contracts/spec-kit/read-model/examples',
   derivation: 'contracts/spec-kit/read-model/stage-derivation.yaml',
   changelog: 'contracts/spec-kit/read-model/CHANGELOG.md',
+  changes: 'contracts/spec-kit/read-model/changes.yaml',
+  fixtures: 'contracts/spec-kit/fixtures',
+  model: 'contracts/spec-kit/fixtures/model',
+  provenance: 'contracts/spec-kit/fixtures/PROVENANCE.md',
 });
+
+/** The fixture situations of US3 scenario 5 (FR-018, research R11): one model directory each. */
+export const FIXTURE_SITUATIONS = Object.freeze(['empty-project', 'spec-only', 'tasks-in-progress', 'with-checklists', 'with-workflow-run', 'unknown-content']);
+
+/** The directory, under a situation's model directory, of the change script's replacement documents (R11). */
+export const STEPS_DIR = 'steps';
 
 /** The generated files, relative to the repository root. */
 export const SPEC_KIT_FILES = Object.freeze({
@@ -30,6 +41,8 @@ export const SPEC_KIT_FILES = Object.freeze({
   routes: 'contracts/fixtures/spec-kit.routes.json',
   types: 'packages/mission-ui/src/contract/spec-kit.types.generated.ts',
   constants: 'packages/mission-shell/src/contract/spec-kit.generated.ts',
+  fixtures: 'contracts/fixtures/spec-kit.fixtures.json',
+  changes: 'contracts/fixtures/spec-kit.changes.json',
 });
 
 /** The top-level `x-` key of the bundle that carries its count of component schemas (R9 zero floor). */
@@ -54,6 +67,50 @@ export function loadExamples(root = ROOT) {
     out[key] = { schema: key.split('.')[0], file, value: parse(readFileSync(join(dir, name), 'utf8')) };
   }
   return out;
+}
+
+const yamlFiles = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith('.yaml')).map((e) => e.name).sort(byCodeUnit) : []);
+
+/**
+ * The hand-authored model fixtures (research R11), parsed: `{ situations: { <name>: [{ file, op, params, document }] },
+ * replacements: { <situation>/<stem>: { file, op, params, document } } }`. A situation is a directory of
+ * contracts/spec-kit/fixtures/model/ and its reads are its *.yaml files; its steps/*.yaml files are the change script's
+ * replacement documents. Each file is one read: `{ op, params, document }`. Nothing here reads a raw tree.
+ */
+export function loadModel(root = ROOT) {
+  const dir = join(root, SPEC_KIT_LAYOUT.model);
+  const situations = {};
+  const replacements = {};
+  if (!existsSync(dir)) return { situations, replacements };
+  const load = (rel) => ({ file: rel, ...parse(readFileSync(join(root, rel), 'utf8')) });
+  for (const name of readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(byCodeUnit)) {
+    const base = `${SPEC_KIT_LAYOUT.model}/${name}`;
+    situations[name] = yamlFiles(join(root, base)).map((f) => load(`${base}/${f}`));
+    for (const f of yamlFiles(join(root, base, STEPS_DIR))) replacements[`${name}/${f.slice(0, -'.yaml'.length)}`] = load(`${base}/${STEPS_DIR}/${f}`);
+  }
+  return { situations, replacements };
+}
+
+const readOf = ({ op, params, document }) => ({ op, params, document });
+
+/** spec-kit.fixtures.json: `{ count, situations, replacements }`, each read `{ op, params, document }` (research R11). */
+export function buildFixturesDoc(model) {
+  const situations = Object.fromEntries(Object.entries(model.situations).map(([name, reads]) => [name, reads.map(readOf)]));
+  const replacements = Object.fromEntries(Object.entries(model.replacements).map(([id, r]) => [id, readOf(r)]));
+  const count = Object.values(situations).reduce((n, reads) => n + reads.length, 0) + Object.keys(replacements).length;
+  return { count, situations, replacements };
+}
+
+/** changes.yaml, parsed, or null when it does not exist. */
+export function loadChanges(root = ROOT) {
+  const file = join(root, SPEC_KIT_LAYOUT.changes);
+  return existsSync(file) ? parse(readFileSync(file, 'utf8')) : null;
+}
+
+/** spec-kit.changes.json: the script envelope of contracts/client-port.md, `{ count, base, steps }`. */
+export function buildChangesDoc(script) {
+  const steps = Array.isArray(script?.steps) ? script.steps : [];
+  return { count: steps.length, base: script?.base ?? null, steps };
 }
 
 /** A digest over openapi.yaml and schemas/*.yaml: the cache key of the bundle and the types (not of the examples). */
@@ -230,6 +287,8 @@ export async function generateSources(root = ROOT) {
     [SPEC_KIT_FILES.routes]: jsonText(buildRoutesDoc(openapi)),
     [SPEC_KIT_FILES.types]: await generateTypesSource(root),
     [SPEC_KIT_FILES.constants]: await generateConstantsSource(root),
+    [SPEC_KIT_FILES.fixtures]: jsonText(buildFixturesDoc(loadModel(root))),
+    [SPEC_KIT_FILES.changes]: jsonText(buildChangesDoc(loadChanges(root))),
   };
 }
 

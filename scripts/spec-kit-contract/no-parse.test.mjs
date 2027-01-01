@@ -164,7 +164,9 @@ test('the real checkout passes with the six raw trees, and no raw-tree file is o
 });
 
 test('as a command: exit 1 on a seeded reference, exit 0 on the clean tree', (t) => {
-  const env = gitEnv();
+  // process.env spread, so NODE_OPTIONS (the story runner's hook) reaches the child; the GIT_* variables are dropped.
+  const env = { ...process.env };
+  for (const k of Object.keys(env)) if (k.startsWith('GIT_')) delete env[k];
   delete env.NODE_TEST_CONTEXT;
   const run = (root) => spawnSync(process.execPath, [CLI, root], { encoding: 'utf8', env });
   const seeded = run(scratch(t, { 'docs/reader.md': `${FRAGMENT}\n` }));

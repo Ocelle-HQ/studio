@@ -1,0 +1,30 @@
+op: listDocuments
+params:
+  featureId: 001-loan-renewals
+document:
+  schemaVersion: "0.1"
+  documents:
+    - kind: checklist
+      path: specs/001-loan-renewals/checklists/accessibility.md
+      size: 2174
+    - kind: checklist
+      path: specs/001-loan-renewals/checklists/requirements.md
+      size: 1874
+    - kind: contract
+      path: specs/001-loan-renewals/contracts/my-loans-page.md
+      size: 581
+    - kind: data-model
+      path: specs/001-loan-renewals/data-model.md
+      size: 521
+    - kind: plan
+      path: specs/001-loan-renewals/plan.md
+      size: 2434
+    - kind: quickstart
+      path: specs/001-loan-renewals/quickstart.md
+      size: 478
+    - kind: research
+      path: specs/001-loan-renewals/research.md
+      size: 981
+    - kind: spec
+      path: specs/001-loan-renewals/spec.md
+      size: 3377

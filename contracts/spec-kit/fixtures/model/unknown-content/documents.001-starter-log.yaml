@@ -1,0 +1,30 @@
+op: listDocuments
+params:
+  featureId: 001-starter-log
+document:
+  schemaVersion: "0.1"
+  documents:
+    - kind: checklist
+      path: specs/001-starter-log/checklists/requirements.md
+      size: 1787
+    - kind: data-model
+      path: specs/001-starter-log/data-model.md
+      size: 508
+    - kind: unknown
+      path: specs/001-starter-log/handover.txt
+      size: 56
+    - kind: plan
+      path: specs/001-starter-log/plan.md
+      size: 2264
+    - kind: quickstart
+      path: specs/001-starter-log/quickstart.md
+      size: 342
+    - kind: research
+      path: specs/001-starter-log/research.md
+      size: 300854
+    - kind: spec
+      path: specs/001-starter-log/spec.md
+      size: 2884
+    - kind: tasks
+      path: specs/001-starter-log/tasks.md
+      size: 2721

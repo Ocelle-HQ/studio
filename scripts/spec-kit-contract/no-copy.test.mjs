@@ -73,7 +73,9 @@ function scratch(t, files = {}) {
 }
 
 function cli(root) {
-  const env = gitEnv();
+  // process.env spread, so NODE_OPTIONS (the story runner's hook) reaches the child; the GIT_* variables are dropped.
+  const env = { ...process.env };
+  for (const k of Object.keys(env)) if (k.startsWith('GIT_')) delete env[k];
   delete env.NODE_TEST_CONTEXT;
   const r = spawnSync(process.execPath, [CLI, root], { encoding: 'utf8', env });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };

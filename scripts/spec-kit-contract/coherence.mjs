@@ -1,9 +1,12 @@
 // The coherence check (data-model.md § Coherence): the documents of one view describe one project. A view is
 // `{ file, reads: [{ op, params, document }] }`: the documents a stub serves at one moment. Rules 1 to 4 and 6 hold
-// across the reads of a view; rule 5 holds per document. In phase 1 the contract check applies rule 5 to the examples;
-// the fixtures and the change script's views join in phase 3. Pure functions; no I/O.
+// across the reads of a view; rule 5 holds per document. The contract check applies rule 5 to the examples, all six
+// rules to every situation of the model fixtures, and, for the change script (contracts/client-port.md § Scripted
+// sequence), the step coverage and rules 1 to 4, 6 and the derivation invariants to the view after every step. Pure
+// functions; no I/O.
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { derivationProblems } from './derivation.mjs';
 
 /** The `UnknownValue` reasons each field allows (data-model.md § Project, research R6). */
 export const UNKNOWN_REASONS = Object.freeze({
@@ -163,6 +166,163 @@ export function coherenceProblems(view, options = {}) {
   if (rules.has(4)) out.push(...rule4(ix, file));
   if (rules.has(5)) out.push(...rule5(view));
   if (rules.has(6)) out.push(...rule6(ix, file));
+  return out;
+}
+
+// ---- situations and the change script ----------------------------------------------------------------------------
+const readKey = (op, params) => {
+  const { featureId, path } = paramsOf(params);
+  return [op, featureId ?? '', path ?? ''].join('\0');
+};
+
+/**
+ * Every situation of a fixtures document `{ situations: { <name>: [read] } }` as a view: rules 1 to 6, and no read
+ * served twice. A situation's file is `<dir>/<name>`.
+ */
+export function situationProblems(fixtures, { dir = '' } = {}) {
+  const out = [];
+  for (const [name, reads] of Object.entries(fixtures?.situations ?? {})) {
+    const file = dir ? `${dir}/${name}` : name;
+    const seen = new Set();
+    for (const r of reads ?? []) {
+      const key = readKey(r.op, r.params);
+      if (seen.has(key)) out.push({ check: 'coherence', rule: 'duplicate-read', file, featureId: paramsOf(r.params).featureId ?? null, message: `${file}: the read ${describeRead(r.op, r.params)} is served twice` });
+      seen.add(key);
+    }
+    out.push(...coherenceProblems({ file, reads: reads ?? [] }));
+  }
+  return out;
+}
+
+/** The derivation invariants over every getFeature document (1 to 8) and listFeatures summary (1 to 3, 7) of a view. */
+export function viewDerivationProblems(view, context = {}) {
+  const file = view.file ?? '';
+  const out = [];
+  for (const r of view.reads ?? []) {
+    if (r.op === 'getFeature') out.push(...derivationProblems(r.document, { ...context, file }));
+    if (r.op === 'listFeatures') for (const f of r.document?.features ?? []) out.push(...derivationProblems(f, { ...context, file, summary: true }));
+  }
+  return out;
+}
+
+/** The feature ids of a view's listFeatures, and its listDocuments paths per feature. */
+function listing(reads) {
+  const features = new Set();
+  const documents = new Map();
+  for (const r of reads) {
+    if (r.op === 'listFeatures') for (const f of r.document?.features ?? []) features.add(f.id);
+    if (r.op === 'listDocuments') documents.set(paramsOf(r.params).featureId, new Set((r.document?.documents ?? []).map((d) => d.path)));
+  }
+  return { features, documents };
+}
+
+const symmetricDifference = (a = new Set(), b = new Set()) => new Set([...a, ...b].filter((x) => a.has(x) !== b.has(x)));
+
+/** The features a workflow-runs change names: those of every run added, removed or changed between two views. */
+function changedRunFeatures(before, after) {
+  const runs = (reads) => new Map((reads.find((r) => r.op === 'listWorkflowRuns')?.document?.runs ?? []).map((run) => [run.id, run]));
+  const a = runs(before);
+  const b = runs(after);
+  const out = new Set();
+  for (const id of new Set([...a.keys(), ...b.keys()])) {
+    if (isDeepStrictEqual(a.get(id), b.get(id))) continue;
+    for (const run of [a.get(id), b.get(id)]) if (run?.featureId) out.add(run.featureId);
+  }
+  return out;
+}
+
+/**
+ * Whether a `changed` event covers a read (data-model.md § Change stream, Reads a change covers), given the views
+ * before and after the step: an added or removed feature or document is read from their difference.
+ */
+function covers(event, read, before, after) {
+  const { featureId, path } = paramsOf(read.params);
+  const resource = event.resource ?? {};
+  const F = resource.featureId;
+  const was = listing(before);
+  const now = listing(after);
+  const documentsCover = (id) =>
+    (read.op === 'listDocuments' && featureId === id) ||
+    (read.op === 'getFeature' && featureId === id) ||
+    read.op === 'listFeatures' ||
+    (read.op === 'getDocumentContent' && featureId === id && symmetricDifference(was.documents.get(id), now.documents.get(id)).has(path));
+  const tasksCover = (id) => (read.op === 'getTasks' && featureId === id) || (read.op === 'getFeature' && featureId === id) || read.op === 'listFeatures';
+  switch (resource.type) {
+    case 'project':
+      return read.op === 'getProject';
+    case 'feature-list':
+      return read.op === 'listFeatures' || read.op === 'getProject' || (featureId !== undefined && symmetricDifference(was.features, now.features).has(featureId));
+    case 'feature':
+      return (read.op === 'getFeature' && featureId === F) || read.op === 'listFeatures';
+    case 'documents':
+      return documentsCover(F);
+    case 'document':
+      return (read.op === 'getDocumentContent' && featureId === F && path === resource.path) || documentsCover(F) || tasksCover(F);
+    case 'tasks':
+      return tasksCover(F);
+    case 'workflow-runs': {
+      const named = changedRunFeatures(before, after);
+      return read.op === 'listWorkflowRuns' || ((read.op === 'getFeature' || read.op === 'listFeatures') && (read.op === 'listFeatures' ? named.size > 0 : named.has(featureId)));
+    }
+    default:
+      return false;
+  }
+}
+
+const describeEvent = (event) => (event?.kind === 'reset' ? `reset ${event.reason}` : `changed ${event?.resource?.type}${event?.resource?.featureId ? ` ${event.resource.featureId}` : ''}`);
+
+/** The reads of `reads` with each replacement read put in place of the read it replaces, or added. */
+export function applyReplacements(reads, replacements) {
+  const out = [...reads];
+  for (const rep of replacements) {
+    const key = readKey(rep.op, rep.params);
+    const at = out.findIndex((r) => readKey(r.op, r.params) === key);
+    const read = { op: rep.op, params: rep.params, document: rep.document };
+    if (at >= 0) out[at] = read;
+    else out.push(read);
+  }
+  return out;
+}
+
+/**
+ * The change script's checks (data-model.md § Coherence, The change script's steps): `script` is `{ base, steps:
+ * [{ event, replace }] }`, `fixtures` is `{ situations, replacements }`. The base and every replacement id must exist;
+ * every replacement's read must be one its step's event covers (a reset carries none); and the view after every step
+ * (the base situation with the replacements of every step so far) must satisfy rules 1 to 4, rule 6 and the derivation
+ * invariants. Each problem of a step carries its `seq` and names it.
+ */
+export function scriptProblems(script, fixtures, { file = '', table } = {}) {
+  const out = [];
+  const base = script?.base;
+  const reads = fixtures?.situations?.[base];
+  if (!Array.isArray(reads)) {
+    out.push({ check: 'coherence', rule: 'script-reference', file, featureId: null, message: `${file}: the base situation ${base} is not a situation of the fixtures` });
+    return out;
+  }
+  let view = reads;
+  for (const step of script.steps ?? []) {
+    const event = step?.event ?? {};
+    const seq = event.seq;
+    const where = `${file}: step seq ${seq}`;
+    const stepProblem = (rule, featureId, text) => ({ check: 'coherence', rule, file, seq, featureId: featureId ?? null, message: `${where}: ${text}` });
+    const replacements = [];
+    for (const id of step?.replace ?? []) {
+      const rep = fixtures?.replacements?.[id];
+      if (!rep) out.push(stepProblem('script-reference', null, `the replacement ${id} is not a replacement of the fixtures`));
+      else replacements.push({ id, ...rep });
+    }
+    const after = applyReplacements(view, replacements);
+    for (const rep of replacements) {
+      const covered = event.kind === 'changed' && covers(event, rep, view, after);
+      if (!covered) {
+        out.push(stepProblem('coverage', paramsOf(rep.params).featureId, `the replacement ${rep.id} (${describeRead(rep.op, rep.params)}) is a read the event ${describeEvent(event)} does not cover`));
+      }
+    }
+    view = after;
+    const viewFile = `${file}: base ${base}, step seq ${seq}`;
+    const inView = [...coherenceProblems({ file: viewFile, reads: view }, { rules: [1, 2, 3, 4, 6] }), ...viewDerivationProblems({ file: viewFile, reads: view }, { table })];
+    for (const p of inView) out.push({ ...p, file, seq });
+  }
   return out;
 }
 

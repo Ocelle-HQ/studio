@@ -32,9 +32,9 @@ test('the vendored tooling never resolves contracts/spec-kit/, and the Spec Kit 
   const users = scripts.filter(({ text }) => text.includes('LAYOUT.typesDir')).map(({ f }) => f);
   assert.deepEqual(users, ['update.mjs']);
   // The Spec Kit sources lie under contracts/spec-kit/ and its outputs are not vendored files.
-  assert.deepEqual(Object.keys(SPEC_KIT_LAYOUT).sort(), ['changelog', 'contract', 'derivation', 'examples', 'openapi', 'schemas']);
+  assert.deepEqual(Object.keys(SPEC_KIT_LAYOUT).sort(), ['changelog', 'changes', 'contract', 'derivation', 'examples', 'fixtures', 'model', 'openapi', 'provenance', 'schemas']);
   for (const [key, path] of Object.entries(SPEC_KIT_LAYOUT)) assert.ok(under(path, SPEC_KIT), `${key}: ${path}`);
-  assert.deepEqual(Object.keys(SPEC_KIT_FILES).sort(), ['bundle', 'constants', 'examples', 'routes', 'types']);
+  assert.deepEqual(Object.keys(SPEC_KIT_FILES).sort(), ['bundle', 'changes', 'constants', 'examples', 'fixtures', 'routes', 'types']);
   const vendored = new Set(Object.values(LAYOUT));
   for (const [key, path] of Object.entries(SPEC_KIT_FILES)) {
     assert.ok(!vendored.has(path), `${key}: ${path} is a LAYOUT path`);

@@ -1,0 +1,12 @@
+op: getDocumentContent
+params:
+  featureId: 001-starter-log
+  path: specs/001-starter-log/handover.txt
+document:
+  schemaVersion: "0.1"
+  encoding: utf-8
+  path: specs/001-starter-log/handover.txt
+  size: 56
+  truncated: false
+  text: |
+    Night shift: the rye starter moved to the second shelf.
