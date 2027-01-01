@@ -153,6 +153,47 @@ test('the Sonar wildcard matcher follows SonarQube semantics', () => {
   for (const [p, path] of no) assert.equal(sonarMatch(p, path), false, `${p} should not match ${path}`);
 });
 
+// Review round 1, R1-01: a Java-properties reader (which Sonar uses) ends a key at the first unescaped `=`, `:` or
+// whitespace and undoes backslash escapes in it, so every one of these lines sets the key on the left.
+const KEY_SYNTAX_CASES = [
+  ['sonar.exclusions=**/src/**', 'sonar.exclusions', '**/src/**'],
+  ['sonar.exclusions: **/src/**', 'sonar.exclusions', '**/src/**'],
+  ['  sonar.exclusions  =  **/src/**', 'sonar.exclusions', '**/src/**'],
+  ['sonar.exclusions **/src/**', 'sonar.exclusions', '**/src/**'],
+  ['sonar.exclusions\t**/src/**', 'sonar.exclusions', '**/src/**'],
+  ['sonar.exclusions \t = **/src/**', 'sonar.exclusions', '**/src/**'],
+  ['sonar.exclusions', 'sonar.exclusions', ''],
+  ['sonar\\.exclusions=**/src/**', 'sonar.exclusions', '**/src/**'],
+  ['sonar\\.exclusions **/src/**', 'sonar.exclusions', '**/src/**'],
+  ['sonar\\u002eexclusions=**/src/**', 'sonar.exclusions', '**/src/**'],
+  ['so\\\n  nar.exclusions=**/src/**', 'sonar.exclusions', '**/src/**'],
+  ['sonar.exclusions = = x', 'sonar.exclusions', '= x'],
+  ['a\\=b=c', 'a=b', 'c'],
+  ['a\\:b:c', 'a:b', 'c'],
+  ['a\\ b = c', 'a b', 'c'],
+];
+
+test('the properties reader follows the Java-properties key rules', () => {
+  const wrong = [];
+  for (const [text, key, value] of KEY_SYNTAX_CASES) {
+    const entries = readProperties(text);
+    const got = entries.map((e) => [e.key, e.value]);
+    if (JSON.stringify(got) !== JSON.stringify([[key, value]])) {
+      wrong.push(`${JSON.stringify(text)} read as ${JSON.stringify(got)}, expected ${JSON.stringify([[key, value]])}`);
+    }
+  }
+  assert.deepEqual(wrong, [], `lines the reader gets wrong:\n${wrong.join('\n')}`);
+});
+
+test('a second sonar.exclusions entry in any key syntax is counted', () => {
+  const added = ['sonar.exclusions **/src/**', 'sonar\\.exclusions=**/src/**', 'sonar.exclusions\t**/src/**'];
+  const uncounted = added.filter((line) => {
+    const entries = readProperties(`${propertiesText()}\n${line}\n`).filter((e) => e.key === 'sonar.exclusions');
+    return entries.length !== exclusionEntries().length + 1;
+  });
+  assert.deepEqual(uncounted, [], `appended sonar.exclusions entries the reader misses: ${uncounted.join(', ')}`);
+});
+
 test('sonar.cpd.exclusions of 006 D3 is unchanged', () => {
   const hits = propertiesText().split(/\r?\n/).filter((l) => l === CPD_LINE);
   assert.equal(hits.length, 1, `${PROPERTIES} must hold "${CPD_LINE}" exactly once`);
