@@ -5,9 +5,11 @@
 // next render. So a press in the same moment as a change is judged, and sends its facts, as the person saw them.
 import type {
   Detail,
+  FieldProblem,
   FocusTarget,
   ItemKind,
   ProposalDetail,
+  QuestionDetail,
   Refusal,
   Result,
   RuleDetail,
@@ -17,9 +19,11 @@ import type {
   RuleVersion,
   Sent,
   Session,
+  Snapshot,
   Subject,
 } from '../types.ts';
 import type { Item } from './differences.ts';
+import type { FormEvent } from './form.ts';
 
 /** What the host supplies. */
 export interface ScreenData {
@@ -40,8 +44,16 @@ export type Action =
   | 'ask-public'
   /** The same words in the public-projects modal: the yes. */
   | 'give-to-public'
-  /** "Write it as a new rule". Phase 5 connects it to the form; until then this does nothing. */
+  /** "Write it as a new rule". It is offered like an answer; the event `open-form` does it. */
   | 'write-new'
+  | 'answer-yes'
+  | 'answer-no'
+  | 'save'
+  /** "Save it anyway", after the check for hidden characters. */
+  | 'save-anyway'
+  /** "Save without the public project". */
+  | 'save-without'
+  | 'check-save'
   | 'back'
   | 'go-on'
   | 'read-again'
@@ -59,8 +71,9 @@ export type SessionEvent =
   | { is: 'open-item'; kind: ItemKind; id: string }
   /** `message`: the number of the result whose message is closed or opened. */
   | { is: 'press'; action: Action; message?: number }
-  /** Escape or the close button of the modal, and "Private projects only" and "Not now". */
-  | { is: 'close' };
+  /** Escape or the close button of the modal, "Cancel", "Private projects only" and "Not now". */
+  | { is: 'close' }
+  | FormEvent;
 
 export interface OfRule extends Item {
   rule: string | null;
@@ -77,6 +90,20 @@ export interface Followed extends Sent {
   rule: string | null;
   /** Whether public projects lost a version with it (FR-040). */
   takenAway: boolean;
+  /** For an answer to a question: whether it was a yes. Undefined if it was not sent here. */
+  yes?: boolean;
+}
+
+/** What belongs to a draft and to nothing that is saved. */
+export interface OfForm {
+  /** The item that the change started from, or the newer version that a refusal named. Null for a new rule, and if it is not known. */
+  base: Item | null;
+  /** What is wrong with the fields. */
+  problems: FieldProblem[];
+  /** "Check if it was saved" was pressed, and there is no result yet. */
+  isChecking: boolean;
+  /** What the person went on with when the form was left for another one. */
+  agreed: Snapshot | null;
 }
 
 /** A settled result that still decides. */
@@ -102,6 +129,8 @@ export interface ScreenSession extends Session {
   status: RulesStatus | null;
   waitingFor: Record<string, Followed>;
   standing: Record<string, Standing>;
+  /** By the subject of a form; there is one for each draft. */
+  forms: Record<string, OfForm>;
   /** Whether there was a `view` already: results that come with the first one were there before the screen. */
   isStarted: boolean;
   /** The tiles of the chosen tab, in the order on the page. */
@@ -127,7 +156,7 @@ export interface ScreenSession extends Session {
   /** The version of the public-projects modal, for as long as it has no details. */
   given: RuleVersion | null;
   /** The newest content that the open modal showed, for showing only: no answer may read it. */
-  last: ProposalDetail | RuleDetail | null;
+  last: ProposalDetail | RuleDetail | QuestionDetail | null;
 }
 
 export interface Step {
@@ -156,6 +185,7 @@ export function createSession(): ScreenSession {
     later: [],
     opener: null,
     status: null,
+    forms: {},
     isStarted: false,
     tiles: [],
     around: [],
@@ -198,28 +228,34 @@ export function openItem({ modal }: Pick<ScreenSession, 'modal'>): Item | null {
   return modal?.is === 'public' ? { kind: 'rule', id: modal.version } : null;
 }
 
-/** The result that stands for the open item. */
+/** The subject of the answers in the open modal: its item, or the form. */
+export const openSubject = ({ modal }: Pick<ScreenSession, 'modal'>): Subject | null => (modal?.is === 'form' ? { kind: 'form', rule: modal.rule } : openItem({ modal }));
+
+/** The result that stands for the open item or form. */
 export function standingOf(session: Pick<ScreenSession, 'modal' | 'standing'>): Standing | null {
-  const item = openItem(session);
-  return item === null ? null : (session.standing[keyOf(item)] ?? null);
+  const subject = openSubject(session);
+  return subject === null ? null : (session.standing[keyOf(subject)] ?? null);
 }
 
 /** The tabs and the messages are on the screen, with no modal before them. */
 export const hasTabs = ({ modal, status }: ScreenSession): boolean => modal === null && status === 'ready';
 
-/** The refusal of a result, by what the screen does with it: a reason that it does not know is the general one. */
-export function refusalOf({ outcome }: Result): Refusal | null {
+/** The refusal of a result, by what the screen does with it: a reason that it does not know, or that does not fit, is the general one. */
+export function refusalOf({ outcome, subject }: Result): Refusal | null {
   if (outcome.is !== 'refused') return null;
   const { refusal } = outcome;
-  return KNOWN_REFUSALS.has(refusal.why) ? refusal : { why: 'something-else' };
+  const fits = subject.kind === 'form' ? !NOT_A_SAVE.has(refusal.why) : subject.kind !== 'question' || OF_QUESTION.has(refusal.why);
+  return KNOWN_REFUSALS.has(refusal.why) && fits ? refusal : { why: 'something-else' };
 }
 
 const KNOWN_REFUSALS: ReadonlySet<Refusal['why']> = new Set([
   'answered', 'question-answered', 'newer-version', 'record-changed', 'rule-ended', 'replaced-not-in-force', 'reach', 'separate-yes', 'wait',
 ]);
+const NOT_A_SAVE: ReadonlySet<Refusal['why']> = new Set(['answered', 'question-answered', 'record-changed']);
+const OF_QUESTION: ReadonlySet<Refusal['why']> = new Set(['question-answered', 'record-changed', 'wait']);
 
 /** Whether nobody knows if the answer arrived. Everything that the screen does not know counts as that. */
-export const isLost = ({ outcome }: Result): boolean => !['sent', 'proof', 'no-proof', 'refused', 'stored', 'not-stored', 'signed-out'].includes(outcome.is);
+export const isLost = ({ outcome, subject }: Result): boolean => !(outcome.is === 'fields' && subject.kind === 'form') && !['sent', 'proof', 'no-proof', 'refused', 'stored', 'not-stored', 'signed-out'].includes(outcome.is);
 
 export const NEW_STATE = new Set<Refusal['why'] | undefined>(['newer-version', 'record-changed']);
 

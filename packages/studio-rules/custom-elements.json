@@ -76,6 +76,27 @@
               "description": "The person gives an approved rule to public projects."
             },
             {
+              "name": "studio-question-answer",
+              "type": {
+                "text": "CustomEvent<QuestionAnswerDetail>"
+              },
+              "description": "The person answers a question about a decision record."
+            },
+            {
+              "name": "studio-rule-save",
+              "type": {
+                "text": "CustomEvent<RuleSaveDetail>"
+              },
+              "description": "The person saves a rule that they wrote or changed."
+            },
+            {
+              "name": "studio-rule-check-save",
+              "type": {
+                "text": "CustomEvent<RuleCheckSaveDetail>"
+              },
+              "description": "\"Check if it was saved\"."
+            },
+            {
               "name": "studio-rules-retry",
               "type": {
                 "text": "CustomEvent<NoDetail>"

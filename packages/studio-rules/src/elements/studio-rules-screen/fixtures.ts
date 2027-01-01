@@ -1,7 +1,7 @@
 // The data of the stories. All of it is made up. Hidden characters are escapes.
 import type { RulesArgs, Step, Story } from '../../../gallery/steps.ts';
 import { markText, shortened } from '../../logic/hidden.ts';
-import type { Detail, List, Preview, Proposal, ProposalDetail, PublicVariant, Refusal, Result, RuleDetail, RulesView, RuleVersion } from '../../types.ts';
+import type { Detail, List, Preview, Proposal, ProposalDetail, PublicVariant, QuestionDetail, QuestionSummary, Refusal, Result, RuleDetail, RulesView, RuleVersion } from '../../types.ts';
 
 /** Nothing was read yet. */
 export const firstReading: RulesArgs = { status: 'loading', view: null };
@@ -199,3 +199,36 @@ export const openedRule = (version: RuleVersion, view: RulesView, ...steps: Step
   args: { status: 'ready', view },
   steps: [{ press: `Approved ${'items' in view.rules ? view.rules.items.length : ''}` }, { press: wordsOfTile(version.text) }, ...steps],
 });
+
+/** Questions about decision records, as in RUL-10. */
+export const libraries: QuestionDetail = {
+  id: 'q-libraries',
+  seen: 'seen-libraries-1',
+  number: 12,
+  title: 'Libraries come from the package registry',
+  file: 'docs/decisions/0012-libraries.md',
+  revision: '7f3c2a1',
+  decisions: [1, 2],
+  reasons: [
+    { decision: 1, words: 'should probably', sentence: 'We should probably take every library from the package registry.' },
+    { decision: 2, words: 'to be discussed', sentence: 'Copies in the repository are to be discussed.' },
+  ],
+  since: '2026-12-29T11:20:00Z',
+  text: '# Libraries come from the package registry\n\n1. We should probably take every library from the package registry.\n2. Copies in the repository are to be discussed.',
+  earlierText: null,
+  hiddenCharacters: [],
+};
+const pictures: QuestionSummary = { id: 'q-pictures', number: 15, title: 'Pictures are drawn, not photographed', file: 'docs/decisions/0015-pictures.md', hiddenCharacters: [] };
+const summaryOf = ({ id, number, title, file, hiddenCharacters }: QuestionDetail): QuestionSummary => ({ id, number, title, file, hiddenCharacters });
+export const questionsTwo: QuestionSummary[] = [summaryOf(libraries), pictures];
+
+/** The two questions, the first one with its details. */
+export const asking = (full: QuestionDetail, content: QuestionDetail | 'reading' | 'unread' | 'gone' = full, order = 5): RulesView =>
+  viewOf({ questions: read([summaryOf(full), pictures]), details: [{ kind: 'question', id: full.id, order, content }] });
+
+/** A story that opens the tile of this question first. */
+export const openedQuestion = (full: QuestionDetail, view: RulesView, ...steps: Step[]): Story => ({
+  args: { status: 'ready', view },
+  steps: [{ press: `Questions ${'items' in view.questions ? view.questions.items.length : ''}` }, { press: wordsOfTile(full.title) }, ...steps],
+});
+export const answeredQuestion = (full: QuestionDetail, outcome: Result['outcome']): Result => ({ subject: { kind: 'question', id: full.id }, action: 'answer', order: 9, outcome });

@@ -1,5 +1,5 @@
 // Public reach (specs/030 data-model.md "The public statement", "What public projects lose"). No browser is needed.
-import type { Ending, ProposalDetail, RuleVersion, Session, ShownPreview } from '../types.ts';
+import type { Ending, Project, ProposalDetail, RuleVersion, Session, ShownPreview } from '../types.ts';
 
 /** What was on the screen, and what the person went on with. */
 type Seen = Pick<Session, 'shown' | 'agreed'>;
@@ -24,8 +24,8 @@ export function asNow(version: RuleVersion, seen: Seen): RuleVersion {
 }
 
 /** Whether a yes to this version covers its public project, once the preview is there (FR-014). */
-export function wantsStatement(version: RuleVersion, inForce: RuleVersion | null): boolean {
-  return version.project !== null && version.project.public && (inForce === null || inForce.project?.id === version.project.id);
+export function wantsStatement({ project }: { project: Pick<Project, 'id' | 'public'> | null }, inForce: RuleVersion | null): boolean {
+  return project !== null && project.public && (inForce === null || inForce.project?.id === project.id);
 }
 
 /** Whether "Approve" carries the public statement. */
@@ -38,7 +38,7 @@ export function carriesStatement(version: RuleVersion, inForce: RuleVersion | nu
  * the new version. Not lost is what is only for that project, if the yes covers it, or if the project is private.
  */
 export function publicLoss(
-  { project }: RuleVersion,
+  { project }: { project: Pick<Project, 'id'> | null },
   inForce: RuleVersion | null,
   ends: readonly Ending[],
   carries: boolean,

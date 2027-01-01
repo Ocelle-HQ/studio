@@ -73,8 +73,8 @@ export const source = (value: string | null): Part => (value === null ? html`${w
 
 export const section = (heading: string, body: Part): Part => html`<div data-stack="close"><ocelle-section-header variant="eyebrow"><h3 slot="heading">${heading}</h3></ocelle-section-header><div>${body}</div></div>`;
 
-const fieldNames = (fields: readonly string[]): Part =>
-  html`${fields.map((field, index) => html`${index > 0 ? ', ' : nothing}${words.FIELD_NAMES.get(field) ?? exactText(field)}`)}`;
+const fieldNames = (fields: readonly string[], names: ReadonlyMap<string, string>): Part =>
+  html`${fields.map((field, index) => html`${index > 0 ? ', ' : nothing}${names.get(field) ?? exactText(field)}`)}`;
 
 export const isHidden = (text: string): boolean => pieces(text).some((piece) => piece.is === 'hidden');
 
@@ -131,14 +131,14 @@ export function hiddenInPreview({ rule: there, projects, leftOut: gone }: Public
   };
 }
 
-/** The warning about hidden characters, before the text it is about. */
-export function warning({ marked, unmarked, elsewhere: hidden = [] }: Hidden): Part {
+/** The warning about hidden characters, before the text it is about. `heading` and `names`: of a rule, if it is not about something else. */
+export function warning({ marked, unmarked, elsewhere: hidden = [] }: Hidden, heading: string = words.HIDDEN_HEADING, names: ReadonlyMap<string, string> = words.FIELD_NAMES): Part {
   if (marked.length + unmarked.length + hidden.length === 0) return nothing;
   return html`<ocelle-notice tone="warning" size="compact" data-warning
-    ><strong slot="heading">${words.HIDDEN_HEADING}</strong>
-    ${marked.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(marked)}. ${words.HIDDEN_MARKED}</div>` : nothing}
-    ${hidden.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(hidden)}. ${words.HIDDEN_ELSEWHERE}</div>` : nothing}
-    ${unmarked.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(unmarked)}. ${words.HIDDEN_UNMARKED}</div>` : nothing}</ocelle-notice
+    ><strong slot="heading">${heading}</strong>
+    ${marked.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(marked, names)}. ${words.HIDDEN_MARKED}</div>` : nothing}
+    ${hidden.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(hidden, names)}. ${words.HIDDEN_ELSEWHERE}</div>` : nothing}
+    ${unmarked.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(unmarked, names)}. ${words.HIDDEN_UNMARKED}</div>` : nothing}</ocelle-notice
   >`;
 }
 

@@ -24,6 +24,8 @@ import { exactText } from './exact-text.ts';
 import { answeredBy, resultSays } from './answer-parts.ts';
 import { hiddenFields } from './content-parts.ts';
 import type { Part } from './content-parts.ts';
+import { saveSays } from './form-parts.ts';
+import { questionTiles } from './question-parts.ts';
 import { readingState } from './state-parts.ts';
 import type { Act, Announce } from './state-parts.ts';
 
@@ -97,8 +99,18 @@ function rules(session: ScreenSession, view: RulesView, act: Act, announce: Anno
   </ocelle-empty-state>`;
 }
 
+function questions(session: ScreenSession, view: RulesView, act: Act, announce: Announce): TemplateResult {
+  if (!('items' in view.questions)) return withoutItems('questions', view.questions, act, announce);
+  if (view.questions.items.length > 0) return questionTiles(view.questions.items, session, act);
+  return html`<ocelle-empty-state variant="panel">
+    <h2 slot="heading">${words.NO_QUESTIONS}</h2>
+    <p>${words.NO_QUESTIONS_MORE}</p>
+  </ocelle-empty-state>`;
+}
+
 /** What the message about a stored answer says. After a loss it names who approved it: that can have been somebody else. */
-function doneSays({ result: { action, outcome }, answer, isCut }: Message, view: RulesView): Part {
+function doneSays({ result: { action, outcome }, answer, isCut, yes }: Message, view: RulesView): Part {
+  if (action === 'answer') return html`${yes === undefined ? words.ANSWER_STORED : yes ? words.ANSWERED_YES : words.ANSWERED_NO}`;
   if (action === 'reject') return html`${words.REJECTED_MESSAGE}`;
   if (action === 'stop') return html`${words.STOPPED_MESSAGE}`;
   if (action === 'give-to-public') return html`${words.APPROVED_FOR_PUBLIC}`;
@@ -111,18 +123,20 @@ function doneSays({ result: { action, outcome }, answer, isCut }: Message, view:
 }
 
 function message(each: Message, view: RulesView, act: Act): TemplateResult {
-  const { result, about } = each;
+  const { result, about, opens } = each;
   const { order, outcome } = result;
   const { pieces } = shortened(about);
   const button = (action: 'close-message' | 'open-message', name: string): TemplateResult =>
     html`<div data-actions><ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action, message: order })}>${name}</ocelle-button></div>`;
   const isDone = outcome.is === 'stored';
-  const [heading, more] = isDone ? [doneSays(each, view), nothing] : resultSays(result, view, each.isCut === true ? [] : null);
+  // What the person can do is left out of a message that is cut.
+  const offered = each.isCut === true ? [] : null;
+  const [heading, more] = isDone ? [doneSays(each, view), nothing] : result.subject.kind === 'form' ? saveSays(result, offered) : resultSays(result, view, offered);
   return html`<ocelle-notice ?announce=${each.isOld !== true} tone=${isDone ? 'success' : outcome.is === 'proof' ? 'neutral' : 'warning'}><strong slot="heading">${heading}</strong>
     <div data-stack>
-      <div>${exactText(pieces, 'brackets')}</div>
+      ${about === '' ? nothing : html`<div>${exactText(pieces, 'brackets')}</div>`}
       ${more === nothing ? nothing : html`<div>${more}</div>`}
-      ${isDone ? button('close-message', words.CLOSE_MESSAGE) : outcome.is === 'proof' ? nothing : button('open-message', words.OPEN_RULE)}
+      ${isDone ? button('close-message', words.CLOSE_MESSAGE) : outcome.is === 'proof' ? nothing : button('open-message', opens.kind === 'question' ? words.OPEN_QUESTION : words.OPEN_RULE)}
     </div></ocelle-notice
   >`;
 }
@@ -159,7 +173,7 @@ export function mosaic(session: ScreenSession, view: RulesView, act: Act, announ
       <ocelle-tab value="questions">${label(words.TAB_QUESTIONS, view.questions)}</ocelle-tab>
       <ocelle-tab-panel>${proposals(session, view.proposals, view, act, announce)}</ocelle-tab-panel>
       <ocelle-tab-panel>${rules(session, view, act, announce)}</ocelle-tab-panel>
-      <ocelle-tab-panel>${'items' in view.questions ? nothing : withoutItems('questions', view.questions, act, announce)}</ocelle-tab-panel>
+      <ocelle-tab-panel>${questions(session, view, act, announce)}</ocelle-tab-panel>
     </ocelle-tabs>
   </div>`;
 }

@@ -1,12 +1,13 @@
 // The behaviour of the screen as one pure function (specs/030 plan D2, data-model.md "Session"): `step` takes the state,
 // an event and the data, and gives the next state, at most one intent and where the focus goes. What a person does is
-// here; new data is in `arrival.ts`, and what a modal offers in `offers.ts`. No browser is needed.
-import type { Refusal, RulesIntent, RulesView, RuleVersion, Sent, Snapshot } from '../types.ts';
+// here, in a form in `formstep.ts`; new data is in `arrival.ts`, and what a modal offers in `offers.ts`. No browser is needed.
+import type { RulesIntent, RulesView, Sent, Snapshot } from '../types.ts';
 import { takeData } from './arrival.ts';
-import { goOn, hasContent, proposalContent, versionIn } from './differences.ts';
+import { goOn, hasContent, proposalContent, questionContent, versionIn } from './differences.ts';
 import type { Item } from './differences.ts';
-import { isShort, withoutOld, withoutThis } from './messages.ts';
-import { closed, show, tileFor } from './modal.ts';
+import { closeForm, comeBack, edit, openForm, openFormMessage, pressForm, UNTIL_GOING_ON } from './formstep.ts';
+import { isShort, present, withoutOld, withoutThis } from './messages.ts';
+import { closed, focusAfter, show } from './modal.ts';
 import { offers } from './offers.ts';
 import { reachOf } from './publicreach.ts';
 import { isLoss, leave, namesOf, noteShown } from './results.ts';
@@ -14,7 +15,6 @@ import {
   hasTabs,
   highest,
   keyOf,
-  NEW_STATE,
   NOTHING_AWAITED,
   openItem,
   refusalOf,
@@ -25,25 +25,24 @@ import {
   tilesOf,
   without,
 } from './state.ts';
-import { cutMessages, noteKnown } from './tocome.ts';
+import { noteKnown } from './known.ts';
+import { cutMessages } from './tocome.ts';
 import type { Action, Followed, OfRule, ScreenData, ScreenSession, SessionEvent, Step } from './state.ts';
 
 export { offers } from './offers.ts';
 export { createSession } from './state.ts';
 
-/** These end when the person goes on with a changed state. */
-const UNTIL_GOING_ON = new Set<Refusal['why'] | undefined>([...NEW_STATE, 'replaced-not-in-force', 'reach', 'separate-yes']);
-
 function close(session: ScreenSession): Step {
-  const { modal, opener, from } = session;
+  const { modal, opener } = session;
+  if (modal?.is === 'form') return closeForm(session, modal.rule);
   const item = openItem(session);
-  if (modal === null || item === null || from === null) return { session, intent: null, focus: null };
+  if (modal === null || item === null) return { session, intent: null, focus: null };
   if (modal.is === 'item' && modal.step !== 'read') {
     const action = modal.step === 'confirm-stop' ? 'stop' : 'reject';
     return { session: { ...session, modal: { ...modal, step: 'read' } }, intent: null, focus: { is: 'action', action } };
   }
   const isThere = opener?.is === 'tile' && session.tiles.some((tile) => keyOf(tile) === keyOf(opener.subject));
-  return closed(leave(session, item), isThere ? opener : tileFor(from, session.around, session.tiles));
+  return closed(leave(session, item), isThere ? opener : focusAfter(session));
 }
 
 /** Opens an item: from its tile, or from a message, which can also name one that has no tile. */
@@ -68,28 +67,28 @@ function openAt(session: ScreenSession, target: Item, from: OfRule, view: RulesV
 
 export function open(session: ScreenSession, { kind, id }: Item, view: RulesView | null): Step {
   const nothing: Step = { session, intent: null, focus: null };
-  // Questions follow in phase 5.
-  if (session.modal !== null || session.status !== 'ready' || view === null || kind === 'question') return nothing;
+  if (session.modal !== null || session.status !== 'ready' || view === null) return nothing;
   const tile = session.tiles.find((each) => each.kind === kind && each.id === id);
   return tile === undefined ? nothing : openAt(session, targetOf(session.standing, tile).item, tile, view);
 }
 
 function openMessage(session: ScreenSession, number: number | undefined, view: RulesView | null): Step {
   const message = session.messages.find((each) => !isShort(each) && each.result.order === number && each.result.outcome.is !== 'proof');
-  if (message === undefined || session.status !== 'ready' || view === null || message.opens.kind === 'form') return { session, intent: null, focus: null };
+  if (message === undefined || session.status !== 'ready' || view === null) return { session, intent: null, focus: null };
   const { opens } = message;
+  if (opens.kind === 'form') return openFormMessage(session, message, opens.rule, view);
   const { rule } = session.standing[keyOf(opens)] ?? namesOf(session, opens, view);
   const { kind, id } = opens;
   return openAt({ ...session, messages: session.messages.filter((each) => each !== message) }, opens, { kind, id, rule }, view);
 }
 
 /** An answer goes out: from now on it is on its way, so a second press finds nothing to press. */
-function send(session: ScreenSession, action: Sent['action'], version: RuleVersion, view: RulesView | null, intent: RulesIntent, takenAway = false): Step {
+function send(session: ScreenSession, action: Sent['action'], of: { text: string; rule: string | null }, view: RulesView | null, intent: RulesIntent, more: Pick<Followed, 'takenAway' | 'yes'> = { takenAway: false }): Step {
   const item = openItem(session);
   if (item === null) return { session, intent: null, focus: null };
   const key = keyOf(item);
   const old = session.standing[key]?.result.order;
-  const sent: Followed = { action, sentAt: highest(view), about: version.text, state: session.agreed, signedOut: false, result: null, rule: version.rule, takenAway };
+  const sent: Followed = { action, sentAt: highest(view), about: of.text, state: session.agreed, signedOut: false, result: null, rule: of.rule, ...more };
   const modal = session.modal?.is === 'item' ? { ...session.modal, step: 'read' as const } : session.modal;
   return {
     session: {
@@ -180,15 +179,24 @@ function pressAnswer(session: ScreenSession, shown: Snapshot, action: Action, vi
       const isWithout = action === 'approve-without';
       const { carries } = reachOf(content, session, isWithout);
       const detail = { version: version.id, publicStatement: carries, shown: { ...orders, preview: carries ? orders.preview : null } };
-      return send(session, 'approve', version, view, { name: 'studio-rule-approve', detail }, isLoss(session, isWithout));
+      return send(session, 'approve', version, view, { name: 'studio-rule-approve', detail }, { takenAway: isLoss(session, isWithout) });
     }
     default:
       return stay;
   }
 }
 
+/** The answer to a question names the state of the record that was shown (US6-2). */
+function answerQuestion(session: ScreenSession, shown: Snapshot, yes: boolean, view: RulesView | null): Step {
+  const record = questionContent(shown);
+  if (record === null) return { session, intent: null, focus: null };
+  const detail = { question: record.id, seen: record.seen, yes };
+  return send(session, 'answer', { text: record.title, rule: null }, view, { name: 'studio-question-answer', detail }, { takenAway: false, yes });
+}
+
 function press(session: ScreenSession, { action, message }: Extract<SessionEvent, { is: 'press' }>, view: RulesView | null): Step {
   if (session.modal === null) return pressOnPage(session, action, message, view);
+  if (session.modal.is === 'form') return pressForm(session, action, view);
   const { shown } = session;
   const item = openItem(session);
   const offer = offers(session);
@@ -204,6 +212,7 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
         : { name: 'studio-rules-open-item', detail: { kind: item.kind, id: item.id } };
     return { session: readingAgain(session, item, view, !isPreview, isPreview || item.kind === 'proposal'), intent, focus: START_LINE };
   }
+  if (action === 'answer-yes' || action === 'answer-no') return answerQuestion(session, shown, action === 'answer-yes', view);
   if (action !== 'go-on') return pressAnswer(session, shown, action, view);
   const standing = standingOf(session);
   const isDone = standing !== null && UNTIL_GOING_ON.has(refusalOf(standing.result)?.why);
@@ -221,8 +230,9 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
 
 /** The next state after an event, at most one intent, and where the focus goes. */
 export function step(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {
-  const next = stepOf(before, event, data);
-  return { ...next, session: cutMessages(noteKnown(noteShown(next.session), data.view, before), data.view, before) };
+  const next = comeBack(stepOf(before, event, data), before, data.view);
+  // What waited for the modal to close is shown, if no form has come back.
+  return { ...next, session: cutMessages(noteKnown(noteShown(present(next.session)), data.view, before), data.view, before) };
 }
 
 function stepOf(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {
@@ -235,6 +245,11 @@ function stepOf(before: ScreenSession, event: SessionEvent, data: ScreenData): S
       return { session: { ...session, tab: event.tab, tiles: tilesOf(event.tab, data.view) }, intent: null, focus: null };
     case 'open-item':
       return open(session, event, data.view);
+    case 'open-form':
+      return openForm(session, event.how, data.view);
+    case 'edit':
+    case 'toggle-kind':
+      return edit(session, event, data.view);
     case 'close':
       return close(session);
     case 'press':

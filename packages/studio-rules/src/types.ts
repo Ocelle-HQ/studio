@@ -376,6 +376,8 @@ export interface Message {
   opens: Subject;
   about: string;
   result: Result;
+  /** The answer to a question: whether it was a yes. Undefined if it was not sent here. */
+  yes?: boolean;
   /** It says only what happened, for good (data-model.md, "What cuts a message"). */
   isCut?: boolean;
   /** It was cut after it appeared: it is not announced again. */
