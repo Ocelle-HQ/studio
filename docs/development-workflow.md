@@ -294,19 +294,51 @@ accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and t
 ### The red/green check: suites, selection and dependencies
 
 `red.sh` and `tdd-check.sh` run `story-test.sh` in clean worktrees, with the runner and setup of the main
-checkout's committed tooling. It has four suites: `node` (every `*.test.mjs` outside `scripts/contract/`),
-`contract` (`scripts/contract/*.test.mjs`), `cargo` (`cargo test --workspace`) and `mission-shell` (svelte-check
-and the vitest `logic` project, as CI's "Gate: mission-shell"). Exit 0 is a pass, 1 an assertion failure, and 2 a
-run that gave no evidence: a compile or tool error, a missing package or module, zero tests, a test file no suite
-runs, or an empty selection.
+checkout's committed tooling. It has five suites (specs 014 and 032):
+
+- `node`: every `*.test.mjs` outside `scripts/contract/`, and, when the phase changes a path under `gates/`, the
+  `gates` tool, which runs the gate self-tests `gates/vitest.config.ts` includes (`gates/*.selftest.ts`) with vitest
+  from the repository root;
+- `contract`: `scripts/contract/*.test.mjs`;
+- `cargo`: `cargo test --workspace`;
+- `mission-shell`: svelte-check and the vitest `logic` project, as CI's "Gate: mission-shell", and a third tool, the
+  browser-mode vitest `unit` project, when it is selected;
+- `mission-ui`: the vitest `unit` project, then the `perf` project (one file at a time, never together with `unit`),
+  in headless Chromium.
+
+The browser tools (mission-ui `unit` and `perf`, mission-shell `unit`) start Chromium offline from the shared browser
+cache: `STORY_BROWSER_CACHE`, or `PLAYWRIGHT_BROWSERS_PATH` when it is unset. No cache, an incomplete build or a
+failed launch check is 2 with a browser cause. Each browser tool run is bounded by `STORY_BROWSER_TOOL_TIMEOUT` (whole
+seconds from 1 to 3600, default 300; any other value is 2 before any suite): a run that reaches the bound is ended
+with its whole process tree and is 2 with the tool cause `timeout`, its report not read. Exit 0 is a pass, 1 an
+assertion failure, and 2 a run that gave no evidence: a compile or tool error, a missing package or module, zero
+tests, a browser that did not start or went away, a tool that timed out, a test file no suite runs, or an empty
+selection.
 
 - **Selection.** The suites come from the paths the phase changed (`tooling/speckit/bin/story-suites.mjs`, the one
   place the mapping lives). A suite runs when it owns a changed path; a changed shared input (the lockfile, a root
-  manifest or toolchain file, `tsconfig.base.json`, `contracts/**`, the story tooling) runs all four. `tdd-check`
+  manifest or toolchain file, `tsconfig.base.json`, `contracts/**`, the story tooling) runs every non-browser suite.
+  A browser project runs only for its own package's tests: mission-ui `unit` and `perf` when the phase changes a file
+  under `packages/mission-ui/test/**`, mission-shell `unit` when it changes a mission-shell test file or helper
+  outside `test/logic/`. A source-only change or a shared input alone selects no browser project, and the runner logs
+  `browser projects not selected: <package> (source-only)` or `(shared input only)`. Any mission-ui or `vendor/ocelle`
+  path also selects mission-shell's svelte-check and `logic`. The node suite runs the gate self-tests only when a path
+  under `gates/` changed, and logs `gate self-tests not selected (no change under gates/)` otherwise. `tdd-check`
   selects once from base to HEAD and uses that selection in every worktree; `red.sh` selects from base to the red
   commit, and `tdd-check` re-runs each red commit with its own selection. **The selection covers the phase's own
   tests, not regressions in suites the phase did not select: CI is the regression gate.** Cargo therefore runs only
   when a phase selects it.
+- **The transition flag.** `BROWSER_SELECTS_SOURCE` in `story-suites.mjs` is `false` until 031's phase 1 flips it,
+  after #203 (the svelte alignment) has landed. Once it is `true`, any change under `packages/mission-ui/**` or
+  `vendor/ocelle/**` selects mission-ui and mission-shell `unit`, and any change under `packages/mission-shell/**`
+  selects mission-shell `unit`; a shared input alone still selects no browser project. The flag is read from the main
+  checkout's committed tooling, so it applies to runs made after the commit that flips it.
+- **Hand runs.** A hand run of `story-test.sh` runs mission-shell `unit` only when `STORY_TEST_ONLY` or
+  `STORY_TEST_SUITES` names `mission-shell`; otherwise the log says `unit` did not run.
+- **Node-suite flow runs need the browser cache.** The node suite runs the tooling's real-browser fixture tests
+  (`story-browser-real.test.mjs`), so every flow run whose selection includes `node` needs `STORY_BROWSER_CACHE` or
+  `PLAYWRIGHT_BROWSERS_PATH` in the caller's environment; without one those tests fail and the node suite is not
+  green.
 - **A new dependency lands before the red commit.** Worktrees install offline from the shared pnpm store, with no
   lifecycle scripts. Red commits run with no overlay, and a red commit holds test files only, so a phase that adds a
   package commits the manifest and lockfile change before its red commit, normally in the scaffold commit. The runs
@@ -335,11 +367,17 @@ runs, or an empty selection.
   vitest `logic` project and svelte-check's TS2307, the importer must be the overlaid test file itself, and one of the
   specifier's TypeScript candidates (as written; `.js` to `.ts` or `.tsx`, `.mjs` to `.mts`, `.cjs` to `.cts`;
   extensionless to `.ts`, `.tsx` or `/index.ts`) must exist at HEAD and none at base; any unhandled error in the
-  vitest run keeps `logic` at 2, and svelte-check also counts a file that is red on the scaffold only at runtime. A bare
-  package, an error raised in a source file or a child process, a module missing at HEAD too, a CommonJS
-  `MODULE_NOT_FOUND`, no scaffold, or any other signal keeps the run at 2. Each unusable suite (and each mission-shell
-  tool) is judged by its own rule, this one or FR-016, and the reason records every rule that accepted one. Only the
-  final-tests-on-base run is judged this way.
+  vitest run keeps `logic` at 2, and svelte-check also counts a file that is red on the scaffold only at runtime. The
+  same rule covers the browser tools (mission-ui `unit` and `perf`, mission-shell `unit`) and the node suite's
+  `gates` tool (spec 032 FR-018): the file must be an overlaid test file of that tool, the importer vite names, joined
+  to the tool's working directory (the package directory, or the repository root for `gates`), must be that file, and
+  for a browser tool the browser must have started with no cause and the tool must not have timed out; a tool record
+  whose `unhandled` is missing or not an array is refused. svelte-check's TS2307 for a mission-shell `unit` test file
+  counts when that file fails an assertion in `unit` on the scaffold. A bare package, an error raised in a source file
+  or a child process, a module missing at HEAD too, a CommonJS `MODULE_NOT_FOUND`, no scaffold, or any other signal
+  keeps the run at 2. Each unusable suite (and each mission-shell, mission-ui or gates tool) is judged by its own rule,
+  this one or FR-016, and the reason records every rule that accepted one. Only the final-tests-on-base run is judged
+  this way.
 
 ## Architecture review
 
@@ -469,10 +507,19 @@ so a refused pnpmfile hook is reported before pnpm runs (specs/022-pnpmfile-age-
 - **The workflow engine was exercised only on its shell steps, gates and resume.** A full unattended engine run with
   agent command steps (which start the `claude` CLI) was not run. The interactive path was tested: subagents with
   scripts and gates.
-- **The browser-mode `unit` project of mission-shell does not run** in the red/green check, as it is dormant in CI
-  (#69). A changed `unit` test file is checked by svelte-check only, and the log says its runtime assertions did not
-  run. The mission-ui tests and the storybook tests are covered by no suite: a phase that changes one gets an unusable
-  result (exit 2) until a suite covers them.
+- **The browser suites give usable evidence only in part** (spec 032). Browser projects are selected only by their
+  own package's tests until the transition flag is flipped. On a tree without #203's fix (the svelte alignment),
+  mission-shell `unit` gives 2 wherever it is selected. Mission-ui gives 2 until 031 removes its `@spec-kitty/*`
+  imports. Each browser tool run is bounded by `STORY_BROWSER_TOOL_TIMEOUT` (whole seconds from 1 to 3600, default
+  300 s); on the real tree at 032's base, a flow run that selects mission-ui gives `mission-ui.unit` 2 `timeout` in
+  its vite-cold worktree (every fresh flow worktree), and whether removing the `@spec-kitty/*` imports clears it is
+  unproven; warming vite's cache is follow-up issue #216. Every node-suite flow run, in any lane, needs
+  `STORY_BROWSER_CACHE` or `PLAYWRIGHT_BROWSERS_PATH`: without one the real-browser fixture tests fail and the node
+  suite is not green, and with one those tests add the per-worktree time 032's `measurements.md` records. So another
+  lane's phase that changes a mission-shell test helper outside `test/logic/` or a mission-ui test now selects a
+  browser project and gets 2 for those causes. The storybook tests are covered by no suite: a phase that changes one
+  gets an unusable result (exit 2). The CI `unit-tests` gate is still dormant, and #69 stays open for it (its
+  bullet 1).
 - **The hygiene rule `changed-files-gate`** applies to the shell scripts gates run: those under `scripts/`, `gates/`
   and `.github/`, and any `.sh` a package.json script or workflow names. The 12 governance evidence scripts
   (canonical and installed) are excluded by an explicit file list, `GOVERNANCE_EVIDENCE_SCRIPTS` in

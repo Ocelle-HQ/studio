@@ -1,0 +1,115 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:c177535430caf87653ee0178c84f06baa0d925a84cbac622b2070c91c1da10a5",
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 3,
+      "title": "Phase 1 adds the mission-ui suite but leaves the shared-input exclusion to phase 2, so 032's own phase checks would select mission-ui on the real tree",
+      "evidence": [
+        "plan.md § Phasing: phase 1 has \"D2 (mission-ui), D4, D5, D6, mission-ui selection from D3\"; phase 2 has \"D3 (source-only, shared input only, helpers)\"",
+        "tooling/speckit/bin/story-suites.mjs:120-123: a shared input runs `for (const s of SUITES) chosen.add(s)`; SHARED_DIRS (line 38) includes 'tooling/speckit/', so every phase of this mission is a shared-input phase",
+        "tooling/speckit/extensions/story/scripts/common.sh story_run_tests_at: the runner comes from the main checkout's committed tooling (STORY_TOOLING), i.e. the mission branch's own phase-N tooling, also for the base and scaffold runs",
+        "plan.md § Measured: mission-ui `unit` on this tree: 121 of 183 files fail to load on @spec-kitty/*, so the suite is 2"
+      ],
+      "claim": "If phase 1 adds `mission-ui` to SUITES (D2) without also keeping it out of the shared-input loop, the intermediate state is: any change under tooling/speckit/, pnpm-lock.yaml or package.json selects the mission-ui suite, which is 2 on this tree until 031 lands. 032's own phase 1 and phase 2 tdd-check runs (all of which change tooling/speckit/) would then be unusable through the tooling they are building, and phase 2 would have to start from a broken phase 1. The FR-012 shared-input rule is a precondition of adding the suite, not a later refinement.",
+      "remedies": [
+        "Move into phase 1 the part of D3 that keeps browser projects out of the shared-input selection (mission-ui is never added by the shared-input loop; the `shared input only` entry for mission-ui), with its red story-suites test, and state in the phasing that phase 1's own tdd-check must select no browser suite; leave only the mission-shell `unit`, source-only and helper cases in phase 2."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 3,
+      "title": "The cache variable does not reach the real-browser fixtures that the node suite runs: D5 clears PLAYWRIGHT_* and storyEnv drops STORY_*",
+      "evidence": [
+        "plan.md § D5: \"story-test.sh unsets PLAYWRIGHT_* (except as D1 sets them) ... before any suite\"; § D10: real-browser fixtures go into test:story-flow",
+        "tooling/speckit/bin/story-test.sh header lines 10-11 and 92-96: the node suite runs every tracked *.test.mjs outside scripts/contract/, which includes tooling/speckit/test/story-test-fixtures.test.mjs and any new real-browser fixture file",
+        "tooling/speckit/test/lib/story-env.mjs: every fixture child env drops every STORY_* variable, so STORY_BROWSER_CACHE never reaches the inner runner",
+        "probe: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers in this container; `ls $HOME/.cache/ms-playwright` -> no such directory, so the D1 fallback finds no browser"
+      ],
+      "claim": "The propagation path is flow -> worktree runner -> node suite -> fixture test -> inner runner, with three strippers on it. As planned, the inner runner sees neither STORY_BROWSER_CACHE nor PLAYWRIGHT_BROWSERS_PATH and falls back to a directory that does not exist, so the real-browser fixtures fail with no-browser inside every flow run that selects the node suite: this mission's own phases, and every later mission whose phase touches a shared input or a Node test. The plan also does not say that every node-suite evidence run of every mission now needs a browser cache (contributor machines included), which is a cross-mission consequence of placing browser fixtures in the node suite's file set.",
+      "remedies": [
+        "In D5/D10 state that the runner keeps STORY_BROWSER_CACHE (set from the caller's PLAYWRIGHT_BROWSERS_PATH when unset, before PLAYWRIGHT_* is cleared) in every suite's environment, that real-browser fixture tests pass it explicitly to their children through storyEnv's extras, plan a red test that runs a real-browser fixture through an outer runner invocation with only PLAYWRIGHT_BROWSERS_PATH set by the caller, and record in docs/development-workflow.md that node-suite flow runs need a browser cache."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 3,
+      "title": "D1 resolves playwright-core from the package directory, which fails in this pnpm layout; browsers.json is not an exported subpath",
+      "evidence": [
+        "plan.md § D1: \"reads the revisions ... from the playwright-core/browsers.json that the package under test resolves (node -p with createRequire from the package directory)\" and the launch check uses \"playwright-core from the package's resolution\"",
+        "probe: createRequire(packages/mission-ui/vitest.config.ts).resolve('playwright-core/package.json') -> MODULE_NOT_FOUND; same for packages/mission-shell; packages/mission-ui/package.json declares neither playwright nor the provider",
+        "probe: resolve('playwright-core/browsers.json') through playwright -> ERR_PACKAGE_PATH_NOT_EXPORTED",
+        "probe: package -> @vitest/browser-playwright -> playwright -> playwright-core/package.json resolves node_modules/.pnpm/playwright-core@1.62.1/...; sibling browsers.json gives chromium@1234, chromium-headless-shell@1234"
+      ],
+      "claim": "The design binds the pinned revision and the launch check to \"the package's resolution\", but that resolution does not exist; an implementation would either fail or pick some other playwright-core (for example the root @playwright/test's), so the launch check could validate a different Playwright than the one vitest's provider uses. The point of D1 is that the launch check and vitest agree on the same playwright-core.",
+      "remedies": [
+        "Specify the resolution chain in D1: from the package's vitest.config.ts resolve @vitest/browser-playwright, from it playwright, from it playwright-core/package.json, and read browsers.json by path next to it; the launch check imports that same playwright-core; add a red test with a fixture whose provider chain carries a different revision than the root, asserting the logged pinned build follows the provider."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-004",
+      "severity": 3,
+      "title": "The svelte version mismatch (R-05) is assigned to 031 by the interface pin with no operator decision; until fixed, mission-shell `unit` is 2 for every mission",
+      "evidence": [
+        "plan.md § Interface for 031: \"031 must also fix the mission-shell svelte version mismatch (R-05) or mission-shell `unit` stays 2\"; § R-05: \"To be raised with the orchestrator for 031 or a separate issue\"",
+        "packages/mission-shell/package.json:17 svelte 5.57.1; package.json:65 svelte 5.60.2; node_modules/.pnpm/@sveltejs+vite-plugin-svelte@6.2.4_svelte@5.60.2_...",
+        "origin/claude/031-ocelle-base specs/031-mission-ui-on-ocelle/plan.md: no mention of the svelte pin; spec.md § Context: \"031 itself changes no tooling\"",
+        "tooling/speckit/bin/story-suites.mjs:126 and docs/development-workflow.md:472-474: today a changed mission-shell `unit` test is svelte_only (logged, not 2); after this mission it selects `unit`, which is 2"
+      ],
+      "claim": "This is a cross-mission obligation that no recorded decision covers. When 032 lands, any phase of any mission (030 and 029 are in flight and touch mission-shell) that changes a mission-shell test outside test/logic/ goes from a passable svelte-check-only check to an unusable one, and stays so after 031 removes @spec-kitty unless someone owns the svelte pin. FR-016 forbids fixing it here. Who fixes it, and whether the regression for in-flight missions is accepted, is a product and sequencing decision for the operator.",
+      "remedies": [
+        "Operator records that 031 owns the svelte alignment (a scope amendment of 031, phase 1), and the plan cites that record.",
+        "Operator orders a separate bounded op that aligns mission-shell's svelte with the root before 032 lands, and the plan makes it a precondition of landing.",
+        "Operator accepts mission-shell `unit` as 2 until a later fix, and D9 adds this to the docs/development-workflow.md known-limitation bullet with the in-flight missions named."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-005",
+      "severity": 2,
+      "title": "Project structure misplaces tdd-check.sh and red.sh and omits common.sh and story-config.yml, where the selection plumbing lives",
+      "evidence": [
+        "plan.md § Source Code: \"tooling/speckit/bin/tdd-check.sh, red.sh # pass STORY_TEST_BROWSER*, STORY_BROWSER_CACHE\"",
+        "find: the scripts are tooling/speckit/extensions/story/scripts/{tdd-check.sh,red.sh}; tooling/speckit/bin has neither",
+        "tooling/speckit/extensions/story/scripts/common.sh:130-151 parses story-suites output (svelte_only) and :285-300 strips STORY_TEST_* and exports STORY_TEST_SVELTE_ONLY in story_run_tests_at; test_pathspec is in tooling/speckit/extensions/story/story-config.yml:30"
+      ],
+      "claim": "The inventory the tasks will be generated from points at files that do not exist and omits the two files that actually carry D3's and D5's changes (the parse of `browser`/`browser_not_selected`, the export of STORY_TEST_BROWSER and STORY_TEST_BROWSER_SKIPPED, the removal of STORY_TEST_SVELTE_ONLY, the test_pathspec addition). Tasks built from it would miss the plumbing or the synced .specify/ copies of it.",
+      "remedies": [
+        "Correct the Source Code tree to tooling/speckit/extensions/story/scripts/{tdd-check.sh,red.sh,common.sh} and tooling/speckit/extensions/story/story-config.yml, and say in D3/D5 that common.sh's story_select, story_use_selection and story_run_tests_at carry the new variables."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-006",
+      "severity": 2,
+      "title": "Whether a mission-ui test path still selects the mission-shell suite is not stated",
+      "evidence": [
+        "tooling/speckit/bin/story-suites.mjs:42 MISSION_SHELL_DIRS includes 'packages/mission-ui', and owners() (line 95) adds mission-shell for every path under it, test files included",
+        "plan.md § D3 and contracts/story-suites.md: mission-shell is selected by a path \"under MISSION_SHELL_DIRS outside those sets\"; nothing says whether packages/mission-ui/test/** keeps the mission-shell owner",
+        "plan.md § Complexity Tracking: \"Folding into mission-shell would make every mission-ui phase pay for svelte-check\""
+      ],
+      "claim": "The ownership of packages/mission-ui/test/** between the two suites is a boundary decision of the selection unit, and the plan leaves it implicit. Keeping the current owners() makes every mission-ui test-only phase also run svelte-check and logic (contrary to the stated rationale); dropping it changes spec 014 FR-008's owned-set rule and its drift test. Either can be right, but the contract must say which, because 031 pins on this selection.",
+      "remedies": [
+        "State in D3 and contracts/story-suites.md whether a path under packages/mission-ui/test/** also selects mission-shell (svelte-check, logic), adjust the drift-test description accordingly, and add the case to the US5 selection tests."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-007",
+      "severity": 1,
+      "title": "The per-run directory does not keep Playwright from writing into the shared cache",
+      "evidence": [
+        "plan.md § D1 and Constitution Check (Security): \"per-run directory outside the worktree\"; FR-009 lists shared mutable state",
+        "node_modules/.pnpm/playwright-core@1.62.1/.../lib/coreBundle.js:33393-33409: on launch Playwright writes DEPENDENCIES_VALIDATED into executable.directory, errors swallowed",
+        "ls -la /opt/pw-browsers/chromium_headless_shell-1243: DEPENDENCIES_VALIDATED mtime Dec 30 19:59 (written by this plan's probes through the symlink), other entries Jan 2 1980"
+      ],
+      "claim": "Through the symlinks, every run touches a marker in the shared cache. The write is idempotent and failure-tolerant, so it is not a correctness risk, but D1 and FR-009's analysis should not claim the cache is untouched, and a read-only cache (another user's) should be a tested case.",
+      "remedies": [
+        "Note the marker write in D1 as accepted shared state and add a launch-check fixture with a read-only cache directory that must still start."
+      ]
+    }
+  ]
+}

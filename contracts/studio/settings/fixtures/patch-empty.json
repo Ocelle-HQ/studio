@@ -1,0 +1,15 @@
+{
+  "name": "patch-empty",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "application",
+    "set": {},
+    "reset": []
+  },
+  "expect": {
+    "ok": false,
+    "code": "malformed-patch",
+    "path": ""
+  }
+}

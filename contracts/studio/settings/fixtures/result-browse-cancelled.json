@@ -1,0 +1,26 @@
+{
+  "name": "result-browse-cancelled",
+  "document": "result:browseExecutable",
+  "input": {
+    "issued": {
+      "requestId": "r1"
+    },
+    "request": {
+      "tool": "git"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "outcome": {
+        "ok": false,
+        "code": "cancelled"
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "cancelled"
+    }
+  }
+}

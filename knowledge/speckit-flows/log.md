@@ -4,6 +4,262 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2027-01-02
+
+- Merging main early in a landing made `red.sh` record exit 2 for a landing fix: `red.sh` and `tdd-check.sh` select
+  suites from `base.sha` to the commit, that range then held main's mission-shell changes, so main's dormant
+  mission-shell browser suite ran, and the runner does not read main's `gates/dormant.json`. The merge and the fix
+  had to be reverted and redone. Evidence: 032-mission-ui-story-suite landing, `red-fix-3.log` (fa29e93e), reverts
+  e160d33c and beacefdd, restore 84e14baa. Candidate: `red.sh` refuses a range that contains a merge commit, and
+  suite selection honours `gates/dormant.json` at the commit under test.
+- `verdict.sh` defines a phase's end as the next phase's `base.sha`, so a landing fix to an earlier phase can never
+  read as fresh, however many rounds approve it; phases 1 and 2 needed operator acceptances. Evidence:
+  032-mission-ui-story-suite phase 1 round 5 and phase 2 round 4 (`fresh:false`), acceptances 52a0ac6e and
+  76582450. Candidate: #250.
+- The last phase's end is HEAD, so every landing code commit, the merge of main included, makes its review stale:
+  phase 4 needed an hour-long `tdd-check.sh`, a new architecture receipt and a round 3 only to reflect phase 1 and 2
+  fixes, and went stale again at the merge. Evidence: 032-mission-ui-story-suite phase 4, 120a7ffd, 9a15c1d7,
+  e1dfae33; `units.sh --require-all` fails at c11b64a2. Candidate: #250.
+- A measurement script an implementer ran set `git config user.name` and `user.email` inside a linked worktree;
+  a linked worktree shares `.git/config`, so 25 pushed commits carry a placeholder identity. Evidence:
+  032-mission-ui-story-suite b4c0ab80..d66ba4d6. Candidate: #240.
+- Moving 032's tests into main's split test file during the merge left four unused imports that only `npm run lint`
+  on the merged tree caught; the test suites, hygiene and sync-check all passed. Evidence:
+  032-mission-ui-story-suite 828bbb96. Candidate: `/ocelle-land` step 2.4 lists `npm run lint` for governance
+  changes, run after every merge of main.
+- An operator round whose done condition is an external check (SonarCloud's PR gate) cannot be verified until the
+  fix is pushed, so the first review round after the fix was `changes_requested` on that alone. Evidence:
+  032-mission-ui-story-suite phase 1 round 4 R4-01, cleared in round 5 after the push of 9a10fc62. Candidate:
+  `/ocelle-land` pushes the fix before the review round when an operator round names an external check.
+- `tdd-check.sh` runs took 40 to 60 minutes or more each, and a combined phase 1 and 2 run hit the 2-hour
+  background limit mid-run and left a worktree to remove by hand. Evidence: 032-mission-ui-story-suite landing,
+  881941cd and f6bf67a8 (phase 2 rerun alone). Candidate: as in the 2027-01-01 entry, run only the suites whose
+  paths the phase touches.
+- Phase 4's R1-01 fix was first landed test-after and had to be re-landed red-first. Evidence:
+  032-mission-ui-story-suite phase 4, 3413bfc9 (revert), 336a60f1 (red), a8b15d72 (restore). Candidate: none
+  beyond the implementer profile's shared contract, which already requires red first.
+- The first narrowing of `story_review_integrity` filtered `git status --porcelain` lines on the destination path
+  only, so a staged `git mv round-2.md round-2-old.md` hid a `changes_requested` round (`verdict.sh` gave
+  `approved`); the implementer's own scenarios did not cover renames, and the reviewer's throwaway-repository probe
+  against base caught it. Evidence: ops/019-review-integrity-round-glob phase 1 round 1 (R1-01), fixed red-first in
+  f17030e and cc997e0, approved in round 2 (7d45086).
+- `tdd-check.sh` re-runs every suite, a cold cargo build included, for a phase that touches only a shell script and a
+  node test: each run took 15 to 45 minutes, a reviewer's re-run hit the 30-minute background limit and was stopped,
+  and the check ran four times for a 40-line change. Evidence: ops/019-review-integrity-round-glob phase 1
+  (`reviews/phase-1/tdd-check.json`, rounds 1 and 2). Candidate: `tdd-check.sh` selects suites by the phase's changed
+  paths, as `red.sh`'s selection could.
+- `red.sh` failed in setup (exit 2, `ERR_PNPM_NO_OFFLINE_TARBALL`) because the shared pnpm store was missing packages;
+  `pnpm fetch --ignore-scripts` filled it and the re-run passed. Evidence: ops/019-review-integrity-round-glob phase 1
+  red commit e4e8d2b. Candidate: the red/green worktree setup runs `pnpm fetch` when the offline install misses.
+- `base.sh` writes `reviews/phase-N/base.sha` but does not commit it, so the tree is dirty right before the implement
+  delegation that `/ocelle-run` requires to start clean; the file is in the implement role's scope and the implementer
+  committed it (b551285). Candidate: `base.sh` commits `base.sha` alone, as `route.sh` does with `route.json`.
+- Two lanes running in parallel each created an op numbered 019 (ops/019-review-integrity-round-glob,
+  ops/019-sonar-generated-exclusions); `op-new.sh` numbers from the branch's own `ops/` directory. No script keys a
+  feature by number alone (every `FEATURE_RE` and the scorecard sort use the full path), and `main` already holds two
+  `specs/029-*`, so nothing breaks. Candidate: none needed; `op-new.sh` could warn when `origin/main` or open branches
+  already use the number.
+
+## 2027-01-01
+
+- A full `tdd-check.sh` run takes about an hour on a `scripts/**`-only op, because each red commit, the base and the
+  head run the whole script suite. The first run hit a 30-minute background limit, was stopped and left its
+  temporary worktree behind, and it had to be removed by hand. Evidence: op 019-sonar-generated-exclusions phase 1
+  (the rerun passed at 9628b3c, `reviews/phase-1/tdd-check.json`). Candidate: `tdd-check.sh` removes its worktree
+  when it is interrupted, and runs only the suites whose paths the phase touches.
+- `base.sh` writes `reviews/phase-N/base.sha` but leaves it untracked, so the orchestrator has to commit it by hand
+  before the clean-tree check that precedes delegation. Evidence: op 019-sonar-generated-exclusions, f0bb05a
+  (`chore(phase-1): base record`). Candidate: `base.sh` commits `base.sha` alone, as `route.sh` does for
+  `route.json`.
+- When only evidence commits follow a `tdd-check.json`, reviewers handled it inconsistently: round 2 accepted the
+  check from the previous head without rerunning it (a departure the skill does not allow), while round 3 needed a
+  fresh hour-long run. Evidence: op 019-sonar-generated-exclusions phase 1 `round-2.md` ("Checks run"), 6c6f0f7.
+  Candidate: `tdd-check.sh` or `verdict.sh` accepts a check whose head differs from HEAD only by files under
+  `reviews/`, `evidence/` and `tasks.md`.
+- A review's read-only `gh api` GET calls were denied by permissions, so external evidence relayed by the
+  orchestrator (PR CI and SonarCloud) could not be verified inside the lane. That cost a full review batch and an
+  operator acceptance (R3-01). Evidence: op 019-sonar-generated-exclusions phase 1 `round-3.md`, acceptance 139ad8b.
+  Candidate: the orchestrator commits relayed external evidence with its own provenance, or reviewers get read-only
+  GitHub access.
+- A PR-time SonarCloud analysis cannot show that `sonar.exclusions` works, because it lists only changed files (a
+  hand-written control file was "not found" too). Exclusion evidence exists only on main's analysis after the merge.
+  Evidence: op 019-sonar-generated-exclusions `evidence/sonarcloud.md` (7803b05), PR #239. Candidate: op templates
+  for Sonar scope changes plan the check on main's post-merge analysis from the start.
+- Adversarial probing in review found a real bypass: the test's properties reader missed whitespace-separated and
+  escaped keys, so the exclusions could be widened without failing the test. It was fixed red first. Evidence: op
+  019-sonar-generated-exclusions phase 1 round 1 (R1-01), red a506853, fix 22b6643.
+
+## 2026-12-31
+
+- After the landing merge of `main`, `tdd-check.sh` counts `main`'s own new tests among the phase's final tests and
+  runs them on the phase base and scaffold, where `main`'s code is missing: the cargo suite fails to build (exit 2) and
+  the check fails although the phase's own red and green hold. A landing fix round therefore cannot reach `pass`.
+  Evidence: 029-shell-settings-tools phase 4 round 4 (R4-01; `crates/studio-core/tests/retry_drain.rs` from 36397b68,
+  E0432/E0599), operator acceptance cbbc9c54; the same check passed before the merge at 0d898dd3. Candidate:
+  `tdd-check.sh` leaves out test files that reach the range only through merges of `origin/main`.
+- An operator round edited after its commit invalidates the whole phase (`story_review_integrity` counts every
+  modification, a revert included), and the only way back is a history without that commit. Evidence:
+  029-shell-settings-tools 3c2808bc on `round-3.md`; #230 was closed and the work moved to branch `-2` and #234.
+  Candidate: `record-gate.sh` or a helper writes operator rounds and their provenance in one commit, and the integrity
+  check names the fix.
+- `units.sh --require-all` fails after the landing merge of `main`: `verdict.sh` judges the last phase's freshness at
+  HEAD, so `main`'s code makes phase 4's approved round stale, although `/ocelle-land` says `--require-all` judges the
+  branch before `main` is merged. Evidence: 029-shell-settings-tools at 79fa2ded ("phase 4: code changed after review
+  round 2"); it passed at 77477b39. Candidate: `verdict.sh` ends the last phase at `reviews/landing/start.sha` when it
+  exists.
+- Review findings that are test gaps in code that already behaves correctly cannot have a red commit, so the fixes were
+  shown red by mutation and logged by hand. Evidence: 029-shell-settings-tools phase 3 round 1 (R1-01, R1-02), cabf2a73,
+  `reviews/phase-3/mutation-fix-1.log`; phase 4 ffdca1f5. Candidate: a scripted mutation-evidence record that
+  `tdd-check.sh` can verify.
+- The approved design artifacts disagreed on focus for a section switch (research R5 and the squad fix: content; T017
+  and `handoff-14.md` item 15: none), and the conflict reached code and needed an operator decision in phase 2.
+  Evidence: 029-shell-settings-tools `reviews/phase-2/architecture-1.json` ARCH-001, decision 16a2fa11. Candidate: the
+  analysis step cross-checks each task's behaviour clauses against the research decisions.
+- `tdd-check.sh` runs about 40 to 45 minutes per phase, mostly the node suite, so it outlives a 30-minute background
+  limit: the lane and the reviewer each lost runs to it, and one to a container restart. Evidence:
+  029-shell-settings-tools phases 2 to 4 (phase 2 round 1, phase 4 rounds 1 and 2). Candidate: `tdd-check.sh` runs only
+  the suites the phase touches, or caches the base and scaffold runs.
+- A scope check on the implement step with the phase base record as its base flags the coordinator's own `route.json`
+  commit as the implementer's. Evidence: 029-shell-settings-tools phase 3 (`scope-check.sh implement 5d7d5ef6` named
+  `reviews/phase-3/route.json`; base 7ac95394 passed). Candidate: `/ocelle-run` step 4.1 names HEAD after `route.sh` as
+  the base of the implement scope check.
+
+- 034's spec check, squad and first phase review used Kiblet's issues only through a paraphrase, and missed that a
+  correction has two texts and that separating also undoes what the owner joined. A comparison with the exact words after
+  the pull request was opened found it, so the operator approved the text a second time. Evidence: 034 phase 1 round 2,
+  commit 98746bcc. Candidate: a decision that rests on another repository's issues quotes their exact words before the
+  spec gate, or says at each gate that it could not.
+- Committing the red/green check outputs moved HEAD again, so the reviewer of 034 repeated the check of about 33 minutes in
+  phase 1 rounds 1 and 3 with only review records changed. Evidence: 034 `tdd-check.json` at eba2b602, round 3.
+  Candidate: as for op 018 below, a later commit that only adds check outputs counts as the same candidate.
+- The hook against pushes to `main` blocked commands that pushed only the feature branch and named `main` elsewhere, for
+  example in a fetch. Splitting the command worked. Evidence: 034 feature gate and landing pass. Candidate: the hook
+  reads the arguments of the push, not the whole command.
+- One red run of 034 had an unrelated failure in `scripts/terminology.test.mjs` (a planted file was missing), and the next
+  run passed; its log replaced the first one. The cause is not known; a race with `scripts/manifest-screen.test.mjs` is
+  possible. Evidence: 034 phase 1, red commit bec5205a. Candidate: `red.sh` keeps the log of an earlier run.
+- 034's run summary was written before the feature gate and was out of date after the landing changes. Evidence: 034 phase 1
+  round 3 R3-03, landing round 1 L1-04. Candidate: `/ocelle-land` makes the summary again after its last review round.
+- 018's svelte drift came from Dependabot PR #100: it bumped root and apps/storybook to 5.60.2 but not mission-shell's
+  peer pin. The check that would have caught it (`test/package.test.ts`) runs only in the browser `unit` project, which
+  no CI job runs. Evidence: triage 033, op 018 red commit f1d5d0ad. Candidate: Dependabot groups every workspace svelte
+  pin into one update, so peer pins move with the root.
+- A pnpm-lock.yaml change is a shared input, so `tdd-check.sh 1` selected every suite, the cargo suite included, for a
+  one-line peer pin. Each worktree run took about 14 minutes; the first check hit the 30-minute background limit and
+  the rerun took about 40 minutes. Evidence: op 018 phase 1 `check-*.log`, `tdd-check.json`. Candidate: a lockfile
+  change selects the suites of the importers whose entries changed, not every suite.
+- `base.sh 1` records the base before `route.sh 1` commits the routing record, so `scope-check.sh implement` against
+  `base.sha` lists `reviews/phase-1/route.json` as outside scope. The check against the pre-delegation HEAD passed.
+  Evidence: op 018 phase 1, base 71ef4bde, routing commit ecd1e417. Candidate: the implement scope allows the phase's
+  own `route.json`, or the flow routes before it records the base.
+- The commit of the red/green check outputs moved HEAD, so the committed `tdd-check.json` named 03fd66cf, not the review
+  candidate, and the reviewer re-ran the full check (about 40 more minutes). Evidence: op 018 phase 1 commits 526f93c1
+  and d92878bf. Candidate: `tdd-check.json` treats a later commit that only adds check outputs as the same candidate.
+- mission-shell's whole `unit` project stalled locally after the files failing on stale `@spec-kitty/*` imports, while
+  each file finished on its own, and Chromium needed a symlink from build 1234 to the cached 1243. Evidence: op 018
+  phase 1 `evidence.md`, round 1 R1-02. Candidate: #69.
+- A merge of `main` into the branch during the run (5ba8b7a0) made 028 phase 1's approved round 2 stale, and a third
+  review round was needed. Evidence: 028 phase 1 rounds 2 and 3. Candidate: `base.sh` and `verdict.sh` warn when the
+  branch gained a merge commit after the phase base.
+- The phase reviews of 028 ran no `pnpm lint` until ARCH-003, and T029 did not list it (ARCH-005), so an eslint
+  failure reached CI first. Evidence: 028 phase 2 architecture-2, fix e08269f1. Candidate: the review procedure and
+  the tasks template run `pnpm lint` on every candidate.
+- The SonarCloud quality gate failed on 028 after two approving rounds; no review step reads it. Evidence: 028 phase 2
+  round 4 R4-01, fix 85cc09f7. Candidate: the review procedure checks the Sonar gate of the candidate's CI run.
+- In 028 an evidence record was committed between Architect Andy's phase receipt 4 and the review round that binds it.
+  `architecture-check.sh` counts `evidence/` as a non-review path, so this made a stale partial round (exit 3), and
+  the operator recovered it with a plain revert (2d11a5fc). This conflicts with operator ruling 6ca361cf, under which
+  record-only commits do not move the final head. Evidence: 028 phase 2 commits 1dc32589 and 2d11a5fc, rounds 5 and 6.
+  Candidate: `/ocelle-run` forbids commits between a phase receipt and its review round, and `evidence/` of the
+  feature counts as review-only.
+- `review-plan.mjs phase 2` dropped the `ci-perf` lens for 028's phase 2, although the class lists it and the phase
+  exists to shorten CI time. The operator had to decide it (ef8cd2bf). Evidence: 028 phase 2 rounds 1 to 6.
+  Candidate: a phase whose spec criteria measure CI time selects `ci-perf`.
+- A test helper added in a green commit could not load at the phase base, so `tdd-check.sh 1` refused the red
+  evidence (exit 2), and the fixer replaced it with a caught dynamic import. Evidence: 028 phase 1 fix 44656ff0.
+  Candidate: the implement procedure says a test file must load at the base, or have its imports guarded.
+- 028's equivalence test reads its expected output from the feature's own `evidence/baseline.json`, and
+  `docs/hygiene.md` gives no re-record procedure, so a later rule change fails that test (it fails closed) and forces
+  an edit to 028's evidence. Evidence: 028 ARCH-002, landing round 1 L1-01. Candidate: #215.
+- Under operator decision 95e8d6a7, 028 records `diff_check.ok: false`, although data-model.md requires true, and no
+  script validates the record. Evidence: 028 phase 2 round 6 R6-01, landing round 1 L1-03. Candidate: none; recorded
+  so a later reader does not mistake it for a defect.
+- After a landing merged `origin/main`, `tdd-check.sh` failed a phase whose code was unchanged: it takes every test
+  file changed since `base.sha` as the phase's final tests (`tdd-check.sh:151`, `story_test_changes`), so 030's
+  merged-in settings tests ran against 006's pre-phase base and scaffold and could not build (exit 2). The operator
+  accepted phase 4 at round 7. Evidence: 006 phase 4 round 5 (base exit 1) and round 7 R7-01, R7-02 (base and
+  scaffold exit 2), `operator-accepted.md` (0a317c42). Candidate: #220.
+- Two missions met only in the merged tree: 030's `mission_status_health` matches `DegradedReason` with no wildcard
+  by design, and 006 added `SupervisorPanicked`, so the landing merge of `origin/main` did not compile and needed an
+  operator round. Evidence: 006 phase 4 round 6 OP-05 (22b585e9), FR-019, fix a2abdc73. Candidate: the landing pass
+  builds `git merge-tree` of `origin/main` before its last review round, not only checks it for text conflicts.
+
+## 2026-12-30
+
+- 029's spec checks 1 and 2 found issues; check 3, the last one the cap allows, was clean with seven notes. Applying a
+  note would have made the clean check stale with no check left, so the notes went into the fixes of squad round 1.
+  Evidence: 029 `reviews/spec/check-1.md` to `check-3.md`, plan.md P4. Candidate: the spec-check step says that notes
+  of a clean last check go to the squad fix.
+- `review-plan.mjs phase 1` dropped the `rust-host` lens in 029, although the phase rewrote that lens and the Rust
+  profile: no path of the phase is a Rust path. The brief for the review had to name them. Evidence: 029 ARCH-003,
+  phase 1 round 1. Candidate: a change to a lens in `classes.json` or to a profile selects the lens it belongs to.
+- Ticking the task boxes changed the digest of `tasks.md`, so `analysis-status.sh` and `architecture-check.sh
+  execution-status` reported stale during phase 1 with no other change. Evidence: 029 commits c810ae08 to ce3d33d9,
+  phase 1 architecture receipt 1. Candidate: the tasks digest ignores the state of the check boxes.
+- A governance-text phase runs all four suites, cargo and mission-shell included, because `tooling/speckit/` is a shared
+  input of `story-suites.mjs`. In 029 `red.sh` took about 11 minutes and `tdd-check.sh` about 33 in a hosted session.
+  Evidence: 029 commits f8c7fea1 to c810ae08 and ce3d33d9 to 971038e4. Candidate: `classes.json`, the profiles and
+  `architecture-review.md` do not count as a shared input for cargo and mission-shell.
+- `tdd-check.sh` refuses base-red evidence when the red test reaches its missing target through a workspace-package
+  import: `story-test.sh` labels `@moes-media/mission-ui/src/contract/settings/index`, missing on base, as
+  missing-package, not module-not-found, although the plan (D6, T018) requires that import. Evidence: 030 phase 3
+  `tdd-check.json` (fail, "unusable red evidence (exit 2)"), round 1 R1-01, `operator-accepted.md` (8e08cc7e).
+  Candidate: #194.
+- A phase's `tdd-check.sh` run took about 50 minutes in 030 phase 3: it runs the full Rust and TypeScript suites four
+  times, and a shared cargo target left stale `studio-stub` binaries that bake in the paths of deleted worktrees. Two
+  background runs hit their time limits and left `/tmp` worktrees behind. Phase 4 took under a minute. Evidence: 030
+  phase 2 and 3 `evidence.md` (stale-binary note), phase 3 tdd-check runs. Candidate: give `tdd-check.sh` its own
+  cargo target and remove its worktree on exit.
+- Implementers named the wrong base in their evidence: the commit that records `base.sha` rather than the SHA it
+  holds. Evidence: 030 phase 2 R1-02 and R2-02, phase 3 R1-02 (fixed in 07725683). Candidate: the evidence template
+  takes the base from `base.sha`.
+- `scope-check.sh implement <base.sha>` always flags `reviews/phase-N/route.json`, because the routing commit comes
+  after the base the phase records. Each implementer reported it as noise. Evidence: 030 phases 1 to 4 implementer
+  reports. Candidate: scope-check allows the phase's own routing record in the implement role.
+- An operator decision relayed mid-phase (pin ARCH-010/011 with fixtures in phase 3) reached the implementer as a
+  message only, so Architect Andy's phase receipt could not verify it and routed it to the operator as blocking
+  (ARCH-012), costing a gate. Evidence: 030 phase 3 `architecture-1.json`, decision 3816f734. Candidate: record a
+  relayed operator decision that widens a phase's scope (an operator round or a decision record) before the
+  implementer acts on it.
+- A test-only fix for a "test cannot fail" review finding cannot have a red commit: the code is already correct.
+  The fixer replaced it with mutation evidence, and the next round accepted that. Evidence: 030 phase 2 R1-01,
+  `fix-1-mutations.log`, round 2 R2-01. Candidate: the fix procedure names mutation evidence as the accepted proof
+  for a finding about test strength.
+- Implementer subagents twice wrote a stray file at the filesystem root when a shell variable expanded empty, and the
+  built-in removal check then refused the cleanup to the agents and to the lane. Evidence: 006 phase 1
+  (`/evidence-panic_status.log`) and phase 4 implement (`/conc-b.out`). Candidate: the implementer profiles say that
+  scratch files go only under the session scratchpad and that a variable is checked before it is used in a path.
+- Reusing `red.sh`'s `STORY_CARGO_TARGET_DIR` for later gate runs gave false failures: the `studio-stub` binary kept
+  the fixtures path of `red.sh`'s temporary checkout compiled in, and cargo did not rebuild it. Evidence: 006 phase 4
+  `reviews/phase-4/round-2-fixes.md` (fix round 2). Candidate: `red.sh` and `tdd-check.sh` use a private target dir,
+  or the story skills say never to share it.
+- `tdd-check.sh` took about 85 minutes on a Rust phase, past the one-hour limit of a background tool call, so it had
+  to be rerun with a two-hour limit. Evidence: 006 phase 3 fix round 2 and review round 3. Candidate: the story-fix
+  and story-review skills name the limit, or the base and scaffold overlay runs get faster.
+- Operator-round finding IDs repeat across phases: OP-01 and OP-02 named decisions in phase 2 round 2 and again in
+  phase 4 round 2, and the analysis had to qualify every reference. Evidence: 006 analysis I28 (61e495b4), fixed in
+  0a23d834. Candidate: phase-qualified IDs in the operator-round template (P4-OP-01).
+- `summary.sh` counts the blocking findings of an operator round as 0: phase 4 round 2 had two (OP-01, OP-02), and
+  the summary shows "1, 0, 0". Evidence: 006 run summary b52b8af4, `reviews/phase-4/round-2.md`. Candidate: count the
+  blocking rows of operator rounds.
+- The bounded-parse design took nine analysis passes on a hand-written YAML scanner before it moved to libyaml's own
+  scanner and events. Evidence: 006 phase 3 decision and analysis commits 14de386f to 610e79fb. Candidate: a security
+  bound on a parser starts from the parser's own primitives.
+- `scope-check.sh implement` fails once the lane's `chore(phase-N)` check-outputs commit sits on top, because
+  `tdd-check.json` is outside the implement role; it passes at the implementer's last commit. Evidence: 006 phase 3,
+  1b741e10 on top of 889aa31c. Candidate: allow the phase's `tdd-check.json` and `check-*.log` in the implement role,
+  or document running the scope check before the outputs commit.
+
 ## 2026-12-29
 
 - 027 estimated the pooled hygiene leg's CI time from a serial CI/local ratio (336/282, about 1.19). That predicted

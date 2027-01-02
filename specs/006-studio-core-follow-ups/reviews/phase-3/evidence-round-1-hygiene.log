@@ -1,0 +1,7 @@
+candidate: 28d026fe
+
+> hygiene
+> node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs
+
+sync-check: tooling/speckit and the installed .specify/ and .claude/skills copies are in sync
+hygiene: 0 finding(s)

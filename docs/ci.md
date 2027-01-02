@@ -23,7 +23,7 @@ credential, so every gate that only needed the install is active again:
 | `stylelint` | `pnpm lint:styles` | frozen install |
 | `no-io` | `pnpm lint:no-io && pnpm test:no-io` | frozen install |
 | `data-driven` | `pnpm lint:data-driven && pnpm test:data-driven` | frozen install |
-| `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest and the shell's element typings) | frozen install |
+| `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest, the shell's element typings and the manifest rules tests, which need `typescript`) | frozen install |
 | `vendor` | `pnpm vendor:check`: rebuilds `@ocelle/*` from the commit `VENDOR.json` records with upstream's toolchain and compares with `vendor/ocelle/` (below) | Node and pnpm; the script fetches and verifies Node 26.13.0 and pnpm 12.16.1 |
 | `supply-chain` | `node scripts/supply-chain/check.mjs --online`: lists every security age exception in the job summary and as a warning, re-checks each against api.osv.dev and its registry, and checks that every crate in `Cargo.lock` is at least 14 days old (index.crates.io) unless an entry covers it ("Supply chain", below) | Node only (built-ins); api.osv.dev, registry.npmjs.org and index.crates.io, no credential |
 
@@ -129,9 +129,15 @@ still imports `@spec-kitty/*` and stays as it is until each screen moves to Ocel
 The four script suites that need workspace packages stay in `test:scripts:dormant` (`manifest-screen`,
 `stylelint-exceptions`, `bundle-budget`, `typings`) until a gate runs them.
 
-`test:story-flow` holds the story tooling's own tests that need the pnpm store, cargo or the real svelte-check and
-vitest (the worktree reproduction and the real-tool fixtures). No CI job runs it: the story flow and the quickstart of
-specs/014 run it. The story tooling's other tests are in `test:scripts`, which the hygiene gate runs.
+`test:story-flow` holds the story tooling's own tests that need the pnpm store, cargo, the real svelte-check and
+vitest or a real browser: `story-test-worktree.test.mjs` (the worktree reproduction), `story-test-fixtures.test.mjs`
+(the real-tool fixtures, the node suite's `gates` tool and their `red.sh` and `tdd-check` flows) and
+`story-browser-real.test.mjs` (specs/032: the mission-ui and mission-shell browser projects in headless Chromium and
+their flows). The real-browser tests need `STORY_BROWSER_CACHE` or `PLAYWRIGHT_BROWSERS_PATH`; without one they fail,
+they never skip. No CI job runs it: the story flow and the quickstarts of specs/014 and specs/032 run it. The story
+tooling's other tests are in `test:scripts`, which the hygiene gate runs; specs/032 added `story-browser.test.mjs`
+(the browser start and the vitest mapping on recorded output) and `story-bound.test.mjs` (the browser tool bound on
+stub processes) there.
 
 Rules, enforced by coverage and by the hygiene scan:
 

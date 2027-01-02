@@ -1,0 +1,16 @@
+{
+  "name": "unknown-tool",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "device",
+    "set": {
+      "tools.svn.customLocation": "/usr/bin/svn"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-tool",
+    "path": "/set/tools.svn.customLocation"
+  }
+}

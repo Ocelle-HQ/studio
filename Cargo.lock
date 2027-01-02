@@ -441,6 +441,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "libc",
+ "libyaml-rs",
  "percent-encoding",
  "serde",
  "serde_json",

@@ -1,0 +1,85 @@
+{
+  "name": "snapshot-desktop",
+  "document": "snapshot",
+  "input": {
+    "schemaVersion": 1,
+    "application": {
+      "appearance": {
+        "theme": "dark",
+        "density": "compact",
+        "reducedMotion": "reduce"
+      },
+      "startup": {
+        "open": "last-project"
+      }
+    },
+    "device": {
+      "tools": {
+        "git": {
+          "customLocation": "/usr/bin/git"
+        },
+        "spec-kitty": {
+          "customLocation": "C:\\Program Files\\Git\\bin\\git.exe"
+        }
+      }
+    },
+    "project": {
+      "projectId": "project-example-1",
+      "provider": "spec-kitty",
+      "dashboard": {
+        "widgets": [
+          {
+            "id": "missions",
+            "visible": true
+          },
+          {
+            "id": "tools",
+            "visible": false
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "application": {
+        "appearance": {
+          "density": "compact",
+          "reducedMotion": "reduce",
+          "theme": "dark"
+        },
+        "startup": {
+          "open": "last-project"
+        }
+      },
+      "device": {
+        "tools": {
+          "git": {
+            "customLocation": "/usr/bin/git"
+          },
+          "spec-kitty": {
+            "customLocation": "C:\\Program Files\\Git\\bin\\git.exe"
+          }
+        }
+      },
+      "project": {
+        "dashboard": {
+          "widgets": [
+            {
+              "id": "missions",
+              "visible": true
+            },
+            {
+              "id": "tools",
+              "visible": false
+            }
+          ]
+        },
+        "projectId": "project-example-1",
+        "provider": "spec-kitty"
+      },
+      "schemaVersion": 1
+    }
+  }
+}

@@ -1,0 +1,3657 @@
+{
+  "baseline": {
+    "revision": "31f51699861dfdfaaf269ee103414b3b691c3a03",
+    "scanner": [
+      {
+        "path": "scripts/check-hygiene.mjs",
+        "blob": "b24dc6808bf6c001da1cc6af128832d9c0bca894"
+      },
+      {
+        "path": "scripts/hygiene/cargo-pins.mjs",
+        "blob": "6634d698ceaca7fe2841abe863c751eb699545e0"
+      },
+      {
+        "path": "scripts/hygiene/crate-names.mjs",
+        "blob": "c2e8382ee67549132b148ee6fbeb927273d36d3c"
+      },
+      {
+        "path": "scripts/hygiene/licence.mjs",
+        "blob": "275339beab92e6388d983bd39e9604b669005fd5"
+      },
+      {
+        "path": "scripts/hygiene/rules.mjs",
+        "blob": "f06eebb55d52eef3c518d6f065ced0f6912ac2df"
+      },
+      {
+        "path": "scripts/hygiene/rust-toolchain.mjs",
+        "blob": "8b0ca30395a790fca9c2de77da0eacaa03276631"
+      },
+      {
+        "path": "scripts/supply-chain/exceptions.mjs",
+        "blob": "16ed1e1f0a4b86859e4bb903673d1ae2124c65fa"
+      },
+      {
+        "path": "scripts/supply-chain/workspace.mjs",
+        "blob": "2256a90e60ea54b955a920900cb47a61040743aa"
+      },
+      {
+        "path": "scripts/vendor/integrity.mjs",
+        "blob": "f62b4751b1300a523b4bcc32d98106c7b8d868d2"
+      }
+    ]
+  },
+  "in_process": [
+    {
+      "fixture": "main/notes/lines.txt",
+      "options": {},
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": "notes/lines.txt",
+          "line": 4,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "auth-token-key",
+          "file": "notes/lines.txt",
+          "line": 5,
+          "message": "quoted auth token key with a non-placeholder value"
+        },
+        {
+          "rule": "bearer-literal",
+          "file": "notes/lines.txt",
+          "line": 6,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 7,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 9,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 10,
+          "message": "private key block (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 11,
+          "message": "AWS access key id (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 12,
+          "message": "Slack token (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 13,
+          "message": "Slack webhook (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 14,
+          "message": "Anthropic API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 15,
+          "message": "OpenAI API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 16,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 17,
+          "message": "Google API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 18,
+          "message": "Stripe secret key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 19,
+          "message": "GitLab token (value withheld)"
+        },
+        {
+          "rule": "scratchpad-path",
+          "file": "notes/lines.txt",
+          "line": 20,
+          "message": "agent scratchpad path (embeds the OS user id)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 21,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 22,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 23,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 24,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "ledger-id",
+          "file": "notes/lines.txt",
+          "line": 25,
+          "message": "private tooling-ledger id (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 26,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 27,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 28,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 29,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 30,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 31,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 34,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "notes/lines.txt",
+          "line": 35,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/lines.txt",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": "notes/lines.txt",
+          "line": 4,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "auth-token-key",
+          "file": "notes/lines.txt",
+          "line": 5,
+          "message": "quoted auth token key with a non-placeholder value"
+        },
+        {
+          "rule": "bearer-literal",
+          "file": "notes/lines.txt",
+          "line": 6,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 7,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 9,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 10,
+          "message": "private key block (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 11,
+          "message": "AWS access key id (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 12,
+          "message": "Slack token (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 13,
+          "message": "Slack webhook (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 14,
+          "message": "Anthropic API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 15,
+          "message": "OpenAI API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 16,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 17,
+          "message": "Google API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 18,
+          "message": "Stripe secret key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 19,
+          "message": "GitLab token (value withheld)"
+        },
+        {
+          "rule": "scratchpad-path",
+          "file": "notes/lines.txt",
+          "line": 20,
+          "message": "agent scratchpad path (embeds the OS user id)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 21,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 22,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 23,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 24,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "ledger-id",
+          "file": "notes/lines.txt",
+          "line": 25,
+          "message": "private tooling-ledger id (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 26,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 27,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 28,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 29,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 30,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 31,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "ci-path",
+          "file": "notes/lines.txt",
+          "line": 32,
+          "message": "CI runner path in published output"
+        },
+        {
+          "rule": "ci-path",
+          "file": "notes/lines.txt",
+          "line": 32,
+          "message": "CI runner path in published output"
+        },
+        {
+          "rule": "ci-path",
+          "file": "notes/lines.txt",
+          "line": 32,
+          "message": "CI runner path in published output"
+        },
+        {
+          "rule": "ci-path",
+          "file": "notes/lines.txt",
+          "line": 32,
+          "message": "CI runner path in published output"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 32,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 32,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "ci-path",
+          "file": "notes/lines.txt",
+          "line": 33,
+          "message": "CI runner path in published output"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 33,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "ci-path",
+          "file": "notes/lines.txt",
+          "line": 34,
+          "message": "CI runner path in published output"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "notes/lines.txt",
+          "line": 35,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/lines.txt",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": "notes/lines.txt",
+          "line": 4,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "auth-token-key",
+          "file": "notes/lines.txt",
+          "line": 5,
+          "message": "quoted auth token key with a non-placeholder value"
+        },
+        {
+          "rule": "bearer-literal",
+          "file": "notes/lines.txt",
+          "line": 6,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 7,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 9,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 10,
+          "message": "private key block (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 11,
+          "message": "AWS access key id (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 12,
+          "message": "Slack token (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 13,
+          "message": "Slack webhook (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 14,
+          "message": "Anthropic API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 15,
+          "message": "OpenAI API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 16,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 17,
+          "message": "Google API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 18,
+          "message": "Stripe secret key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 19,
+          "message": "GitLab token (value withheld)"
+        },
+        {
+          "rule": "scratchpad-path",
+          "file": "notes/lines.txt",
+          "line": 20,
+          "message": "agent scratchpad path (embeds the OS user id)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 21,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 22,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 23,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 24,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "ledger-id",
+          "file": "notes/lines.txt",
+          "line": 25,
+          "message": "private tooling-ledger id (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 26,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 27,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 28,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 29,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 30,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 31,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 34,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "notes/lines.txt",
+          "line": 35,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "os-username",
+          "file": "notes/lines.txt",
+          "line": 35,
+          "message": "username of a forbidden account (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/lines.txt",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": "notes/lines.txt",
+          "line": 4,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "auth-token-key",
+          "file": "notes/lines.txt",
+          "line": 5,
+          "message": "quoted auth token key with a non-placeholder value"
+        },
+        {
+          "rule": "bearer-literal",
+          "file": "notes/lines.txt",
+          "line": 6,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 7,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 9,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 10,
+          "message": "private key block (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 11,
+          "message": "AWS access key id (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 12,
+          "message": "Slack token (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 13,
+          "message": "Slack webhook (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 14,
+          "message": "Anthropic API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 15,
+          "message": "OpenAI API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 16,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 17,
+          "message": "Google API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 18,
+          "message": "Stripe secret key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 19,
+          "message": "GitLab token (value withheld)"
+        },
+        {
+          "rule": "scratchpad-path",
+          "file": "notes/lines.txt",
+          "line": 20,
+          "message": "agent scratchpad path (embeds the OS user id)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 21,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 22,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 23,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 24,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "ledger-id",
+          "file": "notes/lines.txt",
+          "line": 25,
+          "message": "private tooling-ledger id (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 26,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 27,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 28,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 29,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 30,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 31,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 34,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "notes/lines.txt",
+          "line": 35,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/lines.txt",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": "notes/lines.txt",
+          "line": 4,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "auth-token-key",
+          "file": "notes/lines.txt",
+          "line": 5,
+          "message": "quoted auth token key with a non-placeholder value"
+        },
+        {
+          "rule": "bearer-literal",
+          "file": "notes/lines.txt",
+          "line": 6,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 7,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 9,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 10,
+          "message": "private key block (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 11,
+          "message": "AWS access key id (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 12,
+          "message": "Slack token (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 13,
+          "message": "Slack webhook (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 14,
+          "message": "Anthropic API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 15,
+          "message": "OpenAI API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 16,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 17,
+          "message": "Google API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 18,
+          "message": "Stripe secret key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 19,
+          "message": "GitLab token (value withheld)"
+        },
+        {
+          "rule": "scratchpad-path",
+          "file": "notes/lines.txt",
+          "line": 20,
+          "message": "agent scratchpad path (embeds the OS user id)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 21,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 22,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 23,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "sandbox-path",
+          "file": "notes/lines.txt",
+          "line": 24,
+          "message": "agent sandbox, worktree or per-user temp path (value withheld)"
+        },
+        {
+          "rule": "ledger-id",
+          "file": "notes/lines.txt",
+          "line": 25,
+          "message": "private tooling-ledger id (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 26,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 27,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 28,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 29,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 30,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 31,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 34,
+          "message": "absolute user path"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "notes/lines.txt",
+          "line": 35,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "user-path",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/lines.txt",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": "notes/lines.txt",
+          "line": 4,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "auth-token-key",
+          "file": "notes/lines.txt",
+          "line": 5,
+          "message": "quoted auth token key with a non-placeholder value"
+        },
+        {
+          "rule": "bearer-literal",
+          "file": "notes/lines.txt",
+          "line": 6,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 7,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 8,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "private-host",
+          "file": "notes/lines.txt",
+          "line": 9,
+          "message": "private hostname or address (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 10,
+          "message": "private key block (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 11,
+          "message": "AWS access key id (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 12,
+          "message": "Slack token (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 13,
+          "message": "Slack webhook (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 14,
+          "message": "Anthropic API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 15,
+          "message": "OpenAI API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 16,
+          "message": "OpenAI legacy API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 17,
+          "message": "Google API key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 18,
+          "message": "Stripe secret key (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 19,
+          "message": "GitLab token (value withheld)"
+        },
+        {
+          "rule": "ledger-id",
+          "file": "notes/lines.txt",
+          "line": 25,
+          "message": "private tooling-ledger id (value withheld)"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "notes/lines.txt",
+          "line": 35,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/lines.txt",
+          "line": 37,
+          "message": "OpenAI legacy API key (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/crlf.txt",
+      "options": {},
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/crlf.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/crlf.txt",
+          "line": 3,
+          "message": "AWS access key id (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/crlf.txt",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/crlf.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/crlf.txt",
+          "line": 3,
+          "message": "AWS access key id (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/crlf.txt",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/crlf.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/crlf.txt",
+          "line": 3,
+          "message": "AWS access key id (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/crlf.txt",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/crlf.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/crlf.txt",
+          "line": 3,
+          "message": "AWS access key id (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/crlf.txt",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/crlf.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/crlf.txt",
+          "line": 3,
+          "message": "AWS access key id (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/crlf.txt",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/crlf.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        },
+        {
+          "rule": "credential-shape",
+          "file": "notes/crlf.txt",
+          "line": 3,
+          "message": "AWS access key id (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/cr-only.txt",
+      "options": {},
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/cr-only.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/cr-only.txt",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/cr-only.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/cr-only.txt",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/cr-only.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/cr-only.txt",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/cr-only.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/cr-only.txt",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/cr-only.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/cr-only.txt",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/cr-only.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/no-final-newline.txt",
+      "options": {},
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/no-final-newline.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/no-final-newline.txt",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/no-final-newline.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/no-final-newline.txt",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/no-final-newline.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/no-final-newline.txt",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/no-final-newline.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/no-final-newline.txt",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/no-final-newline.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/no-final-newline.txt",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/no-final-newline.txt",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/empty.txt",
+      "options": {},
+      "findings": []
+    },
+    {
+      "fixture": "main/notes/empty.txt",
+      "options": {
+        "strictCi": true
+      },
+      "findings": []
+    },
+    {
+      "fixture": "main/notes/empty.txt",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": []
+    },
+    {
+      "fixture": "main/notes/empty.txt",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": []
+    },
+    {
+      "fixture": "main/notes/empty.txt",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": []
+    },
+    {
+      "fixture": "main/notes/empty.txt",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": []
+    },
+    {
+      "fixture": "main/notes/long-line.txt",
+      "options": {},
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/long-line.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/long-line.txt",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/long-line.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/long-line.txt",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/long-line.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/long-line.txt",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/long-line.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/long-line.txt",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/long-line.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/long-line.txt",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/long-line.txt",
+          "line": 1,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/latin1.bin",
+      "options": {},
+      "findings": [
+        {
+          "rule": "bearer-literal",
+          "file": "notes/latin1.bin",
+          "line": 2,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/latin1.bin",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/latin1.bin",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "bearer-literal",
+          "file": "notes/latin1.bin",
+          "line": 2,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/latin1.bin",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/latin1.bin",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "bearer-literal",
+          "file": "notes/latin1.bin",
+          "line": 2,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/latin1.bin",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/latin1.bin",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "bearer-literal",
+          "file": "notes/latin1.bin",
+          "line": 2,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/latin1.bin",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/latin1.bin",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "bearer-literal",
+          "file": "notes/latin1.bin",
+          "line": 2,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/latin1.bin",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/latin1.bin",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "bearer-literal",
+          "file": "notes/latin1.bin",
+          "line": 2,
+          "message": "Authorization Bearer with a literal value"
+        },
+        {
+          "rule": "plant-hygiene-token",
+          "file": "notes/latin1.bin",
+          "line": 3,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/Dockerfile",
+      "options": {},
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "Dockerfile",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/Dockerfile",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "Dockerfile",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/Dockerfile",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "Dockerfile",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/Dockerfile",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "Dockerfile",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/Dockerfile",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "Dockerfile",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/Dockerfile",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "plant-hygiene-token",
+          "file": "Dockerfile",
+          "line": 2,
+          "message": "token-shaped string with a body (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/docs/UPPER.MD",
+      "options": {},
+      "findings": [
+        {
+          "rule": "credential-shape",
+          "file": "docs/UPPER.MD",
+          "line": 1,
+          "message": "Slack token (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/docs/UPPER.MD",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "credential-shape",
+          "file": "docs/UPPER.MD",
+          "line": 1,
+          "message": "Slack token (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/docs/UPPER.MD",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "credential-shape",
+          "file": "docs/UPPER.MD",
+          "line": 1,
+          "message": "Slack token (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/docs/UPPER.MD",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "credential-shape",
+          "file": "docs/UPPER.MD",
+          "line": 1,
+          "message": "Slack token (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/docs/UPPER.MD",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "credential-shape",
+          "file": "docs/UPPER.MD",
+          "line": 1,
+          "message": "Slack token (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/docs/UPPER.MD",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "credential-shape",
+          "file": "docs/UPPER.MD",
+          "line": 1,
+          "message": "Slack token (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/a.test.mjs.snap",
+      "options": {},
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "notes/a.test.mjs.snap",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/a.test.mjs.snap",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "notes/a.test.mjs.snap",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/a.test.mjs.snap",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "notes/a.test.mjs.snap",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/a.test.mjs.snap",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "notes/a.test.mjs.snap",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/a.test.mjs.snap",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "notes/a.test.mjs.snap",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/a.test.mjs.snap",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "notes/a.test.mjs.snap",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/yarn.json",
+      "options": {},
+      "findings": [
+        {
+          "rule": "auth-token-key",
+          "file": "notes/yarn.json",
+          "line": 1,
+          "message": "quoted auth token key with a non-placeholder value"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/yarn.json",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "auth-token-key",
+          "file": "notes/yarn.json",
+          "line": 1,
+          "message": "quoted auth token key with a non-placeholder value"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/yarn.json",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "auth-token-key",
+          "file": "notes/yarn.json",
+          "line": 1,
+          "message": "quoted auth token key with a non-placeholder value"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/yarn.json",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "auth-token-key",
+          "file": "notes/yarn.json",
+          "line": 1,
+          "message": "quoted auth token key with a non-placeholder value"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/yarn.json",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "auth-token-key",
+          "file": "notes/yarn.json",
+          "line": 1,
+          "message": "quoted auth token key with a non-placeholder value"
+        }
+      ]
+    },
+    {
+      "fixture": "main/notes/yarn.json",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "auth-token-key",
+          "file": "notes/yarn.json",
+          "line": 1,
+          "message": "quoted auth token key with a non-placeholder value"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.npmrc",
+      "options": {},
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.npmrc",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.npmrc",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.npmrc",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.npmrc",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.npmrc",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        },
+        {
+          "rule": "auth-token-assignment",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": ".npmrc",
+          "line": 2,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/sub/.npmrc",
+      "options": {},
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/sub/.npmrc",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/sub/.npmrc",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/sub/.npmrc",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/sub/.npmrc",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/sub/.npmrc",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "auth-token-assignment",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token assignment with a non-placeholder value"
+        },
+        {
+          "rule": "npmrc-auth",
+          "file": "sub/.npmrc",
+          "line": 1,
+          "message": "auth token line in an .npmrc file"
+        }
+      ]
+    },
+    {
+      "fixture": "main/contracts/c.yaml",
+      "options": {},
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "contracts/c.yaml",
+          "line": 1,
+          "message": "e-mail address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/contracts/c.yaml",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "contracts/c.yaml",
+          "line": 1,
+          "message": "e-mail address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/contracts/c.yaml",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "contracts/c.yaml",
+          "line": 1,
+          "message": "e-mail address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/contracts/c.yaml",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "contracts/c.yaml",
+          "line": 1,
+          "message": "e-mail address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/contracts/c.yaml",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "contracts/c.yaml",
+          "line": 1,
+          "message": "e-mail address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/contracts/c.yaml",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "contracts/c.yaml",
+          "line": 1,
+          "message": "e-mail address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/meta.json",
+      "options": {},
+      "findings": [
+        {
+          "rule": "cli-identity",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "actor holds a name that is not <user> or a neutral actor (value withheld)"
+        },
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "record_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/meta.json",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "cli-identity",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "actor holds a name that is not <user> or a neutral actor (value withheld)"
+        },
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "record_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/meta.json",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "cli-identity",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "actor holds a name that is not <user> or a neutral actor (value withheld)"
+        },
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "record_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/meta.json",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "cli-identity",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "actor holds a name that is not <user> or a neutral actor (value withheld)"
+        },
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "record_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/meta.json",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "cli-identity",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "actor holds a name that is not <user> or a neutral actor (value withheld)"
+        },
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "record_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/meta.json",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "cli-identity",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "actor holds a name that is not <user> or a neutral actor (value withheld)"
+        },
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/meta.json",
+          "line": 1,
+          "message": "record_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/status.events.jsonl",
+      "options": {},
+      "findings": [
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/status.events.jsonl",
+          "line": 1,
+          "message": "feedback_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/status.events.jsonl",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/status.events.jsonl",
+          "line": 1,
+          "message": "feedback_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/status.events.jsonl",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/status.events.jsonl",
+          "line": 1,
+          "message": "feedback_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/status.events.jsonl",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/status.events.jsonl",
+          "line": 1,
+          "message": "feedback_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/status.events.jsonl",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/status.events.jsonl",
+          "line": 1,
+          "message": "feedback_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/status.events.jsonl",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "cli-absolute-path",
+          "file": "kitty-specs/m1/status.events.jsonl",
+          "line": 1,
+          "message": "feedback_path is an absolute path (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/spec.md",
+      "options": {},
+      "findings": [
+        {
+          "rule": "legacy-issue-ref",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 1,
+          "message": "bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md"
+        },
+        {
+          "rule": "email-address",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 2,
+          "message": "e-mail address that is not a noreply address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/spec.md",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "legacy-issue-ref",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 1,
+          "message": "bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md"
+        },
+        {
+          "rule": "email-address",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 2,
+          "message": "e-mail address that is not a noreply address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/spec.md",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "legacy-issue-ref",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 1,
+          "message": "bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md"
+        },
+        {
+          "rule": "email-address",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 2,
+          "message": "e-mail address that is not a noreply address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/spec.md",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "legacy-issue-ref",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 1,
+          "message": "bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md"
+        },
+        {
+          "rule": "email-address",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 2,
+          "message": "e-mail address that is not a noreply address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/spec.md",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "legacy-issue-ref",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 1,
+          "message": "bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md"
+        },
+        {
+          "rule": "email-address",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 2,
+          "message": "e-mail address that is not a noreply address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/kitty-specs/m1/spec.md",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "legacy-issue-ref",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 1,
+          "message": "bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md"
+        },
+        {
+          "rule": "email-address",
+          "file": "kitty-specs/m1/spec.md",
+          "line": 2,
+          "message": "e-mail address that is not a noreply address (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.kittify/r.md",
+      "options": {},
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": ".kittify/r.md",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.kittify/r.md",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": ".kittify/r.md",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.kittify/r.md",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": ".kittify/r.md",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.kittify/r.md",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": ".kittify/r.md",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.kittify/r.md",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": ".kittify/r.md",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/.kittify/r.md",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": ".kittify/r.md",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/CONTRIBUTING.md",
+      "options": {},
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "CONTRIBUTING.md",
+          "line": 1,
+          "message": "e-mail address in a community file, where no address passes (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/CONTRIBUTING.md",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "CONTRIBUTING.md",
+          "line": 1,
+          "message": "e-mail address in a community file, where no address passes (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/CONTRIBUTING.md",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "CONTRIBUTING.md",
+          "line": 1,
+          "message": "e-mail address in a community file, where no address passes (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/CONTRIBUTING.md",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "CONTRIBUTING.md",
+          "line": 1,
+          "message": "e-mail address in a community file, where no address passes (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/CONTRIBUTING.md",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "CONTRIBUTING.md",
+          "line": 1,
+          "message": "e-mail address in a community file, where no address passes (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/CONTRIBUTING.md",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "CONTRIBUTING.md",
+          "line": 1,
+          "message": "e-mail address in a community file, where no address passes (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/apps/storybook/x.stories.mdx",
+      "options": {},
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "apps/storybook/x.stories.mdx",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/apps/storybook/x.stories.mdx",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "apps/storybook/x.stories.mdx",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/apps/storybook/x.stories.mdx",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "apps/storybook/x.stories.mdx",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/apps/storybook/x.stories.mdx",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "apps/storybook/x.stories.mdx",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/apps/storybook/x.stories.mdx",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "apps/storybook/x.stories.mdx",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/apps/storybook/x.stories.mdx",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "email-address",
+          "file": "apps/storybook/x.stories.mdx",
+          "line": 1,
+          "message": "personal e-mail address in a record, story, fixture or snapshot (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/specs/001-demo/notes.md",
+      "options": {},
+      "findings": [
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 1,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 2,
+          "message": "reference to a former private repository (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/specs/001-demo/notes.md",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 1,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 2,
+          "message": "reference to a former private repository (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/specs/001-demo/notes.md",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 1,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 2,
+          "message": "reference to a former private repository (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/specs/001-demo/notes.md",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 1,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 2,
+          "message": "reference to a former private repository (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/specs/001-demo/notes.md",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 2,
+          "message": "reference to a former private repository (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/specs/001-demo/notes.md",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": [
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 1,
+          "message": "reference to a former private repository (value withheld)"
+        },
+        {
+          "rule": "private-repo-ref",
+          "file": "specs/001-demo/notes.md",
+          "line": 2,
+          "message": "reference to a former private repository (value withheld)"
+        }
+      ]
+    },
+    {
+      "fixture": "main/vendor/ocelle/elements/README.md",
+      "options": {},
+      "findings": [
+        {
+          "rule": "user-path",
+          "file": "vendor/ocelle/elements/README.md",
+          "line": 2,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/vendor/ocelle/elements/README.md",
+      "options": {
+        "strictCi": true
+      },
+      "findings": [
+        {
+          "rule": "user-path",
+          "file": "vendor/ocelle/elements/README.md",
+          "line": 2,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/vendor/ocelle/elements/README.md",
+      "options": {
+        "names": [
+          "zorblaxian"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "user-path",
+          "file": "vendor/ocelle/elements/README.md",
+          "line": 2,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/vendor/ocelle/elements/README.md",
+      "options": {
+        "privateRepos": [
+          "acme-hidden-repo"
+        ]
+      },
+      "findings": [
+        {
+          "rule": "user-path",
+          "file": "vendor/ocelle/elements/README.md",
+          "line": 2,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/vendor/ocelle/elements/README.md",
+      "options": {
+        "operatorRecords": true
+      },
+      "findings": [
+        {
+          "rule": "user-path",
+          "file": "vendor/ocelle/elements/README.md",
+          "line": 2,
+          "message": "absolute user path"
+        }
+      ]
+    },
+    {
+      "fixture": "main/vendor/ocelle/elements/README.md",
+      "options": {
+        "skipPaths": true
+      },
+      "findings": []
+    }
+  ],
+  "cli": [
+    {
+      "fixture": "main",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "."
+      ],
+      "stdout": "FINDING [symlink] notes\u002flink\u002danywhere: committed symbolic link: its path matches no allow\u002dglob; commit the file itself (#54)\nFINDING [symlink] notes\u002flink\u002ddir: committed symbolic link: its path matches no allow\u002dglob; commit the file itself (#54)\nFINDING [plant\u002dhygiene\u002dtoken] untracked.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [email\u002daddress] .kittify\u002fr.md:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] .npmrc:1: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] .npmrc:1: auth token line in an .npmrc file\nFINDING [auth\u002dtoken\u002dassignment] .npmrc:2: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] .npmrc:2: auth token line in an .npmrc file\nFINDING [email\u002daddress] CONTRIBUTING.md:1: e\u002dmail address in a community file, where no address passes (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] Dockerfile:2: token\u002dshaped string with a body (value withheld)\nFINDING [email\u002daddress] apps\u002fstorybook\u002fx.stories.mdx:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [email\u002daddress] contracts\u002fc.yaml:1: e\u002dmail address (value withheld)\nFINDING [credential\u002dshape] docs\u002fUPPER.MD:1: Slack token (value withheld)\nFINDING [cli\u002didentity] kitty\u002dspecs\u002fm1\u002fmeta.json:1: actor holds a name that is not <user> or a neutral actor (value withheld)\nFINDING [cli\u002dabsolute\u002dpath] kitty\u002dspecs\u002fm1\u002fmeta.json:1: record_path is an absolute path (value withheld)\nFINDING [legacy\u002dissue\u002dref] kitty\u002dspecs\u002fm1\u002fspec.md:1: bare issue reference in a mission record; namespace it (legacy#N, spec\u002dkitty#N, spec\u002dkitty\u002ddesign#N, studio#N); see kitty\u002dspecs\u002fLEGACY\u002dREFERENCES.md\nFINDING [email\u002daddress] kitty\u002dspecs\u002fm1\u002fspec.md:2: e\u002dmail address that is not a noreply address (value withheld)\nFINDING [cli\u002dabsolute\u002dpath] kitty\u002dspecs\u002fm1\u002fstatus.events.jsonl:1: feedback_path is an absolute path (value withheld)\nFINDING [email\u002daddress] notes\u002fa.test.mjs.snap:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fcr\u002donly.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fcrlf.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [credential\u002dshape] notes\u002fcrlf.txt:3: AWS access key id (value withheld)\nFINDING [bearer\u002dliteral] notes\u002flatin1.bin:2: Authorization Bearer with a literal value\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flatin1.bin:3: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:2: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:3: token\u002dshaped string with a body (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] notes\u002flines.txt:4: auth token assignment with a non\u002dplaceholder value\nFINDING [auth\u002dtoken\u002dkey] notes\u002flines.txt:5: quoted auth token key with a non\u002dplaceholder value\nFINDING [bearer\u002dliteral] notes\u002flines.txt:6: Authorization Bearer with a literal value\nFINDING [private\u002dhost] notes\u002flines.txt:7: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:9: private hostname or address (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:10: private key block (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:11: AWS access key id (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:12: Slack token (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:13: Slack webhook (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:14: Anthropic API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:15: OpenAI API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:16: OpenAI legacy API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:17: Google API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:18: Stripe secret key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:19: GitLab token (value withheld)\nFINDING [scratchpad\u002dpath] notes\u002flines.txt:20: agent scratchpad path (embeds the OS user id)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:21: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:22: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:23: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:24: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [ledger\u002did] notes\u002flines.txt:25: private tooling\u002dledger id (value withheld)\nFINDING [user\u002dpath] notes\u002flines.txt:26: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:27: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:28: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:29: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:30: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:31: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:34: absolute user path\nFINDING [private\u002drepo\u002dref] notes\u002flines.txt:35: reference to a former private repository (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:37: token\u002dshaped string with a body (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:37: OpenAI legacy API key (value withheld)\nFINDING [user\u002dpath] notes\u002flines.txt:37: absolute user path\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flong\u002dline.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fno\u002dfinal\u002dnewline.txt:2: token\u002dshaped string with a body (value withheld)\nFINDING [auth\u002dtoken\u002dkey] notes\u002fyarn.json:1: quoted auth token key with a non\u002dplaceholder value\nFINDING [private\u002drepo\u002dref] rec\u002frecord.md:1: reference to a former private repository (value withheld)\nFINDING [ledger\u002did] rec\u002frecord.md:3: private tooling\u002dledger id (value withheld)\nFINDING [private\u002drepo\u002dref] specs\u002f001\u002ddemo\u002fnotes.md:2: reference to a former private repository (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] sub\u002f.npmrc:1: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] sub\u002f.npmrc:1: auth token line in an .npmrc file\nFINDING [user\u002dpath] vendor\u002focelle\u002felements\u002fREADME.md:2: absolute user path\nFINDING [plant\u002dhygiene\u002dtoken] apps\u002fstorybook\u002fstorybook\u002dstatic\u002findex.html:1: token\u002dshaped string with a body (value withheld)\nFINDING [version\u002dpin] package.json: devDependencies.vitest is not an exact version\nFINDING [version\u002dpin] package.json: packageManager must be pnpm@<exact>+sha512.<hex>\nFINDING [version\u002dpin] package.json: engines.node is not an exact version\nFINDING [changed\u002dfiles\u002dgate] package.json: script lint uses a changed\u002dfiles mode\nFINDING [vitest\u002dfamily] package.json: vitest family versions differ: ^1.0.0, 2.0.0\nFINDING [typecheck\u002dscript] packages\u002fp\u002fpackage.json: workspace package has no typecheck script\nFINDING [playwright\u002dtag] scripts\u002fvisual.sh: image tag 9.9.9 differs from @playwright\u002ftest 1.2.3\nFINDING [dependabot\u002dplaywright\u002dignore] .github\u002fdependabot.yml: the file is missing; @playwright\u002ftest is bumped by hand with the scripts\u002fvisual.sh image (docs\u002fci.md)\nFINDING [npmrc] .npmrc: a committed .npmrc is not allowed: the workspace installs from the public registry with no configuration (#8)\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002f* is still in the lockfile; the private design library is gone (#8)\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002fx@1.0.0 has no integrity\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002fx@1.0.0 has an explicit tarball URL; only the default registry is allowed\nFINDING [lockfile] pnpm\u002dlock.yaml:5: @ocelle\u002felements is linked to 1.0.0, not vendor\u002focelle\u002f\nFINDING [lockfile] pnpm\u002dlock.yaml: no importer links @ocelle\u002f* to vendor\u002focelle\u002f\nFINDING [vendor\u002dintegrity] vendor\u002focelle\u002fVENDOR.json: vendor\u002dintegrity: VENDOR.json is missing\nFINDING [licence\u002dfield] Cargo.toml: license is missing\nFINDING [licence\u002dfield] crates\u002fa\u002fCargo.toml:3: license is \"MIT\", not Apache\u002d2.0\nFINDING [licence\u002dfield] package.json:3: license is \"MIT\", not Apache\u002d2.0\nFINDING [changed\u002dfiles\u002dgate] scripts\u002fgate.sh: script scripts\u002fgate.sh uses a changed\u002dfiles mode\nFINDING [plant\u002dlintable] gates\u002fplants\u002fx\u002fa.ts: lintable extension under gates\u002fplants\nFINDING [cargo\u002dpin] Cargo.toml:5: dependency serde: requirement \"^1\" is not an exact =x.y.z pin\nFINDING [cargo\u002dpin] crates\u002fa\u002fCargo.toml:6: dependency rand: requirement \"0.8\" is not an exact =x.y.z pin\nFINDING [rust\u002dtoolchain\u002dpin] rust\u002dtoolchain: a legacy rust\u002dtoolchain file overrides rust\u002dtoolchain.toml: delete it and pin the toolchain in rust\u002dtoolchain.toml only\nFINDING [rust\u002dtoolchain\u002dpin] rust\u002dtoolchain.toml:2: channel \"stable\" is not an exact x.y.z release\nFINDING [security\u002dage\u002dexception] .github\u002fsecurity\u002dage\u002dexceptions.json: npm:left\u002dpad@1.0.0: malformed: missing field reason; missing field fixes; missing field evidence\nFINDING [security\u002dage\u002dexception] .github\u002fsecurity\u002dage\u002dexceptions.json: npm:left\u002dpad@1.0.0: advisory: missing is not a GHSA\u002dxxxx\u002dxxxx\u002dxxxx, CVE\u002dYYYY\u002dNNNN+ or RUSTSEC\u002dYYYY\u002dNNNN id\nFINDING [security\u002dage\u002dexception] pnpm\u002dworkspace.yaml: age override: minimumReleaseAge is undefined, not 20160\nFINDING [security\u002dage\u002dexception] pnpm\u002dworkspace.yaml: npm:left\u002dpad: exclusion: no minimumReleaseAgeExclude item; expected 'left\u002dpad@1.0.0'\nFINDING [security\u002dage\u002dexception] sub\u002fpnpm\u002dworkspace.yaml: age override: sub\u002fpnpm\u002dworkspace.yaml is not YAML, so its hook keys cannot be read\nFINDING [security\u002dage\u002dexception] .pnpmfile.cjs: age override: a pnpmfile hook (pnpmfile hooks are never allowed; remove the file)\nFINDING [security\u002dage\u002dexception] .github\u002fworkflows\u002fbroken.yml: age override: .github\u002fworkflows\u002fbroken.yml is not YAML, so its age settings and hook routes cannot be read\nFINDING [security\u002dage\u002dexception] package.json: age override: pnpmfile hook route: '\u002d\u002dpnpmfile' loads a pnpmfile (never allowed) (scripts.install)\nFINDING [png\u002dchunks] apps\u002fstorybook\u002ftests\u002fvisual\u002f__snapshots__\u002fbroken\u002d\u002dx\u002dchromium.png: chunk tEXt is not allowed\nFINDING [old\u002dcrate\u002dname] notes\u002flines.txt:36: old crate\u002downed name (value withheld)\nFINDING [action\u002dpin] .github\u002factions\u002fa\u002faction.yml: actions\u002fsetup\u002dnode is not pinned to a 40\u002dhex SHA\nFINDING [continue\u002don\u002derror] .github\u002factions\u002fa\u002faction.yml: continue\u002don\u002derror is forbidden\nFINDING [dormant\u002dgates] gates\u002fdormant.json: dormant gate nope needs a reason of at least a sentence (20 characters) that names an issue (#N)\nFINDING [dormant\u002dgates] gates\u002fdormant.json: dormant gate nope has no gates\u002fplants directory\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: trigger schedule not allowed\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: pull_request must target main only\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: push must target main only\nFINDING [workflow\u002dpermissions] .github\u002fworkflows\u002fci.yml: workflow\u002dlevel permissions must include contents: read\nFINDING [workflow\u002dpermissions] .github\u002fworkflows\u002fci.yml: job build lacks permissions contents: read\nFINDING [image\u002ddigest] .github\u002fworkflows\u002fci.yml: job build image is not digest\u002dpinned\nFINDING [continue\u002don\u002derror] .github\u002fworkflows\u002fci.yml: continue\u002don\u002derror is forbidden\nFINDING [secret\u002denv] .github\u002fworkflows\u002fci.yml: VITE_KEY references a secret\nFINDING [action\u002dpin] .github\u002fworkflows\u002fci.yml: actions\u002fcheckout is not pinned to a 40\u002dhex SHA\nFINDING [checkout\u002dcredentials] .github\u002fworkflows\u002fci.yml: actions\u002fcheckout without persist\u002dcredentials: false\nFINDING [action\u002dpin] .github\u002fworkflows\u002fci.yml: actions\u002fupload\u002dartifact is not pinned to a 40\u002dhex SHA\nFINDING [artifact\u002dretention] .github\u002fworkflows\u002fci.yml: upload\u002dartifact without retention\u002ddays: 1\nFINDING [trace\u002dupload] .github\u002fworkflows\u002fci.yml: Playwright trace\u002fvideo upload step does not name the sanitiser\nFINDING [image\u002ddigest] .github\u002fworkflows\u002fci.yml: container image reference in a run step is not digest\u002dpinned\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job proof is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job all is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job proof\u002dleg is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: gate job ids differ from the proof matrix gate list\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: proof matrix gate list differs from gates\u002fplants directories\nFINDING [gate\u002dname] .github\u002fworkflows\u002fother.yml: job x uses the reserved 'Gate:' name outside ci.yml\nhygiene: 130 finding(s)\n",
+      "exit": 1
+    },
+    {
+      "fixture": "main",
+      "mode": "default-scan-environment",
+      "argv": [
+        "--root",
+        "."
+      ],
+      "stdout": "FINDING [symlink] notes\u002flink\u002danywhere: committed symbolic link: its path matches no allow\u002dglob; commit the file itself (#54)\nFINDING [symlink] notes\u002flink\u002ddir: committed symbolic link: its path matches no allow\u002dglob; commit the file itself (#54)\nFINDING [plant\u002dhygiene\u002dtoken] untracked.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [email\u002daddress] .kittify\u002fr.md:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] .npmrc:1: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] .npmrc:1: auth token line in an .npmrc file\nFINDING [auth\u002dtoken\u002dassignment] .npmrc:2: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] .npmrc:2: auth token line in an .npmrc file\nFINDING [email\u002daddress] CONTRIBUTING.md:1: e\u002dmail address in a community file, where no address passes (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] Dockerfile:2: token\u002dshaped string with a body (value withheld)\nFINDING [email\u002daddress] apps\u002fstorybook\u002fx.stories.mdx:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [email\u002daddress] contracts\u002fc.yaml:1: e\u002dmail address (value withheld)\nFINDING [credential\u002dshape] docs\u002fUPPER.MD:1: Slack token (value withheld)\nFINDING [cli\u002didentity] kitty\u002dspecs\u002fm1\u002fmeta.json:1: actor holds a name that is not <user> or a neutral actor (value withheld)\nFINDING [cli\u002dabsolute\u002dpath] kitty\u002dspecs\u002fm1\u002fmeta.json:1: record_path is an absolute path (value withheld)\nFINDING [legacy\u002dissue\u002dref] kitty\u002dspecs\u002fm1\u002fspec.md:1: bare issue reference in a mission record; namespace it (legacy#N, spec\u002dkitty#N, spec\u002dkitty\u002ddesign#N, studio#N); see kitty\u002dspecs\u002fLEGACY\u002dREFERENCES.md\nFINDING [email\u002daddress] kitty\u002dspecs\u002fm1\u002fspec.md:2: e\u002dmail address that is not a noreply address (value withheld)\nFINDING [cli\u002dabsolute\u002dpath] kitty\u002dspecs\u002fm1\u002fstatus.events.jsonl:1: feedback_path is an absolute path (value withheld)\nFINDING [email\u002daddress] notes\u002fa.test.mjs.snap:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fcr\u002donly.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fcrlf.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [credential\u002dshape] notes\u002fcrlf.txt:3: AWS access key id (value withheld)\nFINDING [bearer\u002dliteral] notes\u002flatin1.bin:2: Authorization Bearer with a literal value\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flatin1.bin:3: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:2: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:3: token\u002dshaped string with a body (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] notes\u002flines.txt:4: auth token assignment with a non\u002dplaceholder value\nFINDING [auth\u002dtoken\u002dkey] notes\u002flines.txt:5: quoted auth token key with a non\u002dplaceholder value\nFINDING [bearer\u002dliteral] notes\u002flines.txt:6: Authorization Bearer with a literal value\nFINDING [private\u002dhost] notes\u002flines.txt:7: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:9: private hostname or address (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:10: private key block (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:11: AWS access key id (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:12: Slack token (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:13: Slack webhook (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:14: Anthropic API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:15: OpenAI API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:16: OpenAI legacy API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:17: Google API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:18: Stripe secret key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:19: GitLab token (value withheld)\nFINDING [scratchpad\u002dpath] notes\u002flines.txt:20: agent scratchpad path (embeds the OS user id)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:21: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:22: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:23: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:24: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [ledger\u002did] notes\u002flines.txt:25: private tooling\u002dledger id (value withheld)\nFINDING [user\u002dpath] notes\u002flines.txt:26: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:27: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:28: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:29: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:30: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:31: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:34: absolute user path\nFINDING [private\u002drepo\u002dref] notes\u002flines.txt:35: reference to a former private repository (value withheld)\nFINDING [os\u002dusername] notes\u002flines.txt:35: username of a forbidden account (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:37: token\u002dshaped string with a body (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:37: OpenAI legacy API key (value withheld)\nFINDING [user\u002dpath] notes\u002flines.txt:37: absolute user path\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flong\u002dline.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fno\u002dfinal\u002dnewline.txt:2: token\u002dshaped string with a body (value withheld)\nFINDING [auth\u002dtoken\u002dkey] notes\u002fyarn.json:1: quoted auth token key with a non\u002dplaceholder value\nFINDING [private\u002drepo\u002dref] rec\u002frecord.md:1: reference to a former private repository (value withheld)\nFINDING [ledger\u002did] rec\u002frecord.md:3: private tooling\u002dledger id (value withheld)\nFINDING [os\u002dusername] rec\u002fsecond.md:1: username of a forbidden account (value withheld)\nFINDING [private\u002drepo\u002dref] specs\u002f001\u002ddemo\u002fnotes.md:2: reference to a former private repository (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] sub\u002f.npmrc:1: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] sub\u002f.npmrc:1: auth token line in an .npmrc file\nFINDING [user\u002dpath] vendor\u002focelle\u002felements\u002fREADME.md:2: absolute user path\nFINDING [plant\u002dhygiene\u002dtoken] apps\u002fstorybook\u002fstorybook\u002dstatic\u002findex.html:1: token\u002dshaped string with a body (value withheld)\nFINDING [version\u002dpin] package.json: devDependencies.vitest is not an exact version\nFINDING [version\u002dpin] package.json: packageManager must be pnpm@<exact>+sha512.<hex>\nFINDING [version\u002dpin] package.json: engines.node is not an exact version\nFINDING [changed\u002dfiles\u002dgate] package.json: script lint uses a changed\u002dfiles mode\nFINDING [vitest\u002dfamily] package.json: vitest family versions differ: ^1.0.0, 2.0.0\nFINDING [typecheck\u002dscript] packages\u002fp\u002fpackage.json: workspace package has no typecheck script\nFINDING [playwright\u002dtag] scripts\u002fvisual.sh: image tag 9.9.9 differs from @playwright\u002ftest 1.2.3\nFINDING [dependabot\u002dplaywright\u002dignore] .github\u002fdependabot.yml: the file is missing; @playwright\u002ftest is bumped by hand with the scripts\u002fvisual.sh image (docs\u002fci.md)\nFINDING [npmrc] .npmrc: a committed .npmrc is not allowed: the workspace installs from the public registry with no configuration (#8)\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002f* is still in the lockfile; the private design library is gone (#8)\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002fx@1.0.0 has no integrity\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002fx@1.0.0 has an explicit tarball URL; only the default registry is allowed\nFINDING [lockfile] pnpm\u002dlock.yaml:5: @ocelle\u002felements is linked to 1.0.0, not vendor\u002focelle\u002f\nFINDING [lockfile] pnpm\u002dlock.yaml: no importer links @ocelle\u002f* to vendor\u002focelle\u002f\nFINDING [vendor\u002dintegrity] vendor\u002focelle\u002fVENDOR.json: vendor\u002dintegrity: VENDOR.json is missing\nFINDING [licence\u002dfield] Cargo.toml: license is missing\nFINDING [licence\u002dfield] crates\u002fa\u002fCargo.toml:3: license is \"MIT\", not Apache\u002d2.0\nFINDING [licence\u002dfield] package.json:3: license is \"MIT\", not Apache\u002d2.0\nFINDING [changed\u002dfiles\u002dgate] scripts\u002fgate.sh: script scripts\u002fgate.sh uses a changed\u002dfiles mode\nFINDING [plant\u002dlintable] gates\u002fplants\u002fx\u002fa.ts: lintable extension under gates\u002fplants\nFINDING [cargo\u002dpin] Cargo.toml:5: dependency serde: requirement \"^1\" is not an exact =x.y.z pin\nFINDING [cargo\u002dpin] crates\u002fa\u002fCargo.toml:6: dependency rand: requirement \"0.8\" is not an exact =x.y.z pin\nFINDING [rust\u002dtoolchain\u002dpin] rust\u002dtoolchain: a legacy rust\u002dtoolchain file overrides rust\u002dtoolchain.toml: delete it and pin the toolchain in rust\u002dtoolchain.toml only\nFINDING [rust\u002dtoolchain\u002dpin] rust\u002dtoolchain.toml:2: channel \"stable\" is not an exact x.y.z release\nFINDING [security\u002dage\u002dexception] .github\u002fsecurity\u002dage\u002dexceptions.json: npm:left\u002dpad@1.0.0: malformed: missing field reason; missing field fixes; missing field evidence\nFINDING [security\u002dage\u002dexception] .github\u002fsecurity\u002dage\u002dexceptions.json: npm:left\u002dpad@1.0.0: advisory: missing is not a GHSA\u002dxxxx\u002dxxxx\u002dxxxx, CVE\u002dYYYY\u002dNNNN+ or RUSTSEC\u002dYYYY\u002dNNNN id\nFINDING [security\u002dage\u002dexception] pnpm\u002dworkspace.yaml: age override: minimumReleaseAge is undefined, not 20160\nFINDING [security\u002dage\u002dexception] pnpm\u002dworkspace.yaml: npm:left\u002dpad: exclusion: no minimumReleaseAgeExclude item; expected 'left\u002dpad@1.0.0'\nFINDING [security\u002dage\u002dexception] sub\u002fpnpm\u002dworkspace.yaml: age override: sub\u002fpnpm\u002dworkspace.yaml is not YAML, so its hook keys cannot be read\nFINDING [security\u002dage\u002dexception] .pnpmfile.cjs: age override: a pnpmfile hook (pnpmfile hooks are never allowed; remove the file)\nFINDING [security\u002dage\u002dexception] .github\u002fworkflows\u002fbroken.yml: age override: .github\u002fworkflows\u002fbroken.yml is not YAML, so its age settings and hook routes cannot be read\nFINDING [security\u002dage\u002dexception] package.json: age override: pnpmfile hook route: '\u002d\u002dpnpmfile' loads a pnpmfile (never allowed) (scripts.install)\nFINDING [png\u002dchunks] apps\u002fstorybook\u002ftests\u002fvisual\u002f__snapshots__\u002fbroken\u002d\u002dx\u002dchromium.png: chunk tEXt is not allowed\nFINDING [old\u002dcrate\u002dname] notes\u002flines.txt:36: old crate\u002downed name (value withheld)\nFINDING [action\u002dpin] .github\u002factions\u002fa\u002faction.yml: actions\u002fsetup\u002dnode is not pinned to a 40\u002dhex SHA\nFINDING [continue\u002don\u002derror] .github\u002factions\u002fa\u002faction.yml: continue\u002don\u002derror is forbidden\nFINDING [dormant\u002dgates] gates\u002fdormant.json: dormant gate nope needs a reason of at least a sentence (20 characters) that names an issue (#N)\nFINDING [dormant\u002dgates] gates\u002fdormant.json: dormant gate nope has no gates\u002fplants directory\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: trigger schedule not allowed\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: pull_request must target main only\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: push must target main only\nFINDING [workflow\u002dpermissions] .github\u002fworkflows\u002fci.yml: workflow\u002dlevel permissions must include contents: read\nFINDING [workflow\u002dpermissions] .github\u002fworkflows\u002fci.yml: job build lacks permissions contents: read\nFINDING [image\u002ddigest] .github\u002fworkflows\u002fci.yml: job build image is not digest\u002dpinned\nFINDING [continue\u002don\u002derror] .github\u002fworkflows\u002fci.yml: continue\u002don\u002derror is forbidden\nFINDING [secret\u002denv] .github\u002fworkflows\u002fci.yml: VITE_KEY references a secret\nFINDING [action\u002dpin] .github\u002fworkflows\u002fci.yml: actions\u002fcheckout is not pinned to a 40\u002dhex SHA\nFINDING [checkout\u002dcredentials] .github\u002fworkflows\u002fci.yml: actions\u002fcheckout without persist\u002dcredentials: false\nFINDING [action\u002dpin] .github\u002fworkflows\u002fci.yml: actions\u002fupload\u002dartifact is not pinned to a 40\u002dhex SHA\nFINDING [artifact\u002dretention] .github\u002fworkflows\u002fci.yml: upload\u002dartifact without retention\u002ddays: 1\nFINDING [trace\u002dupload] .github\u002fworkflows\u002fci.yml: Playwright trace\u002fvideo upload step does not name the sanitiser\nFINDING [image\u002ddigest] .github\u002fworkflows\u002fci.yml: container image reference in a run step is not digest\u002dpinned\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job proof is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job all is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job proof\u002dleg is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: gate job ids differ from the proof matrix gate list\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: proof matrix gate list differs from gates\u002fplants directories\nFINDING [gate\u002dname] .github\u002fworkflows\u002fother.yml: job x uses the reserved 'Gate:' name outside ci.yml\nhygiene: 132 finding(s)\n",
+      "exit": 1
+    },
+    {
+      "fixture": "main",
+      "mode": "list-allowed",
+      "argv": [
+        "--root",
+        ".",
+        "--list-allowed"
+      ],
+      "stdout": "vendor\u002focelle\u002felements\u002fREADME.md  ^ {2}<ocelle\u002doption value=\"\\\u002fhome\\\u002fana\\\u002f(kitty\u002ddesktop|ocelle\u002dconsole|archive)\"(?: disabled)?><ocelle\u002dicon slot=\"icon\" name=\"folder\"><\\\u002focelle\u002dicon>\\1<\\\u002focelle\u002doption>$  (vendored ocelle\u002dcomponents README: fictional example folders of the user \"ana\" in the ocelle\u002dlistbox example (#8))\nprivate\u002drepo\u002dref  ^triage\\\u002f[0\u002d9]{3,}\u002d[a\u002dz0\u002d9\u002d]+\\.md$ | ^(specs|ops)\\\u002f[0\u002d9]{3,}\u002d[a\u002dz0\u002d9\u002d]+\\\u002f[^\u002f]+\\.md$ | ^(specs|ops)\\\u002f[0\u002d9]{3,}\u002d[a\u002dz0\u002d9\u002d]+\\\u002f(reviews|checklists)\\\u002f(?:[^\u002f]+\\\u002f)*[^\u002f]+\\.md$ | ^docs\\\u002fgovernance\\\u002f[a\u002dz0\u002d9][a\u002dz0\u002d9\u002d]*\u002dapprovals\\.md$  bare organisation\u002dname matches only; reference forms stay findings  (constitution VIII records operator decisions with the operator id, which equals the former organisation name, in markdown flow records and in the governance approvals files (docs\u002fgovernance\u002f*\u002dapprovals.md); constitution VII is kept by allowing only bare occurrences there, in the repository scan only; sunset: removed when the organisation pattern is removed from the rules or no longer matches the recorded operator id (specs\u002f011, FR\u002d011))\n",
+      "exit": 0
+    },
+    {
+      "fixture": "main",
+      "mode": "storybook-static",
+      "argv": [
+        "--root",
+        ".",
+        "--storybook-static"
+      ],
+      "stdout": "FINDING [storybook\u002dproject\u002djson] apps\u002fstorybook\u002fstorybook\u002dstatic\u002fproject.json: build metadata with a machine fingerprint (userSince) must not be published; delete it after the build\nFINDING [plant\u002dhygiene\u002dtoken] apps\u002fstorybook\u002fstorybook\u002dstatic\u002findex.html:1: token\u002dshaped string with a body (value withheld)\nFINDING [ci\u002dpath] apps\u002fstorybook\u002fstorybook\u002dstatic\u002findex.html:1: CI runner path in published output\nFINDING [user\u002dpath] apps\u002fstorybook\u002fstorybook\u002dstatic\u002findex.html:1: absolute user path\nhygiene: 4 finding(s)\n",
+      "exit": 1
+    },
+    {
+      "fixture": "main",
+      "mode": "storybook-static-dir",
+      "argv": [
+        "--root",
+        ".",
+        "--storybook-static",
+        "out"
+      ],
+      "stdout": "FINDING [storybook\u002dproject\u002djson] out\u002fnested\u002fproject.json: build metadata with a machine fingerprint (userSince) must not be published; delete it after the build\nFINDING [ci\u002dpath] out\u002fsite.html:1: CI runner path in published output\nFINDING [ci\u002dpath] out\u002fsite.html:1: CI runner path in published output\nFINDING [user\u002dpath] out\u002fsite.html:1: absolute user path\nFINDING [user\u002dpath] out\u002fsite.html:1: absolute user path\nFINDING [ledger\u002did] out\u002fsite.html:2: private tooling\u002dledger id (value withheld)\nhygiene: 6 finding(s)\n",
+      "exit": 1
+    },
+    {
+      "fixture": "main",
+      "mode": "scan-dir",
+      "argv": [
+        "--root",
+        ".",
+        "--scan-dir",
+        "out"
+      ],
+      "stdout": "FINDING [storybook\u002dproject\u002djson] out\u002fnested\u002fproject.json: build metadata with a machine fingerprint (userSince) must not be published; delete it after the build\nFINDING [ci\u002dpath] out\u002fsite.html:1: CI runner path in published output\nFINDING [ci\u002dpath] out\u002fsite.html:1: CI runner path in published output\nFINDING [user\u002dpath] out\u002fsite.html:1: absolute user path\nFINDING [user\u002dpath] out\u002fsite.html:1: absolute user path\nFINDING [ledger\u002did] out\u002fsite.html:2: private tooling\u002dledger id (value withheld)\nhygiene: 6 finding(s)\n",
+      "exit": 1
+    },
+    {
+      "fixture": "main",
+      "mode": "scan-dir-missing",
+      "argv": [
+        "--root",
+        ".",
+        "--scan-dir",
+        "no-such-dir"
+      ],
+      "stdout": "FINDING [unreadable] no\u002dsuch\u002ddir: scan directory not found\nhygiene: 1 finding(s)\n",
+      "exit": 1
+    },
+    {
+      "fixture": "main",
+      "mode": "record",
+      "argv": [
+        "--root",
+        ".",
+        "--record",
+        "rec/record.md",
+        "--record",
+        "rec/missing.md"
+      ],
+      "stdout": "FINDING [symlink] notes\u002flink\u002danywhere: committed symbolic link: its path matches no allow\u002dglob; commit the file itself (#54)\nFINDING [symlink] notes\u002flink\u002ddir: committed symbolic link: its path matches no allow\u002dglob; commit the file itself (#54)\nFINDING [plant\u002dhygiene\u002dtoken] untracked.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [email\u002daddress] .kittify\u002fr.md:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] .npmrc:1: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] .npmrc:1: auth token line in an .npmrc file\nFINDING [auth\u002dtoken\u002dassignment] .npmrc:2: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] .npmrc:2: auth token line in an .npmrc file\nFINDING [email\u002daddress] CONTRIBUTING.md:1: e\u002dmail address in a community file, where no address passes (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] Dockerfile:2: token\u002dshaped string with a body (value withheld)\nFINDING [email\u002daddress] apps\u002fstorybook\u002fx.stories.mdx:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [email\u002daddress] contracts\u002fc.yaml:1: e\u002dmail address (value withheld)\nFINDING [credential\u002dshape] docs\u002fUPPER.MD:1: Slack token (value withheld)\nFINDING [cli\u002didentity] kitty\u002dspecs\u002fm1\u002fmeta.json:1: actor holds a name that is not <user> or a neutral actor (value withheld)\nFINDING [cli\u002dabsolute\u002dpath] kitty\u002dspecs\u002fm1\u002fmeta.json:1: record_path is an absolute path (value withheld)\nFINDING [legacy\u002dissue\u002dref] kitty\u002dspecs\u002fm1\u002fspec.md:1: bare issue reference in a mission record; namespace it (legacy#N, spec\u002dkitty#N, spec\u002dkitty\u002ddesign#N, studio#N); see kitty\u002dspecs\u002fLEGACY\u002dREFERENCES.md\nFINDING [email\u002daddress] kitty\u002dspecs\u002fm1\u002fspec.md:2: e\u002dmail address that is not a noreply address (value withheld)\nFINDING [cli\u002dabsolute\u002dpath] kitty\u002dspecs\u002fm1\u002fstatus.events.jsonl:1: feedback_path is an absolute path (value withheld)\nFINDING [email\u002daddress] notes\u002fa.test.mjs.snap:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fcr\u002donly.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fcrlf.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [credential\u002dshape] notes\u002fcrlf.txt:3: AWS access key id (value withheld)\nFINDING [bearer\u002dliteral] notes\u002flatin1.bin:2: Authorization Bearer with a literal value\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flatin1.bin:3: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:2: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:3: token\u002dshaped string with a body (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] notes\u002flines.txt:4: auth token assignment with a non\u002dplaceholder value\nFINDING [auth\u002dtoken\u002dkey] notes\u002flines.txt:5: quoted auth token key with a non\u002dplaceholder value\nFINDING [bearer\u002dliteral] notes\u002flines.txt:6: Authorization Bearer with a literal value\nFINDING [private\u002dhost] notes\u002flines.txt:7: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:9: private hostname or address (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:10: private key block (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:11: AWS access key id (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:12: Slack token (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:13: Slack webhook (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:14: Anthropic API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:15: OpenAI API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:16: OpenAI legacy API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:17: Google API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:18: Stripe secret key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:19: GitLab token (value withheld)\nFINDING [scratchpad\u002dpath] notes\u002flines.txt:20: agent scratchpad path (embeds the OS user id)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:21: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:22: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:23: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:24: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [ledger\u002did] notes\u002flines.txt:25: private tooling\u002dledger id (value withheld)\nFINDING [user\u002dpath] notes\u002flines.txt:26: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:27: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:28: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:29: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:30: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:31: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:34: absolute user path\nFINDING [private\u002drepo\u002dref] notes\u002flines.txt:35: reference to a former private repository (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:37: token\u002dshaped string with a body (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:37: OpenAI legacy API key (value withheld)\nFINDING [user\u002dpath] notes\u002flines.txt:37: absolute user path\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flong\u002dline.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fno\u002dfinal\u002dnewline.txt:2: token\u002dshaped string with a body (value withheld)\nFINDING [auth\u002dtoken\u002dkey] notes\u002fyarn.json:1: quoted auth token key with a non\u002dplaceholder value\nFINDING [private\u002drepo\u002dref] rec\u002frecord.md:1: reference to a former private repository (value withheld)\nFINDING [ledger\u002did] rec\u002frecord.md:3: private tooling\u002dledger id (value withheld)\nFINDING [private\u002drepo\u002dref] specs\u002f001\u002ddemo\u002fnotes.md:2: reference to a former private repository (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] sub\u002f.npmrc:1: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] sub\u002f.npmrc:1: auth token line in an .npmrc file\nFINDING [user\u002dpath] vendor\u002focelle\u002felements\u002fREADME.md:2: absolute user path\nFINDING [plant\u002dhygiene\u002dtoken] apps\u002fstorybook\u002fstorybook\u002dstatic\u002findex.html:1: token\u002dshaped string with a body (value withheld)\nFINDING [version\u002dpin] package.json: devDependencies.vitest is not an exact version\nFINDING [version\u002dpin] package.json: packageManager must be pnpm@<exact>+sha512.<hex>\nFINDING [version\u002dpin] package.json: engines.node is not an exact version\nFINDING [changed\u002dfiles\u002dgate] package.json: script lint uses a changed\u002dfiles mode\nFINDING [vitest\u002dfamily] package.json: vitest family versions differ: ^1.0.0, 2.0.0\nFINDING [typecheck\u002dscript] packages\u002fp\u002fpackage.json: workspace package has no typecheck script\nFINDING [playwright\u002dtag] scripts\u002fvisual.sh: image tag 9.9.9 differs from @playwright\u002ftest 1.2.3\nFINDING [dependabot\u002dplaywright\u002dignore] .github\u002fdependabot.yml: the file is missing; @playwright\u002ftest is bumped by hand with the scripts\u002fvisual.sh image (docs\u002fci.md)\nFINDING [npmrc] .npmrc: a committed .npmrc is not allowed: the workspace installs from the public registry with no configuration (#8)\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002f* is still in the lockfile; the private design library is gone (#8)\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002fx@1.0.0 has no integrity\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002fx@1.0.0 has an explicit tarball URL; only the default registry is allowed\nFINDING [lockfile] pnpm\u002dlock.yaml:5: @ocelle\u002felements is linked to 1.0.0, not vendor\u002focelle\u002f\nFINDING [lockfile] pnpm\u002dlock.yaml: no importer links @ocelle\u002f* to vendor\u002focelle\u002f\nFINDING [vendor\u002dintegrity] vendor\u002focelle\u002fVENDOR.json: vendor\u002dintegrity: VENDOR.json is missing\nFINDING [licence\u002dfield] Cargo.toml: license is missing\nFINDING [licence\u002dfield] crates\u002fa\u002fCargo.toml:3: license is \"MIT\", not Apache\u002d2.0\nFINDING [licence\u002dfield] package.json:3: license is \"MIT\", not Apache\u002d2.0\nFINDING [changed\u002dfiles\u002dgate] scripts\u002fgate.sh: script scripts\u002fgate.sh uses a changed\u002dfiles mode\nFINDING [plant\u002dlintable] gates\u002fplants\u002fx\u002fa.ts: lintable extension under gates\u002fplants\nFINDING [cargo\u002dpin] Cargo.toml:5: dependency serde: requirement \"^1\" is not an exact =x.y.z pin\nFINDING [cargo\u002dpin] crates\u002fa\u002fCargo.toml:6: dependency rand: requirement \"0.8\" is not an exact =x.y.z pin\nFINDING [rust\u002dtoolchain\u002dpin] rust\u002dtoolchain: a legacy rust\u002dtoolchain file overrides rust\u002dtoolchain.toml: delete it and pin the toolchain in rust\u002dtoolchain.toml only\nFINDING [rust\u002dtoolchain\u002dpin] rust\u002dtoolchain.toml:2: channel \"stable\" is not an exact x.y.z release\nFINDING [security\u002dage\u002dexception] .github\u002fsecurity\u002dage\u002dexceptions.json: npm:left\u002dpad@1.0.0: malformed: missing field reason; missing field fixes; missing field evidence\nFINDING [security\u002dage\u002dexception] .github\u002fsecurity\u002dage\u002dexceptions.json: npm:left\u002dpad@1.0.0: advisory: missing is not a GHSA\u002dxxxx\u002dxxxx\u002dxxxx, CVE\u002dYYYY\u002dNNNN+ or RUSTSEC\u002dYYYY\u002dNNNN id\nFINDING [security\u002dage\u002dexception] pnpm\u002dworkspace.yaml: age override: minimumReleaseAge is undefined, not 20160\nFINDING [security\u002dage\u002dexception] pnpm\u002dworkspace.yaml: npm:left\u002dpad: exclusion: no minimumReleaseAgeExclude item; expected 'left\u002dpad@1.0.0'\nFINDING [security\u002dage\u002dexception] sub\u002fpnpm\u002dworkspace.yaml: age override: sub\u002fpnpm\u002dworkspace.yaml is not YAML, so its hook keys cannot be read\nFINDING [security\u002dage\u002dexception] .pnpmfile.cjs: age override: a pnpmfile hook (pnpmfile hooks are never allowed; remove the file)\nFINDING [security\u002dage\u002dexception] .github\u002fworkflows\u002fbroken.yml: age override: .github\u002fworkflows\u002fbroken.yml is not YAML, so its age settings and hook routes cannot be read\nFINDING [security\u002dage\u002dexception] package.json: age override: pnpmfile hook route: '\u002d\u002dpnpmfile' loads a pnpmfile (never allowed) (scripts.install)\nFINDING [png\u002dchunks] apps\u002fstorybook\u002ftests\u002fvisual\u002f__snapshots__\u002fbroken\u002d\u002dx\u002dchromium.png: chunk tEXt is not allowed\nFINDING [old\u002dcrate\u002dname] notes\u002flines.txt:36: old crate\u002downed name (value withheld)\nFINDING [action\u002dpin] .github\u002factions\u002fa\u002faction.yml: actions\u002fsetup\u002dnode is not pinned to a 40\u002dhex SHA\nFINDING [continue\u002don\u002derror] .github\u002factions\u002fa\u002faction.yml: continue\u002don\u002derror is forbidden\nFINDING [dormant\u002dgates] gates\u002fdormant.json: dormant gate nope needs a reason of at least a sentence (20 characters) that names an issue (#N)\nFINDING [dormant\u002dgates] gates\u002fdormant.json: dormant gate nope has no gates\u002fplants directory\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: trigger schedule not allowed\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: pull_request must target main only\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: push must target main only\nFINDING [workflow\u002dpermissions] .github\u002fworkflows\u002fci.yml: workflow\u002dlevel permissions must include contents: read\nFINDING [workflow\u002dpermissions] .github\u002fworkflows\u002fci.yml: job build lacks permissions contents: read\nFINDING [image\u002ddigest] .github\u002fworkflows\u002fci.yml: job build image is not digest\u002dpinned\nFINDING [continue\u002don\u002derror] .github\u002fworkflows\u002fci.yml: continue\u002don\u002derror is forbidden\nFINDING [secret\u002denv] .github\u002fworkflows\u002fci.yml: VITE_KEY references a secret\nFINDING [action\u002dpin] .github\u002fworkflows\u002fci.yml: actions\u002fcheckout is not pinned to a 40\u002dhex SHA\nFINDING [checkout\u002dcredentials] .github\u002fworkflows\u002fci.yml: actions\u002fcheckout without persist\u002dcredentials: false\nFINDING [action\u002dpin] .github\u002fworkflows\u002fci.yml: actions\u002fupload\u002dartifact is not pinned to a 40\u002dhex SHA\nFINDING [artifact\u002dretention] .github\u002fworkflows\u002fci.yml: upload\u002dartifact without retention\u002ddays: 1\nFINDING [trace\u002dupload] .github\u002fworkflows\u002fci.yml: Playwright trace\u002fvideo upload step does not name the sanitiser\nFINDING [image\u002ddigest] .github\u002fworkflows\u002fci.yml: container image reference in a run step is not digest\u002dpinned\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job proof is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job all is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job proof\u002dleg is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: gate job ids differ from the proof matrix gate list\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: proof matrix gate list differs from gates\u002fplants directories\nFINDING [gate\u002dname] .github\u002fworkflows\u002fother.yml: job x uses the reserved 'Gate:' name outside ci.yml\nFINDING [private\u002drepo\u002dref] rec\u002frecord.md:1: reference to a former private repository (value withheld)\nFINDING [ledger\u002did] rec\u002frecord.md:3: private tooling\u002dledger id (value withheld)\nFINDING [unreadable] rec\u002fmissing.md: record not found\nhygiene: 133 finding(s)\n",
+      "exit": 1
+    },
+    {
+      "fixture": "main",
+      "mode": "scan-dir-records",
+      "argv": [
+        "--root",
+        ".",
+        "--scan-dir",
+        "out",
+        "--record",
+        "rec/record.md",
+        "--record",
+        "rec/second.md"
+      ],
+      "stdout": "FINDING [storybook\u002dproject\u002djson] out\u002fnested\u002fproject.json: build metadata with a machine fingerprint (userSince) must not be published; delete it after the build\nFINDING [ci\u002dpath] out\u002fsite.html:1: CI runner path in published output\nFINDING [ci\u002dpath] out\u002fsite.html:1: CI runner path in published output\nFINDING [user\u002dpath] out\u002fsite.html:1: absolute user path\nFINDING [user\u002dpath] out\u002fsite.html:1: absolute user path\nFINDING [ledger\u002did] out\u002fsite.html:2: private tooling\u002dledger id (value withheld)\nFINDING [private\u002drepo\u002dref] rec\u002frecord.md:1: reference to a former private repository (value withheld)\nFINDING [ci\u002dpath] rec\u002frecord.md:2: CI runner path in published output\nFINDING [user\u002dpath] rec\u002frecord.md:2: absolute user path\nFINDING [ledger\u002did] rec\u002frecord.md:3: private tooling\u002dledger id (value withheld)\nFINDING [os\u002dusername] rec\u002fsecond.md:1: username of a forbidden account (value withheld)\nhygiene: 11 finding(s)\n",
+      "exit": 1
+    },
+    {
+      "fixture": "main",
+      "mode": "stories-index",
+      "argv": [
+        "--root",
+        ".",
+        "--stories-index",
+        "stories-index.json"
+      ],
+      "stdout": "FINDING [symlink] notes\u002flink\u002danywhere: committed symbolic link: its path matches no allow\u002dglob; commit the file itself (#54)\nFINDING [symlink] notes\u002flink\u002ddir: committed symbolic link: its path matches no allow\u002dglob; commit the file itself (#54)\nFINDING [plant\u002dhygiene\u002dtoken] untracked.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [email\u002daddress] .kittify\u002fr.md:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] .npmrc:1: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] .npmrc:1: auth token line in an .npmrc file\nFINDING [auth\u002dtoken\u002dassignment] .npmrc:2: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] .npmrc:2: auth token line in an .npmrc file\nFINDING [email\u002daddress] CONTRIBUTING.md:1: e\u002dmail address in a community file, where no address passes (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] Dockerfile:2: token\u002dshaped string with a body (value withheld)\nFINDING [email\u002daddress] apps\u002fstorybook\u002fx.stories.mdx:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [email\u002daddress] contracts\u002fc.yaml:1: e\u002dmail address (value withheld)\nFINDING [credential\u002dshape] docs\u002fUPPER.MD:1: Slack token (value withheld)\nFINDING [cli\u002didentity] kitty\u002dspecs\u002fm1\u002fmeta.json:1: actor holds a name that is not <user> or a neutral actor (value withheld)\nFINDING [cli\u002dabsolute\u002dpath] kitty\u002dspecs\u002fm1\u002fmeta.json:1: record_path is an absolute path (value withheld)\nFINDING [legacy\u002dissue\u002dref] kitty\u002dspecs\u002fm1\u002fspec.md:1: bare issue reference in a mission record; namespace it (legacy#N, spec\u002dkitty#N, spec\u002dkitty\u002ddesign#N, studio#N); see kitty\u002dspecs\u002fLEGACY\u002dREFERENCES.md\nFINDING [email\u002daddress] kitty\u002dspecs\u002fm1\u002fspec.md:2: e\u002dmail address that is not a noreply address (value withheld)\nFINDING [cli\u002dabsolute\u002dpath] kitty\u002dspecs\u002fm1\u002fstatus.events.jsonl:1: feedback_path is an absolute path (value withheld)\nFINDING [email\u002daddress] notes\u002fa.test.mjs.snap:1: personal e\u002dmail address in a record, story, fixture or snapshot (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fcr\u002donly.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fcrlf.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [credential\u002dshape] notes\u002fcrlf.txt:3: AWS access key id (value withheld)\nFINDING [bearer\u002dliteral] notes\u002flatin1.bin:2: Authorization Bearer with a literal value\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flatin1.bin:3: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:2: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:3: token\u002dshaped string with a body (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] notes\u002flines.txt:4: auth token assignment with a non\u002dplaceholder value\nFINDING [auth\u002dtoken\u002dkey] notes\u002flines.txt:5: quoted auth token key with a non\u002dplaceholder value\nFINDING [bearer\u002dliteral] notes\u002flines.txt:6: Authorization Bearer with a literal value\nFINDING [private\u002dhost] notes\u002flines.txt:7: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:8: private hostname or address (value withheld)\nFINDING [private\u002dhost] notes\u002flines.txt:9: private hostname or address (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:10: private key block (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:11: AWS access key id (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:12: Slack token (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:13: Slack webhook (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:14: Anthropic API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:15: OpenAI API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:16: OpenAI legacy API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:17: Google API key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:18: Stripe secret key (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:19: GitLab token (value withheld)\nFINDING [scratchpad\u002dpath] notes\u002flines.txt:20: agent scratchpad path (embeds the OS user id)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:21: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:22: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:23: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [sandbox\u002dpath] notes\u002flines.txt:24: agent sandbox, worktree or per\u002duser temp path (value withheld)\nFINDING [ledger\u002did] notes\u002flines.txt:25: private tooling\u002dledger id (value withheld)\nFINDING [user\u002dpath] notes\u002flines.txt:26: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:27: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:28: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:29: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:30: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:31: absolute user path\nFINDING [user\u002dpath] notes\u002flines.txt:34: absolute user path\nFINDING [private\u002drepo\u002dref] notes\u002flines.txt:35: reference to a former private repository (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flines.txt:37: token\u002dshaped string with a body (value withheld)\nFINDING [credential\u002dshape] notes\u002flines.txt:37: OpenAI legacy API key (value withheld)\nFINDING [user\u002dpath] notes\u002flines.txt:37: absolute user path\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002flong\u002dline.txt:1: token\u002dshaped string with a body (value withheld)\nFINDING [plant\u002dhygiene\u002dtoken] notes\u002fno\u002dfinal\u002dnewline.txt:2: token\u002dshaped string with a body (value withheld)\nFINDING [auth\u002dtoken\u002dkey] notes\u002fyarn.json:1: quoted auth token key with a non\u002dplaceholder value\nFINDING [private\u002drepo\u002dref] rec\u002frecord.md:1: reference to a former private repository (value withheld)\nFINDING [ledger\u002did] rec\u002frecord.md:3: private tooling\u002dledger id (value withheld)\nFINDING [private\u002drepo\u002dref] specs\u002f001\u002ddemo\u002fnotes.md:2: reference to a former private repository (value withheld)\nFINDING [auth\u002dtoken\u002dassignment] sub\u002f.npmrc:1: auth token assignment with a non\u002dplaceholder value\nFINDING [npmrc\u002dauth] sub\u002f.npmrc:1: auth token line in an .npmrc file\nFINDING [user\u002dpath] vendor\u002focelle\u002felements\u002fREADME.md:2: absolute user path\nFINDING [plant\u002dhygiene\u002dtoken] apps\u002fstorybook\u002fstorybook\u002dstatic\u002findex.html:1: token\u002dshaped string with a body (value withheld)\nFINDING [version\u002dpin] package.json: devDependencies.vitest is not an exact version\nFINDING [version\u002dpin] package.json: packageManager must be pnpm@<exact>+sha512.<hex>\nFINDING [version\u002dpin] package.json: engines.node is not an exact version\nFINDING [changed\u002dfiles\u002dgate] package.json: script lint uses a changed\u002dfiles mode\nFINDING [vitest\u002dfamily] package.json: vitest family versions differ: ^1.0.0, 2.0.0\nFINDING [typecheck\u002dscript] packages\u002fp\u002fpackage.json: workspace package has no typecheck script\nFINDING [playwright\u002dtag] scripts\u002fvisual.sh: image tag 9.9.9 differs from @playwright\u002ftest 1.2.3\nFINDING [dependabot\u002dplaywright\u002dignore] .github\u002fdependabot.yml: the file is missing; @playwright\u002ftest is bumped by hand with the scripts\u002fvisual.sh image (docs\u002fci.md)\nFINDING [npmrc] .npmrc: a committed .npmrc is not allowed: the workspace installs from the public registry with no configuration (#8)\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002f* is still in the lockfile; the private design library is gone (#8)\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002fx@1.0.0 has no integrity\nFINDING [lockfile] pnpm\u002dlock.yaml:9: @spec\u002dkitty\u002fx@1.0.0 has an explicit tarball URL; only the default registry is allowed\nFINDING [lockfile] pnpm\u002dlock.yaml:5: @ocelle\u002felements is linked to 1.0.0, not vendor\u002focelle\u002f\nFINDING [lockfile] pnpm\u002dlock.yaml: no importer links @ocelle\u002f* to vendor\u002focelle\u002f\nFINDING [vendor\u002dintegrity] vendor\u002focelle\u002fVENDOR.json: vendor\u002dintegrity: VENDOR.json is missing\nFINDING [licence\u002dfield] Cargo.toml: license is missing\nFINDING [licence\u002dfield] crates\u002fa\u002fCargo.toml:3: license is \"MIT\", not Apache\u002d2.0\nFINDING [licence\u002dfield] package.json:3: license is \"MIT\", not Apache\u002d2.0\nFINDING [changed\u002dfiles\u002dgate] scripts\u002fgate.sh: script scripts\u002fgate.sh uses a changed\u002dfiles mode\nFINDING [plant\u002dlintable] gates\u002fplants\u002fx\u002fa.ts: lintable extension under gates\u002fplants\nFINDING [cargo\u002dpin] Cargo.toml:5: dependency serde: requirement \"^1\" is not an exact =x.y.z pin\nFINDING [cargo\u002dpin] crates\u002fa\u002fCargo.toml:6: dependency rand: requirement \"0.8\" is not an exact =x.y.z pin\nFINDING [rust\u002dtoolchain\u002dpin] rust\u002dtoolchain: a legacy rust\u002dtoolchain file overrides rust\u002dtoolchain.toml: delete it and pin the toolchain in rust\u002dtoolchain.toml only\nFINDING [rust\u002dtoolchain\u002dpin] rust\u002dtoolchain.toml:2: channel \"stable\" is not an exact x.y.z release\nFINDING [security\u002dage\u002dexception] .github\u002fsecurity\u002dage\u002dexceptions.json: npm:left\u002dpad@1.0.0: malformed: missing field reason; missing field fixes; missing field evidence\nFINDING [security\u002dage\u002dexception] .github\u002fsecurity\u002dage\u002dexceptions.json: npm:left\u002dpad@1.0.0: advisory: missing is not a GHSA\u002dxxxx\u002dxxxx\u002dxxxx, CVE\u002dYYYY\u002dNNNN+ or RUSTSEC\u002dYYYY\u002dNNNN id\nFINDING [security\u002dage\u002dexception] pnpm\u002dworkspace.yaml: age override: minimumReleaseAge is undefined, not 20160\nFINDING [security\u002dage\u002dexception] pnpm\u002dworkspace.yaml: npm:left\u002dpad: exclusion: no minimumReleaseAgeExclude item; expected 'left\u002dpad@1.0.0'\nFINDING [security\u002dage\u002dexception] sub\u002fpnpm\u002dworkspace.yaml: age override: sub\u002fpnpm\u002dworkspace.yaml is not YAML, so its hook keys cannot be read\nFINDING [security\u002dage\u002dexception] .pnpmfile.cjs: age override: a pnpmfile hook (pnpmfile hooks are never allowed; remove the file)\nFINDING [security\u002dage\u002dexception] .github\u002fworkflows\u002fbroken.yml: age override: .github\u002fworkflows\u002fbroken.yml is not YAML, so its age settings and hook routes cannot be read\nFINDING [security\u002dage\u002dexception] package.json: age override: pnpmfile hook route: '\u002d\u002dpnpmfile' loads a pnpmfile (never allowed) (scripts.install)\nFINDING [png\u002dchunks] apps\u002fstorybook\u002ftests\u002fvisual\u002f__snapshots__\u002fbroken\u002d\u002dx\u002dchromium.png: chunk tEXt is not allowed\nFINDING [baselines] broken\u002d\u002dx: orphan baseline with no story\nFINDING [baselines] card\u002d\u002dplain: story has no baseline\nFINDING [old\u002dcrate\u002dname] notes\u002flines.txt:36: old crate\u002downed name (value withheld)\nFINDING [action\u002dpin] .github\u002factions\u002fa\u002faction.yml: actions\u002fsetup\u002dnode is not pinned to a 40\u002dhex SHA\nFINDING [continue\u002don\u002derror] .github\u002factions\u002fa\u002faction.yml: continue\u002don\u002derror is forbidden\nFINDING [dormant\u002dgates] gates\u002fdormant.json: dormant gate nope needs a reason of at least a sentence (20 characters) that names an issue (#N)\nFINDING [dormant\u002dgates] gates\u002fdormant.json: dormant gate nope has no gates\u002fplants directory\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: trigger schedule not allowed\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: pull_request must target main only\nFINDING [workflow\u002dtrigger] .github\u002fworkflows\u002fci.yml: push must target main only\nFINDING [workflow\u002dpermissions] .github\u002fworkflows\u002fci.yml: workflow\u002dlevel permissions must include contents: read\nFINDING [workflow\u002dpermissions] .github\u002fworkflows\u002fci.yml: job build lacks permissions contents: read\nFINDING [image\u002ddigest] .github\u002fworkflows\u002fci.yml: job build image is not digest\u002dpinned\nFINDING [continue\u002don\u002derror] .github\u002fworkflows\u002fci.yml: continue\u002don\u002derror is forbidden\nFINDING [secret\u002denv] .github\u002fworkflows\u002fci.yml: VITE_KEY references a secret\nFINDING [action\u002dpin] .github\u002fworkflows\u002fci.yml: actions\u002fcheckout is not pinned to a 40\u002dhex SHA\nFINDING [checkout\u002dcredentials] .github\u002fworkflows\u002fci.yml: actions\u002fcheckout without persist\u002dcredentials: false\nFINDING [action\u002dpin] .github\u002fworkflows\u002fci.yml: actions\u002fupload\u002dartifact is not pinned to a 40\u002dhex SHA\nFINDING [artifact\u002dretention] .github\u002fworkflows\u002fci.yml: upload\u002dartifact without retention\u002ddays: 1\nFINDING [trace\u002dupload] .github\u002fworkflows\u002fci.yml: Playwright trace\u002fvideo upload step does not name the sanitiser\nFINDING [image\u002ddigest] .github\u002fworkflows\u002fci.yml: container image reference in a run step is not digest\u002dpinned\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job proof is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job all is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: job proof\u002dleg is missing\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: gate job ids differ from the proof matrix gate list\nFINDING [gate\u002dcoverage] .github\u002fworkflows\u002fci.yml: proof matrix gate list differs from gates\u002fplants directories\nFINDING [gate\u002dname] .github\u002fworkflows\u002fother.yml: job x uses the reserved 'Gate:' name outside ci.yml\nhygiene: 132 finding(s)\n",
+      "exit": 1
+    },
+    {
+      "fixture": "main",
+      "mode": "unknown-argument",
+      "argv": [
+        "--root",
+        ".",
+        "--no-such-option"
+      ],
+      "stdout": "",
+      "exit": 2
+    },
+    {
+      "fixture": "bare",
+      "mode": "default",
+      "argv": [
+        "--root",
+        "."
+      ],
+      "stdout": "FINDING [lockfile] pnpm\u002dlock.yaml: pnpm\u002dlock.yaml is missing\nFINDING [vendor\u002dintegrity] vendor\u002focelle\u002fVENDOR.json: vendor\u002dintegrity: VENDOR.json is missing\nFINDING [security\u002dage\u002dexception] .github\u002fsecurity\u002dage\u002dexceptions.json: malformed: the exceptions file is missing\nFINDING [security\u002dage\u002dexception] pnpm\u002dworkspace.yaml: age override: minimumReleaseAge is undefined, not 20160\nFINDING [workflow\u002dmissing] .github\u002fworkflows\u002fci.yml: ci.yml missing\nhygiene: 5 finding(s)\n",
+      "exit": 1
+    }
+  ]
+}

@@ -1,8 +1,10 @@
-// Suite selection (plan D4, contracts/story-suites.md, data-model.md "Selection"; FR-008, US3): the pure
-// `select(paths, {testPathspec})` of tooling/speckit/bin/story-suites.mjs, one case per shared input and per owned
-// path, uncovered test files, svelte_only, ignored paths, the empty selection, the drift guard of the mission-shell
-// suite's owned directories against the transitive `workspace:` dependencies of packages/mission-shell/package.json,
-// and the CLI (`--from <sha> --to <sha> [--feature <rel>]`) in fixture repositories. Needs no workspace, so it runs
+// Suite selection (plan D4, contracts/story-suites.md, data-model.md "Selection"; FR-008, US3; and specs/032 plan D3,
+// contracts/story-suites.md: the browser projects of mission-ui and mission-shell `unit`, `browser`,
+// `browser_not_selected`, the transition flag, and the node suite's `gates` tool): the pure
+// `select(paths, {testPathspec, browserSelectsSource})` of tooling/speckit/bin/story-suites.mjs, one case per shared
+// input and per owned path, uncovered test files, ignored paths, the empty selection, the drift guard of the
+// mission-shell suite's owned directories against the transitive `workspace:` dependencies of
+// packages/mission-shell/package.json (and of the browser and `gates` mappings against the vitest configs), and the CLI (`--from <sha> --to <sha> [--feature <rel>]`) in fixture repositories. Needs no workspace, so it runs
 // in the hygiene gate (test:scripts, D13).
 // Run: node --test tooling/speckit/test/story-suites.test.mjs
 import assert from 'node:assert/strict';
@@ -36,7 +38,20 @@ const configValue = (key) => {
 };
 const PATHSPEC = configValue('test_pathspec').split(/\s+/).filter(Boolean);
 const ALL = ['node', 'contract', 'cargo', 'mission-shell'];
-const sel = (suites, { uncovered = [], svelteOnly = [], shared = [] } = {}) => ({ suites, uncovered, svelte_only: svelteOnly, shared });
+// The whole selection (specs/032 contracts/story-suites.md): `browser` defaults to no browser project of either
+// package, `notSelected` to no entry, `gates` to false; `svelte_only` is gone.
+const NO_BROWSER = { 'mission-ui': [], 'mission-shell': [] };
+const sel = (suites, { uncovered = [], shared = [], browser = {}, notSelected = [], gates = false } = {}) => ({
+  suites, uncovered, shared, browser: { ...NO_BROWSER, ...browser }, browser_not_selected: notSelected, gates,
+});
+const entry = (pkg, reason) => ({ package: pkg, reason });
+// Rule 5: a shared input alone, or a mission-ui / vendor/ocelle source change (paths mission-shell owns too), gives an
+// entry for both browser packages, mission-ui first.
+const SHARED_ONLY = [entry('mission-ui', 'shared input only'), entry('mission-shell', 'shared input only')];
+const SOURCE_ONLY = [entry('mission-ui', 'source-only'), entry('mission-shell', 'source-only')];
+const MS_SOURCE_ONLY = [entry('mission-shell', 'source-only')];
+const MU_BOTH = { 'mission-ui': ['unit', 'perf'] };
+const MS_UNIT = { 'mission-shell': ['unit'] };
 
 // ---- shared inputs select every suite (D4; one case per path, PLAN-CORRECTNESS-1-001) ----
 for (const path of [
@@ -55,14 +70,14 @@ for (const path of [
   'tooling/speckit/extensions/story/scripts/common.sh',
   '.specify/extensions/story/scripts/tdd-check.sh',
 ]) {
-  test(`shared input ${path} selects every suite and is listed in shared`, () => {
-    assert.deepEqual(select([path]), sel(ALL, { shared: [path] }));
+  test(`shared input ${path} selects every non-browser suite, is listed in shared, and selects no browser project`, () => {
+    assert.deepEqual(select([path]), sel(ALL, { shared: [path], notSelected: SHARED_ONLY }));
   });
 }
 
 test('a package.json below the root is not a shared input', () => {
   assert.deepEqual(select(['apps/storybook/package.json']), sel([]));
-  assert.deepEqual(select(['packages/mission-shell/package.json']), sel(['mission-shell']));
+  assert.deepEqual(select(['packages/mission-shell/package.json']), sel(['mission-shell'], { notSelected: MS_SOURCE_ONLY }));
 });
 
 // ---- ownership ----
@@ -75,6 +90,9 @@ for (const [path, suites] of [
   ['apps/storybook/scripts/build.test.mjs', ['node']],
   ['gates/plants/contract/plant.json', ['node']],
   ['gates/plants/no-io/fixture.ts', ['node']],
+  ['gates/no-io.selftest.ts', ['node']],
+  ['gates/fixtures/no-io/fetch.ts.txt', ['node']],
+  ['gates/vitest.config.ts', ['node']],
   ['crates/studio-core/src/lib.rs', ['cargo']],
   ['crates/studio-core/tests/supervisor.rs', ['cargo']],
   ['crates/studio-stub/tests/common/mod.rs', ['cargo']],
@@ -100,41 +118,199 @@ for (const [path, suites] of [
 }
 
 test('a phase changing mission-shell sources and a Node script selects mission-shell and node only (US3-2)', () => {
-  assert.deepEqual(select(['packages/mission-shell/src/core/math.ts', 'scripts/hygiene/rules.mjs']), sel(['node', 'mission-shell']));
+  assert.deepEqual(select(['packages/mission-shell/src/core/math.ts', 'scripts/hygiene/rules.mjs']), sel(['node', 'mission-shell'], { notSelected: MS_SOURCE_ONLY }));
 });
 
 test('a phase changing only mission-ui sources selects mission-shell and not node (US3-9, PLAN-FRESH-1-004 b)', () => {
-  assert.deepEqual(select(['packages/mission-ui/src/elements/button.ts']), sel(['mission-shell']));
+  assert.deepEqual(select(['packages/mission-ui/src/elements/button.ts']), sel(['mission-shell'], { notSelected: SOURCE_ONLY }));
 });
 
-// ---- test files no selected suite runs are uncovered (FR-008, US3-4, US3-12) ----
-for (const [path, suites] of [
-  ['packages/mission-ui/test/button.test.ts', ['mission-shell']],
-  ['apps/storybook/tests/visual/shell.spec.ts', []],
-  ['gates/no-io.selftest.ts', []],
-  ['gates/plants/x.selftest.ts', ['node']],
-  ['packages/mission-shell/src/core/math.test.ts', ['mission-shell']],
+// ---- test files no selected suite runs are uncovered (FR-008, US3-4, US3-12; specs/032 contracts rule 7) ----
+for (const [path, suites, extra] of [
+  ['apps/storybook/tests/visual/shell.spec.ts', [], {}],
+  ['gates/plants/x.selftest.ts', ['node'], { gates: true }],
+  ['gates/fixtures/no-io/x.selftest.ts', ['node'], { gates: true }],
+  ['packages/mission-shell/src/core/math.test.ts', ['mission-shell'], {}],
 ]) {
   test(`${path} is uncovered`, () => {
-    assert.deepEqual(select([path]), sel(suites, { uncovered: [path] }));
+    assert.deepEqual(select([path]), sel(suites, { uncovered: [path], ...extra }));
   });
 }
 
-test('a deleted test file selects its owner but is never uncovered or svelte_only', () => {
+test('a deleted test file selects its owner (and a browser project by its path) but is never uncovered', () => {
   const spec = 'apps/storybook/tests/visual/shell.spec.ts';
   const unit = 'packages/mission-shell/test/shell/entry.test.ts';
-  assert.deepEqual(select([spec, unit], { deleted: [spec, unit] }), sel(['mission-shell']));
+  assert.deepEqual(select([spec, unit], { deleted: [spec, unit] }), sel(['mission-shell'], { browser: MS_UNIT }));
 });
 
-// ---- svelte_only: mission-shell test/**/*.test.ts outside test/logic/ (FR-002, US1-6) ----
-test('mission-shell test files outside test/logic/ are svelte_only; logic files and helpers are not', () => {
-  const paths = [
-    'packages/mission-shell/test/shell/entry.test.ts',
-    'packages/mission-shell/test/stream.test.ts',
-    'packages/mission-shell/test/logic/a.test.ts',
-    'packages/mission-shell/test/support/range.ts',
-  ];
-  assert.deepEqual(select(paths), sel(['mission-shell'], { svelteOnly: paths.slice(0, 2) }));
+// ---- mission-shell `unit` (specs/032 plan D3 rules 2, 3, 5; US5 scenarios 5-7, 9-11; T018) ----
+test('mission-shell test files and helpers outside test/logic/ select mission-shell with unit; svelte_only is gone (US5-6, US5-7)', () => {
+  for (const p of ['packages/mission-shell/test/shell/entry.test.ts', 'packages/mission-shell/test/stream.test.ts', 'packages/mission-shell/test/support/range.ts', 'packages/mission-shell/test/setup/browser.ts']) {
+    const got = select([p]);
+    assert.deepEqual(got, sel(['mission-shell'], { browser: MS_UNIT }), p);
+    assert.equal('svelte_only' in got, false, `${p}: the selection still has svelte_only`);
+  }
+});
+
+test('a mission-shell logic test or logic helper selects mission-shell without unit and no not-selected entry', () => {
+  for (const p of ['packages/mission-shell/test/logic/a.test.ts', 'packages/mission-shell/test/logic/support/clock.ts']) {
+    assert.deepEqual(select([p]), sel(['mission-shell']), p);
+  }
+});
+
+test('flag off: a mission-shell source change alone selects mission-shell without unit and logs mission-shell as source-only (US5-5)', () => {
+  assert.deepEqual(select(['packages/mission-shell/src/core/math.ts']), sel(['mission-shell'], { notSelected: MS_SOURCE_ONLY }));
+  assert.deepEqual(select(['packages/mission-shell/src/Shell.svelte']), sel(['mission-shell'], { notSelected: MS_SOURCE_ONLY }));
+});
+
+test('flag off: mission-shell source with a mission-shell test outside test/logic/ selects unit and no entry (US5-6)', () => {
+  assert.deepEqual(select(['packages/mission-shell/src/core/math.ts', 'packages/mission-shell/test/shell/entry.test.ts']), sel(['mission-shell'], { browser: MS_UNIT }));
+});
+
+test('flag off: mission-shell source with only a logic test keeps the source-only entry for mission-shell', () => {
+  assert.deepEqual(select(['packages/mission-shell/src/core/math.ts', 'packages/mission-shell/test/logic/a.test.ts']), sel(['mission-shell'], { notSelected: MS_SOURCE_ONLY }));
+});
+
+test('a shared input with a mission-shell unit test selects unit and every non-browser suite, mission-ui logged as shared input only', () => {
+  assert.deepEqual(select(['pnpm-lock.yaml', 'packages/mission-shell/test/stream.test.ts']), sel(ALL, { shared: ['pnpm-lock.yaml'], browser: MS_UNIT, notSelected: [entry('mission-ui', 'shared input only')] }));
+});
+
+// ---- the mission-ui browser projects (specs/032 plan D3 rules 1, 2, 4, 5; contracts/story-suites.md; US5, T003) ----
+test('the suites list mission-ui, a browser suite, and the transition flag is declared false', () => {
+  assert.ok(Array.isArray(mod.SUITES) && mod.SUITES.includes('mission-ui'), 'story-suites.mjs SUITES has no mission-ui');
+  assert.equal(mod.BROWSER_SELECTS_SOURCE, false, 'story-suites.mjs declares no BROWSER_SELECTS_SOURCE = false');
+});
+
+test('a mission-ui test file selects mission-ui (unit and perf) and mission-shell, and is covered (US5-1)', () => {
+  assert.deepEqual(select(['packages/mission-ui/test/button.test.ts']), sel(['mission-shell', 'mission-ui'], { browser: MU_BOTH }));
+});
+
+test('a mission-ui test helper selects mission-ui (unit and perf) and mission-shell (US5-2)', () => {
+  assert.deepEqual(select(['packages/mission-ui/test/support/fixtures.ts']), sel(['mission-shell', 'mission-ui'], { browser: MU_BOTH }));
+});
+
+test('packages/mission-ui/test/** counts as a test file (test_pathspec)', () => {
+  assert.ok(PATHSPEC.includes(':(glob)packages/mission-ui/test/**'), PATHSPEC.join(' '));
+});
+
+test('a mission-ui source change alone selects mission-shell only and logs both packages as source-only (US5-5)', () => {
+  assert.deepEqual(select(['packages/mission-ui/src/elements/sk-phase-bar/sk-phase-bar.ts']), sel(['mission-shell'], { notSelected: SOURCE_ONLY }));
+});
+
+test('a vendor/ocelle source change alone selects mission-shell only and logs both packages as source-only (US5-5)', () => {
+  assert.deepEqual(select(['vendor/ocelle/elements/dist/index.js']), sel(['mission-shell'], { notSelected: SOURCE_ONLY }));
+});
+
+test('a shared input alone selects every non-browser suite and no browser project, logged as shared input only (US5-8)', () => {
+  assert.deepEqual(select(['tooling/speckit/bin/story-test.sh', 'pnpm-lock.yaml']), sel(ALL, { shared: ['tooling/speckit/bin/story-test.sh', 'pnpm-lock.yaml'], notSelected: SHARED_ONLY }));
+});
+
+test('a shared input with a mission-ui test selects mission-ui with every non-browser suite, not mission-shell unit (US5-8)', () => {
+  assert.deepEqual(select(['package.json', 'packages/mission-ui/test/button.test.ts']), sel([...ALL, 'mission-ui'], { shared: ['package.json'], browser: MU_BOTH, notSelected: [entry('mission-shell', 'shared input only')] }));
+});
+
+test('a mission-ui source change with one of its tests selects mission-ui; mission-shell unit stays source-only (US5-6)', () => {
+  assert.deepEqual(select(['packages/mission-ui/src/a.ts', 'packages/mission-ui/test/a.test.ts']), sel(['mission-shell', 'mission-ui'], { browser: MU_BOTH, notSelected: MS_SOURCE_ONLY }));
+});
+
+test('a source-only mission-ui change wins over a shared input in the not-selected reason, for both packages', () => {
+  assert.deepEqual(select(['package.json', 'packages/mission-ui/src/a.ts']).browser_not_selected, SOURCE_ONLY);
+});
+
+test('a Node-only change selects no browser project and no not-selected entry (US5-5)', () => {
+  assert.deepEqual(select(['scripts/hygiene/rules.test.mjs']), sel(['node']));
+});
+
+test('a mission-shell change selects no mission-ui browser project and no mission-ui entry', () => {
+  assert.deepEqual(select(['packages/mission-shell/src/core/math.ts']), sel(['mission-shell'], { notSelected: MS_SOURCE_ONLY }));
+});
+
+test('a mission-ui *.spec.ts stays uncovered; its *.test.ts are covered', () => {
+  const got = select(['packages/mission-ui/test/visual.spec.ts', 'packages/mission-ui/test/b.test.ts']);
+  assert.deepEqual(got.uncovered, ['packages/mission-ui/test/visual.spec.ts']);
+  assert.deepEqual(got.browser, { ...NO_BROWSER, ...MU_BOTH });
+});
+
+test('a deleted mission-ui test selects mission-ui by its path and is never uncovered', () => {
+  const p = 'packages/mission-ui/test/old.test.ts';
+  assert.deepEqual(select([p], { deleted: [p] }), sel(['mission-shell', 'mission-ui'], { browser: MU_BOTH }));
+});
+
+// ---- the transition flag on (specs/032 plan D3 rule 3, US5 scenarios 9-11; analysis I3, U1): passed to select() as
+// a parameter, so the committed constant stays false ----
+const on = (paths, opts = {}) => select(paths, { browserSelectsSource: true, ...opts });
+
+test('flag on: a mission-ui source change selects mission-ui (unit, perf) and mission-shell with unit, and no source-only (US5-9)', () => {
+  const got = on(['packages/mission-ui/src/elements/sk-phase-bar/sk-phase-bar.ts']);
+  assert.ok(got.suites.includes('mission-ui'), `suites has no mission-ui: ${JSON.stringify(got)}`);
+  assert.deepEqual(got, sel(['mission-shell', 'mission-ui'], { browser: { ...MU_BOTH, ...MS_UNIT } }));
+});
+
+test('flag on: a vendor/ocelle change selects mission-ui and mission-shell with unit, and no source-only (US5-9)', () => {
+  assert.deepEqual(on(['vendor/ocelle/elements/dist/index.js']), sel(['mission-shell', 'mission-ui'], { browser: { ...MU_BOTH, ...MS_UNIT } }));
+});
+
+test('flag on: a mission-shell source change selects mission-shell with unit and not mission-ui (US5-10)', () => {
+  assert.deepEqual(on(['packages/mission-shell/src/core/math.ts']), sel(['mission-shell'], { browser: MS_UNIT }));
+});
+
+test('flag on: a mission-shell logic test also selects unit (any path under the mission-shell directories)', () => {
+  assert.deepEqual(on(['packages/mission-shell/test/logic/a.test.ts']), sel(['mission-shell'], { browser: MS_UNIT }));
+});
+
+test('flag on: a mission-ui test selects mission-ui and mission-shell with unit', () => {
+  assert.deepEqual(on(['packages/mission-ui/test/a.test.ts']), sel(['mission-shell', 'mission-ui'], { browser: { ...MU_BOTH, ...MS_UNIT } }));
+});
+
+test('flag on: a shared input alone still selects every non-browser suite and no browser project, shared input only for both (US5-11)', () => {
+  assert.deepEqual(on(['pnpm-lock.yaml']), sel(ALL, { shared: ['pnpm-lock.yaml'], notSelected: SHARED_ONLY }));
+  assert.deepEqual(on(['tooling/speckit/bin/story-suites.mjs']), sel(ALL, { shared: ['tooling/speckit/bin/story-suites.mjs'], notSelected: SHARED_ONLY }));
+});
+
+test('flag on: a shared input with mission-shell source selects unit; mission-ui is logged as shared input only', () => {
+  assert.deepEqual(on(['package.json', 'packages/mission-shell/src/a.ts']), sel(ALL, { shared: ['package.json'], browser: MS_UNIT, notSelected: [entry('mission-ui', 'shared input only')] }));
+});
+
+test('flag on: source-only never arises', () => {
+  for (const p of ['packages/mission-ui/src/a.ts', 'vendor/ocelle/VENDOR.json', 'packages/mission-shell/src/a.ts', 'packages/mission-shell/package.json']) {
+    const got = on([p, 'package.json']);
+    assert.equal(got.browser_not_selected.some((e) => e.reason === 'source-only'), false, `${p}: ${JSON.stringify(got.browser_not_selected)}`);
+  }
+});
+
+test('flag on: a Node-only change selects no browser project', () => {
+  assert.deepEqual(on(['scripts/hygiene/rules.test.mjs']), sel(['node']));
+});
+
+test('the flag parameter defaults to the constant: passing false gives what passing nothing gives', () => {
+  assert.deepEqual(select(['packages/mission-shell/src/a.ts'], { browserSelectsSource: false }), sel(['mission-shell'], { notSelected: MS_SOURCE_ONLY }));
+  for (const paths of [['packages/mission-ui/src/a.ts'], ['packages/mission-shell/src/a.ts'], ['pnpm-lock.yaml'], ['packages/mission-shell/test/stream.test.ts']]) {
+    assert.deepEqual(select(paths, { browserSelectsSource: false }), select(paths), paths.join(' '));
+  }
+});
+
+// ---- the node suite's gate self-tests (specs/032 plan D11, contracts/story-suites.md rules 6 and 7; US5-12) ----
+test('a changed gate self-test selects node with gates and is covered (US5-12)', () => {
+  assert.deepEqual(select(['gates/no-io.selftest.ts']), sel(['node'], { gates: true }));
+});
+
+test('a changed gate fixture or the gates config selects node with gates', () => {
+  assert.deepEqual(select(['gates/fixtures/no-io/fetch.ts.txt']), sel(['node'], { gates: true }));
+  assert.deepEqual(select(['gates/vitest.config.ts']), sel(['node'], { gates: true }));
+  assert.deepEqual(select(['gates/plants/contract/plant.json']), sel(['node'], { gates: true }));
+});
+
+test('a deleted gate self-test selects node with gates and is never uncovered', () => {
+  assert.deepEqual(select(['gates/markdown-lint.selftest.ts'], { deleted: ['gates/markdown-lint.selftest.ts'] }), sel(['node'], { gates: true }));
+});
+
+test('a shared input alone leaves gates false, with the flag off and on', () => {
+  assert.equal(select(['pnpm-lock.yaml']).gates, false);
+  assert.equal(on(['pnpm-lock.yaml']).gates, false);
+});
+
+test('a gate self-test next to a shared input selects every non-browser suite with gates', () => {
+  assert.deepEqual(select(['package.json', 'gates/data-driven.selftest.ts']), sel(ALL, { shared: ['package.json'], notSelected: SHARED_ONLY, gates: true }));
 });
 
 // ---- ignored paths and the empty selection (US3-6) ----
@@ -186,6 +362,62 @@ test('drift guard: the mission-shell suite owns exactly the directories of its t
   assert.deepEqual(closure.filter((d) => !owned.some((o) => under(d, o))), [], 'workspace dependencies of mission-shell the suite does not own');
   assert.deepEqual(owned.filter((o) => !closure.some((d) => under(d, o))), [], 'owned directories that are no workspace dependency of mission-shell');
   for (const d of closure) assert.deepEqual(select([`${d}/src/x.ts`]).suites, ['mission-shell'], d);
+  // The browser mapping over the same directories: with the flag on, a source path of any of them selects mission-shell
+  // `unit` (plan D3 rule 3); mission-ui's browser projects follow mission-ui's paths only.
+  for (const d of closure) {
+    const got = select([`${d}/src/x.ts`], { browserSelectsSource: true });
+    assert.deepEqual(got.browser['mission-shell'], ['unit'], d);
+    assert.deepEqual(got.browser['mission-ui'], d === 'packages/mission-shell' ? [] : ['unit', 'perf'], d);
+  }
+});
+
+// The browser and gates mappings against the vitest configs (FR-008, analysis E6): every include of the browser
+// configs lies in its package's browser test set, mission-shell's `unit` leaves out test/logic/** which `logic`
+// includes, every tracked mission-shell *.test.ts maps to exactly one of `logic` and `unit`, and the gates mapping is
+// gates/vitest.config.ts's include list.
+const configProjects = (rel) => {
+  const text = readFileSync(join(root, rel), 'utf8');
+  const strings = (body) => [...(body ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  return text.split(/name: '/).slice(1).map((chunk) => ({
+    name: chunk.slice(0, chunk.indexOf("'")),
+    include: strings(/include: \[([^\]]*)\]/.exec(chunk)?.[1]),
+    exclude: strings(/exclude: \[([^\]]*)\]/.exec(chunk)?.[1]),
+  }));
+};
+const trackedUnder = (glob) => execFileSync('git', ['ls-files', '--', glob], { cwd: root, encoding: 'utf8', env: storyEnv() }).split('\n').filter(Boolean);
+
+test('drift guard: the browser mapping follows the vitest configs: mission-shell unit (test/**/*.test.ts without test/logic/**) and logic, and mission-ui under test/', () => {
+  const projects = Object.fromEntries(configProjects('packages/mission-shell/vitest.config.ts').map((p) => [p.name, p]));
+  assert.deepEqual(projects.unit?.include, ['test/**/*.test.ts'], JSON.stringify(projects));
+  assert.ok(projects.unit?.exclude.includes('test/logic/**'), JSON.stringify(projects.unit));
+  assert.deepEqual(projects.logic?.include, ['test/logic/**/*.test.ts'], JSON.stringify(projects));
+  const files = trackedUnder(':(glob)packages/mission-shell/test/**/*.test.ts');
+  assert.ok(files.length > 0, 'no tracked mission-shell test file');
+  for (const f of files) {
+    const got = select([f]);
+    const logic = f.startsWith('packages/mission-shell/test/logic/');
+    assert.deepEqual(got.browser['mission-shell'], logic ? [] : ['unit'], f);
+    assert.deepEqual(got.uncovered, [], f);
+  }
+  // mission-ui: every project include lies under test/, and every tracked test file selects both mission-ui tools.
+  const mu = configProjects('packages/mission-ui/vitest.config.ts');
+  assert.deepEqual(mu.map((p) => p.name), ['unit', 'perf']);
+  for (const p of mu) for (const inc of p.include) assert.ok(inc.startsWith('test/'), `${p.name}: ${inc} is outside the browser test set packages/mission-ui/test/**`);
+  for (const f of trackedUnder(':(glob)packages/mission-ui/test/**/*.test.ts')) {
+    const got = select([f]);
+    assert.deepEqual(got.browser['mission-ui'], ['unit', 'perf'], f);
+    assert.deepEqual(got.uncovered, [], f);
+  }
+});
+
+test("drift guard: the gates mapping is gates/vitest.config.ts's include list, and every tracked self-test it includes is covered", () => {
+  const text = readFileSync(join(root, 'gates/vitest.config.ts'), 'utf8');
+  const include = [...(/include: \[([^\]]*)\]/.exec(text)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.ok(include.length > 0, 'gates/vitest.config.ts has no include list');
+  assert.deepEqual(mod.GATES_INCLUDE, include, 'story-suites.mjs exports no GATES_INCLUDE equal to the gates config include list');
+  const files = trackedUnder(':(glob)gates/*.selftest.ts');
+  assert.ok(files.length >= 3, files.join(' '));
+  for (const f of files) assert.deepEqual(select([f]), sel(['node'], { gates: true }), f);
 });
 
 // ---- the CLI (contracts/story-suites.md) ----
@@ -238,7 +470,7 @@ test('CLI: prints the selection of a range as one JSON object, dropping the --fe
   });
   const r = cli(d, ['--from', from, '--to', to, '--feature', 'specs/001-x']);
   assert.equal(r.status, 0, quote(r.stderr));
-  assert.equal(r.stdout.trim(), '{"suites":["mission-shell"],"uncovered":[],"svelte_only":["packages/mission-shell/test/shell/entry.test.ts"],"shared":[]}');
+  assert.equal(r.stdout.trim(), '{"suites":["mission-shell"],"uncovered":[],"shared":[],"browser":{"mission-ui":[],"mission-shell":["unit"]},"browser_not_selected":[],"gates":false}');
   const without = parse(cli(d, ['--from', from, '--to', to]).stdout);
   assert.deepEqual(without.suites, ['node', 'mission-shell'], 'without --feature the feature directory\'s test file selects node');
 });
@@ -302,6 +534,88 @@ test('CLI: a range that changes only docs prints the empty selection', () => {
   const r = cli(d, ['--from', from, '--to', to]);
   assert.equal(r.status, 0, quote(r.stderr));
   assert.deepEqual(parse(r.stdout), sel([]));
+});
+
+test('CLI: a range changing a mission-ui test prints the browser projects; a mission-ui source change prints source-only', () => {
+  const d = cliRepo();
+  const from = git(d, 'rev-parse', 'HEAD').trim();
+  const to = commit(d, { 'packages/mission-ui/test/a.test.ts': 'export {};\n' });
+  const r = cli(d, ['--from', from, '--to', to]);
+  assert.equal(r.status, 0, quote(r.stderr));
+  assert.deepEqual(parse(r.stdout), sel(['mission-shell', 'mission-ui'], { browser: MU_BOTH }));
+  const src = commit(d, { 'packages/mission-ui/src/a.ts': 'export {};\n' });
+  assert.deepEqual(parse(cli(d, ['--from', to, '--to', src]).stdout), sel(['mission-shell'], { notSelected: SOURCE_ONLY }));
+});
+
+test('CLI: the output follows the committed constant; no option or environment variable turns the flag on (ARCH-003)', () => {
+  const d = cliRepo();
+  const from = git(d, 'rev-parse', 'HEAD').trim();
+  const to = commit(d, { 'packages/mission-ui/src/a.ts': 'export {};\n' });
+  for (const env of [{}, { BROWSER_SELECTS_SOURCE: 'true', STORY_BROWSER_SELECTS_SOURCE: '1' }]) {
+    const r = spawnSync(process.execPath, [CLI, '--from', from, '--to', to], { cwd: d, encoding: 'utf8', env: storyEnv(env) });
+    assert.equal(r.status, 0, quote(r.stderr));
+    assert.deepEqual(parse(r.stdout), sel(['mission-shell'], { notSelected: SOURCE_ONLY }), JSON.stringify(env));
+  }
+  const opt = cli(d, ['--from', from, '--to', to, '--browser-selects-source', 'true']);
+  assert.equal(opt.status, 2, quote(opt.stdout + opt.stderr));
+  assert.equal(opt.stdout, '', 'a selection was printed for an unknown option');
+  // The flag is one committed line, the default of select()'s parameter, and the module reads no environment.
+  const text = readFileSync(CLI, 'utf8');
+  assert.equal((text.match(/^export const BROWSER_SELECTS_SOURCE = false;$/gm) ?? []).length, 1, 'the flag line is not there exactly once');
+  assert.equal(/BROWSER_SELECTS_SOURCE\s*=\s*true/.test(text), false, 'the flag is set to true somewhere');
+  assert.equal(/process\.env/.test(text), false, 'story-suites.mjs reads the environment (ARCH-003: nothing but the constant sets the flag)');
+});
+
+test('CLI: a range changing a gate self-test prints node with gates true, the file covered', () => {
+  const d = cliRepo();
+  const from = git(d, 'rev-parse', 'HEAD').trim();
+  const to = commit(d, { 'gates/no-io.selftest.ts': 'export {};\n' });
+  const r = cli(d, ['--from', from, '--to', to]);
+  assert.equal(r.status, 0, quote(r.stderr));
+  assert.deepEqual(parse(r.stdout), sel(['node'], { gates: true }));
+});
+
+test('CLI: a range changing a mission-shell test outside test/logic/ prints mission-shell unit', () => {
+  const d = cliRepo();
+  const from = git(d, 'rev-parse', 'HEAD').trim();
+  const to = commit(d, { 'packages/mission-shell/test/stream.test.ts': 'export {};\n' });
+  const r = cli(d, ['--from', from, '--to', to]);
+  assert.equal(r.status, 0, quote(r.stderr));
+  assert.deepEqual(parse(r.stdout), sel(['mission-shell'], { browser: MS_UNIT }));
+});
+
+// common.sh's story_use_selection (specs/032 plan D3 "Plumbing"): the new keys reach the runner's variables, and a
+// selection without them is refused.
+const COMMON_SH = join(root, 'tooling/speckit/extensions/story/scripts/common.sh');
+const useSelection = (json) => spawnSync('bash', ['-c', 'source "$1"; set +e; story_use_selection "$2" || { echo "refused"; exit 0; }; printf "%s\\n--\\n%s\\n--\\n%s\\n--\\n%s" "$story_sel_required" "$story_sel_browser" "$story_sel_browser_skipped" "${story_sel_gates-unset}"', '_', COMMON_SH, json], { cwd: root, encoding: 'utf8', env: storyEnv() });
+
+test('common.sh: story_use_selection turns browser, browser_not_selected and gates into STORY_TEST_BROWSER, STORY_TEST_BROWSER_SKIPPED and STORY_TEST_GATES', () => {
+  const json = JSON.stringify({ ...sel(['node', 'mission-shell', 'mission-ui'], { browser: { ...MU_BOTH, ...MS_UNIT }, notSelected: [{ package: 'mission-shell', reason: 'source-only' }, { package: 'x', reason: 'shared input only' }], gates: true }) });
+  const r = useSelection(json);
+  assert.equal(r.stdout, 'node,mission-shell,mission-ui\n--\nmission-ui:unit,mission-ui:perf,mission-shell:unit\n--\nmission-shell\tsource-only\nx\tshared input only\n--\n1', quote(r.stdout + r.stderr));
+  const off = useSelection(JSON.stringify(sel(['node'])));
+  assert.equal(off.stdout, 'node\n--\n\n--\n\n--\n', quote(off.stdout + off.stderr));
+});
+
+test('common.sh: a selection without svelte_only is used; svelte_only is no longer parsed or exported', () => {
+  assert.equal(useSelection(JSON.stringify(sel(['mission-shell'], { browser: MS_UNIT }))).stdout.split('\n')[0], 'mission-shell');
+  const common = readFileSync(COMMON_SH, 'utf8');
+  assert.equal(/svelte_only|SVELTE_ONLY/.test(common), false, 'common.sh still names svelte_only or STORY_TEST_SVELTE_ONLY');
+  assert.match(common, /STORY_TEST_GATES="\$story_sel_gates"/, 'story_run_tests_at does not export STORY_TEST_GATES');
+});
+
+test('common.sh: story_use_selection refuses a selection without browser, browser_not_selected or gates, or a gates that is no boolean', () => {
+  assert.equal(useSelection(JSON.stringify({ ...sel(['node']), gates: 'yes' })).stdout.trim(), 'refused', 'a non-boolean gates was used');
+  const full = sel(['node']);
+  assert.notEqual(useSelection(JSON.stringify(full)).stdout.trim(), 'refused', 'the full selection (no svelte_only) was refused');
+  for (const key of ['browser', 'browser_not_selected', 'gates']) {
+    const { [key]: _drop, ...rest } = full;
+    void _drop;
+    assert.equal(useSelection(JSON.stringify(rest)).stdout.trim(), 'refused', `a selection without ${key} was used`);
+  }
+  const common = readFileSync(COMMON_SH, 'utf8');
+  assert.match(common, /STORY_TEST_BROWSER="\$story_sel_browser"/, 'story_run_tests_at does not export STORY_TEST_BROWSER');
+  assert.match(common, /STORY_TEST_BROWSER_SKIPPED="\$story_sel_browser_skipped"/, 'story_run_tests_at does not export STORY_TEST_BROWSER_SKIPPED');
 });
 
 for (const [name, args] of [

@@ -1,0 +1,28 @@
+{
+  "feature": "ops/018-mission-shell-svelte-align",
+  "followed_up": [],
+  "head": "6767cd67b421e5bdaadd505d7d95be493a32faf0",
+  "landing": {
+    "commits": [
+      "70202faa3f4c3ae561e6423024ffa518b47e3f99"
+    ],
+    "count": 1
+  },
+  "phases": {
+    "1": {
+      "commits": [
+        "ecd1e417f1b106ee7fb58f6bea802e6b4aeabfc6",
+        "f1d5d0ad040362832735e78c4771745473e54115",
+        "1378b212ac1fd16b22a512bc145c2d910c4787a2",
+        "03fd66cff5c98d80b81237d69932f6709586f25c",
+        "526f93c170bba323aea216f52f61b000c0b1bfe6",
+        "d92878bf46ad35091741bfb6e8ae55d3bf42002c",
+        "9c79aeabe750cbe2cf1d8a0b6c6e37a2bf8e5a84",
+        "bf02c7e1ba6530ab2bc200d2a5874082f4fe9f76"
+      ],
+      "count": 8
+    }
+  },
+  "pr": 219,
+  "squash": "11ebc1391d8c92a6b2ac0c5e03fcde4fa9d1a96f"
+}

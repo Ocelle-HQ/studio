@@ -1,8 +1,22 @@
-// The optional host interface and the only place a host member is called (plan IC-04, FR-012, NFR-007). Every member is
+// The optional host interface and the only place a host member is called (plan IC-04, FR-012, NFR-007), except the seven
+// settings members (mission 030 plan D12), which are called only from src/settings/host-settings.ts. Every member is
 // optional and has a fallback. Each wrapper guards only the host call itself: a synchronous throw, or the rejection of the
 // promise the member returned. The shell's own continuation runs outside every catch, so a shell bug still surfaces as an
-// uncaught error and fails the harnesses (R5-11). Nothing is logged. Plain TypeScript: no Svelte, no runtime mission-ui.
+// uncaught error and fails the harnesses (R5-11). Nothing is logged. Plain TypeScript: no Svelte, no runtime mission-ui
+// (the settings types come from the side-effect-free deep path, by type import only).
 import type { FolderEntry, ProjectEntry } from '@moes-media/mission-ui';
+import type {
+  BrowseRequest,
+  BrowseValue,
+  JsonValue,
+  PreferencesPatch,
+  PreferencesSnapshot,
+  RequestEnvelope,
+  SettingsResult,
+  TestToolRequest,
+  ToolInventory,
+  ToolObservation,
+} from '@moes-media/mission-ui/src/contract/settings/index';
 
 export interface ShellHost {
   copyText?(text: string): Promise<'copied' | 'manual'>;
@@ -39,6 +53,26 @@ export interface ShellHost {
    * Never called for a host-set route that is already canonical.
    */
   routeChanged?(route: string, change?: { readonly replace: boolean }): void;
+
+  // ---- Settings members (contracts/studio/settings/README.md § Entry points and failures; mission 030 plan D12) ----
+  // Called only from src/settings/host-settings.ts, each behind its capability. Every answer is untrusted: the entry
+  // point decodes and validates it, and a throw or a rejection is the host's failure. A host MUST also refuse any
+  // request its own declared capabilities do not grant, answering `not-permitted` (FR-030).
+
+  /** The capability document (a bare document, not a result; spec-gate answer SPEC-3-01 = A), or a promise of one. */
+  capabilities?(): JsonValue | Promise<JsonValue>;
+  /** The preferences snapshot for the envelope's project binding. */
+  readPreferences?(envelope: RequestEnvelope): Promise<SettingsResult<PreferencesSnapshot>>;
+  /** Store a validated patch. A project-scope patch carries the envelope's `projectId`. Success has no value. */
+  applyPreferencesPatch?(envelope: RequestEnvelope, patch: PreferencesPatch): Promise<SettingsResult<never>>;
+  /** The tool inventory. */
+  readToolInventory?(envelope: RequestEnvelope): Promise<SettingsResult<ToolInventory>>;
+  /** Test one tool and candidate; the observation is of `request.tool`. */
+  testTool?(envelope: RequestEnvelope, request: TestToolRequest): Promise<SettingsResult<ToolObservation>>;
+  /** Let the user pick an executable; the answer is an absolute location, or the failure `cancelled`. */
+  browseExecutable?(envelope: RequestEnvelope, request: BrowseRequest): Promise<SettingsResult<BrowseValue>>;
+  /** Rescan the tools; the answer is the new inventory. */
+  rescanTools?(envelope: RequestEnvelope): Promise<SettingsResult<ToolInventory>>;
 }
 
 export type ProjectsListing = { readonly ok: true; readonly entries: ProjectEntry[] } | { readonly ok: false };

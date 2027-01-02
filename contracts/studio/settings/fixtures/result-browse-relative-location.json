@@ -1,0 +1,28 @@
+{
+  "name": "result-browse-relative-location",
+  "document": "result:browseExecutable",
+  "input": {
+    "issued": {
+      "requestId": "r1"
+    },
+    "request": {
+      "tool": "git"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "outcome": {
+        "ok": true,
+        "value": {
+          "location": "bin/git"
+        }
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "malformed-answer"
+    }
+  }
+}

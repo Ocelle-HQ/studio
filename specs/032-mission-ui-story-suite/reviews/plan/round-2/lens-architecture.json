@@ -1,0 +1,84 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 2,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:558a1f1267788988a6aec7da2bd22a1111fc19a2a82bd789299660729db01bd7",
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-2-001",
+      "severity": 3,
+      "title": "Giving the node suite a `tools` object (D11) makes countBase skip node's per-file FR-018 verdict whenever the gates tool ran",
+      "evidence": [
+        "data-model.md § Run result file additions: `\"node\": { \"tools\": { \"gates\": { ... } } }`; plan.md § D11: the gates tool is \"recorded as tool `gates` of the `node` suite, and the suite exit is the worst of its files and that tool\"",
+        "tooling/speckit/bin/story-suites.mjs:252-260 (countBase): a suite with a non-empty `tools` object is judged only tool by tool (`judge(`${id}.${tool}`)`), and `judge(id, id)` (the per-file verdict) runs only for a suite with no tools; :254 gives \"<id>: gave 2 with no tool that gave 2\"",
+        "tooling/speckit/bin/story-suites.mjs:337 (moduleRed): node's FR-018 verdict is keyed `node` and reads the suite's top-level `files`, so countBase never looks it up once `tools` exists",
+        "plan.md § D7 and § D8 change moduleRed's tool list but say nothing about countBase; § Phasing 2 adds the gates tool and phase 3 changes D7, so the shape change lands one phase before any countBase change"
+      ],
+      "claim": "A phase that changes `gates/**` (gates tool run, D11) and also adds a module imported by an overlaid node test gets a base run where node's files give 2 for the accepted FR-018 reason and the gates tool gives 0 or 1. countBase then refuses node (\"gave 2 with no tool that gave 2\"), because a suite with tools is judged only per tool. The result is that spec 014 FR-018 stops working for the node suite in exactly the gate phases that D-2 is meant to give honest evidence. The same applies to phase 4's workspace-deep node source. This fails closed (tdd-check fails), but it is a regression of an approved rule caused by changing the result shape without changing its reader.",
+      "remedies": [
+        "In phase 2, where the gates tool is introduced, specify countBase for a suite that has both top-level files and tools: judge the top-level files under the suite key (`node`) when any file gave 2, and judge each tool that gave 2 under `<suite>.<tool>`. Alternatively, record the gates tool so that it does not turn node into a tools-only suite. Say which in D11, data-model.md and contracts/exit-mapping.md, and add `test:scripts` cases on recorded results: node files 2 accepted with gates 0, and node files 0 with gates 2."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-2-002",
+      "severity": 2,
+      "title": "`node.gates` has no FR-018 base rule, so a gate phase whose self-test imports a module the phase adds cannot pass tdd-check",
+      "evidence": [
+        "plan.md § D7: moduleRed accepts `mission-shell.logic`, `mission-ui.unit`, `mission-ui.perf` and `mission-shell.unit`; § D8 lists the same vitest tools; `node.gates` (data-model.md verdict keys) is in neither list",
+        "spec.md FR-018 scopes the extension to \"the three browser projects\"; spec.md D-2 / FR-008: the gate self-tests run \"so such a phase gets honest red and green evidence\"",
+        "gates/markdown-lint.selftest.ts imports `../eslint-rules/markdown-renderer.mjs` and `../eslint-rules/index.mjs`; gates/no-io.selftest.ts loads `../eslint.no-io.config.mjs`: a new gate rule normally comes with a new module that its self-test imports",
+        "tooling/speckit/bin/story-suites.mjs countBase: a tool that gave 2 with no verdict is refused (\"gave 2 and no rule accepts it\")"
+      ],
+      "claim": "A D-2 phase that adds a new rule module under `eslint-rules/` and a self-test importing it has a final-tests-on-base run in which the gates tool is 2 (vite cannot resolve the relative import). No rule counts that run, so tdd-check fails for the very kind of phase the operator's D-2 was meant to cover. Extending FR-018 to `node.gates` goes beyond the spec's FR-018 (\"the three browser projects\"), so the plan cannot settle it alone.",
+      "remedies": [
+        "Extend FR-018 to `node.gates` (spec amendment): the same conditions, with overlaid `gates/*.selftest.ts` files as the importers and the importer made relative to the repository root (gates/vitest.config.ts sets `root` to the repository root). Add it to D7, contracts/exit-mapping.md and the phase-3 recorded-result cases.",
+        "Keep FR-018 to the browser projects, and record in D11 and the docs that a gate phase whose self-test imports a module it adds must commit that module before the red commit (in its scaffold), so the base run fails on an assertion; otherwise tdd-check reports fail and the phase goes through the operator's accept gate."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-2-003",
+      "severity": 2,
+      "title": "The gates tool's command leaves out the story reporter that D4's shared classification requires, so as specified every gates run is 2",
+      "evidence": [
+        "plan.md § D11: `vitest run --config gates/vitest.config.ts --reporter=json --outputFile=<tmp>` ... \"classified by D4's function\"; contracts/story-suites.md Suites table: `gates` (`vitest run --config gates/vitest.config.ts`)",
+        "plan.md § D4: the shared classification is \"JSON report plus story reporter\" and is 2 when the story reporter left no record (spec 014 D14); § D2 names the story reporter for the mission-ui tools only",
+        "tooling/speckit/bin/story-test.sh:726: `no record from the story reporter (story-vitest-reporter.mjs): the run's unhandled errors are unknown` is a 2 reason; :842: the logic tool passes `STORY_VITEST_UNHANDLED=...` and `--reporter=$here/story-vitest-reporter.mjs` beside `--reporter=json`"
+      ],
+      "claim": "The binding contract and D11 give the gates tool a command without the second reporter and without `STORY_VITEST_UNHANDLED`, while the D4 function they reuse fails closed when the reporter left no record. Built as written, the gates tool is 2 on every run, and every `gates/**` phase is unusable. Built differently from the contract, the implementation departs from what the contract binds. One invocation, stated once for every vitest tool, removes the inconsistency.",
+      "remedies": [
+        "State in D4 the common invocation of every vitest tool: `--reporter=json --outputFile=<tmp>`, the story reporter as a second `--reporter`, and `STORY_VITEST_UNHANDLED`. Have D2 and D11 and the contracts/story-suites.md Suites table refer to it, with the gates tool run from the repository root and its file paths made relative to the worktree. Add a phase-2 recorded-result case where the reporter record is missing and the result is 2."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-2-004",
+      "severity": 2,
+      "title": "Which new tools run when a suite enters the run set by `STORY_TEST_SUITES` in a flow run, or by `STORY_TEST_ONLY` with `STORY_TEST_NODE_FILES`, is not specified",
+      "evidence": [
+        "tooling/speckit/bin/story-test.sh:56 and :68: a flow run's run set is \"the required suites plus STORY_TEST_SUITES\"; `STORY_TEST_SUITES` is \"kept from the caller by the flow\" (common.sh story_run_tests_at keeps it, unlike every other STORY_TEST_* variable)",
+        "plan.md § D2 defines the tools of a hand run (\"run every browser tool whose root is present, and the `gates` tool when `gates/vitest.config.ts` is present\") and § D3/D5 the flow selection. § D5's runner checks cover a browser entry whose suite is not required, and a required `mission-ui` in neither browser variable, but not a `mission-ui` or `mission-shell` that is in the run set only through `STORY_TEST_SUITES`",
+        "tooling/speckit/test/story-test-worktree.test.mjs:72 runs the real repository's runner with `STORY_TEST_ONLY: 'node'` and `STORY_TEST_NODE_FILES` (two hygiene files). Under D2 that hand run would now also run the gate self-tests, which the variable's own contract (\"files that the node and contract suites run instead of all of theirs\") does not intend"
+      ],
+      "claim": "Two run-set paths reach the new tools without a defined outcome. (1) A caller's `STORY_TEST_SUITES=mission-ui` (or `mission-shell`) in a red.sh or tdd-check run puts the suite in the run set with no `STORY_TEST_BROWSER` entry. Whether its browser tools run, are skipped with a log line, or the run is 2 is unstated. A suite that runs no tool must never read as 0 (constitution VIII, SC-007), and a caller must not be able to switch the D-1 rule on or off this way unseen. (2) A test-only `STORY_TEST_NODE_FILES` hand run would pick up the gates tool and change an existing test's run.",
+      "remedies": [
+        "Add to D2 and D5, contracts/story-suites.md and data-model.md: in a flow run, a browser suite or browser tool added only by `STORY_TEST_SUITES` either runs all of its tools and logs that it was added by the caller, or is refused with 2 and a cause (choose one). `mission-shell` added that way runs svelte-check and `logic`, and `unit` only when `STORY_TEST_BROWSER` names it. `STORY_TEST_NODE_FILES` excludes the gates tool, with a log line. Give each an SC-003 case in the phase that introduces the tool."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-2-005",
+      "severity": 1,
+      "title": "The cross-lane section leaves out that every node-suite flow run of every mission now runs real-browser fixtures and needs the browser cache",
+      "evidence": [
+        "tooling/speckit/bin/story-test.sh:10: the node suite runs every tracked `*.test.mjs` outside `scripts/contract/`, so `tooling/speckit/test/story-browser-real.test.mjs` (plan § Phasing 1, `test:story-flow`) runs in every flow run that selects node; tooling/speckit/bin/story-suites.mjs:120-123: every shared-input phase of every mission selects node",
+        "plan.md § Effect on other lanes until #203 and 031 land covers only mission-shell `unit` and mission-ui selection; the browser-cache dependency of the node suite appears only as a docs line in § D9 and quickstart step 4",
+        "tooling/speckit/test/story-test-worktree.test.mjs:5: the story-flow tests \"fail, never skip\" without their environment, so without a cache the node suite is non-green for lanes that never touch the UI"
+      ],
+      "claim": "Spec 014 already made the node suite run the story-flow fixtures, so the pattern is accepted. This mission adds a new environment requirement (a Playwright cache) and more wall time to the node suite of every other lane (029, 030, ops), including lanes that do not touch the UI. The plan measures the `test:story-flow` list per phase but does not name this effect where it records effects on other lanes.",
+      "remedies": [
+        "Add to § Effect on other lanes: every node-suite flow run in any lane now needs `STORY_BROWSER_CACHE` or `PLAYWRIGHT_BROWSERS_PATH`, what happens without one (the real-browser fixture tests fail, and the node suite is not green), and the time those tests add to a node-suite flow run, taken from the phase measurements."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "dashboard",
+  "document": "capabilities",
+  "tags": [
+    "dashboard"
+  ],
+  "input": {
+    "schemaVersion": 1,
+    "capabilities": [
+      "settings.read",
+      "tools.observe",
+      "diagnostics.read"
+    ]
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "capabilities": [
+        "diagnostics.read",
+        "settings.read",
+        "tools.observe"
+      ],
+      "schemaVersion": 1
+    }
+  }
+}

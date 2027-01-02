@@ -1,0 +1,22 @@
+{
+  "name": "patch-location-windows",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "device",
+    "set": {
+      "tools.git.customLocation": "C:\\Program Files\\Git\\bin\\git.exe"
+    }
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "reset": [],
+      "schemaVersion": 1,
+      "scope": "device",
+      "set": {
+        "tools.git.customLocation": "C:\\Program Files\\Git\\bin\\git.exe"
+      }
+    }
+  }
+}

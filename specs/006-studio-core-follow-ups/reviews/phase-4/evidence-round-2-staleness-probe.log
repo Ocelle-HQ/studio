@@ -1,0 +1,99 @@
+probe at 7299f8e5, disposable worktree, fresh CARGO_TARGET_DIR
+== precondition: the full studio-core suite passes once
+
+$ cargo test -p studio-core --frozen
+test binaries: 26 ok, 0 failed
+exit 0
+fake mtime: 2026-12-30 20:52:18.169017852 +0000
+
+== (a) R1-01: one comment line appended to examples/leftover_parse.rs
+fake mtime: 2026-12-30 20:52:18.169017852 +0000
+
+$ cargo build -p studio-core --examples --frozen
+test binaries: 0 ok, 0 failed
+exit 0
+fake mtime: 2026-12-30 20:52:18.169017852 +0000
+
+$ cargo test -p studio-core --frozen --test packaging
+test binaries: 1 ok, 0 failed
+exit 0
+
+$ cargo test -p studio-core --frozen
+test binaries: 26 ok, 0 failed
+exit 0
+fake mtime: 2026-12-30 20:52:18.169017852 +0000
+
+== (a) then a new non-source src/notes/README.txt
+fake mtime: 2026-12-30 20:52:18.169017852 +0000
+
+$ cargo build -p studio-core --examples --frozen
+test binaries: 0 ok, 0 failed
+exit 0
+fake mtime: 2026-12-30 20:52:18.169017852 +0000
+
+$ cargo test -p studio-core --frozen --test packaging
+test binaries: 1 ok, 0 failed
+exit 0
+
+$ cargo test -p studio-core --frozen
+test binaries: 26 ok, 0 failed
+exit 0
+fake mtime: 2026-12-30 20:52:18.169017852 +0000
+
+== (b) N-02: touch contracts/fixtures/mission-status.routes.json
+fake mtime: 2026-12-30 20:52:18.169017852 +0000
+
+$ cargo test -p studio-core --frozen --test packaging
+test binaries: 0 ok, 1 failed
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+the fake service <tmp>/s/141669514969/scratchpad/p4f2-probe-target/debug/examples/studio-fake-service is older than <tmp>/s/141669514969/scratchpad/p4f2-probe-wt/crates/studio-core/../../contracts/fixtures/mission-status.routes.json; run `cargo build -p studio-core --examples` at this revision first
+exit 101
+fake mtime: 2026-12-30 20:52:18.169017852 +0000
+
+$ cargo build -p studio-core --examples --frozen
+test binaries: 0 ok, 0 failed
+exit 0
+fake mtime: 2026-12-30 20:54:00.957021609 +0000
+
+$ cargo test -p studio-core --frozen --test packaging
+test binaries: 1 ok, 0 failed
+exit 0
+dep-info head: <tmp>/s/141669514969/scratchpad/p4f2-probe-target/debug/examples/studio-fake-service: <tmp>/s/141669514969/scratchpad/p4f2-probe-wt/crates/studi ...
+
+== (c) the dep-info file deleted
+fake mtime: 2026-12-30 20:54:00.957021609 +0000
+
+$ cargo test -p studio-core --frozen --test packaging
+test binaries: 0 ok, 1 failed
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+the fake service <tmp>/s/141669514969/scratchpad/p4f2-probe-target/debug/examples/studio-fake-service is stale: its dep-info file <tmp>/s/141669514969/scratchpad/p4f2-probe-target/debug/examples/studio-fake-service.d cannot be opened (No such file or directory (os error 2)); run `cargo build -p studio-core --examples` at this revision first
+exit 101
+
+$ cargo build -p studio-core --examples --frozen
+test binaries: 0 ok, 0 failed
+exit 0
+fake mtime: 2026-12-30 20:54:00.957021609 +0000
+dep-info head: <tmp>/s/141669514969/scratchpad/p4f2-probe-target/debug/examples/studio-fake-service: <tmp>/s/141669514969/scratchpad/p4f2-probe-wt/crates/studi ...
+
+$ cargo test -p studio-core --frozen --test packaging
+test binaries: 1 ok, 0 failed
+exit 0
+
+== (c) the dep-info file emptied
+fake mtime: 2026-12-30 20:54:00.957021609 +0000
+
+$ cargo test -p studio-core --frozen --test packaging
+test binaries: 0 ok, 1 failed
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+the dep-info file <tmp>/s/141669514969/scratchpad/p4f2-probe-target/debug/examples/studio-fake-service.d of the fake service <tmp>/s/141669514969/scratchpad/p4f2-probe-target/debug/examples/studio-fake-service cannot be read: it holds no `<target>: <inputs>` line with an input; run `cargo build -p studio-core --examples` at this revision first
+exit 101
+
+$ cargo build -p studio-core --examples --frozen
+test binaries: 0 ok, 0 failed
+exit 0
+fake mtime: 2026-12-30 20:54:00.957021609 +0000
+dep-info head: <tmp>/s/141669514969/scratchpad/p4f2-probe-target/debug/examples/studio-fake-service: <tmp>/s/141669514969/scratchpad/p4f2-probe-wt/crates/studi ...
+
+$ cargo test -p studio-core --frozen --test packaging
+test binaries: 1 ok, 0 failed
+exit 0

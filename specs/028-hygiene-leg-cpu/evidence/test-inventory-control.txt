@@ -1,0 +1,8 @@
+# T026 control (plan D10, FR-012, SC-005): one test deleted in a temporary copy of the phase 2 head 23989444
+# deleted: tooling/speckit/test/tdd-check-selection.test.mjs, the test "red.sh selects from base.sha to the red commit, not to a later HEAD (US3-5)"
+# command (run in the copy): node scripts/test-inventory.mjs compare --expected specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt
+# the same command on the unchanged phase 2 head: exit 0, "test-inventory: identical, 1617 test(s)"
+test-inventory: differs (expected 1617 test(s), actual 1616)
+first missing: red.sh selects from base.sha to the red commit, not to a later HEAD (US3-5)
+first extra: (none)
+exit: 1

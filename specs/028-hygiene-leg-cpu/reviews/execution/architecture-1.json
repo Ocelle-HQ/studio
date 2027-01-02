@@ -1,0 +1,67 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "input_digest": "sha256:64b05ba5f3c8812dd2bb636032375d11084ec1529838d157ee6124e03f9306dd",
+  "head": "191aea680ec45021190827bc4f54c23b47320dfa",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I to III: repository tooling only. tasks.md T001-T030 touch scripts/hygiene, scripts/test-inventory.*, tooling/speckit/test, package.json test:scripts and specs/028 evidence; no crates/, apps/, packages/, contracts/ or vendor/ path. The scanner module set (check-hygiene.mjs:10-20 and its imports) is closed under scripts/ with no import.meta reads beyond check-hygiene.mjs:27, so the git-archive baseline extraction (contracts/equivalence-cli.md) is complete. The second consumer of rules.mjs, scripts/contract/check.mjs, is covered by T013 (default-options scanText) and T018 (test:contract). Two notes: T013 makes a permanent hygiene test depend on this mission evidence file (ARCH-002), and T024 lets hygiene tests move into tooling/speckit/test (ARCH-003)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "No contracts/, Rust struct, generated type, event or CLI verb changes. rules.mjs keeps its exported signatures and adds LINE_GUARDS (T006, T014). scanText with {} uses privateRepoNames() with the built-in list only (rules.mjs:172-175, 423), so the in-process default-options fixture case does not depend on CI secrets. print() (check-hygiene.mjs:325-331) is frozen by D8 and T015, and finding messages withhold values (rules.mjs:109, 112, 321, 324), so the expected file holds no tree values. applyPlant(cwd, plantRoot, plant, created) has the same signature at HEAD (lib.mjs:193) and at the #178 head b9883493 (lib.mjs:291)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Phase 1 order: red T001-T005 (tests only; test_pathspec in story-config.yml covers **/*.test.mjs and tooling/speckit/test/**), green 1, green 2 (expected file from the extracted baseline scanner), green 3 (the speed-up). This order judges every scanner change against the baseline. At the red commit T004 fails by assertion: all 12 tracked top-level scripts/*.test.mjs files are in exactly one of test:scripts and test:scripts:dormant, so only the new scripts/test-inventory.test.mjs is unlisted. entry-points.test.mjs fails by assertion for the two unimported hygiene files. The inventory tool is in phase 1 (D10, T009, T020), so the phase 2 comparison covers the same files. The SC-002 operator gate sits between T022 and base.sh 2. Start condition (D1) not met yet: local origin/main 8aa9eba8 does not contain b9883493, which is only on origin/claude/op-027-proof-leg-time-r2. That commit changes only ci.yml, scripts/gate-proof.mjs, scripts/gate-proof/lib.mjs and gate-proof.test.mjs against the merge base, not the scanner or the test:scripts list. One phase 1 gate step cannot run as written (ARCH-001)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "package.json test:scripts passes scripts/hygiene as a directory suite. Node loads scripts/hygiene/index.js for it, and entry-points.test.mjs checks that every *.test.mjs file is imported there, which matches T010 and T013. Top-level scripts/*.test.mjs files had no listing check (only tooling/speckit/test via story-test-lists.test.mjs:20-27 and sync-check TEST_LISTS). T004 adds that check, closing the gap the plan lens raised (PLAN-ARCHITECTURE-1-006). The new non-test modules (equivalence.mjs, equivalence-fixtures.mjs, test-inventory.mjs) are outside the D1 scanner set and are not imported by the scanner. tooling/speckit/test is not an installed copy (sync-check.mjs header: only extensions, workflows and bounds are mirrored), so a file moved there needs only the test:scripts listing. sync-check exit 0 at HEAD."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Probe in a disposable git-archive copy of b9883493 (scripts, gates, .github, package.json): `node scripts/gate-proof.mjs leg --gate contract --jobs 4` exits 1 with `--jobs > 1 and --deadline-ms need the stage-traced runner; gate contract has none` (lib.mjs legOptions at b9883493:411-425, STAGE_TRACED_GATES = {hygiene} at :155). CI runs the contract leg with jobs 1 (ci.yml at b9883493:297-302). So T018 (with plan D4 and quickstart step) names a command that cannot pass (ARCH-001). Other checks: red.sh records only a tests-only commit that exits 1, and tdd-check re-runs it; the equivalence contract treats exit 2 or a missing count line on a tree case as a tool error, and adds an expected exit per case (fix for PLAN-ARCHITECTURE-1-003); the control disables the rule at its source, and private-host has a single emitter (rules.mjs:321), so T016 control is well-defined."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "At HEAD 191aea68 on Node v22.24.0 (the repo pins 22.22.2 in .nvmrc): `node --test tooling/speckit/test/story-test-lists.test.mjs scripts/hygiene` exit 0, 348 tests. `node tooling/speckit/bin/sync-check.mjs` exit 0. One `node scripts/check-hygiene.mjs` scan: 0 findings, user 11.535 s, sys 0.300 s, measured with bash time because /usr/bin/time is not installed here (D11 allows bash time and records which timer was used). Not run here: the pooled hygiene leg, full test:scripts, test:contract and the contract leg at jobs 1, because they need the #178 baseline on main. Node TAP file-wrapper behaviour on 22.22.2 (D10 relies on it having none) was not reprobed; the plan lens observed none on 22.24."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "T018 requires `node scripts/gate-proof.mjs leg --gate contract --jobs 4` to pass at the phase 1 head. At the #178 baseline, gate-proof refuses --jobs above 1 for any gate that is not stage-traced, and only hygiene is stage-traced. That T018 step therefore always fails. As written, phase 1 acceptance (FR-010 and the D4 check of the contract gate as a rules.mjs consumer) cannot be met.",
+      "evidence": "Disposable probe on a git-archive copy of b9883493: exit 1, `gate-proof: --jobs > 1 and --deadline-ms need the stage-traced runner; gate contract has none`. Source: b9883493:scripts/gate-proof/lib.mjs:155 (STAGE_TRACED_GATES), :424 (legOptions). b9883493:.github/workflows/ci.yml:297-302 (contract matrix entry, jobs 1). tasks.md T018; plan.md D4; quickstart.md Phase 1 step.",
+      "remedy": "Planner Pim: in tasks.md T018, run the contract leg as CI does, `node scripts/gate-proof.mjs leg --gate contract` (default --jobs 1), and correct plan D4 and the quickstart Phase 1 step to the same command. Then re-run the analysis so execution-input gives receipt 2."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "T013 makes scripts/hygiene/equivalence-fixtures.test.mjs a permanent test in the hygiene suite. It asserts the expected file's baseline revision and blob ids against specs/028-hygiene-leg-cpu/evidence/baseline.json. After landing, any later mission that changes a hygiene rule or finding text will fail this test. To fix it, that mission must re-record with a new baseline and also edit this closed mission's evidence file or the test, and nothing documents that procedure.",
+      "evidence": "plan.md D4 first bullet; tasks.md T013; data-model.md expected-file validation. docs/hygiene.md is not in any task's file list.",
+      "remedy": "Before landing, document in docs/hygiene.md how to re-record equivalence-expected.json after an intended rule change, including which baseline file the test binds to. Alternatively, have the test take the baseline from the expected file's own record rather than from the mission evidence. Non-blocking."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "D9 and T024 let phase 2 move hygiene-suite tests into tooling/speckit/test/. That directory holds the Spec Kit flow tooling's tests, so hygiene gate tests would live under another unit. Top-level scripts/*.test.mjs keeps them under scripts/, and T004 now enforces the listing there.",
+      "evidence": "plan.md D9 step 3; tasks.md T024; story-test-lists.test.mjs:1-4 (the directory is the flow tooling tests).",
+      "remedy": "In phase 2, prefer a top-level scripts/*.test.mjs file as the destination for tests moved out of scripts/hygiene. Phase review checks the destination. Non-blocking."
+    }
+  ]
+}

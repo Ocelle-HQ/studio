@@ -1,0 +1,82 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "rust-host",
+  "input_digest": "sha256:63ac6de54084fc394bca1bd8192946944fa76f83a78b6384fe638b33a0d6f335",
+  "findings": [
+    {
+      "id": "PLAN-RUST-HOST-1-001",
+      "severity": 3,
+      "title": "FR-025 lets a write name a group as one part, so a correction that joined the group unseen can be joined or separated too",
+      "evidence": [
+        "specs/034-kiblet-new-actions/spec.md § The addition, FR-025, lines 106-107: 'The write names exactly what was shown and not left out. For an entry these are the parts that stayed, and all texts inside them were shown.'",
+        "specs/034-kiblet-new-actions/spec.md line 66: 'A **part** is a single correction or a whole group.'; line 134 (Examples): 'the write names the group of A and the correction of B'",
+        "specs/034-kiblet-new-actions/spec.md K18: agents 'confirm matches inside one project', so a group can grow without the person between the display and the press",
+        "specs/034-kiblet-new-actions/spec.md line 137: the example for a change that Studio does not know covers only single corrections ('the write names only the two that were shown')"
+      ],
+      "claim": "The adapter needs to know what it must put into the request. The sentence explains 'exactly what was shown' as 'the parts that stayed', and the example names 'the group of A'. An adapter that sends only the identifier of the group follows these words. If an agent added a fourth correction to that group after it was shown and Studio does not know it, the write covers a text that the person never saw. This breaks the first half of the same sentence, and for separating it is lasting (D29). The clause at lines 117-118 (not connected if Kiblet cannot be held to what was shown) helps only if the reader already knows that naming the group alone is not enough. The same question arises for a proposal and for a joined group, whose identifier also says nothing about their members.",
+      "remedies": [
+        "In FR-025, say that a group, a proposal and a joined group are named together with exactly the corrections that were shown in them (or a state of them that Kiblet refuses when it has changed), and that an identifier of the group alone is not enough. Add one example: the group of A got a fourth correction, Studio does not know it, the person presses; the write covers only the shown ones or Kiblet refuses it, otherwise the action is not connected."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-002",
+      "severity": 3,
+      "title": "The rust-host string does not hold what MR-004 demands: no names of the new writes, no confirmations, no rule for fixtures",
+      "evidence": [
+        "specs/034-kiblet-new-actions/spec.md § MR-004: 'the `rust-host`, `lit` and `svelte` lenses ... name the new writes, which of them need a confirmation, that one press answers one entry, and the limit for private text'",
+        "specs/034-kiblet-new-actions/plan.md § P2, `rust-host`: 'only the actions in its table are added; a write there names exactly what was shown ...'. The string has no 'confirm', does not mention separating the corrections of a proposal or 'needs no rule', and has no 'fixture'",
+        "specs/034-kiblet-new-actions/plan.md § P2, `lit` and `svelte`: names both confirmations and ends 'fixtures hold made-up text only'",
+        "specs/034-kiblet-new-actions/spec.md FR-027: 'Fixtures hold made-up text only.'"
+      ],
+      "claim": "MR-004 is a MUST for all three lenses, and G8 would pin a text that misses it. The rust-host reviewer reads the adapter of #214, where recorded replies of a real Kiblet are the likely source of fixtures. The present lens bans only the password and the sign-in secret in a fixture, not the private text of corrections.",
+      "remedies": [
+        "Extend the rust-host string in P2: name the four new writes (separating the corrections of a proposal, joining and separating an entry, saying that a joined group needs no rule), say that the first and the last also need a confirmation, and add 'fixtures hold made-up text only'. G8 pins the new string."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-003",
+      "severity": 2,
+      "title": "The rust-host string stops a write for fewer changes than FR-025: a changed part that was left out is not covered",
+      "evidence": [
+        "specs/034-kiblet-new-actions/plan.md § P2, `rust-host`: 'if the item is known to have changed, nothing is sent'",
+        "specs/034-kiblet-new-actions/spec.md line 69: the item of an answer is 'this entry, without the parts that the person left out'",
+        "specs/034-kiblet-new-actions/spec.md FR-025, lines 109-110: 'If Studio knows before it sends that the proposal, the entry (also a part that was left out) or the group has changed since it was shown, it sends nothing'"
+      ],
+      "claim": "With the record's own meaning of 'item', a change in a part that was left out does not change the item. A reviewer with this lens would accept an adapter that still sends, although FR-025 refuses it. The operator confirmed that reading at the gate (approvals.md; check-1-fixes.md, reading 3). MR-004 demands that the guidance agrees with the record.",
+      "remedies": [
+        "In the rust-host string, write: 'if the proposal, the entry (also a part that was left out) or the group is known to have changed since it was shown, nothing is sent'."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-004",
+      "severity": 2,
+      "title": "The rust-host string leaves out the condition that decides whether an action may be connected at all",
+      "evidence": [
+        "specs/034-kiblet-new-actions/spec.md FR-025, lines 117-118: 'If Kiblet's published operation cannot be held to exactly what was shown, the action is not connected, and it comes back to the operator.'",
+        "specs/034-kiblet-new-actions/plan.md § P2, `rust-host`: no sentence about it",
+        "specs/034-kiblet-new-actions/spec.md § Assumptions: 'Kiblet's text does not say what a request for joining names, or what happens after a lost answer.'"
+      ],
+      "claim": "This limit binds only the adapter, so rust-host is the lens that has to check it. Kiblet has not published the operations yet, so the case is open for #214. Without it, the lens asks only that the write 'names exactly what was shown', and a reviewer does not learn that the answer to an unsuitable operation is to leave the action out and ask the operator.",
+      "remedies": [
+        "Add to the rust-host string: 'if Kiblet's published operation cannot be held to exactly what was shown, the action is not connected and goes back to the operator'."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-005",
+      "severity": 1,
+      "title": "FR-027 says that private text is only in memory and in no file, without the limit that FR-019 states for memory that the system writes to disk",
+      "evidence": [
+        "specs/034-kiblet-new-actions/spec.md FR-027, lines 120-122: 'only in memory. None of it goes into a log, ... a crash message or a file.'",
+        "specs/029-constitution-kiblet-boundary/spec.md § FR-019: 'a file into which the operating system writes memory by itself: a crash dump, swap or hibernation. Studio itself writes neither secret into such a file', which speaks of the password and the sign-in secret only",
+        "specs/029-constitution-kiblet-boundary/reviews/plan/round-1/lens-rust-host.json, PLAN-RUST-HOST-1-005: the same gap for the two secrets"
+      ],
+      "claim": "The host cannot keep swap, hibernation or a system crash dump free of this text, which is also in the memory of the webview. FR-019 exists so that no screen or document promises more than Studio can keep, and its point covers only the two secrets.",
+      "remedies": [
+        "Add one sentence to FR-027: Studio itself writes none of this text into such a file; a file into which the operating system writes memory by itself is not prevented, as in FR-019."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "head": "dd478774f6e5a57c5770c914b9a85192c878ac1b",
+  "input_digest": "sha256:4a33bdc76176cd7345ab9068ab75ad0db62329063fc9a12e6b72e4794ef01016",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan Structure Decision and tasks Out of scope (FR-016). Every task path is tooling (tooling/speckit/bin, extensions/story and its .specify copy, tooling/speckit/test), package.json lists, docs/ and spec 014 records; no task touches packages/mission-ui, packages/mission-shell, apps/, crates/, contracts/ or vendor/ocelle. The browser start lives in a new runner helper (story-browser.mjs) that the main checkout's runner calls (common.sh story_run_tests_at sets STORY_TOOLING to the main checkout's tooling/speckit/bin), and it resolves Playwright from the worktree's own provider chain, so no host or screen gains I/O and the package vitest configs stay unchanged (FR-004, spec 014 FR-015). Selection stays in story-suites.mjs, the one mapping module (spec 014 FR-008); the mission-shell suite keeps owning packages/mission-ui and vendor/ocelle (MISSION_SHELL_DIRS, story-suites.mjs L42; fork PLAN-ARCHITECTURE-1-006 = (a))."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "No change to contracts/, Rust structs or generated frontend types. The internal contracts are the runner's exit contract, the selection JSON and the run result file: tasks follow this feature's contracts/story-suites.md and data-model.md (T010 cites the result-file fields, T011/T012/T030 the selection keys). The selection shape changes in two steps that keep producer and consumer together: phase 1 adds browser/browser_not_selected in story-suites.mjs (T011) and their parse in common.sh (T012, svelte_only still parsed); phase 2 removes svelte_only from both in one task (T030), with STORY_TEST_SVELTE_ONLY dropped from the runner in the same phase (T029). Verdict keys <suite>.<tool> and unhandled-as-array match the existing logic tool shape (story-test.sh header L72-77). Interface for 031 (plan) is stable once phases 1-3 land; spec 014 supersession notes are T037 (FR-014)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Phases 1 to 4 each need only the previous phase's runner and result shape (tasks Dependencies). Phase 1's red commit is judged by today's runner: its real-browser tests spawn the worktree's own story-test.sh (story-test-fixtures.test.mjs L202 pattern, BIN relative to the test file), which rejects the unknown suite mission-ui, so they fail on assertions; the base run of the final tests does the same, as tdd-check needs. Shared-input exclusion lands with the mission-ui suite in phase 1 (T011), so no intermediate state selects a browser project for a tooling-only phase (PLAN-ARCHITECTURE-1-001 settled). Phase 2's countBase change (T026/T030) lands with the gates tool that needs it (PLAN-ARCHITECTURE-2-001 settled). 031 needs phases 1-3; phase 4 is separable. Probe of T006a's guarded-import convention against today's node classification: a guarded import whose assertion message stays quiet gives file exit 1, but a guarded import that asserts on the caught error (its ERR_MODULE_NOT_FOUND text reaches the TAP output) gives exit 2 (story-test.sh NODE_MAP, the code !== 0 and MODULE_NOT_FOUND branch), so red.sh would record 2 (ARCH-001, note). Story-config prose about uncovered gate self-tests stays stale between phases 2 and 3 (ARCH-004, note).",
+      "finding": "ARCH-001"
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "sync-check.mjs syncs only tooling/speckit extensions, workflows and governance, so story-suites.mjs and the new story-browser.mjs have no synced copy (plan D3 says so); common.sh and story-config.yml changes carry their .specify copies (T015, T030, T037); node tooling/speckit/bin/sync-check.mjs exit 0 at the candidate. New test files story-browser.test.mjs and story-browser-real.test.mjs join test:scripts/test:story-flow in T013, guarded by unlistedTests (sync-check.mjs TEST_LISTS). Root package.json has vitest 4.1.11 and @vitest/browser-playwright 4.1.11, so the fixture packages under tooling/speckit/test/fixtures resolve the workspace's vitest from the root. The phase paths that route-implementer.mjs and review-plan.mjs derive from tasks.md read only each task's first line (lib/phase-paths.mjs parsePhases/TASK_LINE): `node tooling/speckit/bin/route-implementer.mjs N` for N=1..4 exits 0 with rule unmatched (implementer-ivan) and lists phase 1 without package.json, story-config.yml, story-browser-real.test.mjs and fixtures/vitest-browser, phase 2 with a spurious gates/** (T025's first line) and without common.sh and the .specify copies, phase 3 without docs/ and story-config.yml (ARCH-002, note; no routing or lens consequence)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. Exit-contract rules are enforced by the runner's own mappers and tested on recorded outputs and stub tools (T002, T006, T019, T020) and on real fixtures (T007, T023, T024); the no-stand-in rule (FR-007) by a repository search test (T005); FR-016 by the phase 3 checkpoint diff of ci.yml and gates/dormant.json; sync by sync-check. The transition flag is meant to live in one tracked line (contracts/story-suites.md, plan Interface for 031); T018/T030 add a selection parameter whose default is the constant, without saying it stays an in-process parameter of select() only, not a story-suites.mjs CLI option or environment variable that a flow caller could set (ARCH-003, note). The #203 precondition of the flip is held by the operator, not a check; flipping early fails closed (mission-shell unit 2, plan R-05) (ARCH-005, note). Plan D1 feasibility probed in a disposable scratch directory, NODE_PATH unset: from packages/mission-ui the chain @vitest/browser-playwright -> playwright -> playwright-core gives playwright-core 1.62.1 with chromium and chromium-headless-shell pinned at 1234; a per-run directory symlinking chromium-1234 and chromium_headless_shell-1234 to the cached 1243 builds launched headless Chromium 159.0.8154.112, exit 0."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "At the candidate dd478774 on Node v22.24.0, pnpm 11.18.0: node --test tooling/speckit/test/story-suites.test.mjs tooling/speckit/test/tdd-check.test.mjs tooling/speckit/test/sync-check.test.mjs gave 248 pass, 0 fail (60 s); sync-check exit 0. Cross-lane consequences (node-suite runs in every lane need STORY_BROWSER_CACHE or PLAYWRIGHT_BROWSERS_PATH and pay test:story-flow time; mission-shell unit 2 until #203) are recorded in plan Effect on other lanes and T037's known-limitation bullet (PLAN-ARCHITECTURE-2-005 settled). Not run here: pnpm test:scripts and test:story-flow in full, and any flow worktree run; those belong to the phases. Pins: no change to contracts/spec-kitty/PIN.json or vendor/ocelle/VENDOR.json is planned."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "T006a's guarded dynamic import does not on its own keep a red test file at exit 1: if the caught module-not-found error reaches the test output, today's node classification makes the file 2 and red.sh records 2.",
+      "evidence": "Disposable probe outside the repository with a copy of tooling/speckit/bin: a node test that catches the import of a missing story-browser.mjs and asserts on a boolean gave 'node: ... exit 1 (assertion failures)', exit 1; the same test asserting assert.equal(err, undefined) gave 'exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)', exit 2 (story-test.sh NODE_MAP, the branch for a non-zero file whose output matches MODULE_NOT_FOUND).",
+      "remedy": "Add to T006a: the guard converts the failed import to a plain value and the assertion message names the missing export, so no ERR_MODULE_NOT_FOUND, MODULE_NOT_FOUND, Cannot find module or SyntaxError text reaches the test output."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The phase paths derived from tasks.md (first task lines only) miss files each phase changes and list a gates/** path phase 2 does not change.",
+      "evidence": "route-implementer.mjs 1..4 (lib/phase-paths.mjs reads only lines matching TASK_LINE): phase 1 lacks package.json, tooling/speckit/extensions/story/story-config.yml, tooling/speckit/test/story-browser-real.test.mjs and tooling/speckit/test/fixtures/vitest-browser/**; phase 2 lists gates/** (from T025) and lacks tooling/speckit/extensions/story/scripts/common.sh and the .specify copies; phase 3 lacks docs/development-workflow.md, docs/ci.md and story-config.yml. Routing is unmatched (implementer-ivan) either way, ci-perf is an approved area, and review-plan.mjs phase unions the base..HEAD diff, so no lens or route changes.",
+      "remedy": "Optional tasks edit: name each file's full path on its task's first line (T007, T012, T013, T030, T037) and move the gates/** wording of T025 off its first line; otherwise accept, as nothing downstream changes."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "T018/T030 make BROWSER_SELECTS_SOURCE the default of a selection parameter without restricting that parameter to the in-process select() call, so an implementation could expose a second switch for the transition flag.",
+      "evidence": "contracts/story-suites.md and plan Interface for 031 put the flag in one tracked line of story-suites.mjs; common.sh story_select calls the CLI (story-suites.mjs --from --to [--feature]), which a CLI option or environment variable would let a caller change outside the tracked line.",
+      "remedy": "Add to T030: the parameter exists only on the exported select() function for tests; cli() and story_select pass nothing, and no CLI option or environment variable reads it; T018 asserts the CLI output follows the constant."
+    },
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Between phases 2 and 3 the story-config.yml prose still says changed gates/**/*.selftest.ts files are uncovered, although phase 2 covers them.",
+      "evidence": "story-config.yml test_pathspec prose (L21-24) lists gates/**/*.selftest.ts as uncovered; plan D9 says the prose changes with phases 1 and 2; tasks change it in T012 (phase 1, mission-ui) and T037 (phase 3) only.",
+      "remedy": "Add the gate self-test prose update and its .specify sync to T029 or T030, or accept the one-phase lag since 031 waits for phase 3."
+    },
+    {
+      "id": "ARCH-005",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The precondition that #203 lands before the flag is flipped is held only by the operator's decision, not by a check.",
+      "evidence": "Spec FR-012 and plan Interface for 031; tasks T030 leaves the constant false with a comment. Flipping early fails closed: mission-shell unit is 2 for the #203 cause wherever selected (plan R-05), so no false evidence results.",
+      "remedy": "None in 032. 031's phase 1 plan should confirm #203 is on main before the flip commit."
+    }
+  ]
+}
