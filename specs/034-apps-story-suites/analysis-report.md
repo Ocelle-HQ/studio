@@ -1,6 +1,6 @@
 ---
-analyzed_at: 2027-01-02T12:50:59Z
-input_digest: sha256:7e1dbab3e24e1526572f5d63e28f6d6c618c2c9f95dee76e407d08dc8d1b2397
+analyzed_at: 2027-01-02T12:58:33Z
+input_digest: sha256:c159e1eedbd3009970e5657ea0bd653370e46e2c8a248eaf2bb52d43beeaac24
 critical: 0
 high: 0
 medium: 0
@@ -10,44 +10,38 @@ coverage: 100
 
 ## Specification Analysis Report
 
-Feature: `specs/034-apps-story-suites`, analysed at HEAD `7ac7fdd4`. The previous report (`dc581800`, written
-against `2fde0689`) had 0 critical, 0 high, 2 medium (C1, U11) and 3 low (I5, I6, I7) findings. Since then:
+Feature: `specs/034-apps-story-suites`, analysed at HEAD `98c8b69c`. The previous report (`53671968`, written
+against `7ac7fdd4`) had 0 critical, 0 high, 0 medium and 2 low (I8, I9) findings. Since then:
 
-- `fae63bf3` added post-task architecture receipt 3 (`reviews/execution/architecture-3.json`, head `dc581800`,
-  `input_digest` `sha256:bd05cc53...`). Its findings ARCH-001 to ARCH-004 match U11, C1, I5 and I6.
-- `7ac7fdd4` changed tasks.md only: T001 (L85-100), T010 (L159-162), T012 (L169-173), T021 (L252-257),
-  T022 (L258-264), T038 (L405-424) and T046 (L468-476).
+- `3f0faf4f` added post-task architecture receipt 4 (`reviews/execution/architecture-4.json`, head `53671968`,
+  `input_digest` `sha256:7e1dbab3...`). Its notes ARCH-001 and ARCH-002 match I9 and I8.
+- `bb9de5a2` recorded a new `tasks approve` row in `approvals.md` (HEAD `3f0faf4f`). It re-approves the tasks after
+  `2fde0689` and `7ac7fdd4`, including the two decisions I9 named: `STORY_TEST_SHARED_ONLY` stays separate from
+  032's variable, and any further merge of `main` needs its own row.
+- `98c8b69c` changed tasks.md only, in T002 (L104-105). The test now names the module
+  `tooling/speckit/bin/story-ts-map.mjs` "imported by its path relative to the test file" in place of
+  `../bin/story-ts-map.mjs`. The commit message gives the reason: the implementer router rejects `..` segments in
+  phase paths. The dynamic `import()` inside each test is unchanged. The repository already resolves such paths
+  against `import.meta.url` (for example `tooling/speckit/test/phase-paths.test.mjs` L20,
+  `profile-scorecard.test.mjs` L515), so the new wording can be carried out and matches plan D3 and Project
+  Structure.
 
 spec.md, plan.md, data-model.md, research.md, quickstart.md and the three contracts are unchanged since `7abb8e27`.
-`tooling/speckit/bin/story-test.sh` and `docs/development-workflow.md` are unchanged between `5d16b0ce` and HEAD.
 The artifacts were checked against constitution 1.2.0 (unchanged). `.specify/extensions.yml` registers no
-`before_analyze` or `after_analyze` hooks. There are still 49 tasks in six phases.
+`before_analyze` or `after_analyze` hooks. There are still 49 tasks in six phases. No placeholder (TODO, TKTK,
+`???`) appears in spec, plan, tasks, data model or contracts.
 
 **State of the previous findings.**
 
-- C1 (MEDIUM) is resolved. T038 (L421-424) now says the runner header states the clear's removal scope, and T046
-  (L473-475) puts the same text in the docs: whatever untracked directory strictly below `apps/desktop`
-  `frontendDist` names, once it passes the four refusals. The examples are right. `frontendDist` resolves against
-  `apps/desktop/src-tauri` (plan.md L274, receipt 2), so `../node_modules` is `apps/desktop/node_modules`. "The four
-  refusals" are T035's four causes (L373-380).
-- U11 (MEDIUM) is resolved. T001 records that plan D2's one-mechanism condition is not met on `main`: the two
-  variables differ in unit, in condition and in outcome. `STORY_TEST_SHARED_ONLY` stays as data-model.md L31
-  defines it. 032's `STORY_TEST_BROWSER_SKIPPED` is not changed (T010, T012, T021, T022). These are the second
-  remedy the previous report offered. It needs no plan or data-model edit, because D2's alignment clause is
-  conditional. T001's description of 032's variable matches `story-test.sh` on HEAD: L155-156 (header), L270-276
-  (regex `^(mission-ui|mission-shell)\t(source-only|shared input only)$`) and L277-286 (a required `mission-ui`
-  named only in the skip list runs no tool). See I8 for the wording left in D2.
-- I5 (LOW) is resolved. T001 cites merge `5d16b0ce` (parents `df527f9e`, `191b6a26`) and the `main-merge accept`
-  row. It forbids a further merge without its own gate row, and keeps only the ancestry, `SUITES`,
-  `BROWSER_SUITES` and `KNOWN` checks and the notes record.
-- I6 (LOW) is resolved. T046 quotes "It has five suites (specs 014 and 032)" (docs L297), "runs every non-browser
-  suite" (L320) and "`cargo test --workspace`" (L303), all of which are present on HEAD.
-- I7 (LOW) is replaced by I9. Receipt 3 now exists, but `7ac7fdd4` made it stale in turn.
+- I8 (LOW) is still open. Plan D2 (L117-119) is unchanged. Receipt 4 records it as ARCH-002.
+- I9 (LOW) is resolved for what it named. Receipt 4 was written on the `7ac7fdd4` tasks, and the operator
+  re-approved the tasks with both `7ac7fdd4` decisions (`approvals.md`, row at 2027-01-02T12:56:17Z). I10 below
+  replaces it: `98c8b69c` changed tasks.md after both.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I8 | Inconsistency | LOW | plan.md:L117-119 (D2: "This is 032's "shared input only" skip, applied to two more suites; at tasks the variable is aligned with 032's landed `STORY_TEST_BROWSER_SKIPPED` form if that is the shape on `main` (one mechanism, not two)"); tasks.md:L85-100 (T001: "Plan D2's one-mechanism condition is not met on `main`") | The tasks now settle D2's conditional clause against alignment, which is correct. D2 still calls 034's record "032's skip, applied to two more suites", but T001 shows the two differ in unit, condition and outcome. A reader of the plan alone would expect one mechanism. This does not change execution, because the tasks and data-model.md agree. | At the next plan amendment, reword the D2 sentence to say the record borrows 032's wording, not its mechanism, and cite T001. No action is needed before implementation. |
-| I9 | Inconsistency | LOW | approvals.md tasks row (HEAD `cb4a0b24`); reviews/execution/architecture-3.json (`head` `dc581800`, `input_digest` `sha256:bd05cc53...`); commit `7ac7fdd4` | `architecture-check.sh execution-status` reports "stale architecture execution receipt: the tasks digest changed" for receipt 3. The tasks approval row is bound to `cb4a0b24`, which predates `2fde0689` and `7ac7fdd4`. The `7ac7fdd4` edits carry out the gate's own answers (G2 into T038 and T046, G3 into T001). They also add content the operator has not seen: the "own gate row" rule for further merges, and the decision to keep two variables (U11). | The orchestrator runs a fresh post-task architecture receipt (`execution-input`, then `execution-status`) on this tasks.md. The operator decides whether the tasks gate needs a new row for the U11 decision. |
+| I8 | Inconsistency | LOW | plan.md:L117-119 (D2: "This is 032's "shared input only" skip, applied to two more suites; at tasks the variable is aligned with 032's landed `STORY_TEST_BROWSER_SKIPPED` form if that is the shape on `main` (one mechanism, not two)"); tasks.md:L85-100 (T001: "Plan D2's one-mechanism condition is not met on `main`") | The tasks settle D2's conditional clause against alignment, and the operator approved that (tasks row at HEAD `3f0faf4f`). D2 still calls 034's record "032's skip, applied to two more suites", but T001 shows the two differ in unit, condition and outcome. A reader of the plan alone would expect one mechanism. This does not change execution, because the tasks and data-model.md agree. | At the next plan amendment, reword the D2 sentence to say the record borrows 032's wording, not its mechanism, and cite T001. No action is needed before implementation. |
+| I10 | Inconsistency | LOW | approvals.md tasks row (HEAD `3f0faf4f`); reviews/execution/architecture-4.json (`head` `53671968`, `input_digest` `sha256:7e1dbab3...`); commit `98c8b69c` (tasks.md:L104-105) | `architecture-check.sh execution-status` reports "stale architecture execution receipt: the tasks digest changed" for receipt 4. The latest tasks approval row is bound to `3f0faf4f`, which predates `98c8b69c`. The edit is a wording change to the module path in T002, made for the implementer router. It changes no behaviour, test case or requirement mapping. | The orchestrator runs a fresh post-task architecture receipt (`execution-input`, then `execution-status`) on this tasks.md before implementation. The operator decides whether the path-only edit to T002 needs a new tasks gate row. |
 
 **Coverage Summary Table:**
 
@@ -65,7 +59,7 @@ The artifacts were checked against constitution 1.2.0 (unchanged). `.specify/ext
 | FR-010 opt-in record | Yes | T032–T035, T039, T040 | |
 | FR-011 FR-018 extension | Yes | T043, T045 | |
 | FR-012 absent package | Yes | T042, T045 | |
-| FR-013 problems[] | Yes | T002, T003, T005, T006, T015 | |
+| FR-013 problems[] | Yes | T002, T003, T005, T006, T015 | T002 now names the module by repository path (`98c8b69c`); the dynamic-import intent is unchanged |
 | FR-014 amend 014 and docs | Yes | T007, T013, T046, T047 | T046 now quotes the post-032 strings and carries the G2 removal scope (C1, I6 resolved) |
 | FR-015 no CI change, sync | Yes | T007, T013, T022, T030, T041, T049 | Constraint; sync, `pnpm hygiene` and `pnpm lint` per phase |
 | FR-016 no new dependency, fixtures | Yes | T014, T023, T031 | Fixtures declare no dependencies (T014, T023) or only exact ones (T031) |
@@ -120,7 +114,7 @@ approved that stricter clear at the tasks gate (G1).
 - Evidence is redacted and worktree-relative. Refusal strings and log lines never carry the configured value or the
   resolved path (VII, FR-017). The documented removal scope (G2) is bounded to the judged worktree.
 - Merges of `main` into this branch need the operator's gate row. T001 now says so, and the one merge done
-  (`5d16b0ce`) has its `main-merge accept` row. Landing on `main` stays with the operator (IX). I9 concerns gate
+  (`5d16b0ce`) has its `main-merge accept` row. Landing on `main` stays with the operator (IX). I10 concerns gate
   currency, not a principle conflict.
 - `legs.json` is written by the orchestrator's script and denied to the implement role (IX).
 
@@ -138,10 +132,10 @@ approved that stricter clear at the tasks gate (G1).
 
 ### Next Actions
 
-- There are no CRITICAL, HIGH or MEDIUM findings. The feature may proceed to `/speckit-implement` once I9's
+- There are no CRITICAL, HIGH or MEDIUM findings. The feature may proceed to `/speckit-implement` once I10's
   receipt is current.
-- I9 (LOW): the orchestrator runs `architecture-check.sh execution-input`, then `execution-status`, on the current
-  tasks.md. The operator decides whether the tasks gate needs a fresh row for the `7ac7fdd4` decisions.
+- I10 (LOW): the orchestrator runs `architecture-check.sh execution-input`, then `execution-status`, on the current
+  tasks.md. The operator decides whether the T002 path edit (`98c8b69c`) needs a fresh tasks gate row.
 - I8 (LOW): reword plan D2's "032's skip, applied to two more suites" sentence at the next plan amendment
   (Planner, then operator approval). It does not block implementation.
 - After any edit to spec, plan, design or tasks, re-run `/speckit-squad-analyze`. Such an edit makes this report
