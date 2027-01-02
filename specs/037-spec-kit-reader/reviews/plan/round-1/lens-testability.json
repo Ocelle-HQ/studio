@@ -1,0 +1,180 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "testability",
+  "input_digest": "sha256:84af2b376ed0183a22064af3dc9b3b9669f90193f74210e1b16ee2555e8171db",
+  "findings": [
+    {
+      "id": "PLAN-TESTABILITY-1-001",
+      "severity": 3,
+      "title": "Phase 1 changes only a test file, so tdd-check's final-tests-on-base check cannot fail and the phase cannot pass as planned",
+      "evidence": [
+        "plan.md:197-201 § Phases 1: 'Paths: `crates/studio-core/tests/spec_kit_wire.rs`.' and research.md R12: the comparisons and the seeded red cases both live in that test file",
+        "plan.md:85 Constitution Check VIII: 'Pass | Every phase is red first with `red.sh`.' with no exemption or acceptance named for phase 1",
+        ".specify/extensions/story/scripts/tdd-check.sh:5-6: 'the phase's final test files, run against the code from before the phase (base), fail (so tests rewritten after the red step cannot pass vacuously)'",
+        "specs/005-rust-crate-rename/plan.md:80 records the same structure as a known failure: 'phase 4's check 2 (every file phase 4 changes is a test file, so the overlay on base equals HEAD; structural ...)', accepted by the operator with accept.sh"
+      ],
+      "claim": "Every change phase 1 makes is in crates/*/tests/**, which counts as test code (story-config.yml test_pathspec). The overlay of the final tests on base is identical to HEAD, so the tests pass on base and tdd-check check 2 fails every time. The plan claims VIII passes with no exemption and no operator acceptance. It also leaves open which commit is 'the change that makes them pass' (FR-024), because the comparator is test code too.",
+      "remedies": [
+        "State in plan § Phases 1 and the Constitution Check that phase 1 is a test-only phase. Its red commit is the seeded cases against a comparator stub that accepts everything, so the commit fails by assertion. Check 2 is structurally unpassable, so name the route for it: tdd-exempt.md kind no-behaviour (the reviewer judges), or an operator acceptance with accept.sh after the first review round, as 005 did. Record the chosen route as an operator decision."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-002",
+      "severity": 3,
+      "title": "No scaffold commits are planned, but red.sh needs assertion failures and phase 3 adds a crate that base cannot compile",
+      "evidence": [
+        "plan.md:193 § Phases: 'Every phase is red first (constitution VIII).' The phases list no scaffold commit, and 'scaffold' appears nowhere in plan.md or research.md",
+        ".specify/extensions/story/story-config.yml: 'Exit 0 means pass, 1 means an assertion failed; anything else (2: a compile, load or tool error ...) is unusable evidence', and red.sh:5 records only when 'the test command exits 1'",
+        ".specify/extensions/story/scripts/tdd-check.sh:33-40: an exit 2 on base counts as red only with 'scaffold.sha present ... overlaid tests of a crate the phase adds, which base does not compile, only with their binary failing on the scaffold'",
+        ".specify/extensions/story/scripts/scaffold.sh:3: 'the new modules with their signatures and no behaviour, so the red tests that follow fail on their assertions, not on a missing module'"
+      ],
+      "claim": "Phases 3, 4 and 5 write tests against API that does not exist yet: Reader, Limits, Found, schema::validate, Subscription and Debouncer. Without a scaffold, the red commit fails to compile. That gives exit 2, so red.sh records nothing. Phase 3's tests sit in a crate that base lacks, and tdd-check check 2 can count them as red only if a scaffold exists. As planned, no phase 3-5 red commit can be recorded and no check 2 can pass.",
+      "remedies": [
+        "Add to each of phases 3, 4 and 5 a scaffold commit, recorded with scaffold.sh before the red commit. It holds the crate manifest, the workspace member line and every public item the phase's tests call, with signatures only and bodies such as todo!() or empty results. Name these items per phase, including the test seams of PLAN-TESTABILITY-1-003 and -005, and list the scaffold's paths in each phase's path list."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-003",
+      "severity": 3,
+      "title": "The pure debouncer and stream machine that stream.rs tests is not in the public API, and `gap` has no public trigger",
+      "evidence": [
+        "research.md:217-221 R9: 'The debounce and mapping logic is a pure state machine (`Debouncer::push(path, now)`, `Debouncer::settle(now) -> Vec<ResourceRef>`), tested without the file system.' R10 stream.rs: 'The pure debouncer and stream: seq, opening reset, overflow, gap, ended, coalescing, the mapping table row by row'",
+        "contracts/reader-api.md § Change stream lists only Reader::subscribe, Subscription::recv_timeout/try_recv and StreamItem. It has no Debouncer, no stream state machine and no way to inject a notify error, Rescan or lost-events signal",
+        "data-model.md:41 gives a different signature: '`settle(now, exists) -> Vec<ResourceRef>`'",
+        "plan.md § Technical Context and research.md R10: every test is an integration test under `tests/`, so a test can reach only `pub` items of the crate"
+      ],
+      "claim": "An integration test in tests/ cannot call a private Debouncer or the subscription queue logic. The API contract exposes neither, and it gives no way to feed a watcher error or Rescan. So US3 scenario 6's `gap`, the overflow rule and the mapping table row by row cannot be tested deterministically as specified. The two signatures (settle(now) and settle(now, exists)) disagree, and the test author has to guess. FR-015's `gap` would then be tested only by forcing an inotify queue overflow on disk, which is neither deterministic nor bounded.",
+      "remedies": [
+        "Add to contracts/reader-api.md a public (doc-hidden is acceptable) test surface. It has the Debouncer with one settled signature, settle(now, exists: impl Fn(&RelPath) -> bool). It also has a pure stream state machine or a Reader built over an injected event source, whose events are Raw(path), Error, Rescan and RootGone. State that stream.rs drives overflow, gap and ended only through that surface, and the scaffold (PLAN-TESTABILITY-1-002) exposes it."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-004",
+      "severity": 3,
+      "title": "Stage rows 1, 2, 5 and 7 are never tested on reader output; the six fixtures reach only rows 3, 4, 6 and 8",
+      "evidence": [
+        "contracts/spec-kit/read-model/stage-derivation.md:26-33: rows 1 `unknown` (no spec), 2 `done`, 5 `unknown` (task total 0) and 7 `clarified`",
+        "Probe: a script walked `situations` in contracts/fixtures/spec-kit.fixtures.json and collected every `stage` value. The only values were `tasked`, `specified`, `implementing` and `planned` (rows 3, 4, 6, 8)",
+        "research.md R6: 'the derivation test (R10) compares the function's answers with `stage-derivation.yaml`'s cases through the generated fixtures instead'. R10 lists no derivation test, only coherence.rs 'derivation invariants 1 to 8' over 'each situation's reader output'",
+        "spec.md US1 Independent Test: 'Also compare the stage of each feature with the derivation table's answer.' FR-008: 'No other rule may decide a stage.'"
+      ],
+      "claim": "The snapshot and coherence tests run only over the six situations, so four of the eight match arms in stage.rs are never executed against the reader's own evidence building. A wrong arm, for example done when unknownLines > 0, or a Clarifications heading not detected, passes the whole planned suite. R6 cites a derivation test that R10 does not plan, and the YAML's cases are not in the generated fixtures.",
+      "remedies": [
+        "Add a derivation test (in coherence.rs or a new tests/derivation.rs listed in phase 3's paths). It builds one temporary tree per row 1 to 8, plus the boundary cases (all checked with unknownLines > 0 gives implementing; tasks.md with zero tasks gives row 5). It asserts the reader's stage and the required evidence for each, and fails if any row is not exercised."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-005",
+      "severity": 3,
+      "title": "The open-handle check (the file actually opened) and `changed-during-read` have no deterministic test and no seam",
+      "evidence": [
+        "spec.md US4 scenario 1: 'The check applies to the file actually opened, not only to a path checked earlier.' FR-018 repeats it",
+        "research.md:60-62 R3 step 4: 'On Unix, the opened handle's `(dev, ino)` must equal the canonical path's. A mismatch means the path changed between the check and the open ... `changed-during-read` is recorded.'",
+        "research.md:238-240 R10 trust.rs: 'a copy of a fixture tree, plus one change per case ... Each asserts the answer, the schema validity (R7) and the diagnostics.' No case swaps a path between canonicalization and open, and contracts/reader-api.md exposes no hook"
+      ],
+      "claim": "A swap between check and open is a race that a test cannot hit reliably from outside. Without a seam, step 4 is untested, and deleting it leaves every planned test green. The requirement that distinguishes FR-018 from a plain path check is therefore not testable red first. The same goes for the spec edge case 'a file that changes while it is being read', where size must match the bytes read.",
+      "remedies": [
+        "Give safe_open a doc-hidden hook that runs between canonicalization and open (as 006 did with its hidden spawn_supervisor_with_hooks). trust.rs uses it to replace the target with a symlink out of the root, asserting not-present and `changed-during-read`, and to grow a file between metadata and read, asserting that size equals the bytes served. Add the hook to reader-api.md and to phase 4's scaffold."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-006",
+      "severity": 2,
+      "title": "The 'root becomes unreadable' case is not planned for watch.rs, and chmod cannot make it unreadable when the flow runs as root",
+      "evidence": [
+        "spec.md FR-022: 'subscription-end (root removed or unreadable)'. US3 scenario 7 and Edge Cases: 'removed or becomes unreadable'",
+        "research.md:220-221 R9: 'The real-file tests cover only the notify integration: atomic save, the directory appearing, the root vanishing, and latency.' R10 watch.rs: '... and the root vanishing'",
+        "Probe (uid 0, the agent sandbox that runs red.sh and tdd-check): mkdir x; touch x/f; chmod 000 x; ls x printed 'f', so the directory stayed readable as root",
+        "The repository already detects euid in tests: crates/studio-core/tests/common/claims.rs:44-45 'libc::geteuid()'"
+      ],
+      "claim": "The unreadable half of FR-022's subscription-end case and of the reads' Unavailable{root-unreadable} has no planned test. A natural chmod-000 test fails or passes wrongly when it runs as root, as in the story flow, and tests that silently skip in that case are vacuous there. inotify reports chmod as IN_ATTRIB, not as a delete, so this path needs its own test.",
+      "remedies": [
+        "Plan a watch.rs and a reads test for the unreadable root. It uses chmod 000 when euid != 0. When euid == 0 it prints an explicit 'not run: root' line and fails only in CI (non-root ubuntu-24.04 runner), or uses a root-independent trigger such as replacing the root with a file. State in the plan which environment gives the evidence."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-007",
+      "severity": 2,
+      "title": "Coherence rule 5 (the reason set for each field) is dropped from the reader's checks, and the schema cannot catch it",
+      "evidence": [
+        "spec.md US1 scenario 5: 'checked against the contract's coherence rules 1 to 6 ... every rule holds'. FR-009: 'A value it cannot read is `unknown` with a reason from that field's reason set.'",
+        "research.md:235 R10: 'rules 1 to 4 and 6 of 018's data-model § Coherence'",
+        "contracts/spec-kit/read-model/schemas/UnknownValue.yaml:3-4: 'The reasons each field allows are fixed in data-model.md § Project, and the coherence check (rule 5) rejects a reason outside a field's set.' The schema admits all three reasons for every field, so R7's validator passes a wrong one"
+      ],
+      "claim": "018 checks rule 5 on every document separately, which is why it is left out of the view rules. But the plan re-implements none of it for reader output. The damaged cases produce unknown values: an unreadable init-options.json, a spec with no heading. A reader that reports specKitVersion as not-recorded passes snapshot, schema and coherence. FR-009 is then untestable as planned.",
+      "remedies": [
+        "Add rule 5 to coherence.rs and apply it to every document of damaged.rs as well: specKitVersion reasons are no-marker or unreadable, integration and title are not-recorded or unreadable. Add damaged cases that produce each reason: no init-options.json, an unreadable or invalid one, a spec without a level-1 heading."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-008",
+      "severity": 2,
+      "title": "`Malformed` is tested only on schema::validate, not on the read path that must withhold the document",
+      "evidence": [
+        "spec.md FR-012: 'A document that fails is never served: the read returns a `malformed` failure that names the operation and the field ... a test reaches it through a test seam.'",
+        "research.md:161-162 R7 and contracts/reader-api.md:37-38: 'a reader defect, reached in tests only through `schema::validate`'"
+      ],
+      "claim": "A test of schema::validate proves that the validator rejects a bad value. It does not prove that a read calls the validator, maps a SchemaViolation to ReaderError::Malformed { operation, field }, or withholds the document. A reader that never calls validate passes the whole planned suite, so this FR-012 behaviour has no failing test.",
+      "remedies": [
+        "Add a doc-hidden seam to reader-api.md, for example a post-build hook that corrupts the built document before validation. Use it in schema.rs to assert that each of the seven reads returns Malformed naming its operation and the JSON pointer of the field, and that no document is returned."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-009",
+      "severity": 2,
+      "title": "Assertions that no extra event arrives rely on a 150 ms window, which passes without proving anything on a loaded runner",
+      "evidence": [
+        "research.md:245-247 R10 watch.rs: 'Atomic save gives exactly one event ... never sleeps to assert absence longer than the debounce window plus 100 ms.'",
+        "spec.md US3 scenario 10: 'When the change leaves the directory used unchanged, Then no event follows.' SC-003: 'An atomic save yields exactly 1 event in 100% of runs'",
+        "plan.md § Risks: 'Latency flakes on a loaded runner' (the same runner this window assumes to be fast)"
+      ],
+      "claim": "An extra event for the temporary file, or a spurious feature.json event, that arrives 150 ms or more after the operation is not seen. 'Exactly one' and 'no event' then pass for the very defects they exist to catch. The longer the backend delay, the weaker the test.",
+      "remedies": [
+        "Prove absence with a sentinel. After the operation under test, write a file that maps to a known different resource (for example .specify/memory/constitution.md, giving project). Assert that the next items received are exactly the expected events followed by the sentinel's event, with consecutive seq. Nothing may come between them."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-010",
+      "severity": 2,
+      "title": "The SC-004 'nothing written, no process' claim rests on a lexical source scan with no positive control and no before/after check of the tree",
+      "evidence": [
+        "spec.md SC-004: '0 processes are started, and 0 files under the root are created, changed or deleted, across the hostile-input suite.' US4: 'Check what is read, what is opened, and that nothing is written.'",
+        "research.md:66-68 R3: 'A source-scan test fails on `OpenOptions`, `write`, `create`, `remove_`, `rename`, `set_permissions` and `std::process` in the crate's `src/`'",
+        "research.md:238-240 R10: trust.rs asserts 'the answer, the schema validity (R7) and the diagnostics', with no tree comparison"
+      ],
+      "claim": "The scan passes on the phase-3 source the moment it is written, so it is never shown red (it has no planted case). The substring 'write' or 'create' also matches doc comments such as 'writes nothing', which either forces wording changes or gets loosened. The scan cannot see writes made through a dependency (notify). No test observes the tree across the hostile suite, so the SC-004 '0 files created, changed or deleted' figure is asserted by no run.",
+      "remedies": [
+        "Make boundary.rs scan tokens with comments and strings removed, and give it a planted positive control: a string of source holding each forbidden token must fail the scanner function. Also have trust.rs and damaged.rs snapshot each tree (relative paths, sizes, mtimes, content hashes) before and after every read and subscription, and assert equality."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-011",
+      "severity": 2,
+      "title": "'Reads at most the per-file read cap' cannot be observed by the planned cap tests",
+      "evidence": [
+        "spec.md US4 scenario 4: 'It reads at most the per-file read cap from any file'",
+        "research.md:88-89 R4: 'Tests exercise each cap at its bound (exactly the cap, cap + 1) with small `Limits` values passed in'. data-model.md:12: `read_cap` is at least DOCUMENT_TEXT_CAP, and 'open rejects a smaller value ... (panics in debug, clamps in release)'"
+      ],
+      "claim": "With read_cap clamped to at least 256 KiB, a cap + 1 file gives the same served answer whether the reader reads 1 MiB or the whole file and then discards the rest. The bound on bytes read, which is the memory limit on hostile input, is not observable. The debug-panic versus release-clamp rule also means a test of the small-value case behaves differently by build profile.",
+      "remedies": [
+        "Add a limits.rs case with a sparse file, for example File::set_len(8 GiB) in a feature folder, as tasks.md, a document and a JSON file. Assert that each read returns within a bound (for example 2 s) with the capped answer and a `cap read` diagnostic. Make the smaller-than-cap rule one behaviour in every profile (always clamp, or always Err) so that a test can assert it."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-012",
+      "severity": 2,
+      "title": "The damaged case 'a truncated UTF-8 file' has no defined expected answer",
+      "evidence": [
+        "spec.md US2 Independent Test lists 'a truncated UTF-8 file' as a case. Scenario 2: 'a feature document that is not valid UTF-8 ... returns `encoding: binary`'",
+        "research.md:109-112 R6: 'UTF-8 is checked on the bytes served (the whole file, or the prefix cut at `DOCUMENT_TEXT_CAP` on a code-point boundary; an incomplete trailing sequence is cut, not treated as invalid)'"
+      ],
+      "claim": "For a file under the cap that ends in an incomplete multi-byte sequence, R6 can be read two ways: binary (invalid UTF-8) or text with the tail cut. Under the second reading the size rule ('the byte length of the text otherwise') would also differ from the file size. Without one expected value the red test cannot be written, and either implementation passes a test that checks only schema validity.",
+      "remedies": [
+        "State in research.md R6 and data-model.md that the 'incomplete trailing sequence is cut' rule applies only when the file exceeds DOCUMENT_TEXT_CAP, and that a whole file ending in an incomplete sequence is `binary` with its size. Plan damaged.rs cases for both sides of that line (under the cap: binary; over the cap with a split code point at the cut: text, truncated)."
+      ]
+    }
+  ]
+}

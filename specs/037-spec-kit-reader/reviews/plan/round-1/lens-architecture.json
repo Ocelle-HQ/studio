@@ -1,0 +1,132 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:84af2b376ed0183a22064af3dc9b3b9669f90193f74210e1b16ee2555e8171db",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "constitution II (.specify/memory/constitution.md:21-34) reserves reading and watching to the one Spec Kit reader adapter; R1 makes the edge adapter -> core (crates/studio-core/Cargo.toml gains nothing) and plan § Not touched keeps apps/, packages/, contracts/ out. The watcher half of the trust boundary is not designed: findings 001 and 002. The core it depends on exposes process and network code: finding 004.",
+      "finding": "PLAN-ARCHITECTURE-1-001"
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "no schema, struct or generated change (plan § Summary); studio_core::spec_kit derives Serialize and Deserialize (crates/studio-core/src/spec_kit.rs:91 and others), so R12's requiredness probe needs no struct change; the bundle holds exactly the five patterns R7 names (node walk of contracts/fixtures/spec-kit.openapi.json); event-mapping rows 1-8 agree with specs/018-spec-kit-read-model/data-model.md:184-192 except the directory cases of finding 003; the ReaderError-to-port mapping claim is not one to one: finding 005.",
+      "finding": "PLAN-ARCHITECTURE-1-005"
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "phase 1 (wire drift) precedes any crate code as FR-024 requires; phase 2 opens both guards before phase 3's first crate file uses the upstream term; D-1 is needed before phase 2 and D-2 at the plan gate; phase 5 adds notify after the reads, and D-2 option B swaps only the backend. No hidden work found between phases."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "Cargo.toml members lists four crates and no default-members (origin/main 5732f92 identical); crates/studio-core/tests/workspace.rs pins EXPECTED and MANIFESTS arrays of 4, updated in phase 3; scripts/terminology.mjs scans .rs under src/ and tests/ of crates/, so the D-1 entry is needed; no-parse.mjs REFERENCE_ALLOW_LIST supports directory entries. A fresh resolve of notify =9.0.0 also adds kqueue, kqueue-sys, same-file, winapi-util, wasi and picks inotify-sys 0.1.9, bitflags 2.13.4, xxhash-rust 0.8.21, mio 1.2.6, libc 0.2.192; phase 5's first task must list and age-check them all, as the plan says."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "boundary.rs (R3, R10) is the only enforcement of no-write/no-process and scans only the crate's src/ for a token list; it misses studio_core's own process and network surface and lacks a seeded prohibited case: finding 004. FR-001's exclusivity has no check: finding 006. The guard entries (R11) are exact-list tested.",
+      "finding": "PLAN-ARCHITECTURE-1-004"
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "probe: a disposable cargo project outside the repository with notify = \"=9.0.0\" builds on the pinned toolchain 1.98.1 (notify rust-version 1.91), exit 0. CI runs cargo test --workspace --frozen (.github/workflows/ci.yml:98), so the new tests run in the rust gate. Not run here: the supply-chain check against index.crates.io and the p95 latency on ubuntu-24.04."
+    }
+  ],
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 4,
+      "title": "The watcher watches through symlinks out of the root; safe_open guards only opens",
+      "evidence": [
+        "research.md § R3 applies steps 1-2 to opens and directory walks only; § R9 Watch set registers the root, .specify/, the feature directory, .specify/memory/ and .specify/workflows/runs/ with notify and says nothing about symlinks",
+        "spec.md US4 scenario 1: 'When any read or the watcher reaches it, the reader does not read its target'; FR-018 names feature folders, .specify/ itself and feature.json",
+        "notify-9.0.0 src/config.rs:266-271: Config::default() has follow_symlinks: true; src/inotify.rs:1646 follows a symlinked watch root even when follow_links is false",
+        "probe (disposable cargo project, notify =9.0.0, Linux): root/specs watched Recursive with a symlink specs/evil -> a directory outside the root; one write outside gave 6 events with paths specs/evil and specs/evil/x under the default config. With RecommendedWatcher::new(tx, Config::default().with_follow_symlinks(false)) the recursive case gave only the specs event, but a NonRecursive watch registered on a symlink to an outside directory (the .specify-as-symlink case) still gave 4 events for the outside write"
+      ],
+      "claim": "As designed, a hostile repository can make the reader install inotify watches on arbitrary directories outside the root (up to the whole file system through a symlink to /, exhausting the user's inotify watches) and emit change events timed by writes outside the root, mapped to feature ids the reads treat as not present. This breaches the principle II trust boundary US4 and FR-018 define, and no planned test covers the watcher side.",
+      "remedies": [
+        "In research R9 and data-model § Watcher state: construct the backend with Config::default().with_follow_symlinks(false); before every watch() and re-watch (root, .specify/, the feature directory, .specify/memory/, .specify/workflows/runs/, and any directory the reader adds) apply R3 steps 1-2 to the watch path and skip it with a symlink-outside-root diagnostic when it resolves outside the root; drop raw events whose path lies under a symlinked entry the index does not hold. Add to FR-022's list and to watch.rs/trust.rs: a symlinked feature folder, a symlinked .specify/ and a feature.json naming a symlinked directory, each pointing outside the root, yield no event for a write outside the root and no watch outside it."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 3,
+      "title": "The watch set cannot follow absent or nested targets, and 'recursive to depth 3' is not a notify mode",
+      "evidence": [
+        "research.md § R9 Watch set: 'the project root non-recursively, .specify/ non-recursively, the feature directory recursively to depth 3, .specify/memory/ and .specify/workflows/runs/ recursively'",
+        "notify-9.0.0 src/config.rs:11-17: RecursiveMode is only Recursive or NonRecursive; there is no depth bound, and Recursive descends every subdirectory including ones created later",
+        "spec.md § Edge cases: 'The feature directory appears ... or the directory feature.json names created: a changed event for feature-list follows'; FR-013: 'including its appearance and disappearance'; R5 admits any RelPath, e.g. docs/specs, whose creation the non-recursive root watch does not see",
+        "a watch on a path that does not exist fails, so .specify/workflows/runs/ created later (first run in a tree without .specify/workflows/) and .specify/memory/ created later have no watch and no event; data-model § Watcher state names no re-arm step"
+      ],
+      "claim": "The plan's watch set misses US3 scenario 3 and the FR-013 edge cases whenever a target or its parent does not exist yet, and its depth bound is unimplementable as written, so the inotify watch count under the feature directory, memory/ and runs/ is unbounded rather than bounded by the caps (R4). The implementer would have to invent the watch lifecycle.",
+      "remedies": [
+        "Specify the watch lifecycle in research R9, data-model § Watcher state and contracts/event-mapping.md: for each target, watch its nearest existing ancestor inside the root non-recursively and re-arm as path components appear or disappear; replace 'recursively to depth 3' with reader-managed NonRecursive watches per directory, bounded by Limits (features x max_depth, runs, memory), with a cap diagnostic when the bound is hit. Add watch.rs cases: feature.json naming a nested directory that is created later, and the first run created in a tree without .specify/workflows/."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 3,
+      "title": "The event mapping drops directory moves under a feature and of .specify/ subtrees",
+      "evidence": [
+        "contracts/event-mapping.md § Mapping: rows 3 and 2 cover only FD and FD/F as folders; a document path is 'a file at depth 1 or 2'; row 9 'anything else: nothing'",
+        "contracts/event-mapping.md § Settling compares only the settled path's existence with the index",
+        "a directory rename (mv FD/F/checklists elsewhere, mv .specify/memory, mv .specify .old) gives one event for the directory path and none for its children, so the settled path is FD/F/checklists or .specify/memory, which matches row 9",
+        "specs/018-spec-kit-read-model/data-model.md:182: 'a provider that changes any other read must emit another event for it'"
+      ],
+      "claim": "Moving or replacing a subdirectory that holds documents (checklists/, contracts/) or project files changes listDocuments, getFeature, the checklist evidence, getProject or listWorkflowRuns with no event, so a consumer keeps stale reads until an unrelated change. The normative table is incomplete for a change class the debouncer will see.",
+      "remedies": [
+        "Extend contracts/event-mapping.md: when a settled path is a directory (or was one in the index), expand it to the index entries under it (removed) and a capped walk (added) and map each, or add rows: a directory at depth 1 under FD/F added or removed -> documents F (and document F tasks.md if it holds it); .specify/ -> project, the feature.json rule of row 1 and workflow-runs; .specify/memory/ -> project; .specify/workflows/ or runs/ -> workflow-runs. Add a stream.rs row test and a watch.rs directory-rename case."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-004",
+      "severity": 2,
+      "title": "The boundary scan misses the core's process and network surface and has no seeded prohibited case",
+      "evidence": [
+        "research.md § R3: the source scan fails on OpenOptions, write, create, remove_, rename, set_permissions and std::process in the crate's src/; § R10 Boundary: 'The source scan of R3', with no seeded case",
+        "crates/studio-core/Cargo.toml depends on tokio with the process feature and the hyper client; crates/studio-core/src/supervisor/process.rs and supervisor/mod.rs use Command; the reader depends on studio-core (R1), so it can start a process through studio_core::supervisor without naming std::process",
+        "the token list omits fs::copy, hard_link, symlink, DirBuilder, File::options and unsafe/extern; 'write' as a substring also matches write!/writeln! in Display impls, which invites a weakened scan"
+      ],
+      "claim": "FR-017 and SC-004 ('0 processes are started') rest on boundary.rs, and as planned it can pass while the crate spawns a process or opens the network through studio-core, or writes through an unlisted API. Constitution VIII asks that a rule's check be able to fail.",
+      "remedies": [
+        "In research R3/R10: make boundary.rs assert that every studio_core path the crate's src/ uses is under studio_core::spec_kit; define the banned list as word-boundary token patterns including OpenOptions, File::create, File::options, fs::write, fs::copy, hard_link, symlink, DirBuilder, create_dir, remove_, rename, set_permissions, std::process, Command, unsafe and extern; and give the scanner function seeded allowed (write! in a Display impl) and prohibited samples that the test asserts pass and fail."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-005",
+      "severity": 2,
+      "title": "ReaderError does not map one to one to the port's failure kinds",
+      "evidence": [
+        "research.md § R2: 'ReaderError is Unavailable { reason } (root missing or unreadable) or Malformed { operation, field } ... These map one to one to the port's unavailable and malformed'",
+        "packages/mission-shell/src/client/spec-kit/port.ts:39 read outcome '{ ok: false; unavailable: SpecKitUnavailableReason }' with reasons service-missing and transport (packages/mission-shell/src/contract/spec-kit-port.ts:33); 'unavailable' itself is only a stream failed reason (spec-kit-port.ts:49-50)",
+        "port.ts:120-124: transport and an unavailable stream show 'reconnecting'"
+      ],
+      "claim": "root-missing and root-unreadable have no one-to-one port member, so #35 must choose a mapping the plan says it already made; the screens' state (reconnecting vs degraded) depends on that choice. The claim in R2 is wrong as written, though no contract changes here.",
+      "remedies": [
+        "In research R2 and contracts/reader-api.md, state the intended mapping as the input #35 implements without changing the port (for example read Unavailable -> transport, StreamItem::Ended(RootUnavailable) -> stream failed with reason unavailable, Malformed -> malformed), and drop 'one to one'."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-006",
+      "severity": 1,
+      "title": "FR-001's 'no other crate, app or package may read or watch' has no named enforcement",
+      "evidence": [
+        "spec.md FR-001: 'no other crate, app or package may read or watch a Spec Kit project's .specify/ directory or feature folders'",
+        "plan.md § Constitution Check II cites only the boundary source-scan, which covers the reader crate itself (research § R3); no check or review step covers other crates"
+      ],
+      "claim": "The plan does not say how the exclusivity half of FR-001 is verified in this mission or who holds it afterwards, so the requirement can be marked met without evidence.",
+      "remedies": [
+        "In plan § Constitution Check II, state that in this mission no other crate, app or package changes (the plan's Not touched list, checked by scope at each phase) and that holding the rule for the hosts is #35's, named in the crate README."
+      ]
+    }
+  ]
+}

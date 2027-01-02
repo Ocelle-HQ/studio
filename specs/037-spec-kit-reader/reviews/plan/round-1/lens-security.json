@@ -1,0 +1,114 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:84af2b376ed0183a22064af3dc9b3b9669f90193f74210e1b16ee2555e8171db",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 4,
+      "title": "The notify watch set follows symlinks out of the root and walks without any depth limit, so a hostile repository can make the watcher list and watch the whole disk",
+      "evidence": [
+        "research.md § R9 (lines 198-199): 'the feature directory recursively to depth 3, `.specify/memory/` and `.specify/workflows/runs/` recursively'",
+        "notify 9.0.0 source (cargo registry) src/config.rs:11-17: `RecursiveMode` is only `Recursive | NonRecursive`; there is no depth option, so 'depth 3' cannot be expressed",
+        "notify 9.0.0 src/config.rs:266-271: `impl Default for Config` sets `follow_symlinks: true`; research.md § R8 (line 172) takes notify 'with its default features' and names no `Config`",
+        "notify 9.0.0 src/inotify.rs:1646: `if is_symlink && (follow_links || (ancestors.is_empty() && above.is_empty()))`: the watch root itself is always followed, even with `follow_symlinks(false)`, so a symlinked `.specify/workflows/runs` or `.specify/memory` pointing at the home directory is walked whole",
+        "spec.md US4 scenario 1 (lines 183-185): 'When any read or the watcher reaches it, Then the reader does not read its target'; research.md § R10 (lines 238-240) and quickstart.md table: `trust.rs` asserts read answers only, and `watch.rs` has no hostile-symlink case"
+      ],
+      "claim": "R3's safe_open protects reads, but the watcher is a second file-system walker that bypasses it. With the default Config, any symlinked directory under a recursively watched path (for example `specs/001-x/contracts -> /`) makes notify run readdir over, and add an inotify watch to, every directory it reaches outside the root. A symlinked watch root is followed whatever the config says. This breaks FR-018 and US4, and it can exhaust the per-user `fs.inotify.max_user_watches` budget, which every other watcher on the machine (IDEs, other Studio projects) shares. That is exactly 'turned against the machine'. The stated depth-3 bound also cannot be built with the chosen API, so the plan has no cap on the number of watches at all (FR-019 lists depth as a cap).",
+      "remedies": [
+        "Specify in R9 and event-mapping.md: build notify with an explicit `Config::default().with_follow_symlinks(false)`; before adding each watch root, pass it through the same RelPath and canonical-prefix check as safe_open (refuse a symlinked watch root and record `symlink-outside-root`); replace the unbounded `RecursiveMode::Recursive` with NonRecursive watches that the reader adds itself, per directory, down to `max_depth` and within the feature, document and run caps; and add a watch-count cap to `Limits` and to FR-019. Add `watch.rs`/`trust.rs` cases: a symlinked feature subfolder, a symlinked `.specify/workflows/runs` and a symlinked `.specify/memory` that point outside the root produce no watch outside the root and no event for outside changes."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "`document_content(id, path)` is not bound to the feature's listed documents, so any in-root file (`.env`, `.git/config`) can be read through it",
+      "evidence": [
+        "contracts/spec-kit/read-model/openapi.yaml:92: path is 'The document path, one of the feature's listed documents.'",
+        "contracts/spec-kit/read-model/schemas/_defs.yaml:26: the RelPath pattern is root-relative and admits `.env`, `.git/config` and `.specify/...`; contracts/fixtures/spec-kit.fixtures.json uses root-relative paths such as `specs/001-watering-rota/spec.md`",
+        "contracts/reader-api.md (lines 85-86): NotFound 'names ... a `document` resource for a known id with an unknown path', with no definition of 'unknown'; research.md § R3 (lines 55-59): safe_open accepts any RelPath that canonicalizes under the root",
+        "contracts/event-mapping.md § Ignored names (lines 142-144): a dotfile is only 'never listed as a document'; nothing says it is refused by `document_content`",
+        "spec.md US4 (line 164): 'later the dashboard exposes them over the loopback network (#35)'"
+      ],
+      "claim": "The path parameter is caller input, and in #35 it comes from the loopback dashboard. As planned, a call such as `document_content(\"001-x\", \".git/config\")` or `(\"001-x\", \"specs/001-x/.env\")` passes RelPath and the canonical-prefix check and is served as text. The first leaks remote URLs with embedded tokens, the second local secrets. This happens even though the contract limits the parameter to listed documents, and no test in R10 covers it. The reader is the trust boundary, so it must enforce the listing. #35 should not have to rediscover the rule.",
+      "remedies": [
+        "State in reader-api.md and R3/R6 that `document_content` returns NotFound (`document` resource) unless `path` is exactly one of the paths `documents(id)` would list at that moment: under `FD/id/`, at most `max_depth`, not an ignored name, and within `max_documents`. Add `trust.rs` cases for a root-level `.env`, `.git/config`, a dotfile inside the feature folder, a file deeper than `max_depth`, a path under another feature, and a document past the cap. Each must return NotFound without opening the file."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 3,
+      "title": "safe_open opens FIFOs and device nodes with a blocking `File::open`, and the source scan forbids the `OpenOptions` that the fix needs",
+      "evidence": [
+        "research.md § R3 step 3 (line 59): 'The file is opened with `File::open` (read-only)'; no step requires a regular file",
+        "research.md § R3 (lines 66-67): the `boundary.rs` source scan 'fails on `OpenOptions`', which rules out `OpenOptionsExt::custom_flags(O_NONBLOCK | O_NOFOLLOW)`",
+        "Probe: `mkfifo spec.md; timeout 3 python3 -I -c \"import os; os.open('spec.md', os.O_RDONLY|os.O_CLOEXEC)\"` exit=124 (blocked until killed); the same open with `O_NONBLOCK` returned fd 3 at once",
+        "spec.md US4 (lines 165-166): the reader must not 'be made to read or hold unbounded data'; research.md § R10 / spec.md US4 Independent Test list no FIFO or device case"
+      ],
+      "claim": "A named pipe placed where a document, `feature.json`, `state.json` or `constitution.md` is expected, inside the root and so passing the canonical check, blocks the reading thread for ever on open. In #35 that is a host `spawn_blocking` worker per read. A character device inside the root (for example a copied `/dev/zero` node) is read to the read cap on every read. Nothing in the plan checks the file type, and the boundary scan as written forbids the non-blocking open that would make a check race-free.",
+      "remedies": [
+        "Add to R3: before opening, require `symlink_metadata(...).file_type().is_file()` on the final component. Open with `O_NONBLOCK` on Unix (through `OpenOptions::new().read(true).custom_flags(...)`, allowed by the scan in `safe.rs` only, with no `write`/`create`/`append`/`truncate` call), and require the opened handle's `metadata().is_file()`. Anything else is not present, with a new diagnostic category (for example `not-a-regular-file`). Add `trust.rs` cases with a FIFO and, on Unix, a FIFO swapped in for a document, and assert that the read returns within a bound."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 3,
+      "title": "The Unix handle check in safe_open compares against a stat that also follows the path, so it does not close the swap window the spec requires closed",
+      "evidence": [
+        "research.md § R3 step 4 (lines 60-61): 'the opened handle's `(dev, ino)` must equal the canonical path's'; the canonical path's identity can only come from a second path-following `stat`, taken after `canonicalize`",
+        "research.md § R3 Rationale (lines 69-70): 'checking the opened handle closes it where the platform allows'",
+        "spec.md FR-018 (lines 340-342) and US4 scenario 1 (line 185): 'The check applies to the file actually opened, not only to a path checked earlier'",
+        "research.md § R3 (line 71) rejects `openat2` because it 'needs `libc` FFI', but Cargo.toml:27 already pins `libc = \"=0.2.191\"` and crates/studio-core/Cargo.toml:21 uses it"
+      ],
+      "claim": "If an intermediate directory is swapped for a symlink to the outside after `canonicalize` and before the identity stat, the stat and the `open` both follow the new link. They yield the same `(dev, ino)`, the check passes, and an outside file is read. The check catches only a swap between the stat and the open. So the plan claims Unix closes the window, and US4's 'file actually opened' is not met. The stated reason for rejecting the kernel-enforced alternative is also partly false.",
+      "remedies": [
+        "Verify the opened handle itself rather than a re-resolved path. On Linux, `std::fs::read_link(\"/proc/self/fd/<n>\")` after the open must lie under the canonical root. On macOS, use `F_GETPATH` through the already-pinned libc, or `openat2(RESOLVE_BENEATH)` on Linux. Record in the README which platforms keep a window, and test the swap with a deterministic seam in `trust.rs`.",
+        "Keep R3 as designed, but correct R3 and the spec: the Unix check narrows the window and does not close it, so FR-018's 'file actually opened' is downgraded to a documented known limit on every platform. This needs the operator's acceptance as a lowered security requirement."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-005",
+      "severity": 3,
+      "title": "notify's default event mask reports opens and closes, and settle calls any raw event on an existing path 'edited', so every read emits a change event and the consumer loops re-reading",
+      "evidence": [
+        "notify 9.0.0 src/config.rs:272-274: default `event_kinds: EventKindMask::CORE | EventKindMask::ACCESS_OPEN | EventKindMask::ACCESS_CLOSE`; src/inotify.rs:80-81 maps ACCESS_OPEN to `WatchMask::OPEN`",
+        "contracts/event-mapping.md § Settling (line 153): 'It exists now and existed before: **edited**', regardless of the raw event's kind; research.md § R9 (lines 198-201) filters raw events by path only",
+        "reader-api.md / research.md § R2 (lines 43-45): reads are stateless and re-open every file, and 'The change stream tells a consumer when to read again'"
+      ],
+      "claim": "Each read of `tasks.md` opens it and produces IN_OPEN and IN_CLOSE_NOWRITE. These settle as 'edited' and emit `document F tasks.md`. A host that follows the stream then re-reads, which produces another event, and so on: a self-sustaining read/event loop that burns CPU and I/O without bound. Any other process that merely reads the files (grep, an indexer, a backup tool) also fires events. The plan bounds neither.",
+      "remedies": [
+        "Specify in R9 and event-mapping.md that the notify `Config` sets `event_kinds` to create, modify-data, modify-name and remove only (no ACCESS_*), and that the debouncer drops access-kind events. Add a `watch.rs` case: reading every document through the Reader while subscribed yields no event within the debounce window plus 100 ms."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-006",
+      "severity": 2,
+      "title": "The debouncer's pending map and the notify-to-watcher channel are unbounded, against US4's 'holds at most the capped number'",
+      "evidence": [
+        "data-model.md § Watcher state (line 40): 'Pending: a map from relative path to the time of its last raw event', with no bound, while 'Index' (line 39) is 'bounded by the caps'",
+        "spec.md FR-019 (lines 343-350) lists per-subscriber queue and tree caps only; spec.md US4 (line 166): the reader must not 'hold unbounded data'",
+        "notify 9.0.0 src/lib.rs:412-432: the event handler is a caller-supplied closure or channel; the plan does not say which, or what bounds it"
+      ],
+      "claim": "A burst of file creations under the watched tree (a `git checkout`, or a hostile local process creating millions of names) grows the pending map, and any unbounded channel between notify's thread and the watcher thread, without limit before anything settles. The per-subscriber cap of 1024 bounds only the output side.",
+      "remedies": [
+        "Add a `max_pending` cap to `Limits` and FR-019, and say that the notify handler feeds a bounded `sync_channel`. When either is full, the watcher drops the pending set and emits `reset` `gap` to every subscription (the contract already defines gap for lost notifications). Test the cap at its bound in `stream.rs` with a small `Limits` value."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-007",
+      "severity": 1,
+      "title": "The `boundary.rs` source scan misses write and FFI routes, so it does not prove FR-017",
+      "evidence": [
+        "research.md § R3 (lines 66-68): the scan fails on `OpenOptions`, `write`, `create`, `remove_`, `rename`, `set_permissions` and `std::process` only",
+        "plan.md § Constitution Check II: 'No `Command`, no write API, proven by the `boundary` source-scan test'"
+      ],
+      "claim": "`std::fs::copy`, `std::fs::hard_link`, `std::os::unix::fs::symlink` and `File::set_times` modify the tree without matching any listed token. An `unsafe` libc call (`libc::open` with O_WRONLY, `libc::execve`) bypasses the scan entirely, and libc is already a workspace dependency. So the test is weaker than the 'proven' claim in the Constitution Check.",
+      "remedies": [
+        "Add `#![forbid(unsafe_code)]` to `crates/studio-spec-kit/src/lib.rs` and assert it in `boundary.rs`. Extend the token list with `fs::copy`, `hard_link`, `symlink`, `set_times`, `set_modified`, `libc::` and `File::options`. Narrow the `OpenOptions` ban to 'outside `safe.rs`, and never with write/append/create/truncate' so that finding 3's non-blocking open stays possible."
+      ]
+    }
+  ]
+}

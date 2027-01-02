@@ -1,0 +1,159 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "contract",
+  "input_digest": "sha256:84af2b376ed0183a22064af3dc9b3b9669f90193f74210e1b16ee2555e8171db",
+  "findings": [
+    {
+      "id": "PLAN-CONTRACT-1-001",
+      "severity": 3,
+      "title": "The change stream's `document` resource path is specified feature-relative, but the contract's ResourceDocument.path is root-relative",
+      "evidence": [
+        "spec.md:127 (US3 scenario 2): 'exactly one `changed` event follows, for resource `document` F `tasks.md`'; spec.md:132 repeats it for create/delete",
+        "contracts/event-mapping.md:5 'A *document path* `p` is a file at depth 1 or 2 under `FD/F`', and rows 4-5 (lines 32-33) emit '`document` F `tasks.md`' / '`document` F `p`'",
+        "contracts/fixtures/spec-kit.openapi.json components.schemas.ResourceDocument.properties.path.description: 'A path relative to the project root, /-separated'; the examples bundle uses {\"type\": \"document\", \"featureId\": \"001-photo-albums\", \"path\": \"specs/001-photo-albums/research.md\"}",
+        "Probe: the RelPath pattern ^(?!/)(?!(?:.*/)?\\.\\.(?:/|$))[^\\\\]+$ admits the bare string 'tasks.md', so the R7 schema check before serving cannot catch a feature-relative path"
+      ],
+      "claim": "Read literally, the spec and the normative mapping table make the watcher emit `path: \"tasks.md\"` (or `checklists/x.md`). That document is schema-valid but names no document: a consumer that follows the event calls getDocumentContent(F, \"tasks.md\"), which (by coherence rule 6) must answer NotFound. After a feature.json move, the root-relative path also changes prefix (`<FD>/F/p`), which the table does not say. It is wire drift that no planned check detects.",
+      "remedies": [
+        "State in contracts/event-mapping.md (and in spec US3 scenarios 2 and 3) that the emitted `document` resource's `path` is the root-relative DocumentRef.path `<FD>/<F>/<p>`, the same string listDocuments serves; for row 1, under the old FD for the old paths and under the new FD for the new ones. Make stream.rs and watch.rs assert the exact resource JSON, and add a coherence assertion that every emitted `document` path equals a path of the feature's listDocuments (or was just removed from it)."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-002",
+      "severity": 3,
+      "title": "`document_content(id, path)` leaves the path form and the NotFound boundary undefined; files that are ignored, too deep, over the cap or in another feature could be served",
+      "evidence": [
+        "contracts/reader-api.md:27 '`document_content(id, path)` | `Result<Found<DocumentContent>, ReaderError>`' and line 32 'a `document` resource for a known id with an unknown path'; no statement of what `path` is relative to or what counts as known",
+        "contracts/fixtures/spec-kit.fixtures.json: every getDocumentContent read has params like {\"featureId\": \"001-watering-rota\", \"path\": \"specs/001-watering-rota/spec.md\"} (root-relative)",
+        "specs/018-spec-kit-read-model/data-model.md:228-232 (coherence rule 6): 'no `getDocumentContent` for a path its feature does not list. So the declared 404 ... answers exactly the ids and paths the view does not list'",
+        "research.md R4 caps 'Documents per feature | 200' and 'Depth below a feature folder | 2 ... Deeper entries are not listed'; contracts/event-mapping.md § Ignored names: 'An ignored file is never listed as a document'"
+      ],
+      "claim": "A reader that joins `path` onto the root, or onto the feature folder, and opens whatever is there will serve getDocumentContent(F1, \"specs/F2/spec.md\"), a `.swp` file, a depth-3 file, or the 201st document, none of which listDocuments lists. That breaks rule 6's 'the 404 answers exactly the paths the view does not list' and gives #35 a read that reaches files the caps and the ignore rule are meant to keep out. The snapshot fixtures hold no NotFound read, so no planned oracle catches it.",
+      "remedies": [
+        "In contracts/reader-api.md, define `path` as the root-relative DocumentRef.path, and `document_content` as answering Ok exactly for the paths that `documents(id)` lists at that moment (same ignore rule, depth and `max_documents` cap), and `NotFound` with resource {type: document, featureId, path} for every other path of a known feature. Add trust/limits test cases: another feature's path, an ignored name, a depth-3 file, the cap+1 document, and a feature-relative path, each NotFound."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-003",
+      "severity": 3,
+      "title": "No rule decides DocumentRef kind `other` versus `unknown`; R6's rule contradicts the committed fixture",
+      "evidence": [
+        "research.md:124-125 (R6 Document kinds): 'Other UTF-8 files are `other`, and files the fixtures show as `unknown` are `unknown`, as `unknown-content` defines it'",
+        "contracts/fixtures/spec-kit.fixtures.json, situation unknown-content, listDocuments: ('unknown', 'specs/001-starter-log/handover.txt'); getFeature.unknown holds {path: .../handover.txt, rawKind: file} and the evidence holds an unknown-content item for it. PROVENANCE.md E4: handover.txt is 'holding one line (56 bytes)', a UTF-8 text file",
+        "contracts/spec-kit/read-model/schemas/DocumentRef.yaml lists `other` and `unknown` in the enum with only 'The document kind'; specs/018-spec-kit-read-model/data-model.md:95 gives the enum and no rule. Spec US2 scenario 4 (spec.md:99) cites 'as the contract's kind rules define', and no such rule exists"
+      ],
+      "claim": "Following R6, the reader classifies handover.txt as `other`, so the snapshot fails and the feature loses its `file` UnknownEntry and its unknown-content evidence (derivation invariant 4). 'Files the fixtures show as unknown' cannot be applied to a customer's repository. The implementer then invents the rule, and it decides what FeatureDetail.unknown and the stage evidence hold for every file that is not a stock file. Both the reader's output and #36-#39's display depend on that, and it is contract semantics, not an implementation detail.",
+      "remedies": [
+        "Decide the rule in the plan. For example: every file at depth 1 or 2 that is not of a stock kind is `unknown`, with a `file` UnknownEntry and an unknown-content evidence item, and this reader never produces `other`. Record it in research R6 and the reader API, with damaged.rs cases for a .txt, a .md and a binary file.",
+        "Treat the missing rule as a contract gap. Add the kind rule to the read model's prose (018 data-model § Documents and the DocumentRef description) as a documented contract change under FR-026, with the version policy applied, and reference it from R6."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-004",
+      "severity": 3,
+      "title": "Coherence rule 5 (UnknownValue reason sets) is checked nowhere for the reader's output, and the pre-serve check covers the schema only, not the single-read coherence FR-012 requires",
+      "evidence": [
+        "spec.md:70-71 (US1 scenario 5): 'checked against the contract's coherence rules 1 to 6 and the derivation invariants'",
+        "research.md:235-236 (R10 Coherence): 'rules 1 to 4 and 6 of 018's data-model § Coherence, and derivation invariants 1 to 8' (rule 5 dropped)",
+        "spec.md:301-302 (FR-012): 'Every document the reader serves MUST satisfy its schema component before it is returned, including ... the coherence a single read can check'; research.md R7 validates only the schema keywords listed at lines 147-156",
+        "specs/018-spec-kit-read-model/data-model.md:43-50: 'UnknownValue is one shared component ... the coherence check (R10) rejects a reason outside a field's set' (specKitVersion: no-marker|unreadable; integration and FeatureSummary.title: not-recorded|unreadable); data-model.md:212-214 applies rule 5 'to every example and fixture'"
+      ],
+      "claim": "The schema admits all three reasons for every UnknownValue, so the R7 check cannot see `integration: {state: unknown, reason: no-marker}` or `title: no-marker`. The damaged and hostile suites produce exactly these unknown values, and the six fixtures hardly do. So the one rule that applies to the reader's damaged-input output is the one the plan does not test. FR-012's single-read coherence (rule 5 and the derivation invariants 1 to 8 on a getFeature) is not run before serving either.",
+      "remedies": [
+        "Add rule 5 to R10's coherence.rs and to damaged.rs/trust.rs (assert the reason set per field for every unknown value produced). Extend R7's pre-serve check with the single-read rules: rule 5 per field, and derivation invariants 1 to 3 and 5 to 8 on every FeatureDetail and FeatureSummary. Then a violation returns `Malformed` as FR-012 says."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-005",
+      "severity": 3,
+      "title": "The watch set cannot see directories that appear after the watch starts, so first workflow runs, a new .specify/memory/ and a feature.json target created later emit no event",
+      "evidence": [
+        "research.md:198-201 (R9 Watch set): 'watches the project root non-recursively, `.specify/` non-recursively, the feature directory recursively to depth 3, `.specify/memory/` and `.specify/workflows/runs/` recursively'; only FD and a feature.json change are re-watched",
+        "contracts/event-mapping.md:37 row 9 'anything else | any | nothing': a settled `.specify/workflows/runs` or `.specify/memory` directory path maps to nothing",
+        "Repository: five of the six fixture trees (empty-project, spec-only, tasks-in-progress, unknown-content, with-checklists) have `.specify/workflows/` with no `runs/`; only with-workflow-run has it",
+        "Probe (python ctypes): inotify_add_watch on a missing '.specify/workflows/runs' returned -1 ENOENT, so a watch on a directory that does not exist yet cannot be set up front",
+        "spec.md:232-234 Edge Cases: 'or the directory `feature.json` names created: a `changed` event for `feature-list` follows'; research.md R5 falls back to `specs` when the named directory does not exist, and nothing watches the named directory's parent",
+        "specs/018-spec-kit-read-model/data-model.md:181-182: 'a provider that changes any other read must emit another event for it'"
+      ],
+      "claim": "In most repositories the first `specify workflow run` creates `runs/`. It is not watched, so no `workflow-runs` event follows (US3 scenario 4), and neither does the workflow-run evidence refresh. The same holds when `.specify/memory/` is created, when a directory feature.json names is created, and when a directory move (`mv checklists/`, `mv .specify/memory`) produces only a directory event that row 9 drops. Reads and stream then disagree until an unrelated event, which breaks the contract's coverage rule, and no planned watch.rs case exercises it.",
+      "remedies": [
+        "Add to R9 and event-mapping.md: watch the nearest existing ancestor of each watched path that is missing (runs/, memory/, a missing FD including a feature.json target), and attach the watch when the directory appears. Map a settled directory path under a watched tree (added or removed) to the resource of the files it held or now holds: `workflow-runs` for runs/, `project` for memory/, `documents` F for a subdirectory of a feature, and the row 1 logic when the feature.json target appears. Add watch.rs cases for the first run in spec-only, memory/ created, a feature.json target created, and checklists/ moved away."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-006",
+      "severity": 3,
+      "title": "The mapping from workflow-run state.json to WorkflowRun is not designed; the only oracle is one failed run",
+      "evidence": [
+        "research.md R6 covers 'Project fields' (lines 130-133) and nothing for runs; spec FR-010 (spec.md:293) says only 'read workflow runs from `.specify/workflows/runs/<run_id>/` files only'; research R4 only caps 'Steps per run ... in `state.json` order'",
+        "PROVENANCE.md § Workflow run: 'The model's run ... takes its id, workflow, state, step and the `created_at` and `updated_at` times from `state.json`'",
+        "The raw state.json of run 714c501f holds run_id, workflow_id, status, step_results (an object keyed by step id), created_at, updated_at; the fixture maps updated_at to endedAt for a `failed` run",
+        "contracts/spec-kit/read-model/stage-derivation.md:17 `workflow-run`: 'One recorded run that names this feature'; WorkflowRun.featureId is optional, and state.json has no feature field",
+        "spec.md:240-242 Edge Cases: 'a status Spec Kit 1.4.8 does not write: the run is listed with state `unknown`'; the set of statuses 1.4.8 writes is not listed anywhere in the design"
+      ],
+      "claim": "The design does not say which status strings map to running/completed/failed/paused, whether endedAt is emitted for a running or paused run (copying updated_at there serves a wrong end time on the wire), which steps are listed (step_results only, or the sequence's not-yet-run steps), or how featureId and the workflow-run evidence are derived. The one fixture (a failed run, one step, no featureId) cannot pin any of it, so the wire values for every other run are whatever the implementer guesses.",
+      "remedies": [
+        "Add a research entry for runs: the field mapping (run_id→id, workflow_id→workflow, status→state with the exact 1.4.8 status set from the pinned Spec Kit source and everything else `unknown`, created_at→startedAt, updated_at→endedAt only for terminal states, step_results→steps with their status mapping), the featureId rule (or 'never set, so no workflow-run evidence in this mission'), and damaged/trust cases for a running run, an unknown status and a non-RFC-3339 time."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-007",
+      "severity": 2,
+      "title": "The overflow reset's `seq` is ambiguous, and one reading breaks the contract's 'previous seq + 1'",
+      "evidence": [
+        "data-model.md:43 'Subscription: `{ seq: u64 (last emitted), queue: bounded ... }`' and :46 '(the queue is cleared, `reset overflow` is queued)'",
+        "contracts/event-mapping.md:58 'Queued events dropped; `reset` `overflow`, next `seq`'; research.md:211-212 'one `reset` `overflow` is queued with the next `seq`'",
+        "contracts/spec-kit/read-model/schemas/ChangeEventReset.yaml seq description: 'Previous seq + 1 within the subscription'; 018 research R5: 'seq increases by exactly 1 per event and never restarts'"
+      ],
+      "claim": "If seq is assigned when an event is queued (the state's 'last emitted'), the dropped events have used up numbers. The subscriber then receives e.g. seq 5 followed by `reset overflow` at seq 1030, which is not 'previous seq + 1' of what it received. The stream tests would then pin a numbering the contract forbids, or leave it unpinned.",
+      "remedies": [
+        "State that seq is assigned at delivery (or renumbered on overflow), so that the overflow reset carries the last delivered seq + 1. Make stream.rs assert it with a queue of 2 and a burst, including the case where the queue fills again right after the reset."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-008",
+      "severity": 2,
+      "title": "The #236 red seeds cover one direction of each drift; the spec requires both, and the spec's own independent test names the direction R12 does not seed",
+      "evidence": [
+        "spec.md:211-212 (US5 Independent Test): 'a schema with an extra enum value, and separately a struct field made optional where the schema requires it'",
+        "spec.md:217-220 (US5 scenarios 1-2): 'present in the schema but not in the Rust type, or the reverse' and 'required in the schema and optional (or defaulted) in the Rust struct, or the reverse'",
+        "research.md:284 (R12): 'The red cases are seeded schema copies in the test (an extra enum value, a field made optional)': the requiredness seed is schema-optional/Rust-required, the opposite of the spec's seeded case"
+      ],
+      "claim": "A comparison written one-sidedly (schema ⊆ Rust, or schema-required ⇒ Rust-required) passes both R12 seeds and still misses a Rust-only enum variant, or an Option/`#[serde(default)]` loosening of a schema-required field. The loosening is exactly the drift #236 names. SC-005's 'fails on each of the two seeded drifts' would be met vacuously for half of US5.",
+      "remedies": [
+        "Seed four red cases in R12, each a schema copy: an extra schema enum value, a schema enum value removed (Rust-only variant), a schema-optional field that Rust requires, and a schema-required field that Rust has as Option or defaulted (add an existing Option field such as Task.id to `required` in the copy). Each asserts the message names the component, the field and the difference."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-009",
+      "severity": 2,
+      "title": "The contract's own documentation will still say nothing in Studio reads the raw trees, while the plan keeps contracts/** untouched",
+      "evidence": [
+        "contracts/spec-kit/README.md:51: 'raw/<situation>/  # Spec Kit 1.4.8 output, committed as evidence; nothing in Studio reads it'",
+        "contracts/spec-kit/fixtures/PROVENANCE.md:6-7: 'Nothing in Studio reads the raw trees (FR-019)'",
+        "plan.md § Paths shared with other missions, Not touched: '`contracts/**`, `packages/**` and `apps/**`'; research.md R10: snapshot.rs 'opens the situation's raw tree' and the damaged/limits/trust tests copy those trees"
+      ],
+      "claim": "After this mission, the reader's snapshot tests read the raw trees as the oracle input that #40 re-runs, and the no-parse allow-list opens for them. The contract README and PROVENANCE then state the opposite, and a future reviewer reads that the trees are documentation only and may be edited freely. That contradicts the snapshot oracle, where a raw-tree change now changes test results.",
+      "remedies": [
+        "Add the two sentences to phase 2 (with the no-parse entry). Each says that only `crates/studio-spec-kit/tests/` reads the raw trees, as the snapshot oracle, and that a raw-tree change is a fixture change reviewed with the model. Remove `contracts/spec-kit/README.md` and `PROVENANCE.md` from 'Not touched' for these prose lines only (no schema change, so no version bump)."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-010",
+      "severity": 1,
+      "title": "'The four reads that declare no refusal' should be three",
+      "evidence": [
+        "spec.md:69 (US1 scenario 4): 'The four reads that declare no refusal never return it'; research.md:39 (R2): 'The four reads that declare no refusal return `Result<T, ReaderError>`'",
+        "specs/018-spec-kit-read-model/data-model.md:196-197: 'Exactly four reads declare a 404 ... `getProject`, `listFeatures`, `listWorkflowRuns` and `streamChanges` declare no refusal': three reads plus the stream",
+        "contracts/reader-api.md table: only project(), features() and workflow_runs() return Result<T, ReaderError>"
+      ],
+      "claim": "The count contradicts the contract and the planned API. It invites a reviewer or implementer to look for a fourth unrefusable read, and `feature`, `documents`, `document_content` and `tasks` do declare 404.",
+      "remedies": [
+        "Change to 'The three reads that declare no refusal (getProject, listFeatures, listWorkflowRuns)' in spec US1 scenario 4 and research R2."
+      ]
+    }
+  ]
+}

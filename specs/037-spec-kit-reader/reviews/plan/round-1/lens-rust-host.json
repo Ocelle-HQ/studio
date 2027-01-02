@@ -1,0 +1,135 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "rust-host",
+  "input_digest": "sha256:84af2b376ed0183a22064af3dc9b3b9669f90193f74210e1b16ee2555e8171db",
+  "findings": [
+    {
+      "id": "PLAN-RUST-HOST-1-001",
+      "severity": 3,
+      "title": "The Unix handle check in safe_open compares two lookups of the same path and does not close the swap window",
+      "evidence": [
+        "research.md § R3 step 4: \"On Unix, the opened handle's `(dev, ino)` must equal the canonical path's. A mismatch means the path changed between the check and the open.\"",
+        "research.md § R3 steps 2-3: the joined path is canonicalized and prefix-checked, then \"The file is opened with `File::open`\"; spec.md FR-018: \"The check applies to the file actually opened.\"",
+        "research.md § R3 Alternatives rejects `openat2`/per-component opens because they \"need `libc` FFI\"; Cargo.toml [workspace.dependencies] already pins `libc = \"=0.2.191\"`."
+      ],
+      "claim": "If an attacker replaces a directory component of the canonical path with a symlink to a directory outside the root after canonicalize, both the later stat of \"the canonical path\" and File::open follow the same new symlink and land on the same outside file, so their (dev, ino) agree and the check passes. The check only detects a swap that happens between the stat and the open, not between the prefix check and the open, so FR-018's \"file actually opened\" guarantee and SC-004 (0 files read through a symlink out of the root) are not met by the design as written. The Windows limit is documented. The Unix check is presented as closing the window, but it does not.",
+      "remedies": [
+        "On Linux, after opening, resolve the handle's real path with std only (`std::fs::read_link(\"/proc/self/fd/<fd>\")` via `AsRawFd`, no unsafe) and require it to lie under the canonical root; on other Unix record the limit beside the Windows one in the README; add a trust.rs test that swaps a directory component for an out-of-root symlink between the check and the open through a test seam.",
+        "Open path components one by one with O_NOFOLLOW|O_DIRECTORY through openat using the already pinned libc crate (or std-only fstat of each opened directory versus lstat of the next component), and update R3's alternatives accordingly."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-002",
+      "severity": 3,
+      "title": "safe_open opens any file type with File::open, so a FIFO in the repository blocks a read forever",
+      "evidence": [
+        "research.md § R3 step 3: \"The file is opened with `File::open` (read-only).\" Walks use `symlink_metadata` only to find symlinks; no step rejects a non-regular file.",
+        "Probe: `mkfifo probe.fifo; timeout 2 python3 -I -c \"open('probe.fifo','rb')\"` exited 124 (the read-only open blocked until killed), which is POSIX open(O_RDONLY) behaviour on a FIFO with no writer.",
+        "research.md § R3: the boundary scan \"fails on `OpenOptions`\", which also forbids `OpenOptions::new().read(true).custom_flags(O_NONBLOCK)`.",
+        "contracts/reader-api.md § Reads: \"The reads never panic on any repository content\"; spec.md US4: \"A repository is untrusted input.\""
+      ],
+      "claim": "A named pipe at `specs/<F>/spec.md`, `.specify/feature.json` or `.specify/init-options.json` makes `File::open` block with no timeout. The read never returns, and a host calling it from `spawn_blocking` (R2) loses that blocking thread for good. That is a denial of service from repository content, and no test in the damaged or hostile suites covers it. The boundary scan as specified bans the std API that would open without blocking.",
+      "remedies": [
+        "In safe_open, require `metadata(canonical).file_type().is_file()` before opening (else not present, with a new diagnostic category such as `not-a-regular-file`), and on Unix open with `OpenOptions::new().read(true).custom_flags(O_NONBLOCK)` then re-check `file.metadata()?.is_file()` on the handle; let boundary.rs permit a read-only `OpenOptions` in `safe.rs` only; add a FIFO case to trust.rs (Unix only) that asserts the read returns within a bound."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-003",
+      "severity": 3,
+      "title": "notify's recursive watch follows symlinks by default and has no depth limit, so the watcher reaches outside the root and past the caps",
+      "evidence": [
+        "research.md § R9 Watch set: \"the feature directory recursively to depth 3, `.specify/memory/` and `.specify/workflows/runs/` recursively\"; § R8 uses `notify` `=9.0.0` \"with its default features\" and names no Config.",
+        "notify-9.0.0 src/config.rs:11-17: `RecursiveMode` has only `Recursive` and `NonRecursive` (no depth); src/config.rs:271: `Config::default()` sets `follow_symlinks: true`; src/inotify.rs:1646 and 1713 descend into symlinked directories when `follow_links` is set; src/inotify.rs:1251-1253 maps ENOSPC to `ErrorKind::MaxFilesWatch`.",
+        "spec.md US4 scenario 1: \"When any read or the watcher reaches it, Then the reader does not read its target\"; FR-019 caps \"the directory depth walked\"."
+      ],
+      "claim": "With the defaults the plan implies, a feature folder symlinked to a large directory outside the root (for example the user's home) makes inotify add a watch for every directory under the target. That uses up `max_user_watches`, and notify then reports `MaxFilesWatch`, which R9 turns into a `reset gap` for every subscriber. Changes outside the root also arrive as paths under FD and map to `document` events by rows 4-6. \"Depth 3\" cannot be expressed in notify, so the depth cap does not bound the watcher. The trust and watch tests as planned do not cover the watcher side of a symlink out of the root.",
+      "remedies": [
+        "Create the watcher with `Config::default().with_follow_symlinks(false)`, watch FD, each feature folder and its subfolders down to `max_depth` with `RecursiveMode::NonRecursive` (adding and dropping watches as folders settle, bounded by `max_features` and `max_documents`), state this in R9 and event-mapping.md, and add watch.rs and trust.rs cases: a symlinked feature folder pointing outside the root yields no event when its target changes, and a deep tree adds no watch below `max_depth`."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-004",
+      "severity": 3,
+      "title": "The watch set is fixed at start, so runs/, the feature directory and memory/ that appear later are never watched",
+      "evidence": [
+        "research.md § R9: the root and `.specify/` are watched non-recursively, `.specify/workflows/runs/` recursively; \"When `feature.json` changes, the feature directory is resolved again and, if it moved, re-watched\" is the only rule that adds a watch.",
+        "Repository: `.specify/workflows/` exists in contracts/spec-kit/fixtures/raw/empty-project (and the other situations), but `.specify/workflows/runs` exists only in raw/with-workflow-run; `specs/` is absent in raw/empty-project and raw/with-workflow-run.",
+        "notify-9.0.0 src/inotify.rs:1254-1255: watching a missing path fails with `ErrorKind::PathNotFound`; research.md § R9 Stream: \"When notify reports an error ... every subscription gets `reset` `gap`.\"",
+        "contracts/event-mapping.md row 8: \"any path under `.specify/workflows/runs/` -> `workflow-runs`\"; spec.md US3 scenario 4 and FR-013 (\"including its appearance\")."
+      ],
+      "claim": "In five of the six fixture situations, the first workflow run creates `.specify/workflows/runs/<id>/` inside an existing `.specify/workflows/`, which nothing watches (`.specify/` is non-recursive and `runs/` did not exist to be watched). So no `workflow-runs` event is ever sent, which breaks US3 scenario 4. The same holds for a `specs/` that appears: row 2 sends `feature-list`, but no rule then adds the recursive watch on the new FD, so later feature edits are silent. A nested `feature_directory` such as `docs/specs` cannot be seen appearing from a non-recursive root watch at all. Watching a directory that does not exist also fails with PathNotFound, which the plan's own rule turns into a spurious `reset gap` at subscribe.",
+      "remedies": [
+        "Specify in R9 and event-mapping.md that the watcher watches the nearest existing ancestor (inside the root) of every watch target that does not exist yet, adds the target's watch when it settles as added (then rescans it and emits the rows for what it finds), and drops it on removal; state that a PathNotFound from `watch()` during setup is not a `gap`; add watch.rs cases for the first run folder appearing in `empty-project` and for a feature edit after `specs/` appears."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-005",
+      "severity": 3,
+      "title": "No error path for watcher start failure or a watcher thread panic: subscribe is infallible and EndReason has one value",
+      "evidence": [
+        "contracts/reader-api.md § Change stream: `Reader::subscribe() -> Subscription`, `EndReason  = RootUnavailable`; \"Dropping the `Reader` stops the watcher thread and ends every subscription\" with no reason named for that end.",
+        "contracts/reader-api.md § Opening: \"`open` reads no Spec Kit file and starts no watcher; the first read or `subscribe` does.\"",
+        "research.md § R9 Architecture: \"One watcher thread per `Reader` owns the notify watcher and the debouncer\"; nothing covers `RecommendedWatcher::new` failing (inotify instance limit), the thread failing to spawn, or the thread panicking."
+      ],
+      "claim": "If the notify backend cannot be created (for example the inotify `max_user_instances` limit), the thread cannot be spawned, or the watcher thread panics, a subscriber still gets `reset opened` and then nothing. `recv_timeout` keeps timing out, the screen stays silently stale, and the port's stream `failed` (018 client-port.md) is never reached. Supervision and panics are this lens's scope, and the design gives the host no way to see or recover from a dead watcher. The end on Reader drop has no reason the closed enum can express.",
+      "remedies": [
+        "Make `subscribe()` return `Result<Subscription, ReaderError>` (watcher start failure maps to `Unavailable` with a new reason), spawn with `std::thread::Builder` rather than `thread::spawn`, catch a panic of the watcher loop (`catch_unwind` or a drop guard) and deliver `Ended(EndReason::WatcherFailed)` to every subscription, and add `EndReason::ReaderDropped`; add stream.rs tests through a test seam that injects a backend start error and a panic in the loop and assert that `Ended` is delivered with the right reason."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-006",
+      "severity": 2,
+      "title": "The planned Malformed test seam never exercises the reader's mapping to ReaderError::Malformed",
+      "evidence": [
+        "contracts/reader-api.md § Reads: \"`Malformed { operation: &'static str, field: String }` ... reached in tests only through `schema::validate`\"; § Schema check: `schema::validate(...) -> Result<(), SchemaViolation>`.",
+        "spec.md FR-012: \"the read returns a `malformed` failure that names the operation and the field ... a test reaches it through a test seam.\""
+      ],
+      "claim": "`schema::validate` returns `SchemaViolation`, not `ReaderError`. A test that calls it proves the validator, but never the read path's conversion to `Malformed { operation, field }` or the guarantee that a failing document is never served. This error path, the one that maps to the port's `malformed`, is left untested, which FR-012 requires a test to cover.",
+      "remedies": [
+        "Add a seam on the read path (for example a `#[doc(hidden)] pub fn validate_and_serve(operation, component, doc)` used by every read, or a `Limits`/builder hook that corrupts the document before validation) and a schema.rs test asserting that a read returns `ReaderError::Malformed` with the operation name and the field pointer and returns no document."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-007",
+      "severity": 2,
+      "title": "The boundary source scan's token list matches ordinary Rust (`write!`, serde `rename`) and cannot be met as worded",
+      "evidence": [
+        "research.md § R3: \"A source-scan test fails on `OpenOptions`, `write`, `create`, `remove_`, `rename`, `set_permissions` and `std::process` in the crate's `src/`.\"",
+        "crates/studio-core/src/spec_kit.rs uses `#[serde(... rename_all = \"camelCase\")]` throughout, and a `Display` impl for `ReaderError`/`SchemaViolation` uses `write!`."
+      ],
+      "claim": "A substring scan for `write`, `create` and `rename` fails on `write!(f, ...)`, `fmt::Write` and any `#[serde(rename...)]` in the crate, so the implementer must either bend the code around the scan or quietly weaken it in phase 4. Neither is reviewed in the plan. The list also misses writing APIs such as `fs::copy`, `hard_link` and `os::unix::fs::symlink`, and with PLAN-RUST-HOST-1-002 it forbids the one safe read-only open.",
+      "remedies": [
+        "Specify the scan as exact API paths: `std::fs::write`, `File::create`, `fs::create_dir`, `fs::remove_`, `fs::rename`, `fs::copy`, `fs::hard_link`, `os::unix::fs::symlink`, `set_permissions`, `std::process`, `Command`, and `OpenOptions` outside `safe.rs`, plus a check that any `OpenOptions` in `safe.rs` calls no `.write(`, `.append(`, `.create(` or `.truncate(`; add seeded cases so the scan proves both directions."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-008",
+      "severity": 2,
+      "title": "The API does not state Send + Sync, which the planned host use from spawn_blocking and shared state needs",
+      "evidence": [
+        "research.md § R2: \"the hosts run tokio, and they call the reads from `spawn_blocking` and bridge the subscription channel (#35).\"",
+        "contracts/reader-api.md names `Reader`, `Subscription` and lazy watcher start from `&self` reads and `subscribe()`, plus a mutable diagnostics ring (data-model.md: \"keeps the latest 1000\"), but no thread-safety bounds."
+      ],
+      "claim": "`spawn_blocking` needs a `Send + 'static` closure, and sharing one Reader across axum handlers or Tauri managed state needs `Arc<Reader>` with `Reader: Send + Sync`. Lazy watcher start and the diagnostics ring need interior mutability. If that is a `RefCell` or `Rc`, the crate builds and passes every planned test, and #35 discovers it cannot use the type. The API contract should pin this, because #35 builds on it.",
+      "remedies": [
+        "Add to reader-api.md that `Reader: Send + Sync` and `Subscription: Send`, and plan a compile-time assertion in tests/ (for example `fn assert_send_sync<T: Send + Sync>() {}` called for `Reader`) plus one test that reads from two threads on an `Arc<Reader>` while a subscription is open."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-009",
+      "severity": 1,
+      "title": "Limits validation differs between debug and release and is unspecified for most fields",
+      "evidence": [
+        "data-model.md § Limits, `read_cap`: \"`open` rejects a smaller value as a programming error (panics in debug, clamps in release)\"; the other fields state ranges (`≥ 1`, `≥ 2`, `> 0, < 200 ms`) with no behaviour when violated.",
+        "contracts/reader-api.md: `Reader::open(...) -> Result<Reader, ReaderError>`, and `ReaderError` has only `Unavailable` and `Malformed`."
+      ],
+      "claim": "\"Rejects\" with a debug panic and a release clamp means tests (debug) and the shipped host (release) behave differently, and release behaviour cannot be tested red first. A `queue` of 0 or 1 or a `debounce` of 0 has no defined outcome, although the stream rules depend on room for the reset.",
+      "remedies": [
+        "Pick one behaviour for every field in all builds: either clamp each field to its stated range and record a diagnostic, or validate in a `Limits::validate() -> Result<(), LimitsError>` that `open` calls (kept apart from the port-mapped `ReaderError`); add a limits.rs test per field at the boundary."
+      ]
+    }
+  ]
+}

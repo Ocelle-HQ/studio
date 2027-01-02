@@ -1,0 +1,138 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:84af2b376ed0183a22064af3dc9b3b9669f90193f74210e1b16ee2555e8171db",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 4,
+      "title": "`.specify/feature.json` names the one active feature's folder, not the folder that holds the features",
+      "evidence": [
+        "spec.md:272 FR-004: \"The reader MUST take the feature directory from `.specify/feature.json` (`feature_directory`) when that value is a relative path inside the root ... and otherwise from `specs/`\". research.md R5 (lines 97-103) and event-mapping.md row 1 rely on the same reading: subfolders of that directory that match the id pattern are features.",
+        "Spec Kit 1.4.8, as shipped in each of 018's raw trees: `.specify/scripts/bash/create-new-feature.sh:280` `SPECS_DIR=\"$REPO_ROOT/specs\"`, :424 `FEATURE_DIR=\"$SPECS_DIR/$BRANCH_NAME\"`, :469-472 `_persist_feature_json \"$REPO_ROOT\" \"$FEATURE_DIR\"`. `common.sh:204-211` then reads `feature_directory` back as FEATURE_DIR, and FEATURE_SPEC is `$feature_dir/spec.md`. `.agent-commands/speckit.specify.md:99-104`: persist `{\"feature_directory\": \"<resolved feature dir>\"}` with the example value `specs/003-user-auth`.",
+        "The raw trees' `.specify/.gitignore`: \"Local pointer to the current feature directory. Rewritten every time you switch features\" / `feature.json`. PROVENANCE.md:219-221: the generated trees held a `.specify/feature.json` in `spec-only`, `tasks-in-progress`, `with-checklists` and `unknown-content`, left untracked by that rule. So no committed fixture exercises it, and the snapshot test passes whichever way FR-004 is read.",
+        "Probe: `cat .specify/feature.json` in this repository (itself a Spec Kit project) gives `{\"feature_directory\": \"specs/037-spec-kit-reader\"}`. Its subfolders `checklists`, `contracts` and `reviews` all match `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`."
+      ],
+      "claim": "In every real 1.4.8 repository where `/speckit.specify` has run, `feature_directory` points at one feature folder, for example `specs/003-user-auth`. As planned, the reader would use that folder as `FD`. It would report `featureDirectory: specs/003-user-auth`, list `checklists` and `contracts` as features, and drop every other feature. Row 1 of the event mapping would also treat each feature switch as a move of the feature directory and emit the full set of events for it. This builds the wrong thing for the common case, and the approved spec plus all six fixture situations hide it, because `feature.json` is gitignored out of the committed trees. 1.4.8 fixes the parent as `specs/` (`SPECS_DIR`).",
+      "remedies": [
+        "Spec and plan: the feature directory is always `specs/` (1.4.8's `SPECS_DIR`). `.specify/feature.json` is neither read for location nor watched. Drop event-mapping row 1, US3 scenario 10, the feature.json parts of FR-004, FR-013 and FR-022 and of US4 scenario 2, and the `feature.json` watch. Add a hostile test with a `feature.json` naming `specs/<F>` that asserts the feature list is unchanged.",
+        "Spec and plan: take the feature directory as the parent of a valid `feature_directory` (with `specs/` as the fallback), so that a switch between features under `specs/` changes nothing. Rewrite row 1 so it fires only when the parent changes. Add a raw-style test tree with `feature.json` = `specs/<F>` that must give the same documents as without it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "The watch set cannot follow directories that appear after subscribe, and notify has no depth-limited recursion",
+      "evidence": [
+        "research.md R9 (lines 198-201): \"watches the project root non-recursively, `.specify/` non-recursively, the feature directory recursively to depth 3, `.specify/memory/` and `.specify/workflows/runs/` recursively ... When `feature.json` changes, the feature directory is resolved again and, if it moved, re-watched.\" event-mapping.md row 2 (`FD` itself added: `feature-list`) re-watches nothing.",
+        "Probe `ls -a <each of 018's raw trees>/.specify/workflows`: only `with-workflow-run` has `runs/`. The other five have only `speckit` and `workflow-registry.json`. `empty-project` and `with-workflow-run` have no `specs/` (PROVENANCE.md:214-215).",
+        "notify 9.0.0 (crates.io source) src/config.rs:11-17: `RecursiveMode` is only `Recursive` (\"all sub-directories ... including directories created after\") or `NonRecursive`. src/inotify.rs:1249-1256: watching a missing path returns `ErrorKind::PathNotFound`."
+      ],
+      "claim": "(a) In five of the six situations, `.specify/workflows/runs/` does not exist, so its watch fails with PathNotFound. When the first run is written, the non-recursive `.specify/` watch sees nothing (the new folder is two levels down), and row 8 never fires. US3 scenario 4 and FR-013 are broken in the normal case. (b) When `specs/` appears (US3 scenario 3, `empty-project`), row 2 emits `feature-list`, but nothing starts watching `FD`, so every later edit under it is lost for good. The same happens when `FD` is removed and recreated, because inotify drops the watch, and when `.specify/` or `.specify/memory/` appears later. (c) \"Recursively to depth 3\" cannot be expressed in notify. A `Recursive` watch follows every depth without bound, which contradicts the index being \"bounded by the caps\" (data-model § Watcher state). The plan does not say what a failed watch does: fail, `gap` or silence.",
+      "remedies": [
+        "R9 and event-mapping.md: watch the nearest existing ancestor of every path the reads depend on (`FD`, `.specify/`, `.specify/memory/`, `.specify/workflows/runs/`). When a watched ancestor gains the next path component, add the deeper watch and treat that as the path being added (row 2 for `FD`, row 8 for `runs/`, row 7 for `memory/`). Replace \"recursively to depth 3\" with explicit non-recursive watches per directory up to `max_depth`, managed as directories appear and disappear. State that a failed watch add (PathNotFound or MaxFilesWatch) emits `reset` `gap`. Add `watch.rs` cases for a first run in a tree without `runs/`, and for an edit under `specs/` after `specs/` appeared."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 3,
+      "title": "The mapping table has no row for a subfolder of a feature that is added, removed or renamed as a whole",
+      "evidence": [
+        "event-mapping.md line 5: \"A *document path* `p` is a file at depth 1 or 2 under `FD/F`\"; rows 5 and 6 apply only to document paths; row 9: \"anything else | any | nothing\".",
+        "spec.md FR-013 (line 309): \"every change that alters a read produces an event (FR-014)\". 018 data-model § Change stream: \"a provider that changes any other read must emit another event for it\".",
+        "Fixture trees hold such folders: `specs/001-loan-renewals/checklists/` and `.../contracts/` in `with-checklists`."
+      ],
+      "claim": "Moving `FD/F/checklists` or `FD/F/contracts` out of the tree, into it, or renaming it produces one inotify event for the folder and none for the files inside. The settled path is a folder at depth 1, not a document path, so row 9 emits nothing. Yet `listDocuments` F, `getFeature` F (checklists, `checklist-state` evidence, `documentCount`) and `listFeatures` all change, and the subscriber keeps stale documents. A `mkdir -p` followed at once by a write can also race the recursive watch add, with the same result.",
+      "remedies": [
+        "event-mapping.md: add a row before row 9, \"a folder `FD/F/d` (depth 1) added or removed: `documents` F\". Define the index to hold folders at depth 1 as well as files. Add the case to `stream.rs` (row by row) and `watch.rs` (`mv` of a checklists folder)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 3,
+      "title": "The rule for document kind `other` versus `unknown` contradicts the fixture, and the spec cites kind rules that do not exist",
+      "evidence": [
+        "research.md R6 (lines 123-125): \"Other UTF-8 files are `other`, and files the fixtures show as `unknown` are `unknown`, as `unknown-content` defines it.\"",
+        "018 model `unknown-content/documents.001-starter-log.yaml`: `kind: unknown`, `path: specs/001-starter-log/handover.txt`. Probe `file .../unknown-content/specs/001-starter-log/handover.txt` gives \"ASCII text\", which is valid UTF-8, so R6's first clause says `other`.",
+        "spec.md US2 scenario 4 (line 99): \"listed with kind `unknown` or `other`, as the contract's kind rules define\". Probe: grep for `other` in 018 data-model, the bundle's `DocumentRef` and PROVENANCE.md finds only the enum value (data-model.md:95). No rule separates `other` from `unknown`."
+      ],
+      "claim": "R6's stated rule classifies `handover.txt` as `other`, and the snapshot test would then fail on `unknown-content`. Its second clause (\"files the fixtures show as unknown\") is not a rule a reader can apply to a customer's repository. The spec sends the implementer to contract kind rules that do not exist. So the classification of every non-stock file, and whether it yields `unknown-content` evidence (stage-derivation invariant 4), is undetermined.",
+      "remedies": [
+        "research.md R6: state one deterministic rule that matches the fixture. For example: every non-ignored file that is not a stock name, a `checklists/*.md` or a `contracts/*` entry is `unknown`, with an `UnknownEntry` and `unknown-content` evidence of `rawKind: file`, and the reader never emits `other`. Fix spec US2 scenario 4 to cite that rule instead of \"the contract's kind rules\".",
+        "If `other` must be emitted for some files, define which ones in a contract change under FR-026 (data-model and PROVENANCE.md), with a fixture that shows it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "The coherence test leaves out rule 5, which the spec requires and which the schema check cannot catch",
+      "evidence": [
+        "spec.md:70 US1 scenario 5: \"checked against the contract's coherence rules 1 to 6 and the derivation invariants\".",
+        "research.md:235 R10: \"Coherence (`coherence.rs`). ... rules 1 to 4 and 6 of 018's data-model § Coherence\".",
+        "018 data-model § Project: `UnknownValue` is one shared component with reasons `no-marker | unreadable | not-recorded`, so the schema accepts e.g. `specKitVersion` `not-recorded`. Rule 5 (\"Every UnknownValue reason is in its field's set\") is the only check on that."
+      ],
+      "claim": "R6 promises reasons \"only from each field's reason set (coherence rule 5)\", but no planned test asserts it, and R7's schema check cannot see it. US1 scenario 5 as written is therefore not met by the plan. A wrong reason in `specKitVersion`, `integration` or `FeatureSummary.title` would ship green.",
+      "remedies": [
+        "research.md R10: `coherence.rs` applies rules 1 to 6 to the reader's output. `damaged.rs` adds unreadable and missing `init-options.json`, `integration.json` and a spec with no heading, and asserts each reason against its field's set."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "Feature-directory resolution requires the directory to exist, which contradicts FR-004 and the spec edge case",
+      "evidence": [
+        "research.md R5 (lines 97-98): `feature_directory` \"is taken if it is a string, a `RelPath`, and a directory under the root\".",
+        "spec.md:272 FR-004 sets only \"a relative path inside the root with no `..` segment\". spec.md:232-234 edge case: \"the directory `feature.json` names created: a `changed` event for `feature-list` follows\".",
+        "event-mapping.md row 1 re-resolves `FD` only on a `feature.json` change, and row 2 fires only for the current `FD`."
+      ],
+      "claim": "Under R5, a `feature.json` naming a directory that does not exist yet falls back to `specs`, and `featureDirectory` reports `specs`. When the named directory is created later, no row re-resolves `FD` (the current `FD` is `specs`), so `project` and `feature-list` stay stale and the spec's edge case gets no event. Under FR-004 as written, the named directory is used even while it is missing. The two artifacts disagree, and the mapping implements neither fully. This stands only if FR-004 keeps `feature.json` (see PLAN-CORRECTNESS-1-001).",
+      "remedies": [
+        "Align R5 with FR-004: a lexically valid `feature_directory` is used whether or not it exists. Check containment by canonicalizing its longest existing prefix. The appearance is then row 2 for the current `FD`, reached through the ancestor watch of PLAN-CORRECTNESS-1-002.",
+        "Keep R5's existence rule and add a mapping row: the directory `feature.json` names is added or removed, so `FD` is resolved again (row 1's handling). Amend FR-004 to say a missing directory falls back to `specs`."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "`subscribe()` cannot fail, although the watcher can, and R2 counts four non-refusing reads where the API has three",
+      "evidence": [
+        "contracts/reader-api.md:44 `Reader::subscribe() -> Subscription`. research.md:39 R2: \"The four reads that declare no refusal return `Result<T, ReaderError>`\". The reader-api table has three (`project`, `features`, `workflow_runs`). The fourth in 018 data-model § Errors is `streamChanges`, which R2 types without a `Result`.",
+        "notify 9.0.0 src/inotify.rs:1251-1256: adding a watch can fail with `MaxFilesWatch` (ENOSPC) or `PathNotFound`. FR-003 (spec.md:266-268): the API returns \"a failure the port (`SpecKitClient`) can map to `unavailable`\"."
+      ],
+      "claim": "The plan does not say what `subscribe()` does when the root is unavailable at call time, or when creating the watcher or its first watches fails. It can neither return `Unavailable` nor end with a defined `EndReason`, because `EndReason` has only `RootUnavailable`. The port cannot map a failure that cannot be expressed, and a silent subscription that never delivers breaks FR-013.",
+      "remedies": [
+        "reader-api.md and R2: `Reader::subscribe() -> Result<Subscription, ReaderError>`, returning `Unavailable` when the root is unreadable or the watcher cannot start. Or keep it infallible and state that the subscription yields `reset opened` and then `Ended(RootUnavailable)`, or `reset gap`, in those cases. Correct R2's sentence to three reads plus the stream, with its type."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 1,
+      "title": "The debouncer's signature and the watcher start differ between the design artifacts",
+      "evidence": [
+        "data-model.md:41: `settle(now, exists) -> Vec<ResourceRef>`; research.md:219: `Debouncer::settle(now) -> Vec<ResourceRef>`.",
+        "contracts/reader-api.md:17: \"`open` reads no Spec Kit file and starts no watcher; the first read or `subscribe` does.\" research.md R2 (line 43): \"Reads are stateless\". R9 (line 217): \"One watcher thread per `Reader`\"."
+      ],
+      "claim": "The settle step needs the existence probe to classify edited, added or removed (event-mapping § Settling), so R9's signature cannot implement the table. Row 1 also needs `FD` resolved again, which reads a file, so the \"pure\" debouncer needs that as an input too. reader-api.md has a read start the watcher, which contradicts stateless reads, and it leaves a Reader that is only read holding a watcher thread.",
+      "remedies": [
+        "Make R9 match data-model (`settle(now, exists, resolve_fd)` or equivalent injected probes), and change reader-api.md:17 to \"the first `subscribe` starts the watcher; reads never do\"."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 1,
+      "title": "R7's list of validator keywords leaves out keywords the bundle uses, and misdescribes rust-safe.mjs",
+      "evidence": [
+        "research.md R7 (lines 146-158): the validator covers \"exactly the constructs `rust-safe.mjs` admits\", lists `type`, `const`, `enum`, `required`, `additionalProperties`, ..., \"a discriminated `oneOf`\", and \"An unknown keyword ... is a validator error\".",
+        "Probe over `contracts/fixtures/spec-kit.openapi.json` components: the keywords in use include `properties` (182), `discriminator`/`propertyName` (30), `description` (639) and `title` (219), none of them in R7's list.",
+        "scripts/spec-kit-contract/rust-safe.mjs:1-6 is a deny-list (it fails on allOf, not, if/then/else, ...). It admits anything not denied, including `anyOf` with a discriminator, so it does not define an \"exactly\" set."
+      ],
+      "claim": "As written, the fail-closed coverage test R7 plans would fail on the contract as it stands. The implementer must add annotation and structural keywords, and must tell the keyword `title` apart from the property named `title`, none of which the plan records. The citation of rust-safe.mjs as the source of the set is wrong.",
+      "remedies": [
+        "research.md R7: list the set as the keywords present in the bundle: the validated ones above plus `properties`, `discriminator.propertyName`, and the annotations `description` and `title`, which are ignored. Say the walker reads keywords only at schema positions, never inside `properties` maps. Drop \"exactly the constructs rust-safe.mjs admits\"."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:84af2b376ed0183a22064af3dc9b3b9669f90193f74210e1b16ee2555e8171db",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 3,
+      "title": "The existing plantOnlyField rust plant will stop compiling the workspace once the reader builds TaskCount, so proof (rust) fails",
+      "evidence": [
+        "gates/plants/rust/plant.json:44-55: the fourth plant inserts `pub plant_only_field: Option<u32>,` into `pub struct TaskCount` in crates/studio-core/src/spec_kit.rs and expects the runtime wire-test text \"field `plantOnlyField` is in Rust only\"",
+        "crates/studio-core/src/spec_kit.rs:150-153: `pub struct TaskCount { pub total: u32, pub checked: u32 }` has no Default and today is only built by serde (no crate outside spec_kit.rs and the wire test names TaskCount)",
+        "plan.md:14 the crate reads 'into the read model 0.1 documents through the existing `studio_core::spec_kit` structs'; so the reader must build FeatureSummary.taskCount as a TaskCount value",
+        "docs/ci.md:52-54 'The proof leg runs that same command on a clean tree, then once per plant, and every plant must fail with its expected text.'",
+        "Probe: rustc --edition 2021 on a struct with the planted field plus a literal `TaskCount { total: 1, checked: 0 }` -> `error[E0063]: missing field `plant_only_field` in initializer of `TaskCount``",
+        "plan.md:188 'Not touched: ... `gates/**`, where no plant is added (R13)'; research.md:300 'No plant is added: the existing rust plants already prove the ... command'"
+      ],
+      "claim": "With the plant applied, `cargo clippy --workspace --all-targets` fails compiling studio-spec-kit with E0063 before `cargo test` reaches spec_kit_wire.rs, so the planted run's output never contains the expected pattern and the `proof (rust)` leg fails, which fails `all` on every PR from phase 3 on. The plan declares gates/** untouched and gives no phase the plant file, so the fix is out of scope for every phase and the phase will stop on a red required check the plan did not foresee.",
+      "remedies": [
+        "Add gates/plants/rust/plant.json to phase 3's paths and retarget the plantOnlyField overlay to a struct the reader never builds with a struct literal, or make the overlay also keep the workspace compiling; re-run `node scripts/gate-proof.mjs leg --gate rust --jobs 1` locally as phase 3 evidence.",
+        "Require in reader-api.md / R2 that the reader never builds a studio_core::spec_kit struct that a rust plant edits by struct literal (for example it builds TaskCount through serde from a Value), pinned by a test, and state this dependency on the plant in plan \u00a7 Paths shared with other missions."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 2,
+      "title": "The stop-the-phase budgets are measured against one base run, inside documented runner variance",
+      "evidence": [
+        "research.md:297 'Phase 1 records the base figures from main's CI run at the phase-1 base.' (one run); plan.md:51-52 'An overrun stops the phase for the operator.'",
+        "docs/ci.md:254-255 'the summed time itself varies by runner by up to about 30%'",
+        "docs/ci.md:226 the `rust` gate job is 84 s and its proof leg 97 s; 30% of those is about 25-29 s against a +45 s / +60 s budget",
+        "docs/ci.md:334-336 a previous mission's contract-step overrun was closed by the operator as 'runner variance'"
+      ],
+      "claim": "A single base run and a single branch run can differ by most of the budget through runner variance alone, so the budget is not a reliable signal: it either stops the phase on noise (as the contract overrun did) or hides real growth. The plan gives no number of runs and no rule for comparing them.",
+      "remedies": [
+        "In R13, record the base from at least three main runs at the phase-1 base and the branch figure from at least three runs, compare medians (or per-job sums of the new test binaries from `cargo test` output, which are runner-independent in count), and record the run ids in docs/ci.md."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "The wall-clock latency assertion runs in two required jobs per CI run, with no plan for a red gate caused by a flake",
+      "evidence": [
+        "research.md \u00a7 R10 Latency: 'It runs in the normal `cargo test` (no `#[ignore]`), so the `rust` gate enforces it.'",
+        "gates/plants/rust/plant.json: every rust plant's ciCommand is the gate command ending in `cargo test --workspace --frozen`; docs/ci.md:52-53 the proof leg runs that command on a clean tree first, and `gate-proof.mjs` reports 'proven (clean 0, ...)' only when the clean run exits 0",
+        "docs/ci.md:55 '`all` fails unless every need succeeded'",
+        "plan.md:263-265 'A flaky p95 is reported to the operator. The target is not relaxed and the test is not ignored without the operator's decision.'"
+      ],
+      "claim": "Each PR run executes the 100-edit p95 assertion at least twice (Gate: rust and the clean run of Gate: proof (rust)), and either failing fails `all`, so flake exposure is doubled against what the Risks section sizes. The plan says a flake is 'reported' but not what the implementer does with a red required check (rerun count, what evidence counts), which invites silent reruns until green.",
+      "remedies": [
+        "In plan \u00a7 Risks and R10, state that the latency test runs in both jobs, set a rerun rule (for example one rerun of the failed job, both distributions recorded as phase evidence, a second failure goes to the operator), and make the test's failure line print p50/p95/max so a flake is distinguishable from a regression in the job log."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 1,
+      "title": "SC-006 points at budgets docs/ci.md does not set, and omits the hygiene leg R13 budgets",
+      "evidence": [
+        "spec.md:426 'SC-006: The mission's CI cost stays within the budgets `docs/ci.md` sets relative to main at the phase-1 base. The rust and contract legs' added time is measured'",
+        "docs/ci.md \u00a7 Performance budgets (lines 214-226) sets only 'First useful PR feedback < 2 min' and '`all` < 8 min'; the +45 s / +60 s / +10 s figures exist only in research.md:293-295",
+        "research.md:295 'the `contract` and hygiene legs by at most 10 s each'"
+      ],
+      "claim": "The success criterion names a source that holds no per-mission budget, and phase 6 writes the figures into docs/ci.md only at the end, so SC-006 cannot be checked against its stated source during phases 1-5, and the hygiene leg's budget has no success criterion.",
+      "remedies": [
+        "Make SC-006 cite research R13's budgets (rust step, proof (rust), contract and hygiene legs) and have phase 1 write the base figures and budgets into docs/ci.md \u00a7 Performance budgets, with phase 6 adding only the measured growth."
+      ]
+    }
+  ]
+}

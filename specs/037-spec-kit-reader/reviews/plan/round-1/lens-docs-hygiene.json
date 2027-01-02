@@ -1,0 +1,67 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:84af2b376ed0183a22064af3dc9b3b9669f90193f74210e1b16ee2555e8171db",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "D-1 option B is described as a wording change, but the planned API and NotFound cannot pass C-009 under it",
+      "evidence": [
+        "plan.md § Operator decisions, D-1 option B (lines 103-105): \"Identifiers such as `feature_id` and `FeatureDetail` already pass the `\\bfeature\\b` rule, so this means comments and test names say \"Spec Kit unit\", and the JSON literal `\"feature\"` is built from the core's serde output, never written as text.\"",
+        "contracts/reader-api.md § Reads, table row: the method `feature(id)` -> `getFeature`; § Reads: \"The `NotFound` names a `feature` resource for an unknown id\", which the crate's src must build as `ResourceRef::Feature(...)` (crates/studio-core/src/spec_kit.rs:604 `Feature(ResourceFeature),`)",
+        "scripts/terminology.mjs:9 `FORBIDDEN = /\\bfeature\\b/i` scans every .rs file under crates/*/src and crates/*/tests",
+        "probe: node -e with /\\bfeature\\b/i over sample lines -> \"ResourceRef::Feature(x)\" true, \"fn feature(&self\" true, \"reader.feature(id)\" true, \"feature_id\" false, \"FeatureDetail\" false",
+        "specs/018-spec-kit-read-model/research.md § R18, Alternatives rejected: \"C, identifier-only avoidance (rename identifiers, keep wire values): fails on the wire literals and on the generated doc comments, so findings remain.\""
+      ],
+      "claim": "The operator is asked to choose between options on inaccurate text. Under option B the crate's source cannot name the enum variant `ResourceRef::Feature` (case-insensitive match), which the planned `NotFound` for an unknown id needs, nor keep the public method `feature(id)` that reader-api.md makes normative, nor call it from tests. 018 R18 already rejected this approach as not working. If B is chosen on the plan's description, phase 2 drops its terminology task (plan line 109) and phases 3 and 4 then fail the hygiene gate, or the API is renamed without review.",
+      "remedies": [
+        "Rewrite D-1 option B to state its real cost: the reader API renames `feature(id)` (and any other bare-word identifier), and no source or test file may name `ResourceRef::Feature`; say whether that is possible at all (R18 alternative C says it is not), or drop option B as not viable and cite R18."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "D-1 option A is called \"the same scope as R18\", but R18 allows file entries only and rejected per-package exceptions",
+      "evidence": [
+        "plan.md § Operator decisions, D-1 option A (lines 101-102): \"add the directory entry `crates/studio-spec-kit/` ... It has the same scope, rationale and sunset as R18\"; plan.md § Constitution Check VII: \"as 018 R18 requires for each new path\"",
+        "specs/018-spec-kit-read-model/research.md § R18, Decision: \"Every entry is a file, except the one directory below, which 018 owns and which holds Spec Kit code only. No glob is widened\"; Alternatives rejected: \"A glob such as `**/spec-kit*` or a per-package exception: wider than the operator allowed.\"",
+        "research.md § R11 (lines 264-266): \"018 R18 requires each new path to get its own operator decision\"; R18's text holds no such rule (the list comment at scripts/terminology.mjs:13 says only \"Widening this list is a reviewed change\")"
+      ],
+      "claim": "A directory entry covering a whole crate is the per-package form R18 rejected, not the same scope. The plan also attributes to R18 a rule it does not state. The wording that decides the recommendation is inaccurate, and the PR's exception record (R18 says the pull request repeats the scope block) would then repeat it.",
+      "remedies": [
+        "Reword D-1 and R11 plainly: option A widens R18's scope with a second directory entry covering a whole crate (the per-package form R18 rejected); option C matches R18's file-entry form. Cite the real source of the per-path decision (the reviewed-change comment in scripts/terminology.mjs, or constitution § Governance), not R18."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "The plan's review-lens statement does not match what review-plan.mjs computes from the listed phase paths",
+      "evidence": [
+        "plan.md § Phases, Review lenses (lines 257-259): \"The Rust phases draw `rust-host`, `security` and `ci-perf`. Phases 1 and 3 also draw `contract`. Phase 2 draws `contract`, `security` and `docs-hygiene`.\"",
+        "tooling/speckit/governance/classes.json area_paths: docs-hygiene is `**/*.md`, `docs/**`, `LICENSE`; security is `.github/**`, `scripts/hygiene/**`, `tooling/speckit/**`, ...; ci-perf is `.github/workflows/**`, `gates/**`, ... (no path of any phase matches security or ci-perf)",
+        "probe: node script importing phaseLenses and plan from tooling/speckit/bin/review-plan.mjs, class cross-runtime-contract, the plan's areas, and each phase's listed paths -> phase 1 [contract, rust-host]; phase 2 [contract]; phases 3, 4, 5 [contract, rust-host, docs-hygiene]; phase 6 [contract, docs-hygiene]"
+      ],
+      "claim": "The text says docs-hygiene reviews phase 2 (which touches only .mjs files) and does not say it reviews phase 6, the only prose phase (README.md, docs/ci.md), or the crate README in phases 3 to 5. It also says security and ci-perf review the Rust phases, which they will not. An operator relying on this sentence expects coverage that no phase receives.",
+      "remedies": [
+        "Replace the sentence with the computed lenses per phase (as in the probe), and state that no phase draws `security` or `ci-perf` under the current area_paths, so the operator can decide whether that is acceptable."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "Phase 6 names a root README section \"Known limits\" that does not exist; the real section covers lint gates",
+      "evidence": [
+        "plan.md § Source code: \"README.md  # layout row for crates/studio-spec-kit; Known limits (phase 6)\"; § Phases, 6: \"its Known limits (Windows check-to-open window; no CLI; no outline, which is #37's)\"",
+        "README.md:649 `## Known limitations`, line 651: \"No lint gate is complete. These are documented, not gated; reviewers must catch them.\""
+      ],
+      "claim": "The target is named wrongly, and the existing section's scope is lint-gate limitations, so the reader's runtime limits placed there would not fit what it says it lists. The implementer has to guess where the text goes.",
+      "remedies": [
+        "Name the real target: either a new subsection under the README's Host workspace part (next to the Layout row), or the crate README only, with the Layout row linking to it; do not refer to \"Known limits\"."
+      ]
+    }
+  ]
+}
