@@ -279,6 +279,8 @@ async function play({ scripts, isOwn = false }) {
         // The steps end here if the press is not there.
         if (step.may === true && found.length === 0) break;
         const button = inner(only(found, step.press));
+        // A person can press it, but nothing comes of it: a case that goes on from there would test something else.
+        if (found[0].disabled === true || button.disabled === true) throw new Error(`"${step.press}" is disabled in: ${words(dialog() ?? root())}`);
         button.focus();
         button.click();
       }
