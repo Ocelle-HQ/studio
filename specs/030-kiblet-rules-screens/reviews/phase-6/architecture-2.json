@@ -1,0 +1,60 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 2,
+  "phase": 6,
+  "base": "eb57b1e7b0b75a4129479a8d452c3d3c255fd416",
+  "head": "de76e12254e08445000d528ff7aea1a566370aea",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan, Structure Decision. The whole range base..head was listed again: nothing in crates, apps, packages/mission-shell, packages/mission-ui, gates/dormant.json or the Cargo files. New since round 1: mayNotFit() in src/logic/form.ts, a pure function of a text without DOM, font or I/O, used by form-parts.ts; the dependency still points from the element to the logic. Its limit belongs to the style formStyles in form-parts.ts, and the comment says so. The rest is as in architecture-1.json."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md, contracts/ci-gate.md. Since round 1 no view, event, intent, export or contract file changed, and nothing under vendor/. The repeated name stays aria-hidden and sends nothing. component-gaps.md now says that the width is an estimate, that the line is also there for some names that fit, and when it can be missing; compared with the code and with an own probe, see ARCH-040 for the small rest."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md phase 6, T070; round-1.md; round-1-fixes.md. Order since round 1: tests 290b9d9, their log, code e4edda5, documents and the tick 63dca02, evidence de76e12; all signed off, and no test file changed after 290b9d9. red-fix-1.log fails by assertion in exactly the two tests of ARCH-036; the two guards pass there, as round-1-fixes.md says. ARCH-036 is settled in substance (rest: ARCH-040). ARCH-038 is settled: plan D7 says that a tile higher than the window fills it. ARCH-039 is settled: handover.md is removed, nothing in the plan, tasks or documents links to it, T070 is ticked and its results are in final-checks.md. Every task of phase 6 is done. Landing: ARCH-037."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "docs/ci.md, budget table; .github/workflows/ci.yml. Counted again in ci.yml: 12 gates, 12 legs, proof and all are 26 jobs; 8 gates and 8 matrix entries have install 'true', which is 16; one gate and one leg fetch a browser. The corrected table agrees. Jobs, matrix, schema, plants and dependencies did not change since round 1."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII; contracts/ci-gate.md. ci.yml, the schema, the plants and the scripts are unchanged since round 1, so its reading and its run of the proof leg stand. The new tests compare the measured width in the page with the visible line, at five widths, and hold that usual names have no line; the test for the pointer checks focus, place and opening. Run here in a clone of the head: form.test.mjs 27 of 27, and the three new browser tests pass. tdd-check.json: pass for 63dca02, head_exit 0, both red commits exit 1; check-head.log has 66 of 66 and 33 of 33 files with exit 0. de76e12 adds only files under reviews/."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; quickstart.md; final-checks.md. The command of SC-009 was run again at this head against origin/main at bcfcbd2: no output, exit 0. final-checks.md names 191b6a2, which git ls-remote shows as the main of today; the command uses the merge base d4d0650, so the newer tip does not change the result. Its table separates passed, not run and not measured; the reasons for the proof legs that were not run hold (no plant or command of theirs changed), the Node difference is true, and the four exceptions agree with plan.md, Complexity Tracking. Limit: for lint, hygiene, test:scripts, test:contract, vendor:check, supply-chain and the legs the file gives results without logs; they are the implementer's statement and were not repeated. No claim was found that the evidence contradicts, except one sentence of round-1-fixes.md, ARCH-040. Own probe in Chromium 159.0.8154.112: 172 names at nine combinations of width and text size up to 200 %; the only one cut off without a line was five times U+2E3B, a rare wide sign as the document says. Not run: CI, other engines, a screen reader, Cargo, pixels."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-037",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The manifest rule of this mission and the one that is on main now exclude each other; a merge of the text alone cannot solve it.",
+      "evidence": "contracts/manifest-check.md lines 8 and 28 and PACKAGES in scripts/manifest-rules.mjs: mission-ui has the prefix 'sk-' only, and a plant proves that 'studio-' is refused there. origin/main (b94215e) has studio-external-tools-screen in mission-ui with studio-tool-test, studio-settings-patch and others, and its own scripts/manifest-rules.mjs, same name, other exports, which allows both prefixes everywhere and imports typescript. With this mission's table manifest:check refuses main's screen; with main's rule the plants of this mission do not fail. The rules module here must also stay free of typescript, because test:scripts runs in the hygiene gate without an install. Still so at this head: git merge-tree with the local origin/main at bcfcbd2 reports conflicts in docs/ci.md, package.json, scripts/check-manifest.mjs, scripts/manifest-rules.mjs (add/add) and tooling/speckit/governance/classes.json. The remote main is already newer (191b6a2); that commit was not fetched or read here.",
+      "remedy": "No change in this phase. In the landing pass, before the merge is resolved, take the changed rule for mission-ui to the operator, because it changes an approved contract: for example 'sk-' and 'studio-' for mission-ui, only 'studio-' for studio-rules. Keep main's typescript scan in a module of another name, and adapt contract, plants and both test files together. Run the proof leg of manifest after it."
+    },
+    {
+      "id": "ARCH-040",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The estimate is a little too small for a few letters, so the statement that each width is at least what the font needs is not exact.",
+      "evidence": "src/logic/form.ts, comment on WIDTHS; round-1-fixes.md, 'no sign of ASCII needs more than it counts'. Measured in tenths of an 'o', ten in a row: O and Q 13.3 (counted 13), W 16.1 (16), o 10.3 (10). The narrowest field without the line of its own is at a window of 562 px with 178 px of room, not at 578 (186 px) as the comment in conditions.test.mjs says. Seen there: 'OOOOOOOOOooooooo' needs 183.4 px, is cut off by 5 px and has no line. In a random search over the widest letters 183.4 px was the most that gets no line, so this is at most about half a letter, only near that width and only for names almost wholly of these letters. Ordinary names with many of them ('GOOD-BOOKS-QUOTA', 'ROBOT-ROOM-DOCO') are right.",
+      "remedy": "Not needed for the merge. When form.ts is changed next: lower ROOM to about 181 (by proportion from these widths, not tried), check that the usual names still have no line, and use 562 instead of 578 in the test."
+    }
+  ]
+}
