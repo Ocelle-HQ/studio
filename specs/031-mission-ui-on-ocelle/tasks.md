@@ -123,7 +123,7 @@ lens, and the exception lasts until #17's visual harness pins the preview (U4).
 (no load failure, exit 0 or 1, never 2); mission-shell's `unit`, `logic` and svelte-check run; `pnpm manifest:check`,
 `pnpm lint`, `pnpm lint:styles`, `pnpm lint:no-io && pnpm test:no-io` pass; `tdd-check.sh 1` accepts the exemption.
 
-- [ ] T001 [US1] Write `specs/031-mission-ui-on-ocelle/reviews/phase-1/tdd-exempt.md` with frontmatter
+- [X] T001 [US1] Write `specs/031-mission-ui-on-ocelle/reviews/phase-1/tdd-exempt.md` with frontmatter
   `kind: runner-setup` and a `reason` stating the facts of plan § Evidence phase 1: before phase 1, 121 of 183
   mission-ui `unit` files and 6 of 9 `perf` files fail to load on a bare `@spec-kitty` import and the suite exits 2;
   phase 1 changes only import lines, the sheet construction lines of the two sheet modules (D12), the regenerated
@@ -203,7 +203,7 @@ lens, and the exception lasts until #17's visual harness pins the preview (U4).
   none: G1's red adds `scripts/import-boundaries.test.mjs`, so `red.sh 2 phase` runs the `node` suite there, and
   `load-baseline.md` is G1's parent failures (T024, analysis L13).
   Needs: T007. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-1/load-baseline.md`.
-- [ ] T010 [P] [US1] Seed `specs/031-mission-ui-on-ocelle/token-gaps.md` from the code (D4; data-model.md Token gap
+- [X] T010 [P] [US1] Seed `specs/031-mission-ui-on-ocelle/token-gaps.md` from the code (D4; data-model.md Token gap
   record): one entry per each of the 55 `--sk-*` names used in project CSS of mission-ui and mission-shell, each with
   data-model.md `Token gap record.Id` (format `TG-NN`, numbered from `TG-01`, unique), `Token gap record.--sk-* name`
   (exactly one of the 55 names, each name in exactly one entry), `Token gap record.Uses` (count and files) and `Token
@@ -212,7 +212,7 @@ lens, and the exception lasts until #17's visual harness pins the preview (U4).
   (plan § Complexity Tracking: the failing set must equal the listed set at a named commit). Count with a reproducible
   command and give the command in the file.
   Needs: T007. Paths: A `specs/031-mission-ui-on-ocelle/token-gaps.md`.
-- [ ] T011 [US1] At the phase head run `pnpm lint`, `pnpm lint:styles`, `pnpm manifest:check`,
+- [X] T011 [US1] At the phase head run `pnpm lint`, `pnpm lint:styles`, `pnpm manifest:check`,
   `pnpm lint:no-io && pnpm test:no-io` and record their results in `reviews/phase-1/load-baseline.md`; commit T009-T011
   (`docs(031): phase 1 load baseline and token gap seed`).
   Needs: T009, T010. Paths: M `specs/031-mission-ui-on-ocelle/reviews/phase-1/load-baseline.md`.
