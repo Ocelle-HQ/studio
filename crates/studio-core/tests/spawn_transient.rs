@@ -4,6 +4,7 @@
 //!
 //! The attempts are counted only through the injected `SupervisorHooks::spawn_fault`, which is consulted before each
 //! real spawn: a spawn error leaves no other trace (no failure-log entry, no launch record).
+#![cfg(target_os = "linux")]
 
 mod common;
 

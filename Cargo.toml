@@ -1,6 +1,15 @@
 [workspace]
 resolver = "2"
-members = ["crates/studio-core", "crates/studio-stub", "apps/desktop/src-tauri", "apps/dashboard/server"]
+members = [
+  "crates/studio-core",
+  "crates/studio-stub",
+  "crates/studio-workspace-check",
+  "apps/desktop/src-tauri",
+  "apps/dashboard/server",
+]
+# A plain `cargo build --release` builds only these (Studio #27, FR-019): no stub, fake service or workspace check,
+# and no desktop host, which only the `desktop` gate and `tauri build` compile (FR-020).
+default-members = ["crates/studio-core", "apps/dashboard/server"]
 
 [workspace.package]
 edition = "2021"

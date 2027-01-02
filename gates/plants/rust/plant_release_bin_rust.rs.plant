@@ -1,0 +1,4 @@
+//! Plant (Studio #27): a product binary in a default member, which the release-outputs check must refuse.
+fn main() {
+    println!("plant_release_bin_rust");
+}

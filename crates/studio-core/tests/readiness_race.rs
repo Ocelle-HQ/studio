@@ -12,6 +12,7 @@
 //! Through `Core::start` the supervisor races the child's `wait()` during every check, so no public-path test can
 //! make an exit and a matching answer arrive at the same moment; that tie stays with the unit tests of
 //! `src/supervisor/mod.rs` (PLAN-CORRECTNESS-1-003 (a)), and op 004's unit test is not duplicated here.
+#![cfg(target_os = "linux")]
 
 mod common;
 

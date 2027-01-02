@@ -7,3 +7,6 @@ publish.workspace = true
 
 # Compile-only placeholder. Tauri and its system packages arrive with #20 (research R-02).
 [dependencies]
+
+[features]
+e2e-faults = []

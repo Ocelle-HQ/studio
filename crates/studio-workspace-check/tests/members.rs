@@ -1,23 +1,29 @@
 //! FR-005: the Cargo workspace has exactly the expected members. Removing one from the root `members` list fails
-//! this test. WP07 added the stub crate (now `studio-stub`) to the expected set.
+//! this test. WP07 added the stub crate (now `studio-stub`) to the expected set. Moved here from `studio-core`'s
+//! tests with the workspace check crate itself added to the set (Studio #27, FR-018).
 
 use std::collections::BTreeSet;
 use std::process::Command;
 
-const EXPECTED: [&str; 4] = [
+const EXPECTED: [&str; 5] = [
     "studio-core",
     "studio-dashboard",
     "studio-desktop",
     "studio-stub",
+    "studio-workspace-check",
 ];
 
 /// Where each member lives, relative to the workspace root. The dashboard crate is `apps/dashboard/server`, so the
 /// app root `apps/dashboard/` stays free for the web frontend of #21 (CODE-BOUNDARY-007).
-const MANIFESTS: [(&str, &str); 4] = [
+const MANIFESTS: [(&str, &str); 5] = [
     ("studio-core", "crates/studio-core/Cargo.toml"),
     ("studio-dashboard", "apps/dashboard/server/Cargo.toml"),
     ("studio-desktop", "apps/desktop/src-tauri/Cargo.toml"),
     ("studio-stub", "crates/studio-stub/Cargo.toml"),
+    (
+        "studio-workspace-check",
+        "crates/studio-workspace-check/Cargo.toml",
+    ),
 ];
 
 /// `cargo metadata --no-deps` for the workspace that contains this crate, as raw JSON text.

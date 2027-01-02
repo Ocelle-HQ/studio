@@ -1,0 +1,93 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:5c010c434731ab273584ed3eb830e0b06573a0d1a1ec47624e20a5dfa516030e",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 2,
+      "title": "The plan cites operator 'design calls 1-4' and 'call 1', which no artifact defines and which clash with the spec's Q1-Q4",
+      "evidence": [
+        "plan.md:5-6 § header: \"spec gate approved by the operator on 2026-12-22, design calls 1–4 confirmed\"",
+        "plan.md:75 § Constitution Check, row IV: \"About, the link confirmation and the folder-missing message are OS dialogs (operator spec gate, call 1)\"",
+        "spec.md:14-16 § Input: the operator answers are numbered Q1-Q4, and \"Q1 (FR-012) A, retry is a native menu item only\", not the OS-dialog decision",
+        "approvals.md:7: \"design calls 1-4 confirmed (native OS dialogs, no new webview surface)\" with no list of the calls",
+        "probe: grep -rn -i 'design call\\|call 1' specs/016-desktop-host triage/016-desktop-host-tauri.md finds only plan.md:6, plan.md:75 and approvals.md:7; spec.md, research.md and reviews/spec/check-*.md never define the calls"
+      ],
+      "claim": "The plan's constitution check grounds principle IV (no Studio UI, story or baseline) on an operator decision called 'call 1'. No committed artifact says what calls 1-4 were. The only operator answers the spec numbers are Q1-Q4, and Q1 is about the Retry menu item. A public reader or a later reviewer cannot trace the decision, and is likely to read 'call 1' as Q1. That is inaccurate wording on an acceptance-relevant point (constitution VIII, evidence recorded in the repository).",
+      "remedies": [
+        "In plan.md, replace 'design calls 1–4' and 'call 1' with references a reader can resolve: cite FR-013/FR-014 for the OS dialogs and the approvals.md row for the approval, or list calls 1-4 once in plan.md (or spec.md Input) and keep that numbering apart from Q1-Q4."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "Fork F1 option A says 'the mission's feature gate waits', a gate the workflow does not define",
+      "evidence": [
+        "plan.md:182-183 § Forks, F1-A: \"Implement phases 1–4 now; phases 5–6 start only when the Ocelle migration (#9–#14) lets `mission-ui` build. The mission's feature gate waits for them.\"",
+        "docs/development-workflow.md:36 names the end steps as \"Landing. `/ocelle-land` runs the landing pass. The operator merges.\"; probe: grep -n -i 'feature gate' docs/development-workflow.md has no match"
+      ],
+      "claim": "F1 is a blocking fork the operator decides at the plan gate. Option A's consequence is stated through an undefined term. The reader cannot tell whether the landing pass, the PR merge or a CI gate waits on #9-#14, or whether phases 1-4 may merge before that. Options A and C differ mainly on this point, so the vague wording weakens the operator's decision. The repository's canonical term is also 'mission', not 'feature' (README.md:487, terminology scan).",
+      "remedies": [
+        "Reword F1-A to name the step that waits, for example: 'The mission's pull request is not landed (no landing pass, no merge) until phases 5-6 are done', or say which gate or approval stays open."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 1,
+      "title": "The spec cites 'research 025 §7' for unsigned service binaries, which §7 does not say, and never gives the path",
+      "evidence": [
+        "spec.md:90-91 § US2 Why this priority: \"The pinned service release ships unsigned binaries and none for macOS x64 (research 025 §7)\"; spec.md:537 also cites \"research 025 §7\"",
+        "docs/research/025-phase-4-upstream-status.md:126-154 (§7) supports 'no macOS x64 build' (line 133) but has no statement about signing; probe: grep -n -i 'unsigned\\|signed\\|notariz\\|quarantin' docs/research/025-phase-4-upstream-status.md has no match",
+        "research.md uses R1-R17 as its own 'research' numbering (for example plan.md:7 \"research R9, R10\"), so a bare 'research 025' is easy to misread"
+      ],
+      "claim": "The spec attributes a fact to a source that does not contain it. 'Unsigned' only appears in the triage's paraphrase (triage/016-desktop-host-tauri.md:73). The bare 'research 025' label also has no path, and it sits next to the feature's own research.md numbering. Readers cannot check the citation, and the cited text does not back the claim.",
+      "remedies": [
+        "Cite `docs/research/025-phase-4-upstream-status.md` §7 by path for the macOS x64 fact only. Support 'unsigned' with a source that says it (for example the upstream release assets or the `.sha256`-only verification in §7's table at line 148), or soften it to 'binaries with no signature or attestation found'."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "'19 files under packages/mission-ui/src/elements' is wrong: 16 element files and 3 outside elements import @spec-kitty/*",
+      "evidence": [
+        "research.md:18 § R2: \"19 files under `packages/mission-ui/src/elements` import `@spec-kitty/elements` or `@spec-kitty/styles/*?inline`\"; plan.md:27: \"19 `mission-ui` element files still import `@spec-kitty/*`\"",
+        "probe at efdc595: `grep -rl \"@spec-kitty/\" packages/mission-ui/src/elements | wc -l` -> 16; `grep -rl \"@spec-kitty/\" packages/mission-ui/src | wc -l` -> 19; the other three are packages/mission-ui/src/library-sheets.ts, src/progress-sheet.ts and src/story-support/shell-frame.ts"
+      ],
+      "claim": "The count and the location do not match the repository. The blocking fork F1 rests on this finding. The three files outside `elements/` matter for option B (the alias stand-in has to cover them too).",
+      "remedies": [
+        "Write '19 files under `packages/mission-ui/src` (16 element files under `src/elements` plus `library-sheets.ts`, `progress-sheet.ts` and `story-support/shell-frame.ts`)' in research.md R2, and correct plan.md:27 to match."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "'All need Rust ≤ 1.94' reads as a maximum Rust version, which contradicts the 1.98.1 toolchain",
+      "evidence": [
+        "research.md:56 § R4: \"All need Rust ≤ 1.94; the toolchain is 1.98.1.\"",
+        "rust-toolchain.toml: channel = \"1.98.1\""
+      ],
+      "claim": "Read literally, the sentence says the pinned crates require a Rust no newer than 1.94, so the 1.98.1 toolchain would be unsupported. The intended meaning is presumably that each crate's minimum supported Rust version is at most 1.94. A reviewer checking pins could take the wrong meaning.",
+      "remedies": [
+        "Reword to 'Each declares a minimum Rust version (rust-version) of 1.94 or lower, so the 1.98.1 toolchain builds them all.'"
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-006",
+      "severity": 1,
+      "title": "spec.md and plan.md name a private agent session id as provenance, which public readers cannot resolve",
+      "evidence": [
+        "spec.md:14-15 § Input: \"relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck\"",
+        "plan.md:6 § header: \"relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck\"",
+        "approvals.md:7 already records the same relay in the operator-decision row written by tooling/speckit/bin/record-gate.sh (approvals.md:3)"
+      ],
+      "claim": "The id only identifies a private agent session that a reader of this public repository cannot open, so in the spec and plan prose it is a private reference that adds nothing checkable. The provenance of operator answers already has its place in approvals.md, which the gate tooling writes. Copying the id into design prose spreads it into artifacts that later missions reuse and quote.",
+      "remedies": [
+        "In spec.md Input and plan.md header, replace 'relayed by orchestrator session_…' with a pointer to the approvals.md row (for example '(approvals.md, spec gate 2026-12-22)') and keep the session id only in approvals.md."
+      ]
+    }
+  ]
+}

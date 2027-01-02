@@ -1,0 +1,53 @@
+# T113 red evidence: cargo test -p studio-workspace-check --test cross_target --frozen at 4d1d9616d2c800786c53cee490ffabf0b875c4e0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running tests/cross_target.rs (target/debug/deps/cross_target-7ec02cb337c8b251)
+
+running 2 tests
+test studio_core_library_checks_for_apple_silicon ... FAILED
+test studio_core_library_checks_for_windows ... FAILED
+
+failures:
+
+---- studio_core_library_checks_for_apple_silicon stdout ----
+
+thread 'studio_core_library_checks_for_apple_silicon' (30649) panicked at crates/studio-workspace-check/tests/cross_target.rs:35:5:
+studio-core's library does not check for aarch64-apple-darwin with -D warnings:
+    Blocking waiting for file lock on package cache
+    Checking studio-core v0.0.0 (<repo>/crates/studio-core)
+error[E0599]: no method named `pgid` found for mutable reference `&mut ChildGuard` in the current scope
+   --> crates/studio-core/src/supervisor/mod.rs:704:26
+    |
+704 |         let pgid = guard.pgid();
+    |                          ^^^^ private field, not a method
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `studio-core` (lib) due to 1 previous error
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- studio_core_library_checks_for_windows stdout ----
+
+thread 'studio_core_library_checks_for_windows' (30650) panicked at crates/studio-workspace-check/tests/cross_target.rs:35:5:
+studio-core's library does not check for x86_64-pc-windows-msvc with -D warnings:
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Checking studio-core v0.0.0 (<repo>/crates/studio-core)
+error[E0599]: no method named `pgid` found for mutable reference `&mut ChildGuard` in the current scope
+   --> crates/studio-core/src/supervisor/mod.rs:704:26
+    |
+704 |         let pgid = guard.pgid();
+    |                          ^^^^ private field, not a method
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `studio-core` (lib) due to 1 previous error
+
+
+
+failures:
+    studio_core_library_checks_for_apple_silicon
+    studio_core_library_checks_for_windows
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+
+error: test failed, to rerun pass `-p studio-workspace-check --test cross_target`
+# cargo exit: 101

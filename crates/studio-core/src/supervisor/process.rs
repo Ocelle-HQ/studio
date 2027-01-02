@@ -17,6 +17,17 @@
 //!    exists (`ESRCH` when it does not). It is harmless even if the id were reused.
 //!
 //! A pgid of 0 or 1 is never signalled, so `kill(-1, ..)` (every process we may signal) is impossible.
+//!
+//! # Windows (Studio #20, FR-016)
+//!
+//! There are no process groups and no signals. The service is created suspended (`CREATE_SUSPENDED`), assigned to a
+//! new Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, and only then is its main thread resumed, so no process
+//! it starts can escape the job. The job handle is owned by the [`ChildGuard`]: dropping the guard closes it, and the
+//! OS ends the whole tree. `stop()` terminates the job, then waits for the leader; `finish()` terminates the job; the
+//! "group still exists" probe reads the job's active-process count. A service that cannot be placed in a job is
+//! killed before it runs a single instruction, and the launch fails.
+//!
+//! Which of these actions run when is one pure decision table, [`reap_actions`], tested on every OS.
 
 use std::ffi::OsString;
 use std::io;
@@ -90,6 +101,9 @@ pub fn build_command(spec: &LaunchSpec) -> Command {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
+    // Suspended until the guard has placed it in its Job Object (see the module documentation).
+    #[cfg(windows)]
+    command.creation_flags(windows_sys::Win32::System::Threading::CREATE_SUSPENDED);
     #[cfg(unix)]
     {
         // SAFETY: the closure runs in the forked child before exec. It makes only the three calls below, which are
@@ -161,12 +175,16 @@ mod sys {
         Ok(())
     }
 
+    /// Windows probes its Job Object instead.
+    #[cfg(not(windows))]
     pub fn group_exists(_pgid: i32) -> bool {
         false
     }
 }
 
-/// Whether the group has a member that is not a zombie (Linux), else what `kill(-pgid, 0)` says.
+/// Whether the group has a member that is not a zombie (Linux), else what `kill(-pgid, 0)` says. Windows reads its
+/// Job Object instead ([`ChildGuard::group_alive`]).
+#[cfg(not(windows))]
 fn group_alive(pgid: i32) -> bool {
     if !sys::group_exists(pgid) {
         return false;
@@ -177,6 +195,211 @@ fn group_alive(pgid: i32) -> bool {
         return members.iter().any(|(_, state)| *state != 'Z');
     }
     true
+}
+
+/// The operating systems whose stop and reap actions differ (Studio #20, FR-016).
+#[doc(hidden)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OsKind {
+    Linux,
+    MacOs,
+    Windows,
+}
+
+/// What the stop sequence and the reap after the leader's exit do, named after the decision table's actions.
+#[doc(hidden)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReapActions {
+    /// Unix: SIGTERM to the process group, the grace period, then SIGKILL to the group if the leader still runs.
+    pub signal_group: bool,
+    /// Windows: terminate the service's Job Object, which ends every process in it.
+    pub terminate_job: bool,
+    /// Wait, bounded, for the leader to exit and reap it.
+    pub wait_leader: bool,
+    /// Unix: the one SIGKILL to the group right after the leader was reaped.
+    pub kill_group_after_reap: bool,
+    /// Probe until the group is gone, bounded by the grace period.
+    pub probe_group: bool,
+}
+
+/// The stop/finish decision table: the actions for `os` given whether the leader has exited and whether its group
+/// (Unix: process group; Windows: Job Object) still has a live member. Pure.
+///
+/// | OS | leader | actions |
+/// |---|---|---|
+/// | Linux, macOS | running | `signal_group`, `wait_leader` |
+/// | Linux, macOS | exited (reaped) | `kill_group_after_reap` |
+/// | Windows | running | `terminate_job`, `wait_leader` |
+/// | Windows | exited | `terminate_job` |
+///
+/// and in every row `probe_group` exactly when the group is alive. The once-only rule of the post-reap SIGKILL is the
+/// guard's own state, not part of the table.
+#[doc(hidden)]
+pub fn reap_actions(os: OsKind, leader_exited: bool, group_alive: bool) -> ReapActions {
+    let unix = matches!(os, OsKind::Linux | OsKind::MacOs);
+    ReapActions {
+        signal_group: unix && !leader_exited,
+        terminate_job: os == OsKind::Windows,
+        wait_leader: !leader_exited,
+        kill_group_after_reap: unix && leader_exited,
+        probe_group: group_alive,
+    }
+}
+
+/// The OS this build runs on, for [`reap_actions`]. Other Unix systems follow the Linux row.
+const OS: OsKind = if cfg!(windows) {
+    OsKind::Windows
+} else if cfg!(target_os = "macos") {
+    OsKind::MacOs
+} else {
+    OsKind::Linux
+};
+
+/// The Job Object of a Windows service (see the module documentation).
+#[cfg(windows)]
+mod job {
+    use std::io;
+    use std::mem::{size_of, zeroed};
+    use std::ptr::{null, null_mut};
+
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Thread32First, Thread32Next, TH32CS_SNAPTHREAD, THREADENTRY32,
+    };
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation,
+        JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
+        TerminateJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+    use windows_sys::Win32::System::Threading::{OpenThread, ResumeThread, THREAD_SUSPEND_RESUME};
+
+    /// The exit code every process of a terminated job gets.
+    const TERMINATED: u32 = 1;
+
+    /// A handle closed on drop.
+    struct Owned(HANDLE);
+
+    impl Drop for Owned {
+        fn drop(&mut self) {
+            // SAFETY: the handle was returned open by the OS and is closed exactly once, here.
+            unsafe { CloseHandle(self.0) };
+        }
+    }
+
+    /// The service's Job Object. Dropping it closes the handle; `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` then ends every
+    /// process in the job.
+    pub struct Job(Owned);
+
+    // SAFETY: a job handle is a kernel object reference, usable from any thread; `Job` only passes it to thread-safe
+    // Win32 calls.
+    unsafe impl Send for Job {}
+    // SAFETY: as above; every method takes `&self` and makes one self-contained Win32 call.
+    unsafe impl Sync for Job {}
+
+    impl Job {
+        /// Creates the job, assigns the suspended process `pid` (handle `process`) to it, then resumes the process's
+        /// threads. On an error the process has not run, and the caller kills it.
+        pub fn contain(process: HANDLE, pid: u32) -> io::Result<Job> {
+            // SAFETY: no security attributes and no name: an anonymous job with the default descriptor.
+            let handle = unsafe { CreateJobObjectW(null(), null()) };
+            if handle.is_null() {
+                return Err(io::Error::last_os_error());
+            }
+            let job = Job(Owned(handle));
+            // SAFETY: plain-old-data structure; zero is its documented "no limit" value.
+            let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { zeroed() };
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            // SAFETY: the pointer and the length describe `limits`, which outlives the call.
+            let set = unsafe {
+                SetInformationJobObject(
+                    job.0 .0,
+                    JobObjectExtendedLimitInformation,
+                    (&raw const limits).cast(),
+                    size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                )
+            };
+            if set == 0 {
+                return Err(io::Error::last_os_error());
+            }
+            // SAFETY: both handles are open: the job above, the process owned by the caller's `Child`.
+            if unsafe { AssignProcessToJobObject(job.0 .0, process) } == 0 {
+                return Err(io::Error::last_os_error());
+            }
+            resume_threads(pid)?;
+            Ok(job)
+        }
+
+        /// Ends every process in the job.
+        pub fn terminate(&self) -> io::Result<()> {
+            // SAFETY: the job handle is open for as long as `self` lives.
+            if unsafe { TerminateJobObject(self.0 .0, TERMINATED) } == 0 {
+                Err(io::Error::last_os_error())
+            } else {
+                Ok(())
+            }
+        }
+
+        /// The number of processes still running in the job.
+        pub fn active_processes(&self) -> io::Result<u32> {
+            // SAFETY: plain-old-data structure, filled in by the call below.
+            let mut info: JOBOBJECT_BASIC_ACCOUNTING_INFORMATION = unsafe { zeroed() };
+            // SAFETY: the pointer and the length describe `info`, which outlives the call; no length is returned.
+            let queried = unsafe {
+                QueryInformationJobObject(
+                    self.0 .0,
+                    JobObjectBasicAccountingInformation,
+                    (&raw mut info).cast(),
+                    size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>() as u32,
+                    null_mut(),
+                )
+            };
+            if queried == 0 {
+                Err(io::Error::last_os_error())
+            } else {
+                Ok(info.ActiveProcesses)
+            }
+        }
+    }
+
+    /// Resumes every thread of process `pid`, found through a thread snapshot. A process created suspended has one.
+    fn resume_threads(pid: u32) -> io::Result<()> {
+        // SAFETY: a snapshot of every thread in the system; the process id is ignored for threads.
+        let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
+        if snapshot == INVALID_HANDLE_VALUE || snapshot.is_null() {
+            return Err(io::Error::last_os_error());
+        }
+        let snapshot = Owned(snapshot);
+        // SAFETY: plain-old-data structure; `dwSize` is set as the API requires.
+        let mut entry: THREADENTRY32 = unsafe { zeroed() };
+        entry.dwSize = size_of::<THREADENTRY32>() as u32;
+        let mut resumed = 0usize;
+        // SAFETY: the snapshot is open and `entry` is a valid, sized THREADENTRY32.
+        let mut more = unsafe { Thread32First(snapshot.0, &raw mut entry) } != 0;
+        while more {
+            if entry.th32OwnerProcessID == pid {
+                // SAFETY: opens the thread by id with the one right `ResumeThread` needs.
+                let thread = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32ThreadID) };
+                if thread.is_null() {
+                    return Err(io::Error::last_os_error());
+                }
+                let thread = Owned(thread);
+                // SAFETY: the thread handle is open and has THREAD_SUSPEND_RESUME.
+                if unsafe { ResumeThread(thread.0) } == u32::MAX {
+                    return Err(io::Error::last_os_error());
+                }
+                resumed += 1;
+            }
+            // SAFETY: as for `Thread32First`.
+            more = unsafe { Thread32Next(snapshot.0, &raw mut entry) } != 0;
+        }
+        if resumed == 0 {
+            return Err(io::Error::other(
+                "the suspended service has no thread to resume",
+            ));
+        }
+        Ok(())
+    }
 }
 
 const DRAIN_JOIN: Duration = Duration::from_millis(500);
@@ -190,6 +413,9 @@ pub struct ChildGuard {
     reaped: bool,
     post_reap_kill_sent: bool,
     drains: Vec<JoinHandle<()>>,
+    /// Windows: the service's Job Object; dropping the guard closes it and the OS ends the tree.
+    #[cfg(windows)]
+    job: Option<job::Job>,
 }
 
 fn drain(
@@ -227,10 +453,40 @@ impl ChildGuard {
             reaped: false,
             post_reap_kill_sent: false,
             drains,
+            #[cfg(windows)]
+            job: None,
         }
     }
 
-    #[cfg(target_os = "linux")]
+    /// The guard of a freshly launched service. On Windows it first places the suspended service in its Job Object
+    /// and resumes it; if that fails, the service is killed (it never ran) and the error is returned. Elsewhere it is
+    /// [`ChildGuard::new`].
+    pub fn contain(child: Child, ring: Arc<OutputRing>) -> io::Result<Self> {
+        #[cfg(windows)]
+        {
+            let contained = match (child.raw_handle(), child.id()) {
+                (Some(process), Some(pid)) => job::Job::contain(process, pid),
+                _ => Err(io::Error::other(
+                    "the service exited before it was placed in a job",
+                )),
+            };
+            // On an error `child` is dropped here; `kill_on_drop` terminates the suspended process.
+            let job = contained.map_err(|e| {
+                io::Error::new(
+                    e.kind(),
+                    format!("cannot place the service in a job object: {e}"),
+                )
+            })?;
+            let mut guard = Self::new(child, ring);
+            guard.job = Some(job);
+            Ok(guard)
+        }
+        #[cfg(not(windows))]
+        {
+            Ok(Self::new(child, ring))
+        }
+    }
+
     pub fn pgid(&self) -> i32 {
         self.pgid
     }
@@ -270,32 +526,78 @@ impl ChildGuard {
         }
     }
 
+    /// Windows: ends every process of the job; without a job, the leader.
+    fn terminate_job(&mut self) {
+        #[cfg(windows)]
+        {
+            let ended = self.job.as_ref().is_some_and(|job| job.terminate().is_ok());
+            if !ended && !self.reaped {
+                let _ = self.child.start_kill();
+            }
+        }
+    }
+
+    /// Whether the group still has a live member: Unix, the process group (see [`group_alive`]); Windows, the job's
+    /// active-process count (a count that cannot be read counts as alive, so the probe stays bounded by its deadline).
+    fn group_alive(&self) -> bool {
+        #[cfg(windows)]
+        {
+            self.job
+                .as_ref()
+                .is_some_and(|job| job.active_processes().map_or(true, |n| n > 0))
+        }
+        #[cfg(not(windows))]
+        {
+            group_alive(self.pgid)
+        }
+    }
+
     async fn wait_bounded(&mut self, limit: Duration) -> bool {
         matches!(tokio::time::timeout(limit, self.wait()).await, Ok(Ok(_)))
     }
 
     /// The full stop sequence: SIGTERM to the group, `grace`, SIGKILL to the group, then the post-reap SIGKILL and
     /// the probe (see the module documentation). Returns when the group is gone, or after the bounded probe.
+    ///
+    /// On Windows: terminate the job, then wait for the leader as above. The actions follow [`reap_actions`].
     pub async fn stop(&mut self, grace: Duration) {
-        if !self.reaped {
+        // The group's liveness does not change what stop() does before the reap; finish() probes it.
+        let actions = reap_actions(OS, self.reaped, false);
+        if actions.terminate_job {
+            self.terminate_job();
+        }
+        if actions.signal_group {
             self.signal_group(sys::TERM);
-            if !self.wait_bounded(grace).await {
+        }
+        if actions.wait_leader && !self.wait_bounded(grace).await {
+            if actions.signal_group {
                 self.signal_group(sys::KILL);
-                self.wait_bounded(KILL_WAIT).await;
             }
+            if actions.terminate_job {
+                self.terminate_job();
+            }
+            self.wait_bounded(KILL_WAIT).await;
         }
         self.finish(grace).await;
     }
 
     /// After the leader has been reaped (by `stop()` or because it exited): the one SIGKILL to the group, the probe
     /// until the group is gone (bounded by `grace`) and the end of the output drains.
+    ///
+    /// On Windows: terminate the job, then probe its active-process count. The actions follow [`reap_actions`].
     pub async fn finish(&mut self, grace: Duration) {
-        if self.reaped && !self.post_reap_kill_sent {
+        let actions = reap_actions(OS, self.reaped, false);
+        if actions.kill_group_after_reap && !self.post_reap_kill_sent {
             self.post_reap_kill_sent = true;
             let _ = sys::kill_group(self.pgid, sys::KILL);
         }
+        if actions.terminate_job {
+            self.terminate_job();
+        }
         let deadline = tokio::time::Instant::now() + grace;
-        while group_alive(self.pgid) && tokio::time::Instant::now() < deadline {
+        while reap_actions(OS, self.reaped, self.group_alive()).probe_group
+            && tokio::time::Instant::now() < deadline
+        {
             tokio::time::sleep(PROBE_STEP).await;
         }
         for drain in &mut self.drains {

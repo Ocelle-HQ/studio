@@ -13,12 +13,50 @@
 //! - [`Fixtures::with_selections`] picks a scenario per operation without request headers. The order is: the fixture
 //!   header, the example header, the start-up selection, then the route's default (or the stream).
 //!
+//! - A per-project scenario (Studio #20, research R8) is the file `studio-stub.scenario.json` in the fixtures
+//!   directory, read by [`Fixtures::load`] when it exists (see "Scenarios" below).
+//!
 //! Every fixture file is read once, by [`Fixtures::load`], before the router exists. No request value is ever
 //! used to build a filesystem path (F-38): handlers only look values up in memory.
+//!
+//! # Scenarios
+//!
+//! The core launches the service after `env_clear()` with only `--mission-status.project-root=<root>` and
+//! `--mission-status.port=<n>`, so the command-line selections cannot reach a stub it supervises. A test project
+//! therefore carries its scenario next to its fixture copy, in `<root>/.studio-stub/fixtures/studio-stub.scenario.json`:
+//!
+//! ```json
+//! {
+//!   "operations": {
+//!     "getProject": ["malformed-body", "default"],
+//!     "streamEvents": ["unknown-event"]
+//!   },
+//!   "pidAndChild": { "serveDelayMs": 5000 }
+//! }
+//! ```
+//!
+//! - `operations` maps an `operationId` to a sequence of steps, one per request: the n-th request to the operation
+//!   (every request that passed the guard counts) gets the n-th step, and every request after the end of the sequence
+//!   gets its last step. A selection header still wins over the step. The steps:
+//!   - `default`: the usual rules (the start-up selection, else the route's default or the replay of `changes.json`);
+//!   - `malformed-body` (reads): `200 application/json` with a body that is not JSON;
+//!   - `malformed-frame` (the stream): `200 text/event-stream` whose first frame is not UTF-8, then heartbeats;
+//!   - `malformed-data` (the stream): a `status-transition` frame whose data is not one JSON value, then heartbeats;
+//!   - `unknown-event` (the stream): a frame of the unknown kind `studio-stub-unknown`, then the usual replay.
+//! - `pidAndChild` (test-only; the stub is never in a release build, FR-019): before it listens, the stub writes its
+//!   pid to `stub.pid` in the fixtures directory and starts a child (itself, with the internal argument
+//!   [`PID_CHILD_FLAG`]) that writes its own pid to `child.pid` there and then sleeps until it is killed. Once both
+//!   files exist the stub waits `serveDelayMs` (default 0) and only then binds its port, so a connection is refused
+//!   until the delay ends and a host test can act while the core is still starting.
+//!
+//! A scenario that names an unknown operation, an unknown step or a step that does not fit the operation's kind is
+//! refused at load. The pid files are written whole (a temporary file, then a rename): one decimal number and a newline.
 
 use std::collections::BTreeMap;
 use std::convert::Infallible;
+use std::ffi::OsString;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -56,6 +94,24 @@ const REDACTED_HEADERS: [&str; 4] = [
     "set-cookie",
 ];
 const REDACTED: &str = "[redacted]";
+/// The per-project scenario file in the fixtures directory (Studio #20).
+pub const SCENARIO_FILE: &str = "studio-stub.scenario.json";
+/// The pid-and-child scenario's pid file of the stub itself, in the fixtures directory.
+pub const STUB_PID_FILE: &str = "stub.pid";
+/// The pid-and-child scenario's pid file of the child, in the fixtures directory.
+pub const CHILD_PID_FILE: &str = "child.pid";
+/// The internal argument that makes the binary the pid-and-child scenario's child: `--studio-stub-pid-child=<file>`.
+pub const PID_CHILD_FLAG: &str = "--studio-stub-pid-child=";
+/// How long the stub waits for its child's pid file.
+const CHILD_PID_WAIT: Duration = Duration::from_secs(5);
+/// A read body that is not JSON (`malformed-body`).
+const MALFORMED_BODY: &[u8] = b"{\"studio-stub\": \"malformed";
+/// A frame that is not UTF-8 (`malformed-frame`).
+const MALFORMED_FRAME: &[u8] = b"event: status-transition\ndata: \xff\xfe\n\n";
+/// A known event whose data is not one JSON value (`malformed-data`).
+const MALFORMED_DATA: &[u8] = b"event: status-transition\ndata: {\"studio-stub\":\n\n";
+/// An event of a kind the contract does not declare (`unknown-event`).
+const UNKNOWN_EVENT: &[u8] = b"event: studio-stub-unknown\ndata: {}\n\n";
 
 /// One `routes.json` entry (data-model RouteEntry).
 #[derive(Debug, Clone, Deserialize)]
@@ -102,7 +158,7 @@ struct Frame {
     unscoped: Bytes,
 }
 
-/// The four fixture files, parsed and checked once at start-up.
+/// The four fixture files, parsed and checked once at start-up, and the optional scenario.
 #[derive(Debug)]
 pub struct Fixtures {
     routes: Vec<Route>,
@@ -111,6 +167,63 @@ pub struct Fixtures {
     frames: Vec<Frame>,
     openapi: Option<Bytes>,
     selections: BTreeMap<String, Selection>,
+    /// Per operation, the scenario's steps, one per request.
+    sequences: BTreeMap<String, Vec<Step>>,
+    pid_and_child: Option<PidAndChild>,
+}
+
+/// One step of a scenario sequence (see the crate documentation, "Scenarios").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Step {
+    Default,
+    MalformedBody,
+    MalformedFrame,
+    MalformedData,
+    UnknownEvent,
+}
+
+impl Step {
+    fn parse(name: &str) -> Option<Step> {
+        Some(match name {
+            "default" => Step::Default,
+            "malformed-body" => Step::MalformedBody,
+            "malformed-frame" => Step::MalformedFrame,
+            "malformed-data" => Step::MalformedData,
+            "unknown-event" => Step::UnknownEvent,
+            _ => return None,
+        })
+    }
+
+    /// Whether the step can be served on a route of `kind` (`read` or `stream`).
+    fn fits(self, kind: &str) -> bool {
+        match self {
+            Step::Default => true,
+            Step::MalformedBody => kind == "read",
+            Step::MalformedFrame | Step::MalformedData | Step::UnknownEvent => kind == "stream",
+        }
+    }
+}
+
+/// The scenario file as written.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct ScenarioFile {
+    #[serde(default)]
+    operations: BTreeMap<String, Vec<String>>,
+    pid_and_child: Option<PidAndChildFile>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct PidAndChildFile {
+    #[serde(default)]
+    serve_delay_ms: u64,
+}
+
+/// The pid-and-child scenario: write both pid files, then wait `serve_delay` before listening.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PidAndChild {
+    pub serve_delay: Duration,
 }
 
 /// A start-up scenario choice for one operation: an `examples.json` entry or a `fixtures.json` entry.
@@ -121,7 +234,8 @@ pub enum Selection {
 }
 
 impl Fixtures {
-    /// Reads `mission-status.{routes,examples,fixtures,changes}.json` from `dir`. This is the only file access.
+    /// Reads `mission-status.{routes,examples,fixtures,changes}.json` from `dir`, and [`SCENARIO_FILE`] when it exists.
+    /// This is the only fixture file access.
     pub fn load(dir: &Path) -> Result<Self, String> {
         let read = |name: &str| -> Result<Value, String> {
             let path = dir.join(format!("mission-status.{name}.json"));
@@ -129,12 +243,61 @@ impl Fixtures {
                 std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
         };
-        Self::from_values(
+        let fixtures = Self::from_values(
             read("routes")?,
             read("examples")?,
             read("fixtures")?,
             read("changes")?,
-        )
+        )?;
+        let path = dir.join(SCENARIO_FILE);
+        match std::fs::read_to_string(&path) {
+            Ok(text) => {
+                let scenario =
+                    serde_json::from_str(&text).map_err(|e| format!("{SCENARIO_FILE}: {e}"))?;
+                fixtures.with_scenario(scenario)
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(fixtures),
+            Err(e) => Err(format!("{}: {e}", path.display())),
+        }
+    }
+
+    /// Applies a scenario (the contents of [`SCENARIO_FILE`]; see the crate documentation, "Scenarios"). Every
+    /// operation must exist, every sequence must be non-empty, and every step must fit its operation's kind.
+    pub fn with_scenario(mut self, scenario: Value) -> Result<Self, String> {
+        let scenario: ScenarioFile =
+            serde_json::from_value(scenario).map_err(|e| format!("{SCENARIO_FILE}: {e}"))?;
+        for (operation, names) in scenario.operations {
+            let route = self
+                .routes
+                .iter()
+                .find(|r| r.operation_id == operation)
+                .ok_or_else(|| format!("{SCENARIO_FILE}: unknown operation {operation}"))?;
+            if names.is_empty() {
+                return Err(format!("{SCENARIO_FILE}: {operation}: an empty sequence"));
+            }
+            let mut steps = Vec::with_capacity(names.len());
+            for name in &names {
+                let step = Step::parse(name)
+                    .ok_or_else(|| format!("{SCENARIO_FILE}: {operation}: unknown step {name}"))?;
+                if !step.fits(&route.kind) {
+                    return Err(format!(
+                        "{SCENARIO_FILE}: {operation}: step {name} does not fit a {} operation",
+                        route.kind
+                    ));
+                }
+                steps.push(step);
+            }
+            self.sequences.insert(operation, steps);
+        }
+        self.pid_and_child = scenario.pid_and_child.map(|p| PidAndChild {
+            serve_delay: Duration::from_millis(p.serve_delay_ms),
+        });
+        Ok(self)
+    }
+
+    /// The scenario's pid-and-child part, when it has one.
+    pub fn pid_and_child(&self) -> Option<&PidAndChild> {
+        self.pid_and_child.as_ref()
     }
 
     /// Builds the fixtures from already-parsed file contents (tests use this for synthetic variants).
@@ -202,6 +365,8 @@ impl Fixtures {
             frames,
             openapi: None,
             selections: BTreeMap::new(),
+            sequences: BTreeMap::new(),
+            pid_and_child: None,
         })
     }
 
@@ -294,12 +459,15 @@ struct Stub {
     hosts: [String; 2],
     origins: [String; 2],
     last_request: Mutex<Option<Value>>,
+    /// Per route, the number of requests that reached it (for the scenario sequences).
+    requests: Vec<AtomicUsize>,
 }
 
 /// The whole stub as an axum router: one route per `routes.json` entry, the test-support route, and the guard
 /// layer over all of them (the fallback included).
 pub fn app(fixtures: Fixtures, options: Options) -> Router {
     let port = options.port;
+    let fixtures_len = fixtures.routes.len();
     let stub = Arc::new(Stub {
         fixtures,
         heartbeat: options.heartbeat,
@@ -310,6 +478,7 @@ pub fn app(fixtures: Fixtures, options: Options) -> Router {
             format!("http://localhost:{port}"),
         ],
         last_request: Mutex::new(None),
+        requests: (0..fixtures_len).map(|_| AtomicUsize::new(0)).collect(),
     });
     let mut router = Router::new();
     for (index, route) in stub.fixtures.routes.iter().enumerate() {
@@ -466,6 +635,7 @@ fn body(status: StatusCode, content_type: &'static str, value: &Value) -> Respon
 /// The selection rule shared by reads and the events route (stub-http.md "Reads", R2-06, R3-02, A5, A23).
 fn serve(stub: &Stub, index: usize, headers: &HeaderMap, query: Option<&str>) -> Response {
     let route = &stub.fixtures.routes[index];
+    let step = next_step(stub, index);
     let header = |name: &str| {
         headers
             .get(name)
@@ -481,6 +651,11 @@ fn serve(stub: &Stub, index: usize, headers: &HeaderMap, query: Option<&str>) ->
             Some(entry) => entry,
             None => return body(StatusCode::NOT_FOUND, JSON, &json!({"code": "no-example"})),
         }
+    } else if step == Step::MalformedBody {
+        return (StatusCode::OK, [(CONTENT_TYPE, JSON)], MALFORMED_BODY).into_response();
+    } else if let Some(lead) = stream_lead(step) {
+        let scoped = mission_scoped(query);
+        return stream(stub, scoped, lead);
     } else if let Some(entry) =
         stub.fixtures
             .selections
@@ -501,7 +676,7 @@ fn serve(stub: &Stub, index: usize, headers: &HeaderMap, query: Option<&str>) ->
         } else {
             0
         };
-        return stream(stub, scoped, from);
+        return stream(stub, scoped, Lead::Replay { from });
     } else {
         match route
             .default_example
@@ -521,6 +696,41 @@ fn serve(stub: &Stub, index: usize, headers: &HeaderMap, query: Option<&str>) ->
             let mismatch = json!({"code": "schema-mismatch", "schema": selected.schema, "operationId": route.operation_id});
             body(StatusCode::BAD_REQUEST, JSON, &mismatch)
         }
+    }
+}
+
+/// The scenario step of this request to route `index`: the n-th request gets the n-th step, and every request after
+/// the end of the sequence the last one. `Default` when the operation has no sequence.
+fn next_step(stub: &Stub, index: usize) -> Step {
+    let route = &stub.fixtures.routes[index];
+    let Some(steps) = stub.fixtures.sequences.get(&route.operation_id) else {
+        return Step::Default;
+    };
+    let n = stub.requests[index].fetch_add(1, Ordering::SeqCst);
+    steps
+        .get(n)
+        .or_else(|| steps.last())
+        .copied()
+        .unwrap_or(Step::Default)
+}
+
+/// What a stream sends before its heartbeats.
+enum Lead {
+    /// `changes.json` from item `from`.
+    Replay { from: usize },
+    /// One scenario frame, then the replay from the start.
+    FrameThenReplay(&'static [u8]),
+    /// One scenario frame only.
+    Frame(&'static [u8]),
+}
+
+/// The lead of a stream scenario step; `None` for the other steps.
+fn stream_lead(step: Step) -> Option<Lead> {
+    match step {
+        Step::MalformedFrame => Some(Lead::Frame(MALFORMED_FRAME)),
+        Step::MalformedData => Some(Lead::Frame(MALFORMED_DATA)),
+        Step::UnknownEvent => Some(Lead::FrameThenReplay(UNKNOWN_EVENT)),
+        Step::Default | Step::MalformedBody => None,
     }
 }
 
@@ -600,15 +810,21 @@ fn resume_index(frames: &[Frame], cursor: Option<&str>) -> usize {
     }
 }
 
-/// `200 text/event-stream`: every change after its scaled delay, then a heartbeat every interval until the client
-/// goes away (the send fails once the body is dropped).
-fn stream(stub: &Stub, scoped: bool, from: usize) -> Response {
+/// `200 text/event-stream`: the lead (a scenario frame, the changes after their scaled delays, or both), then a
+/// heartbeat every interval until the client goes away (the send fails once the body is dropped).
+fn stream(stub: &Stub, scoped: bool, lead: Lead) -> Response {
     let (mut tx, rx) = Channel::<Bytes, Infallible>::new(8);
-    let frames: Vec<(Duration, Bytes)> = stub
+    let (first, from) = match lead {
+        Lead::Replay { from } => (None, Some(from)),
+        Lead::FrameThenReplay(frame) => (Some(frame), Some(0)),
+        Lead::Frame(frame) => (Some(frame), None),
+    };
+    let first = first.map(|frame| (Duration::ZERO, Bytes::from_static(frame)));
+    let replay = stub
         .fixtures
         .frames
         .iter()
-        .skip(from)
+        .skip(from.unwrap_or(usize::MAX))
         .map(|f| {
             // `Fixtures::check_time_scale` rejects a scale that overflows; an unchecked caller waits "forever".
             let delay = scaled_delay(f.delay_ms, stub.time_scale).unwrap_or(Duration::MAX);
@@ -620,8 +836,8 @@ fn stream(stub: &Stub, scoped: bool, from: usize) -> Response {
                     f.unscoped.clone()
                 },
             )
-        })
-        .collect();
+        });
+    let frames: Vec<(Duration, Bytes)> = first.into_iter().chain(replay).collect();
     let heartbeat = stub.heartbeat;
     tokio::spawn(async move {
         for (delay, frame) in frames {
@@ -718,6 +934,76 @@ async fn last_request(State(stub): State<Arc<Stub>>) -> Response {
     match last {
         Some(entry) => body(StatusCode::OK, JSON, &entry),
         None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+// ---- The pid-and-child scenario (portable: std processes and files, Tokio's timer) -------------------------------
+
+/// Writes `pid` and a newline to `path` whole: a temporary file next to it, then a rename.
+pub fn write_pid_file(path: &Path, pid: u32) -> std::io::Result<()> {
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(".tmp");
+    std::fs::write(&temporary, format!("{pid}\n"))?;
+    std::fs::rename(&temporary, path)
+}
+
+/// The pid in `path`, when the file holds one whole.
+fn read_pid_file(path: &Path) -> Option<u32> {
+    std::fs::read_to_string(path).ok()?.trim_end().parse().ok()
+}
+
+/// The stub's half of the pid-and-child scenario: writes its own pid to [`STUB_PID_FILE`] in `dir`, starts `exe`
+/// as the child with [`PID_CHILD_FLAG`] naming [`CHILD_PID_FILE`] in `dir`, and returns once the child has written
+/// its own pid there (at most 5 s; otherwise the child is killed and an error returned). The child is returned and
+/// never waited for: it lives until something ends the process tree. Errors name no path.
+pub async fn start_pid_and_child(dir: &Path, exe: &Path) -> Result<std::process::Child, String> {
+    let child_file = dir.join(CHILD_PID_FILE);
+    // A pid file from an earlier run must not be taken for this child's.
+    match std::fs::remove_file(&child_file) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            return Err(format!("{CHILD_PID_FILE}: {}", e.kind()))
+        }
+        _ => {}
+    }
+    write_pid_file(&dir.join(STUB_PID_FILE), std::process::id())
+        .map_err(|e| format!("{STUB_PID_FILE}: {}", e.kind()))?;
+    let mut flag = OsString::from(PID_CHILD_FLAG);
+    flag.push(child_file.as_os_str());
+    let mut child = std::process::Command::new(exe)
+        .arg(flag)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| format!("cannot start the pid child: {}", e.kind()))?;
+    let deadline = Instant::now() + CHILD_PID_WAIT;
+    loop {
+        if read_pid_file(&child_file) == Some(child.id()) {
+            return Ok(child);
+        }
+        let failure = match child.try_wait() {
+            Ok(Some(status)) => Some(format!("the pid child exited: {status}")),
+            Err(e) => Some(format!("the pid child: {}", e.kind())),
+            Ok(None) if Instant::now() >= deadline => Some(format!(
+                "the pid child wrote no {CHILD_PID_FILE} within {CHILD_PID_WAIT:?}"
+            )),
+            Ok(None) => None,
+        };
+        if let Some(failure) = failure {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(failure);
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+/// The child's half of the pid-and-child scenario: writes its own pid to `pid_file`, then sleeps until it is killed.
+/// Returns only on an error.
+pub fn run_pid_child(pid_file: &Path) -> std::io::Result<Infallible> {
+    write_pid_file(pid_file, std::process::id())?;
+    loop {
+        std::thread::sleep(Duration::from_secs(3600));
     }
 }
 

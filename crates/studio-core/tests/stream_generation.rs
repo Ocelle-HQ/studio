@@ -1,5 +1,6 @@
 //! FR-004 (Studio #31, User Story 4): a change stream reports the endpoint and the service generation it was opened
 //! against, live or ended at once, so a host can compare it with `CoreStatus::generation` after a restart.
+#![cfg(unix)]
 
 mod common;
 

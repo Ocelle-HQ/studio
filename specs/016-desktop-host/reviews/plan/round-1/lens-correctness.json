@@ -1,0 +1,234 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:5c010c434731ab273584ed3eb830e0b06573a0d1a1ec47624e20a5dfa516030e",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "default-members includes the desktop crate, contradicting the FR-020 option the plan chose",
+      "evidence": [
+        "research.md:30 R3 Decision: \"`default-members` without the desktop, plus a separate `desktop` gate.\"",
+        "research.md:198-199 R14: \"`default-members = [\"crates/studio-core\", \"apps/desktop/src-tauri\", \"apps/dashboard/server\"]`: `cargo build --release` builds the shipping crates\"",
+        "spec.md FR-019: \"The root `Cargo.toml` MUST declare `default-members` that agree with FR-020\"; FR-020 option: \"`default-members` without the desktop plus a separate desktop gate\"",
+        "quickstart.md §1: `cargo build --release --frozen && ls target/release` is run with no `pnpm ... build` first; once phase 3 lands, `tauri::generate_context!` needs the built `frontendDist`, so with the desktop in default-members this command fails without a frontend build (and webkit2gtk headers)"
+      ],
+      "claim": "R3 and R14 name opposite default-members sets. With the desktop crate as a default member, a plain `cargo build --release`, `cargo build` or `cargo test` at the root compiles Tauri, which needs the built web entry and webkit2gtk. That breaks the quickstart §1 / SC-007 check and goes against the FR-020 option that R3 claims. The workspace-check test in R14 would also pin the wrong list.",
+      "remedies": [
+        "Make R14 match R3: `default-members = [\"crates/studio-core\", \"apps/dashboard/server\"]` (no desktop), state that the desktop binary ships only through the installer workflow and the `desktop` gate, and update the workspace-check assertion and quickstart §1 to match.",
+        "Keep the desktop in default-members, but then rewrite R3 as the FR-020 option it really is, and make quickstart §1 and SC-007 build the web entry first and install the Tauri packages."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "The native folder picker cannot be reached: the shell's \"open folder\" is its own webview dialog driven by listFolders('')",
+      "evidence": [
+        "spec.md FR-013: \"`listFolders` and a native folder picker for \\\"open folder\\\"\"; US3 scenario 4: \"When they pick a directory in the native folder dialog ... cancelling the dialog changes nothing\"; FR-023: `packages/mission-shell` unchanged",
+        "packages/mission-shell/src/controller/shell-controller.ts:446-449: `requestOpenProject` opens the shell's `sk-open-project-dialog` and calls `listFolders('', null)`; packages/mission-shell/src/core/host.ts:7-24: `ShellHost` has no member that could raise a native picker",
+        "contracts/ipc.md:16 defines `studio_pick_folder`, but neither the plan, the ipc contract nor data-model.md § NativeMenu (items: Retry, About, Licence, Notices, Third-party notices, Quit) names anything that calls it"
+      ],
+      "claim": "In the unchanged shell, \"open folder\" (`sk-request-open-project`) opens the shell's own dialog and browses through `host.listFolders`. No ShellHost member or planned native menu item invokes `studio_pick_folder`, so FR-013's native picker and US3 scenario 4 cannot be met as planned. An implementer would either leave the command dead or change the shell, which FR-023 forbids.",
+      "remedies": [
+        "Add an \"Open folder…\" item to the native menu (data-model § NativeMenu, menu-definition test) that calls `pick_folder` and then opens the project natively, and state that the shell's own dialog over `listFolders` is the in-webview path.",
+        "Amend FR-013 and US3 scenario 4 at the plan gate so that \"open folder\" is the shell's dialog over `listFolders`, and drop `studio_pick_folder` and `NativeUi::pick_folder`."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "listFolders plan omits the shell's start location (''), the parent entry and the valid-project flag",
+      "evidence": [
+        "kitty-specs/mission-shell-01M50D2J/contracts/intent-map.md:48: \"`host.listFolders('')` for the start location\"",
+        "packages/mission-ui/src/project-types.ts:25-35: `FolderKind = 'parent' | 'folder'`; `FolderEntry { name, location, kind, valid }` with `valid` \"The host's valid-project test\"",
+        "research.md:190 R13: \"`listFolders` uses `std::fs::read_dir`, directories only, sorted by name, unreadable entries skipped, an unreadable location fails\""
+      ],
+      "claim": "The shell's first call is `listFolders('')`. `read_dir(\"\")` fails, so as planned the open-project dialog would always open in its error view. R13 also never sets `valid` (the Spec Kitty project test the dialog relies on) and never emits a `kind: 'parent'` entry, so the dialog has no way up and cannot tell projects from plain folders.",
+      "remedies": [
+        "Extend R13 and contracts/ipc.md: '' resolves to a stated start location (for example the user's home directory, never logged), each listing starts with a `parent` entry unless at a root, `valid` is a named test (for example the presence of the Spec Kitty project marker), `name`/`location`/`kind`/`valid` are pinned in `folders-listing` fixtures, and vitest/Rust tests cover ''."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 3,
+      "title": "\"open ok\" cannot be observed with studio-core's API, so the one-resync-per-outage rule is unimplementable as written",
+      "evidence": [
+        "data-model.md:25: \"Reopening ──core Ready + open ok──▶ Open [send state 'connected' if it changed during the outage, then one resync]\"; research.md:123: \"the `resync` is sent once, on the first successful reopen after a loss\"",
+        "crates/kitty-core/src/sse.rs:526-527: \"Everything else, including a refused connection, is the first item of the returned stream\"; sse.rs:534-575: `open` returns `ChangeStream` both for a live 200 event stream and for `ChangeStream::ended(terminal)`; the only public method is `next()` (sse.rs:383)",
+        "contracts/rust-api.md: \"Unchanged: `Core`, ...\" (no liveness accessor added); 006's delta adds only `endpoint()` and `generation()` to `ChangeStream`"
+      ],
+      "claim": "`Core::open_stream` returns `Ok(ChangeStream)` even when the reopen failed or was refused; the result is only visible as the first `next()` item. If the task treats `Ok` as \"open ok\", it sends a `resync` on every failed attempt (one every 5 s against a service that answers the stream with an error), which breaks \"exactly one resync per outage\" and SC-010. If it waits for the first item, a quiet unscoped stream never gets its `resync`, and the shell never refetches the gap. Neither meets FR-024.",
+      "remedies": [
+        "Add a studio-core accessor (for example `ChangeStream::is_live(&self) -> bool`, true after a 200 event-stream head) to contracts/rust-api.md and phase 2, and define \"open ok\" as `is_live()` in R9 and data-model.md.",
+        "Define \"open ok\" in R9 as \"the first `next()` item is neither `Unavailable` nor `Refused`, or no item arrived within a stated short window\", and add a test for a quiet unscoped reopen and one for a reopen that fails repeatedly."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 3,
+      "title": "studio_stream_reset has no fence between pre-reset and post-reopen messages, so changes can be lost or repeated",
+      "evidence": [
+        "research.md:137-138 R9: \"the adapter calls `studio_stream_reset { id, cursor }` with the last cursor it delivered; the task closes the stream and reopens as for `MalformedData`\"",
+        "contracts/ipc.md:22 and § ChannelMessage: change messages carry no epoch or reopen counter; data-model.md:32: the native cursor is \"set from each delivered change\" (delivered = sent on the Channel)",
+        "spec.md FR-024: a test per outcome \"that fails if ... a change after the resume point is lost or repeated, or the `resync` is missing\""
+      ],
+      "claim": "Channel delivery is asynchronous. After the adapter rejects change N, the native task may already have sent N+1… and advanced its own cursor, or hit its own outage and sent a `resync` before the reset arrives. The plan does not say what the adapter does with messages between the reset call and the reopen, or how it can tell a `resync` caused by the reset from an earlier one. The adapter might deliver N+1 before the resync (repeating it after the reopen), or it might treat the earlier resync as the reset's resync and accept changes from a stream that resumed past N (losing them).",
+      "remedies": [
+        "Add a per-subscription `epoch` to change and resync messages (contracts/ipc.md, fixtures). `studio_stream_reset` returns or bumps the epoch, the adapter drops every message whose epoch is older, and the native task resumes from the cursor in the reset and never from its own. Add a lifecycle test that interleaves a reset with in-flight changes and with a concurrent outage."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "A deterministic malformed event makes the reopen-after-last-cursor rule loop, with a resync each time; the plan sets no backoff-reset rule",
+      "evidence": [
+        "research.md:120-124 R9: backoff \"250 ms, 500 ms, 1 s, 2 s, then 5 s steady, with no attempt cap\"; \"the `resync` is sent once, on the first successful reopen after a loss\"",
+        "data-model.md:21: `backoff_step` field, with no rule for when it resets; research.md:135: \"resume after the last cursor delivered\"",
+        "crates/kitty-core/src/sse.rs:444-445: undecodable data ends the stream with `MalformedData` at that frame"
+      ],
+      "claim": "A scoped stream resumes after the last cursor delivered, which is just before the bad event, so a service that serves the same malformed event at that position hits it again on every reopen. Each reopen succeeds before reaching the event, so each cycle is a new outage with a new `resync`. If `backoff_step` resets on a successful open, the shell refetches everything about every 250 ms indefinitely. The plan does not say whether the backoff resets or how the loop is bounded.",
+      "remedies": [
+        "State in R9 and data-model.md that `backoff_step` resets only after the reopened stream has delivered at least one change (or stayed live for a stated time), and add a lifecycle test with a stub that replays the same malformed event at the same cursor, asserting bounded reopen frequency and resync count."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 3,
+      "title": "The desktop proof leg cannot run the gate command: the shared proof-leg job has no Tauri packages, xvfb or tauri-driver",
+      "evidence": [
+        "contracts/ci.md § Gate: desktop: apt install of the Tauri Linux packages, `webkit2gtk-driver`, `xvfb` and `cargo install ... tauri-driver` are steps of the gate job; \"The proof-leg matrix and `all` gain `desktop`.\"",
+        ".github/workflows/ci.yml:309-320: the `proof-leg` job runs `./.github/actions/node`, then only for `matrix.gate == 'rust'` the toolchain install and `cargo fetch`, then `gate-proof.mjs leg`; there is no apt, cache or driver step",
+        "scripts/gate-proof.mjs:3: the leg does a \"clean run, plant, planted run\" of the plant's `ciCommand`, which here begins with `pnpm --filter @ocelle/studio-desktop build && cargo ... -p studio-desktop`"
+      ],
+      "claim": "Adding `desktop` to the matrix as the plan says gives a leg whose clean run fails: there is no Rust toolchain step for that gate, no webkit2gtk headers and no tauri-driver or xvfb. The gate would never be proven, so `all` fails on every PR. Nothing in the plan or contracts/ci.md says how the proof-leg job is extended.",
+      "remedies": [
+        "Specify in contracts/ci.md the proof-leg changes for `matrix.gate == 'desktop'`: toolchain install, the same pinned rust-cache, the same apt packages, the tauri-driver install and the frozen pnpm install. Or use a dedicated `proof-leg-desktop` job that `proof` and `all` need, with `gate-proof.mjs coverage` updated to accept it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 2,
+      "title": "F2-A's 12-minute PR-completion budget contradicts the 30-minute desktop proof leg on the `all` critical path",
+      "evidence": [
+        "plan.md:190-191 F2-A: \"the PR-completion budget in `docs/ci.md` is raised to 12 min\"",
+        "research.md:41-42 and contracts/ci.md:34: desktop \"gate 15 min timeout, proof leg 30 min\"; five desktop plants, each re-running the full gate command including the end-to-end run (gate-proof.mjs leg)",
+        ".github/workflows/ci.yml:366: `all` needs `proof-leg` and `proof`; docs/ci.md § Performance budgets: \"The critical path is `proof (contract)` → `proof` → `all`\""
+      ],
+      "claim": "`all` waits for every proof leg. A desktop leg that runs the 8–12-minute gate once clean and once per plant (5 plants) is budgeted at 30 minutes and moves the critical path well past 12 minutes. The budget F2-A recommends cannot hold with the leg the plan specifies, and the operator is asked to choose F2 on a wrong number.",
+      "remedies": [
+        "Re-estimate F2 with the desktop proof leg on the critical path (clean run + 5 planted runs) and state that number as the PR-completion budget, or plan plants that skip the end-to-end step (for example a separate e2e gate with its own plant) so the leg fits the stated budget."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 2,
+      "title": "Fork F2-B cannot meet SC-003: the installer workflow is barred from the e2e-faults build the panicked-text test needs",
+      "evidence": [
+        "plan.md:193-194 F2-B: \"the end-to-end step moves to the installer workflow (path-filtered) ... SC-001/SC-002 evidence then comes from the installer workflow's run\"",
+        "research.md:146-151 R10: \"the installer workflow and `default-members` builds never do [enable e2e-faults]\" and \"the installer workflow fails if ... lists `e2e-faults`\"; contracts/ci.md: \"A step fails if `e2e-faults` is enabled\"",
+        "spec.md SC-003: the supervisor-panicked text must show \"in the running app\"; quickstart.md §5: the e2e \"builds the app with e2e-faults\""
+      ],
+      "claim": "Under F2-B the end-to-end run, including the five degraded-cause tests, lives in a workflow that R10 forbids from building with `e2e-faults`. The supervisor-panicked running-app test then cannot run, so SC-003 is not met, and the fork is presented as if it only moved cost.",
+      "remedies": [
+        "State in F2-B that the moved end-to-end job builds a separate debug app with `e2e-faults` (never bundled or uploaded) and limit R10's ban to the installer build steps. Or drop F2-B."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-010",
+      "severity": 2,
+      "title": "Fork F1-C drops approved requirements from this mission without a spec amendment",
+      "evidence": [
+        "plan.md:187 F1-C: \"Split: land phases 1–4 as this mission; move phases 5–6 into a follow-up mission after #14.\"",
+        "plan.md:169-174: phases 5–6 carry FR-008, FR-021, FR-022 and SC-001–SC-005, SC-008; approvals.md / plan.md:5: the spec gate approved the spec containing them"
+      ],
+      "claim": "A plan must meet the approved spec. Under F1-C this mission would close with FR-008, FR-021, FR-022 and several success criteria unmet, and the plan does not say that the spec must be amended (with the moved requirements recorded in a new triage) for the operator's choice to be valid.",
+      "remedies": [
+        "State in F1-C that choosing it requires a spec amendment at the plan gate (removing FR-008, FR-021, FR-022 and the affected SCs, or marking them deferred with the follow-up mission named), and list exactly which FRs and SCs move."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-011",
+      "severity": 2,
+      "title": "The planned e2e-faults release check uses `cargo tree --release`, which does not exist",
+      "evidence": [
+        "research.md:150-151 R10: \"the installer workflow fails if `cargo tree -e features -p studio-desktop --release` lists `e2e-faults`\"",
+        "Probe: `cargo tree -e features -p kitty-core --release --frozen` (cargo 1.98.1) -> \"error: unexpected argument '--release' found\""
+      ],
+      "claim": "As written the guard command errors out. Wrapped as `! cargo tree ... | grep e2e-faults`, the pipeline passes without checking anything (grep sees no output); run plainly, it fails every installer run. Either way the check that keeps the fault feature out of shipped binaries does not work.",
+      "remedies": [
+        "Use `cargo tree -e features -p studio-desktop --frozen` (features do not depend on the profile) with `set -o pipefail` and an explicit `grep -q` inversion, or check the build command's `--features` list, and add a plant that enables the feature and must fail."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-012",
+      "severity": 2,
+      "title": "Stale reads: ipc.md resolves them as transport, the spec and data model say they never resolve, and `{ stale: true }` is not in the wire contract",
+      "evidence": [
+        "contracts/ipc.md:25-26: \"answers `{ stale: true }` for reads (resolved by the adapter as `unavailable: 'transport'` and never delivered to a replaced client)\"",
+        "spec.md Edge Cases: \"a read never resolves after its client is replaced\"; data-model.md:38: \"a read of a replaced client never resolves into the new shell (stale → dropped)\"",
+        "contracts/ipc.md § ReadResultWire lists three shapes without `stale`; § Fixtures has no stale case; research.md:68: the TS decoder \"rejects unknown or missing fields\""
+      ],
+      "claim": "The three artifacts disagree on whether a stale read's promise resolves (as transport) or stays pending. `{ stale: true }` is a payload outside the pinned `ReadResultWire` with no fixture, so FR-006's fixture pinning does not cover it, and the strict decoder would treat it as a decode failure through an undocumented path.",
+      "remedies": [
+        "Pick one behaviour (the spec's: the old client's promise never resolves, or resolves only into the old client that is already unbound) and write it the same way in ipc.md and data-model.md. Add `{ ok: false, stale: true }` (or the chosen shape) to `ReadResultWire` with a `read-stale` fixture read by both sides."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-013",
+      "severity": 2,
+      "title": "OpenOutcome, ProjectEntry, FolderEntry and ReadOp params are named in the IPC contract but never defined",
+      "evidence": [
+        "contracts/ipc.md:12-19: `studio_open_project` returns `OpenOutcome`; `studio_list_recent` returns `ProjectEntry[]`; `studio_list_folders` returns `FolderEntry[]`; `studio_read { session, op: ReadOp, params }`, with no field list for any of them",
+        "contracts/ipc.md:29-31 Fixtures name an `open-outcome` directory, but no shape is documented; spec.md FR-006: \"The payload contract is documented in the feature's `contracts/`\"",
+        "packages/mission-ui/src/project-types.ts:10-35: `ProjectEntry` and `FolderEntry` have required and optional fields (`name`, `openable`, `project`, `kind`, `valid`) that the native side must produce"
+      ],
+      "claim": "FR-006 and constitution III require the payload contract to be written down and pinned on both sides. The open-project outcome carries the session id the reads depend on and the folder-missing case (no core started, picker stays). Leaving it, the entry shapes and the read params undefined lets the Rust and TypeScript sides each invent a shape, and leaves the fixtures with nothing to pin against.",
+      "remedies": [
+        "Define in contracts/ipc.md: `OpenOutcome` (for example `{ ok: true, session } | { ok: false, reason: 'folder-missing' }`), the `ProjectEntry` and `FolderEntry` fields the host fills (mapped to mission-ui's types), and the `params` object per `ReadOp` (path/query names from routes.json), each with fixtures."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-014",
+      "severity": 2,
+      "title": "Nothing in the plan triggers `studio_close_project` / `setClient(null)` when the user returns to the picker",
+      "evidence": [
+        "spec.md FR-009: \"returning to the picker MUST call `setClient(null)` and leave no core running\"; US3 scenario 2",
+        "contracts/ipc.md:13 defines `studio_close_project`, but plan.md § Source (`host/session.ts`: \"one client per project, remount/setClient\") and data-model.md § ProjectSession (\"Close: same, then no session\") never say what causes a close",
+        "packages/mission-shell/src/controller/shell-controller.ts:454-463 and core/routes.ts:131: with a client set, the desktop shell shows `/projects` as a normal destination and keeps the client; no ShellHost member reports \"back to picker\""
+      ],
+      "claim": "The shell shows the picker with the current client still attached, so US3 scenario 2 holds only if the host reacts to something, for example a `routeChanged('/projects')`. The plan names no trigger, so the planned host can keep the previous project's core running while the picker shows, which fails FR-009 and SC-008.",
+      "remedies": [
+        "State in R11/data-model.md that the host treats a `routeChanged` to `/projects` (and the native menu's equivalent, if any) as closing the project: `setClient(null)`, then `studio_close_project` awaited. Add a vitest case and an e2e process check for it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-015",
+      "severity": 1,
+      "title": "R10's SupervisorHooks route is not reachable through `Core::start`",
+      "evidence": [
+        "research.md:147-148 R10: \"builds the core with 006's hidden `SupervisorHooks` (or a panicking `Discovery`)\"",
+        "specs/006-studio-core-follow-ups/contracts/rust-api.md (at 2964a82): `SupervisorHooks` is a field of the hidden `SupervisorConfig`, not of `CoreConfig`; crates/kitty-core/src/facade.rs:30-44: `CoreConfig` has `discovery` but no hooks field; 006 plan: \"the red tests use a panicking `Discovery` and a panicking `PortPicker` through public API\""
+      ],
+      "claim": "A host that builds its core through `Core::start(CoreConfig)` cannot pass `SupervisorHooks`, and `spawn_fault` injects a spawn error, not a supervisor panic. Only the panicking `Discovery` (or `PortPicker`) route works. Naming both leaves the implementer a dead end.",
+      "remedies": [
+        "Name only the panicking `Discovery` set through `CoreConfig::discovery` in R10."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-016",
+      "severity": 1,
+      "title": "R2 miscounts the files that import @spec-kitty/*",
+      "evidence": [
+        "research.md:18 and plan.md:27: \"19 files under `packages/mission-ui/src/elements` import `@spec-kitty/elements` or `@spec-kitty/styles/*?inline`\"",
+        "Probe: `grep -rl \"@spec-kitty/\" packages/mission-ui/src/elements | wc -l` -> 16; the same over `packages/mission-ui/src` -> 19 (adds `progress-sheet.ts`, `library-sheets.ts`, `story-support/shell-frame.ts`)"
+      ],
+      "claim": "The count is the one for the whole of `src`, not for `elements`. The F1 conclusion stands, but the evidence the operator decides F1 on is misstated, and two of the extra files (`progress-sheet.ts`, `library-sheets.ts`) are outside the elements the stand-in of F1-B would alias.",
+      "remedies": [
+        "Correct R2 and plan.md to \"19 files under `packages/mission-ui/src` (16 under `elements/`)\", and make F1-B's alias cover the sheet modules too."
+      ]
+    }
+  ]
+}

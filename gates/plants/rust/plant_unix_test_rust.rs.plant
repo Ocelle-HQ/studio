@@ -1,0 +1,9 @@
+//! Plant (Studio #20): a studio-core test file that uses `std::os::unix` without its `cfg` gate, which the Windows
+//! cross-target check must refuse.
+use std::os::unix::fs::PermissionsExt as _;
+
+#[test]
+fn plant_unix_test_rust() {
+    let mode = std::fs::Permissions::from_mode(0o700).mode();
+    assert_eq!(mode & 0o777, 0o700, "plant_unix_test_rust");
+}

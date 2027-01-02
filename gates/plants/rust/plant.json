@@ -1,7 +1,7 @@
 [
   {
     "gate": "rust",
-    "ciCommand": "cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen",
+    "ciCommand": "cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen",
     "expectFailPattern": "plant_fmt_rust",
     "overlays": [
       {
@@ -17,7 +17,7 @@
   },
   {
     "gate": "rust",
-    "ciCommand": "cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen",
+    "ciCommand": "cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen",
     "expectFailPattern": "plant_clippy_rust",
     "overlays": [
       {
@@ -33,12 +33,83 @@
   },
   {
     "gate": "rust",
-    "ciCommand": "cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen",
+    "ciCommand": "cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen",
     "expectFailPattern": "test plant_test_rust ... FAILED",
     "overlays": [
       {
         "target": "crates/studio-core/tests/plant_test_rust.rs",
         "source": "plant_test_rust.rs.plant"
+      }
+    ]
+  },
+  {
+    "gate": "rust",
+    "ciCommand": "cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen",
+    "expectFailPattern": "plant_member_rust",
+    "overlays": [
+      {
+        "target": "crates/studio-workspace-check/tests/members.rs",
+        "edits": [
+          {
+            "find": "const EXPECTED: [&str; 5] = [\n",
+            "replace": "const EXPECTED: [&str; 4] = [\n"
+          },
+          {
+            "find": "    \"studio-stub\",\n    \"studio-workspace-check\",\n];\n",
+            "replace": "    \"studio-stub\",\n];\n"
+          },
+          {
+            "find": "    assert_eq!(ids.len(), EXPECTED.len(), \"member count; ids: {ids:?}\");\n",
+            "replace": "    assert_eq!(\n        ids.len(),\n        EXPECTED.len(),\n        \"plant_member_rust: member count; ids: {ids:?}\"\n    );\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "rust",
+    "ciCommand": "cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen",
+    "expectFailPattern": "plant_release_bin_rust",
+    "overlays": [
+      {
+        "target": "crates/studio-core/Cargo.toml",
+        "edits": [
+          {
+            "find": "\n[[example]]\n",
+            "replace": "\n[[bin]]\nname = \"plant_release_bin_rust\"\npath = \"src/bin/plant_release_bin_rust.rs\"\n\n[[example]]\n"
+          }
+        ]
+      },
+      {
+        "target": "crates/studio-core/src/bin/plant_release_bin_rust.rs",
+        "source": "plant_release_bin_rust.rs.plant"
+      }
+    ]
+  },
+  {
+    "gate": "rust",
+    "ciCommand": "cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen",
+    "expectFailPattern": "plant_windows_rust",
+    "overlays": [
+      {
+        "target": "crates/studio-core/src/lib.rs",
+        "edits": [
+          {
+            "find": "\n#[cfg(test)]\n",
+            "replace": "\n#[cfg(windows)]\nfn plant_windows_rust() {}\n\n#[cfg(test)]\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "rust",
+    "ciCommand": "cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen",
+    "expectFailPattern": "plant_unix_test_rust",
+    "overlays": [
+      {
+        "target": "crates/studio-core/tests/plant_unix_test_rust.rs",
+        "source": "plant_unix_test_rust.rs.plant"
       }
     ]
   }

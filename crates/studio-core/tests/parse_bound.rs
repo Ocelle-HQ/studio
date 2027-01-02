@@ -9,6 +9,7 @@
 //! service's own. Every case runs on a runtime the test builds and ends with `shutdown_background`, so a parse that
 //! is still running when the case ends cannot hang the test. The case numbers are those of tasks.md T030, research.md
 //! R11 and the quickstart `parse_bound` row.
+#![cfg(unix)]
 
 mod common;
 

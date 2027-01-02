@@ -17,9 +17,15 @@
 //! The environment is read once, by [`EnvSnapshot::from_process`], and passed around explicitly, so tests never
 //! change the process environment.
 //!
-//! Known limits, for #20: a GUI app launched by launchd on macOS receives a minimal `PATH`, so the host should
-//! prefer the configured path there. Windows `PATHEXT` is not handled in the kitty-core mission; on non-Unix platforms being a regular
-//! file is enough. `CannotExecute` and `Crashing` arise at spawn time (supervisor), not here.
+//! On Windows (Studio #20, FR-016) a configured path, a service variable or a `PATH` name without an extension is
+//! resolved through `PATHEXT` ([`pathext_resolve`]): in `PATHEXT` order (default `.COM;.EXE;.BAT;.CMD`), the first
+//! existing regular file wins. A name that has an extension is tried as it is first. `PATHEXT` is read once, by
+//! [`DefaultDiscovery::from_process`]; [`DefaultDiscovery::new`] uses the default list. Other OSes are unchanged, and
+//! on non-Unix platforms being a regular file is enough.
+//!
+//! Known limits: a GUI app launched by launchd on macOS receives a minimal `PATH`, so the host should prefer the
+//! configured path or the service variable there. `CannotExecute` and `Crashing` arise at spawn time (supervisor),
+//! not here.
 
 use std::ffi::{OsStr, OsString};
 use std::fmt;
@@ -77,12 +83,67 @@ impl EnvSnapshot {
     }
 }
 
+/// The extensions Windows uses when `PATHEXT` is absent or names none.
+const DEFAULT_PATHEXT: [&str; 4] = [".COM", ".EXE", ".BAT", ".CMD"];
+
+/// Resolves `name` through `PATHEXT` over `dirs` (Studio #20, FR-016): for each directory in order, a `name` that
+/// already has an extension is tried as it is first, then `name` plus each `PATHEXT` entry in `PATHEXT` order
+/// (entries are trimmed; empty ones are skipped; an absent `PATHEXT`, or one that names no entry, means
+/// `.COM;.EXE;.BAT;.CMD`). The first candidate `is_regular_file` accepts wins, so a directory named like a candidate
+/// is skipped. A `name` without an extension is never tried bare. Pure: the Windows search passes the real file check,
+/// and `tests/pathext.rs` an in-memory one, on every OS.
+#[doc(hidden)]
+pub fn pathext_resolve(
+    dirs: &[PathBuf],
+    name: &OsStr,
+    pathext: Option<&OsStr>,
+    is_regular_file: &dyn Fn(&Path) -> bool,
+) -> Option<PathBuf> {
+    let listed: Vec<String> = pathext
+        .map(|value| {
+            value
+                .to_string_lossy()
+                .split(';')
+                .map(str::trim)
+                .filter(|entry| !entry.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    let extensions: Vec<String> = if listed.is_empty() {
+        DEFAULT_PATHEXT.iter().map(|e| (*e).to_owned()).collect()
+    } else {
+        listed
+    };
+    let has_extension = Path::new(name).extension().is_some();
+    for dir in dirs {
+        if has_extension {
+            let as_is = dir.join(name);
+            if is_regular_file(&as_is) {
+                return Some(as_is);
+            }
+        }
+        for extension in &extensions {
+            let mut file = name.to_os_string();
+            file.push(extension);
+            let candidate = dir.join(file);
+            if is_regular_file(&candidate) {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
 /// The operator's lookup order over an [`EnvSnapshot`].
 #[derive(Debug, Clone)]
 pub struct DefaultDiscovery {
     configured: Option<PathBuf>,
     env: EnvSnapshot,
     binary_name: OsString,
+    /// Windows: the `PATHEXT` value, `None` for the default list.
+    #[cfg(windows)]
+    pathext: Option<OsString>,
 }
 
 impl DefaultDiscovery {
@@ -91,12 +152,55 @@ impl DefaultDiscovery {
             configured,
             env,
             binary_name,
+            #[cfg(windows)]
+            pathext: None,
         }
     }
 
-    /// Reads the process environment once.
+    /// Reads the process environment once (on Windows also `PATHEXT`).
     pub fn from_process(configured: Option<PathBuf>, binary_name: OsString) -> Self {
-        Self::new(configured, EnvSnapshot::from_process(), binary_name)
+        Self {
+            #[cfg(windows)]
+            pathext: std::env::var_os("PATHEXT"),
+            ..Self::new(configured, EnvSnapshot::from_process(), binary_name)
+        }
+    }
+
+    /// An explicit choice: usable or `NotFound`, never a fallback. On Windows a path without an extension is resolved
+    /// through `PATHEXT` in its own directory (FR-016).
+    fn explicit(&self, source: &str, path: &Path) -> Result<PathBuf, ServiceMissing> {
+        #[cfg(windows)]
+        if path.extension().is_none() {
+            let found = match (path.is_absolute(), path.parent(), path.file_name()) {
+                (true, Some(dir), Some(name)) => {
+                    pathext_resolve(&[dir.to_path_buf()], name, self.pathext.as_deref(), &usable)
+                }
+                _ => None,
+            };
+            return found.ok_or_else(|| unusable(source, path));
+        }
+        if usable(path) {
+            Ok(path.to_path_buf())
+        } else {
+            Err(unusable(source, path))
+        }
+    }
+
+    /// The `PATH` search over absolute entries; on Windows through `PATHEXT` (FR-016).
+    fn search(&self, path_var: &OsStr, name: &OsStr) -> Option<PathBuf> {
+        // Relative and empty entries are skipped.
+        let entries = std::env::split_paths(path_var).filter(|entry| entry.is_absolute());
+        #[cfg(windows)]
+        {
+            let dirs: Vec<PathBuf> = entries.collect();
+            pathext_resolve(&dirs, name, self.pathext.as_deref(), &usable)
+        }
+        #[cfg(not(windows))]
+        {
+            entries
+                .map(|entry| entry.join(name))
+                .find(|candidate| usable(candidate))
+        }
     }
 }
 
@@ -140,25 +244,20 @@ fn not_found(detail: String) -> ServiceMissing {
     }
 }
 
-/// An explicit choice: usable or `NotFound`, never a fallback.
-fn explicit(source: &str, path: &Path) -> Result<PathBuf, ServiceMissing> {
-    if usable(path) {
-        Ok(path.to_path_buf())
-    } else {
-        Err(not_found(format!(
-            "{source} {}: not absolute, missing, not a regular file or not executable",
-            path.display()
-        )))
-    }
+fn unusable(source: &str, path: &Path) -> ServiceMissing {
+    not_found(format!(
+        "{source} {}: not absolute, missing, not a regular file or not executable",
+        path.display()
+    ))
 }
 
 impl Discovery for DefaultDiscovery {
     fn locate(&self) -> Result<PathBuf, ServiceMissing> {
         if let Some(configured) = &self.configured {
-            return explicit("configured path", configured);
+            return self.explicit("configured path", configured);
         }
         if let Some(value) = self.env.service_var.as_deref().filter(|v| !v.is_empty()) {
-            return explicit(SERVICE_VAR, Path::new(value));
+            return self.explicit(SERVICE_VAR, Path::new(value));
         }
         if let Some(path_var) = &self.env.path_var {
             let name: &OsStr = &self.binary_name;
@@ -167,14 +266,8 @@ impl Discovery for DefaultDiscovery {
                     "the binary name must be a bare file name".to_owned(),
                 ));
             }
-            for entry in std::env::split_paths(path_var) {
-                if !entry.is_absolute() {
-                    continue; // relative and empty entries
-                }
-                let candidate = entry.join(name);
-                if usable(&candidate) {
-                    return Ok(candidate);
-                }
+            if let Some(found) = self.search(path_var, name) {
+                return Ok(found);
             }
         }
         Err(not_found(format!(

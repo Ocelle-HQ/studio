@@ -2,6 +2,7 @@
 //! own mismatch kind, `Actual::PinUnreadable`, with the placeholder `expected` digest for which
 //! `Digest::is_unavailable` is true. The facade and the low-level supervisor report it alike; an unparseable *served*
 //! contract stays `Actual::Unparseable`.
+#![cfg(target_os = "linux")]
 
 mod common;
 

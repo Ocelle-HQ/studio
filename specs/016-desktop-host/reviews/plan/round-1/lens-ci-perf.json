@@ -1,0 +1,166 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:5c010c434731ab273584ed3eb830e0b06573a0d1a1ec47624e20a5dfa516030e",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 3,
+      "title": "The desktop proof leg has no setup: no apt packages, xvfb, webkit2gtk-driver, tauri-driver or Rust toolchain",
+      "evidence": [
+        "contracts/ci.md:36-37 'The proof-leg matrix and `all` gain `desktop`.' is the whole proof-leg design; the apt, tauri-driver and cache steps (contracts/ci.md:21-23) are listed for the gate job only",
+        ".github/workflows/ci.yml:250-319 the proof-leg matrix carries only pnpm/fetch/install, and the toolchain and `cargo fetch` steps run `if: matrix.gate == 'rust'`; there is no apt step",
+        "scripts/gate-proof/lib.mjs:248-268 runLeg runs the gate's exact ciCommand (clean run, then one run per plant) in the leg job's own environment"
+      ],
+      "claim": "The proof leg runs the desktop ciCommand verbatim, which needs webkit2gtk headers, xvfb, WebKitWebDriver, tauri-driver and the Rust toolchain. As designed, the `proof (desktop)` leg has none of them, so its clean run fails and `all` goes red on every PR. The implementer would then have to invent the leg's environment. Whatever they write is not reviewed here, and the gate job and the leg can drift apart.",
+      "remedies": [
+        "In contracts/ci.md, specify the desktop leg's environment: one composite action (for example `.github/actions/tauri-linux`: toolchain, apt packages, xvfb, webkit2gtk-driver, `cargo install --locked tauri-driver --version 2.2.0`) used by both the `desktop` job and the `proof-leg` entry for `desktop` (a matrix flag such as `tauri: 'true'`), and extend the toolchain/fetch condition to `desktop`."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 3,
+      "title": "The F2 PR-completion budget counts the desktop gate only. The cold desktop proof leg on `all`'s critical path is left out",
+      "evidence": [
+        "plan.md § Forks F2 (lines 188-194): 'estimated at 8–12 min cold with a target cache' and option A 'the PR-completion budget in docs/ci.md is raised to 12 min'",
+        "plan.md § F2 A: 'a pinned `Swatinem/rust-cache` for this job only'. research.md:38-39 keys the cache 'on `Cargo.lock` and the job', so the `proof-leg` job gets no cache and compiles Tauri cold",
+        "scripts/gate-proof/lib.mjs:252-268 one leg = a clean run of the full ciCommand, then one run per plant, run one after another; contracts/ci.md:34-36 lists five desktop plants, and the clean run includes the e2e step from phase 5",
+        ".github/workflows/ci.yml:330-332,366 `proof` needs every proof-leg and `all` needs `proof`; docs/ci.md:186 'The critical path is `proof (contract)` → `proof` → `all`'"
+      ],
+      "claim": "PR completion is decided by the slowest proof leg, not by the gate job. The desktop leg does a cold Tauri compile (no cache), a full run including e2e, and then five planted reruns, so it is likely well past the 12 minutes F2-A asks the operator to accept. contracts/ci.md:34 already sets the leg timeout to 30 min. The operator is choosing on a number that leaves out the dominant cost.",
+      "remedies": [
+        "Estimate the desktop leg's wall time (cold or cached clean run + the five planted runs) and restate F2 against the path `proof (desktop)` → `proof` → `all`. Give the leg the same cache as the gate (rust-cache `shared-key` common to the `desktop` job and the desktop leg, saved on `main` only), and record both numbers in docs/ci.md 'Performance budgets'."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 3,
+      "title": "The macOS/Windows compile proof for the desktop crate comes from a workflow that is not a gate, is path-filtered and is not in `all`",
+      "evidence": [
+        "spec.md FR-016: the macOS exit hook and Windows behaviour 'are proven by cross-target compilation (FR-017 for `studio-core`, the installer builds for the desktop crate)'",
+        "research.md:222 (R16) 'Not a gate; not in `all`.'; contracts/ci.md:39 '(new workflow, not a gate)'",
+        "contracts/ci.md:41-42 triggers `pull_request: paths [apps/desktop/**, .github/workflows/desktop-installers.yml]`: a PR touching only `crates/studio-core/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `pnpm-lock.yaml` never runs it",
+        "contracts/ci.md:15 the rust gate's cross-target check covers `-p studio-core` only; the desktop gate runs on Linux only (contracts/ci.md:19-31)"
+      ],
+      "claim": "The only compile of `studio-desktop`'s `cfg(target_os = \"macos\")` and `cfg(windows)` code (exit hook, Job Object use) is in the installer workflow. A red installer run does not block merge, and a skipped one (a core or lockfile change) produces no signal. FR-016's 'proven by cross-target compilation' therefore holds only when a non-required workflow happens to run and someone reads it. That breaks the rule that a skipped or missing gate never counts as success, and the constitution's quality-gates rule that coverage comes from gate jobs in ci.yml.",
+      "remedies": [
+        "Make the installer build a merge signal: widen the path filter to every build input (`crates/studio-core/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `pnpm-lock.yaml`, `packages/mission-ui/**`, `packages/mission-shell/**`, `apps/desktop/**`, the workflow), and add an always-running aggregator job that succeeds only when the matrix succeeded or was filtered out. Make that job a required check. This needs the operator to revisit Q3.",
+        "Keep the workflow non-required, but amend FR-016, the README limits (FR-022) and quickstart §6 to say that the desktop crate's macOS and Windows compile is checked only after merge (installer run on `main`), and name in docs/ci.md who acts on a red `main` installer run."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 3,
+      "title": "No plant proves the end-to-end step of the desktop gate can fail",
+      "evidence": [
+        "contracts/ci.md:31 the gate step ends `&& pnpm --filter @ocelle/studio-desktop e2e          # from phase 5`",
+        "contracts/ci.md:34-36 the plants are: an added `connect-src` origin, an added capability permission, a one-sided wire field, an `emit` call, a clippy warning. Each fails at `cargo test`, `pnpm test` or clippy, which come before `e2e` in the `&&` chain",
+        "spec.md FR-008: webview network activity 'MUST be observed by two checks that can fail'; SC-001/SC-002 are evidenced only by this run"
+      ],
+      "claim": "None of the planted runs reaches the e2e step, so nothing proves it can fail. An e2e script that exits 0 when tauri-driver, WebKitWebDriver, xvfb or the stub is missing, or that runs no test, would pass the gate. SC-001/SC-002 would then count as met with no evidence behind them. This is the gate's slowest step and the only evidence for SC-001 to SC-004 and SC-008.",
+      "remedies": [
+        "Add an e2e plant to `gates/plants/desktop/` from phase 5 (for example an overlay that makes the web entry `fetch` a loopback URL, so the resource-timing check must fail, or one that drops a Change kind), with a distinctive `expectFailPattern`. Require that the e2e runner fails closed, with a non-zero exit, when the driver, display, stub binary or any expected test is missing."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-005",
+      "severity": 2,
+      "title": "The desktop ciCommand never builds `studio-stub`, but the e2e run needs it and the quickstart builds it in a separate step",
+      "evidence": [
+        "quickstart.md:46-47 `cargo build -p studio-stub --frozen` then `pnpm --filter @ocelle/studio-desktop e2e`",
+        "contracts/ci.md:26-31 the desktop gate step has no `cargo build -p studio-stub`; research.md:197-199 (R14) leaves the stub out of `default-members`",
+        "scripts/gate-proof/lib.mjs:136,252 the proof leg runs only the ciCommand through `sh -c`"
+      ],
+      "claim": "On a fresh CI checkout no `studio-stub` binary exists when `e2e` starts, because `cargo test -p studio-desktop` does not build another package's binary. The gate either fails for an environmental reason, or, if the harness skips when the binary is absent, passes with nothing checked. The gate job and the proof leg must both build the stub through the same command.",
+      "remedies": [
+        "Add `cargo build -p studio-stub --frozen` to the desktop ciCommand ahead of `e2e` (contracts/ci.md and the plant's `ciCommand`), or state that the `e2e` script builds it itself and exits non-zero if it cannot."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-006",
+      "severity": 2,
+      "title": "The installer's `e2e-faults` guard uses `cargo tree ... --release`, which cargo rejects, and it inspects default features, not the build's features",
+      "evidence": [
+        "research.md:150-151 (R10) 'the installer workflow fails if `cargo tree -e features -p studio-desktop --release` lists `e2e-faults`'; contracts/ci.md:44; quickstart.md:62-63 'the `e2e-faults` check passes'",
+        "probe: in a scratch crate depending on tauri =2.13.0, `cargo tree -e features -p probe --release` exits 1 with 'error: unexpected argument '--release' found' (cargo 1.98.1, the pinned toolchain); `cargo tree --help` lists no `--release` or `--profile` option"
+      ],
+      "claim": "As written, the command errors. If the step is written as `! cargo tree ... | grep e2e-faults`, the error yields empty output and the guard passes vacuously. If it is written strictly, every installer run fails. Even when fixed, `cargo tree` without `--features` shows only the default set, which `tests/release_features.rs` already checks. It never sees the features that `tauri build` was actually given.",
+      "remedies": [
+        "Replace the step with a check of the real build invocation: drop `--release`, run `cargo tree -e features -p studio-desktop --target <matrix target>` with the same `--features`/`--no-default-features` that the `tauri build` step passes (one shared env variable), and fail on a non-zero cargo exit as well as on a match (`set -o pipefail`, no bare `! ... | grep`)."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-007",
+      "severity": 2,
+      "title": "The installer workflow's Linux leg installs no webkit2gtk/Tauri system packages",
+      "evidence": [
+        "research.md:219-221 (R16) 'Steps: checkout, toolchain, pnpm frozen install, `pnpm --filter @ocelle/studio-desktop tauri build --bundles <kind>`, upload-artifact'",
+        "research.md:33-34 (R3) the desktop gate must install `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev` because 'Linux needs webkit2gtk headers' (research.md:44)"
+      ],
+      "claim": "Without those packages the `ubuntu-22.04` leg cannot compile Tauri, so SC-005's Linux AppImage is never produced. The cost estimate (~12 min Linux) also assumes a leg that cannot succeed as specified.",
+      "remedies": [
+        "Add a Linux-only apt step to R16 and contracts/ci.md (the same package list as the desktop gate, preferably from the shared composite action of PLAN-CI-PERF-1-001), and check that the packages exist under those names on `ubuntu-22.04`."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-008",
+      "severity": 2,
+      "title": "The installer workflow has no concurrency cancellation and no cache, so every push to a desktop PR costs about 42 runner-minutes",
+      "evidence": [
+        "research.md:223-225 (R16) '~42 runner-minutes per run'; R16 and contracts/ci.md:39-44 specify no `concurrency` block and no cache",
+        ".github/workflows/ci.yml:40-44 CI cancels superseded PR runs (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`); docs/ci.md:153 'A newer push cancels the superseded run'",
+        "contracts/ci.md:42 the workflow runs on every PR that touches `apps/desktop/**`, which is every PR of phases 3 to 6"
+      ],
+      "claim": "Each push to a desktop PR starts three cold Tauri release builds (Linux, macOS, Windows), and superseded runs keep going. A desktop PR with several pushes multiplies the 42 runner-minutes and holds macOS runner capacity. The docs/ci.md 'Run budget per change' table, which this mission updates, would understate the cost.",
+      "remedies": [
+        "Give `desktop-installers.yml` the same `concurrency` rule as CI (group per ref, cancel in progress on `pull_request` only), and state in docs/ci.md the per-push and per-merged-change runner-minutes with cancellation in effect. Optionally add a SHA-pinned `Swatinem/rust-cache` per OS that saves on `main` only, with its size counted against the quota."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-009",
+      "severity": 2,
+      "title": "`Gate: rust` grows past docs/ci.md's 2-minute cache-revisit line, and its proof leg gains three slow plants under an unchanged 6-min timeout",
+      "evidence": [
+        "docs/ci.md:176 `rust` gate job 84 s, proof leg 97 s, leg timeout 6 min; docs/ci.md:208 'Revisit if the rust job passes 2 minutes.'",
+        "research.md:211 (R15) 'Estimated +40 s to the gate' (84 s + 40 s > 120 s); plan.md Complexity Tracking (line 201) 'the rust job keeps no cache', with no re-evaluation",
+        "contracts/ci.md:8-17 the cross-target checks are the last two `&&` steps, and two of the three new plants (a Windows-only warning, a Linux-only test file without `cfg`) fail only there. Each planted run therefore repeats fmt, clippy and the full `cargo test` first; the leg timeout stays '6 min'",
+        "probe: cold `cargo check -p kitty-core --all-targets --target x86_64-pc-windows-msvc` took 22 s and `--target aarch64-apple-darwin` 16 s on a 4-core sandbox (both stopped at today's expected Linux-only errors, so a full check costs at least this)"
+      ],
+      "claim": "The plan sizes the gate step but not the leg. The rust leg goes from 4 to 7 runs, and three of the new runs repeat the whole test suite before reaching the step that fails, so 6 min is unverified. The rust job also crosses the threshold docs/ci.md set for reconsidering a cache, while the plan restates 'no cache' without the re-evaluation that rule asks for.",
+      "remedies": [
+        "Order the rust ciCommand `fmt && cross-target checks && clippy && test`, so that the cross-target plants fail in about 20 s. Estimate the new leg time from the per-step numbers, and re-evaluate the rust job's cache in docs/ci.md 'Rust caching' against the 2-minute rule with the measured job time."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-010",
+      "severity": 2,
+      "title": "Fork F2 option B moves the end-to-end checks into a non-gate, path-filtered workflow without saying they stop blocking merges",
+      "evidence": [
+        "plan.md § F2 B (lines 193-194): 'Required gate, but the end-to-end step moves to the installer workflow (path-filtered) ... SC-001/SC-002 evidence then comes from the installer workflow's run'",
+        "research.md:222 the installer workflow is 'Not a gate; not in `all`'; contracts/ci.md:41-42 it runs on PRs only when `apps/desktop/**` changes",
+        "research.md:216-221 its matrix is three release builds with no xvfb, webkit2gtk-driver or tauri-driver, and plan.md Technical Context says the e2e is a debug build with `e2e-faults`, which the installer workflow must never enable (R10)"
+      ],
+      "claim": "Under B, FR-008's network checks, the exit-path checks (SC-004) and the project-switch check (SC-008) no longer block any merge, and they are skipped on PRs that change only `studio-core` or the shell packages. B would also need an `e2e-faults` build inside the one workflow whose guard forbids that feature. The fork omits all of this, so the operator cannot weigh B honestly.",
+      "remedies": [
+        "Rewrite F2-B to state its costs (e2e non-required, path-skipped, and a separate debug `e2e-faults` job needed in the installer workflow beside the guarded release builds), or drop B and offer instead an option that keeps e2e in the gate and moves only the plants' reruns off the critical path."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-011",
+      "severity": 1,
+      "title": "Adopting rust-cache for the desktop job skips the cache-size argument docs/ci.md used to reject it",
+      "evidence": [
+        "docs/ci.md:204-206 rust-cache 'restores and saves a target directory of about 1.9 GB uncompressed on every lockfile change, inside the repository's 10 GB cache quota' for today's 67-package lockfile",
+        "probe: resolving the planned pins (tauri =2.13.0, tauri-build =2.8.0, the three plugins) in a scratch crate locks 461 packages, against 67 in today's Cargo.lock",
+        "research.md:38-40 (R3) and contracts/ci.md:21 give the cache key and save rule, but no size and no quota effect"
+      ],
+      "claim": "A Tauri debug target with webkit2gtk bindings is several times today's 1.9 GB. With a key on Cargo.lock and per job (plus, under PLAN-CI-PERF-1-002, the proof leg), each lockfile change on `main`, including weekly Dependabot groups, adds another entry. Entries can evict one another inside the 10 GB quota, so restores go cold and the job's budget is never met. The plan does not measure it.",
+      "remedies": [
+        "Record in docs/ci.md 'Rust caching' the measured compressed size of the desktop cache entry and the number of entries the quota holds. Limit what is saved (rust-cache's default `cache-targets` and `cache-all-crates: false`, a single `shared-key` for the gate and its leg) so the entry count stays bounded."
+      ]
+    }
+  ]
+}

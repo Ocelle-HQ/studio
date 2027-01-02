@@ -871,3 +871,51 @@ async fn next_is_cancel_safe_and_a_dropped_stream_closes_the_connection() {
         .expect("the server reports the close");
     assert_no_panics();
 }
+
+// ---- `ChangeStream::is_live` (Studio #20, FR-024, research R9 "open ok") ------------------------------------------
+
+#[tokio::test]
+async fn a_stream_opened_with_a_200_event_stream_head_is_live_before_any_item() {
+    // The fake answers with the head only and then stays silent: no item has arrived when `is_live` is asked.
+    let (_fake, stream) = open_on_fake(stream_script(vec![Step::Stall]), mission(None)).await;
+    assert!(stream.is_live(), "a 200 event-stream head is a live stream");
+    assert_no_panics();
+}
+
+#[tokio::test]
+async fn a_stream_that_ended_at_open_is_not_live() {
+    // A refused connection: the stream ends at open, and its first item says so.
+    let probe = std::net::TcpListener::bind("127.0.0.1:0").expect("binds");
+    let port = probe.local_addr().expect("address").port();
+    drop(probe);
+    let mut stream = open(
+        &client(
+            ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+                .expect("a non-zero port"),
+        ),
+        mission(None),
+    )
+    .await;
+    assert!(!stream.is_live(), "a refused connection is not live");
+    assert_terminal(
+        &mut stream,
+        unavailable(UnavailableReason::ConnectRefused, None, None),
+    )
+    .await;
+    assert!(!stream.is_live(), "still not live once the item was taken");
+
+    // Any non-stream answer at open ends the stream there too, and a live stream on the same client is live.
+    let (_fake, refused) = open_on_fake(
+        vec![Step::Write(reply(
+            "503 Service Unavailable",
+            PROBLEM,
+            b"{}",
+        ))],
+        mission(None),
+    )
+    .await;
+    assert!(!refused.is_live(), "a 503 at open is not live");
+    let (_fake, live) = open_on_fake(stream_script(vec![Step::Stall]), mission(None)).await;
+    assert!(live.is_live());
+    assert_no_panics();
+}

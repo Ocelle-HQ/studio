@@ -84,7 +84,9 @@ jobs:
     permissions:
       contents: read
     # The toolchain and the locked crates only. No target cache (docs/ci.md, "Rust caching"). The gate step itself is
-    # offline (--frozen, NFR-001).
+    # offline (--frozen, NFR-001). `rustup toolchain install` reads rust-toolchain.toml, so it also installs the std of
+    # x86_64-pc-windows-msvc and aarch64-apple-darwin for studio-core's cross-target checks (Studio #20). pnpm-free, no
+    # apt; studio-desktop is excluded here and compiled only by the desktop gate (FR-020).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,7 +97,7 @@ jobs:
         run: cargo fetch --locked
       - name: rust
         id: gate
-        run: cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen
+        run: cargo fmt --all --check && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target x86_64-pc-windows-msvc && RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --target aarch64-apple-darwin && cargo clippy --workspace --exclude studio-desktop --all-targets --frozen -- -D warnings && cargo test --workspace --exclude studio-desktop --frozen
 
   contract:
     name: "Gate: contract"
@@ -288,7 +290,7 @@ jobs:
             jobs: 4
             deadline_ms: 480000
           - gate: rust
-            timeout: 6
+            timeout: 7
             pnpm: 'false'
             fetch: ''
             install: 'false'

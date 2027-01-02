@@ -40,6 +40,8 @@ pub use policy::{
 };
 pub use ports::{LoopbackPortPicker, PortPicker};
 use process::{build_command, describe_exit, ChildGuard, LaunchSpec};
+#[doc(hidden)]
+pub use process::{reap_actions, OsKind, ReapActions};
 
 /// Launches per start: the first one and two retries on untried ports.
 pub const MAX_ATTEMPTS: u32 = 3;
@@ -622,7 +624,15 @@ impl Machine {
                     ))
                 }
             };
-            let mut guard = ChildGuard::new(child, ring);
+            let mut guard = match ChildGuard::contain(child, ring) {
+                Ok(guard) => guard,
+                Err(e) => {
+                    return StartOutcome::Missing(missing(
+                        MissingReason::CannotExecute,
+                        format!("cannot start the service: {e}"),
+                    ))
+                }
+            };
             let outcome = self.await_ready(&mut guard, port, attempt, deadline).await;
             let retryable = match outcome {
                 Attempt::Ready => return StartOutcome::Ready { guard },

@@ -1,0 +1,151 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "contract",
+  "input_digest": "sha256:5c010c434731ab273584ed3eb830e0b06573a0d1a1ec47624e20a5dfa516030e",
+  "findings": [
+    {
+      "id": "PLAN-CONTRACT-1-001",
+      "severity": 3,
+      "title": "Command argument payloads (webview to native) are not pinned by any shared fixture, although FR-006 requires all command payloads pinned on both sides",
+      "evidence": [
+        "spec.md FR-006 (line 375): \"The command and Channel payloads MUST be pinned on both sides ... a field added, renamed or removed on one side only MUST fail a test\"",
+        "contracts/ipc.md § Fixtures (lines 61-65): the fixture kinds are read-ok, read-refusal, read-unavailable, state, change-*, open-outcome, projects-listing, folders-listing, platform: all native-to-webview results; no fixture for the arguments of studio_read { session, op, params }, studio_subscribe { session, scope }, studio_open_project { target }, studio_stream_reset { id, cursor }, studio_list_folders { location }, studio_copy_text, studio_open_link, nor for the results of studio_subscribe ({ id }), studio_pick_folder and studio_copy_text",
+        "research.md R5 (lines 68-73): Rust 'serializes each wire value built in Rust and compares it byte-for-byte'; TypeScript 'decodes every file'. The direction is native-to-webview only, yet ipc.md line 64 says the invalid/ cases are ones 'both sides must reject', which the Rust side cannot do for types it only serializes",
+        "packages/mission-ui/src/contract/types.generated.ts:1820 `PageSize: number` and :1828 `IncludePrompt: boolean`, while crates/kitty-core/src/routes.rs:73-77 `ReadRequest { operation_id, path: &[(&str, &str)], query: &[(&str, &str)] }` takes strings only: the conversion of the generated `params` object (path/query sub-objects, number and boolean values, absent keys) into core pairs is unspecified and untested on the wire"
+      ],
+      "claim": "The webview-to-native direction is where Rust's deny_unknown_fields and the TypeScript encoder meet, and it carries the most shape (generated Params<Op> with nested path/query objects, non-string scalars, SubscriptionScope with an optional cursor). A rename on one side (for example missionId vs mission_id in scope, or params flattened vs nested) passes every planned fixture test and fails only in the phase-5 end-to-end run, which needs F1 first. That is exactly the one-sided drift constitution III and FR-006 forbid.",
+      "remedies": [
+        "Add request fixtures to apps/desktop/ipc-fixtures/ (read-request per ReadOp including a pageSize/includePrompt case, subscribe-request scoped/unscoped/with-cursor, open-project-request key/location, stream-reset-request, list-folders-request) plus result fixtures for subscribe, pick-folder and copy-text; the TypeScript test encodes each port call and compares with the file, the Rust test deserializes each file with deny_unknown_fields into the command argument types and asserts the resulting ReadRequest/StreamScope; move the 'both sides must reject' invalid/ cases to request kinds, where Rust actually deserializes; state in contracts/ipc.md the exact params encoding (path/query objects, numbers and booleans as their JSON text, absent keys omitted)."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-002",
+      "severity": 3,
+      "title": "Capability permission names do not match the commands: allow-studio-host-* matches nothing and studio_stream_reset, studio_platform and the host commands get no permission",
+      "evidence": [
+        "research.md R7 (lines 91-93): permissions exactly `allow-studio-read`, `allow-studio-subscribe`, `allow-studio-unsubscribe`, `allow-studio-connection`, `allow-studio-host-*` from the app manifest in build.rs",
+        "contracts/ipc.md § Commands (lines 8-23): the commands are studio_platform, studio_open_project, studio_close_project, studio_list_recent, studio_list_folders, studio_pick_folder, studio_copy_text, studio_open_link, studio_read, studio_subscribe, studio_unsubscribe, studio_stream_reset, studio_connection; none is named studio_host_*",
+        "Probe: downloaded tauri-utils 2.8.0 from static.crates.io and read src/acl/build.rs:287-315 (autogenerate_command_permissions): `let slugified_command = command.replace('_', \"-\");` then `identifier = \"allow-{slugified_command}\"`; identifiers are generated one per command and referenced by exact identifier, so the app manifest yields allow-studio-open-project, allow-studio-stream-reset, allow-studio-platform, etc., and no permission named allow-studio-host-*"
+      ],
+      "claim": "With an app manifest, a command without a granted permission is denied at runtime. As planned, the capability either grants nothing for nine of the thirteen commands (the picker, links, clipboard, platform detection and FR-024's malformed-data reset all fail closed) or the implementer improvises the names, and the 'exact permission set' test of FR-007 pins a set the contract never stated. The IPC contract and the capability contract disagree.",
+      "remedies": [
+        "Replace the R7 list with the thirteen exact identifiers derived from contracts/ipc.md (allow-studio-platform, allow-studio-open-project, allow-studio-close-project, allow-studio-list-recent, allow-studio-list-folders, allow-studio-pick-folder, allow-studio-copy-text, allow-studio-open-link, allow-studio-read, allow-studio-subscribe, allow-studio-unsubscribe, allow-studio-stream-reset, allow-studio-connection), state that the build.rs AppManifest command list equals the ipc.md table, and have tests/capabilities.rs assert both equalities so a command added to the table without a permission (or the reverse) fails."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-003",
+      "severity": 3,
+      "title": "No rule that a newly attached Channel receives the current state, while the native side forwards state only on change",
+      "evidence": [
+        "contracts/ipc.md line 23: `studio_connection | { session, channel } | null | state messages only`; lines 50-51: 'seq increases by one per state change of the session; the adapter forwards a state only when seq is greater than the last forwarded and the state differs'",
+        "data-model.md line 13: `last_state` ... 'forwarded only on change'; data-model.md § DesktopClient: 'connection.state starts connecting'",
+        "crates/kitty-core/src/facade.rs:210-213: `Core::start` publishes `Starting` as its first status and supervision begins at once; a missing binary turns degraded without any webview call, so the transition can happen between studio_open_project returning and the webview calling studio_connection"
+      ],
+      "claim": "studio_open_project starts the core before the webview has attached any Channel. A state change that happens in that window (degraded: service-missing for a missing binary, or connected for a fast stub) is sent to no Channel, and because later messages are sent only on change, the adapter can stay at 'connecting' indefinitely: US2's degraded banner never shows and the shell's first-connected gate never opens. The wire contract does not say what the first message on a Channel is, so neither side's fixture test can catch it.",
+      "remedies": [
+        "State in contracts/ipc.md that every Channel (studio_connection and studio_subscribe) receives, as its first message, a state message with the session's current seq, state, cause and detail (sent even if unchanged), add a fixture and a Rust lifecycle test that attaches after a transition and asserts the replayed state, and a TypeScript test that the adapter leaves 'connecting' from that first message."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-004",
+      "severity": 3,
+      "title": "studio-core's local stream-open errors (CursorWithoutMission, EmptyMission, NotReady, ContractMismatch) have no mapping to ChannelMessage, and the port expects a refused change for a cursor without a mission",
+      "evidence": [
+        "crates/kitty-core/src/sse.rs:463-470: `if mission_id.is_empty() { return Err(if cursor.is_some() { StreamOpenError::CursorWithoutMission } else { StreamOpenError::EmptyMission }) }`, refused before any I/O, so there is no HTTP status or body",
+        "packages/mission-shell/src/client/port.ts (SubscriptionScope doc): 'An empty missionId is no Mission, as the stub reads ?missionId=; with a cursor it type-checks but the subscription is refused at run time', and client-port.md lines 55-56: 'The contract refuses that request as 400 cursor_without_mission'",
+        "data-model.md lines 26-27: 'Reopening ──open refused──▶ Ended [send one refused]' and 'Reopening ──open failed──▶ Reopening [backoff ...]'; contracts/ipc.md defines `refused` only as `{ status: <int>, body: <json> }` (line 48) and gives no rule for StreamOpenError"
+      ],
+      "claim": "The port promises that { missionId: '' } is an unscoped subscription and that { missionId: '', cursor } produces one `refused` change carrying a 400 cursor_without_mission body. studio-core instead rejects both locally with no status or body. If the task treats them as 'open failed', a cursor without a mission reopens forever with backoff and never delivers the refusal the port requires. If it treats them as 'refused', there is no body to send. The empty-mission case also diverges from the port's 'no Mission' semantics. The wire contract is silent, so the two sides can disagree undetected.",
+      "remedies": [
+        "Add a mapping table to contracts/ipc.md for StreamOpenError: an empty missionId without a cursor becomes StreamScope::All; CursorWithoutMission becomes exactly one `refused` with status 400 and a body equal to the contract's cursor_without_mission StreamRefusal example from contracts/fixtures/mission-status.examples.json; NotReady and ContractMismatch become 'wait for Ready' (no message). Add a change-refused fixture case for it and a Rust lifecycle test per variant."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-005",
+      "severity": 3,
+      "title": "FolderEntry, ProjectEntry and OpenOutcome cross the wire but are never defined, and R13's folder listing omits FolderEntry's required kind and valid fields",
+      "evidence": [
+        "packages/mission-ui/src/project-types.ts:25-35: `FolderKind = 'parent' | 'folder'`; `interface FolderEntry { name; location; kind: FolderKind; /** The host's valid-project test. */ valid: boolean }`",
+        "research.md R13 (lines 189-191): '`listFolders` uses std::fs::read_dir, directories only, sorted by name, unreadable entries skipped'; no parent entry, no valid-project test, no name/location derivation",
+        "contracts/ipc.md lines 12, 15-16: returns `OpenOutcome`, `ProjectEntry[]`, `FolderEntry[]`; the file never defines OpenOutcome (grep finds it only at lines 12, 19 and the fixture name `open-outcome`), and line 19 relies on it carrying 'the session id'",
+        "data-model.md § RecentProjects: the store holds `{ key, location, openedAt }`; ProjectEntry (project-types.ts:10-23) has no openedAt and has optional name/openable/state, and the mapping is unstated"
+      ],
+      "claim": "The fixture directories open-outcome, projects-listing and folders-listing will pin whatever the implementer writes first, not a reviewed contract. For FolderEntry the plan as written builds the wrong thing: entries without `kind` and `valid`, so the shell's open-project dialog cannot show a parent row or tell valid projects apart. safeListFolders checks only the container shape (packages/mission-shell/src/core/host.ts, 'same element-shape limit'), so nothing at run time catches it either. OpenOutcome also has to express the folder-missing outcome (R12) and the session id, and no shape is given for either.",
+      "remedies": [
+        "Define in contracts/ipc.md: OpenOutcome (for example `{ opened: true, session: <u64> } | { opened: false, reason: 'folder-missing' | 'not-a-directory' }`); FolderEntry with name (the final path component), location (canonical path string), kind ('parent' first for a location with a parent, then 'folder'), and valid (the exact valid-project test, for example the presence of the marker the stub or service requires); ProjectEntry as produced from the store (key, location, name, openable; openedAt not sent). Make the fixture tests type-check the TypeScript decoder output against mission-ui's ProjectEntry/FolderEntry."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-006",
+      "severity": 2,
+      "title": "The stale-session answers are outside the declared wire types: { stale: true } is not a ReadResultWire, and a stale studio_subscribe has no defined return",
+      "evidence": [
+        "contracts/ipc.md lines 25-26: 'A command for a session that is no longer current answers `{ stale: true }` for reads ... and is a no-op otherwise'",
+        "contracts/ipc.md § ReadResultWire (lines 30-34) lists exactly three shapes, and § Fixtures has read-ok, read-refusal and read-unavailable only; research.md R5 line 68: the decoder 'rejects unknown or missing fields'",
+        "contracts/ipc.md line 20: studio_subscribe returns `{ id }`; a 'no-op' subscribe has no id to return"
+      ],
+      "claim": "As written, the Rust read command returns a fourth shape that the TypeScript decoder rejects as malformed. That happens to give 'transport', but by accident, with no test and no way to tell 'stale, drop it' from 'decode failure, resolve transport'. The data model needs that distinction ('a read of a replaced client never resolves into the new shell'). A stale subscribe must also return something the adapter decodes.",
+      "remedies": [
+        "Add `{ \"stale\": true }` as a declared ReadResultWire variant with a read-stale fixture, and define the stale subscribe answer (for example `{ stale: true }` instead of `{ id }`) with a fixture. State the adapter's handling of each: drop the result if the client was replaced, otherwise resolve `unavailable: 'transport'`."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-007",
+      "severity": 2,
+      "title": "The ReadOutcome-to-wire mapping does not name studio-core's actual variants (NotReady(CoreStatus)) or a non-JSON body on a stream refusal",
+      "evidence": [
+        "crates/kitty-core/src/client.rs:64-79: `ReadOutcome::{ Answer { status, content_type, body }, Transport(_), NotReady(CoreStatus), ContractMismatch(Mismatch) }`; crates/kitty-core/src/facade.rs:310-316: a read while not Ready answers `NotReady(status)` at once",
+        "contracts/ipc.md lines 36-39: 'service missing / supervisor panicked → service-missing; contract mismatch → contract-mismatch; anything else ... → transport'; 'service missing' is not a ReadOutcome variant",
+        "contracts/ipc.md line 48: stream `refused` carries `body: <json>`, but crates/kitty-core/src/sse.rs StreamEvent::Refused has `body: Bytes`, and no rule covers a refusal body that is not JSON (the read mapping has one at line 37)"
+      ],
+      "claim": "NotReady carries the whole CoreStatus: Starting, Reconnecting, Degraded(ServiceMissing), Degraded(SupervisorPanicked) and so on. The contract leaves it to the implementer whether NotReady(Starting) or NotReady(Reconnecting) is 'transport' or 'service-missing'. For a stream refusal with a non-JSON body there is no rule at all. Both sides' tests will then pin an unreviewed choice.",
+      "remedies": [
+        "Rewrite the mapping per variant: Answer by status class; Transport → transport; NotReady(Degraded(ServiceMissing | SupervisorPanicked)) → service-missing; NotReady(Degraded(ContractMismatch)) and ContractMismatch → contract-mismatch; NotReady(any other) → transport. For a stream Refused with a body that is not JSON, use the same rule as reads (treat it as an end without refusal and reopen), with a Rust test for each row."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-008",
+      "severity": 2,
+      "title": "The TypeScript validation of change data is hand-written against provisional schemas and is not tested against the contract's own examples, so a contract bump drifts silently",
+      "evidence": [
+        "research.md R5 (lines 69-71): 'the TypeScript decoder checks it against the port's Change shape for its kind and treats a mismatch as MalformedData'; contracts/ipc.md line 53: '`data` is the service's event data unchanged; the TypeScript decoder validates it per kind (mismatch → reset)'",
+        "packages/mission-shell/src/contract/stream.ts header: 'The contract marks the stream schemas as provisional'; contracts/fixtures/mission-status.examples.json contains StatusTransitionEvent, MissionLifecycleEvent and LogTruncatedEvent examples (grep: 3, 2 and 2 occurrences) that are regenerated with the contract",
+        "scripts/contract/check.mjs:493-501 authoredFiles walks only packages/, so nothing in the contract gate looks at apps/desktop"
+      ],
+      "claim": "The ipc-fixtures' change data will be hand-written to match the hand-written decoder. When the pinned contract changes a provisional event schema, both stay green while the real service's events fail validation. R9 then turns every such event into a reset, a reopen after the last cursor, the same event again, and one resync each cycle: a refetch loop instead of a failing test.",
+      "remedies": [
+        "Add a TypeScript test in apps/desktop that runs the per-kind data decoder over every StatusTransitionEvent, MissionLifecycleEvent and LogTruncatedEvent example in contracts/fixtures/mission-status.examples.json and expects acceptance, and derive the change-* ipc-fixtures' data from those examples (or check that it equals them), so a contract update fails the desktop test in the same change."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-009",
+      "severity": 2,
+      "title": "The new cross-runtime contract's files are outside the governance 'contract' area, so later changes to them are not routed to contract review",
+      "evidence": [
+        "tooling/speckit/governance/classes.json area_paths: contract = ['contracts/**', 'packages/*/src/contract/**', 'crates/*/src/contract.rs', 'scripts/contract/**']; frontend = ['packages/**', 'apps/storybook/**', ...]; rust-host includes 'apps/desktop/src-tauri/**'",
+        "tooling/speckit/bin/review-plan.mjs:162-169 suggestAreas matches changed paths against these patterns",
+        "contracts/ipc.md lines 3-5: the contract lives in apps/desktop/src-tauri/src/commands.rs, src/stream.rs, apps/desktop/src/client/ and apps/desktop/ipc-fixtures/; constitution III: 'A change that touches a contract ... is reviewed from the Rust, the frontend and the contract side'"
+      ],
+      "claim": "After this mission, a change to apps/desktop/ipc-fixtures/** or apps/desktop/src/client/** matches no area at all, and a change to commands.rs matches only rust-host. The IPC contract that this plan creates would therefore escape the contract and frontend reviews that constitution III requires for every later change.",
+      "remedies": [
+        "Plan a governance edit adding 'apps/desktop/ipc-fixtures/**', 'apps/desktop/src/client/**', 'apps/desktop/src-tauri/src/commands.rs' and 'apps/desktop/src-tauri/src/stream.rs' to the contract area (and 'apps/desktop/src/**' to frontend), with a review-plan suggestAreas test for one path of each."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-010",
+      "severity": 1,
+      "title": "ChannelMessage allows a string cursor on log-truncated, where the port fixes it to null",
+      "evidence": [
+        "contracts/ipc.md lines 45-46: `{ \"kind\": \"status-transition\" | \"mission-lifecycle\" | \"log-truncated\", \"cursor\": string | null, \"data\": <json> }`",
+        "packages/mission-shell/src/client/port.ts: `{ kind: 'log-truncated'; cursor: null; data: TruncationEvent }` and 'always null for log-truncated (R2-05)'"
+      ],
+      "claim": "The wire contract is looser than the port, so it leaves open whether Rust nulls the cursor or TypeScript does, and whether a non-null cursor is an error (and so a reset) or is dropped silently.",
+      "remedies": [
+        "Give log-truncated its own line with `\"cursor\": null`, require the Rust side to emit null for it, and add an invalid/ fixture with a string cursor on log-truncated."
+      ]
+    }
+  ]
+}

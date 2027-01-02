@@ -1,6 +1,7 @@
 //! FR-008 (Studio #31, User Story 5 scenario 2, SC-004; research.md R7): the listening-socket ownership scan does not
 //! run on an async worker thread. An injected `SupervisorHooks::ownership_probe` records that it ran and blocks
 //! 300 ms; on a current-thread runtime an unrelated timer must keep firing on time (at most 50 ms late) meanwhile.
+#![cfg(target_os = "linux")]
 
 mod common;
 
