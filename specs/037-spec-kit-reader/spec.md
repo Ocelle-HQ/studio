@@ -66,7 +66,8 @@ answer.
    **Then** it returns `state: absent`, not an error, and `taskCount` is `{ total: 0, checked: 0 }`.
 4. **Given** a feature id or a document path the repository does not hold, **When** a read that declares a 404 is
    asked for it, **Then** the reader returns the contract's `NotFound` with a `feature` or `document` resource. The
-   four reads that declare no refusal never return it.
+   three reads that declare no refusal (`getProject`, `listFeatures`, `listWorkflowRuns`) never return it, and
+   neither does the change stream (`streamChanges`, the fourth operation 018 lists without a 404).
 5. **Given** the reads of one situation, **When** they are checked against the contract's coherence rules 1 to 6 and
    the derivation invariants, **Then** every rule holds.
 
@@ -96,8 +97,10 @@ unrecognized front matter. Check that every read succeeds and that its answer va
    **Then** it returns `truncated: true`, at most 262144 bytes of text cut at a code-point boundary, and the original
    size.
 4. **Given** a file in a feature folder that matches no known document kind, **When** the reader lists the feature's
-   documents, **Then** the file is listed with kind `unknown` or `other`, as the contract's kind rules define. The
-   feature's evidence carries an `unknown-content` item where the derivation table requires one.
+   documents, **Then** the file is listed with kind `unknown`, by the kind rule of research R6: every non-ignored
+   file at depth 1 or 2 that is not a stock document, a `checklists/*.md` or a `contracts/*` entry is `unknown`, with
+   a `file` `UnknownEntry` and an `unknown-content` evidence item, as the `unknown-content` fixture shows. The reader
+   never emits kind `other`. (Operator answer (a) to PLAN-CONTRACT-1-003.)
 5. **Given** a checklist with unrecognized lines, **When** the reader summarizes it, **Then** `total` and `checked`
    count only the recognized items.
 6. **Given** any damaged case, **When** any read is asked, **Then** the reader returns a document that satisfies the
@@ -116,23 +119,28 @@ render a snapshot.
 
 **Independent Test**: Subscribe to the stream over a temporary copy of a fixture tree. Make scripted edits: an
 in-place write, an atomic rename, a new feature folder, a deleted document, a burst of writes, an edit to each
-project file, a new `specs/` folder and a `feature.json` that moves the feature directory. Record the events
-and the time from each file operation to its event.
+project file, a new `specs/` folder, a feature subfolder moved as a whole, and a `.specify/feature.json` written
+with any content. Record the events and the time from each file operation to its event.
 
 **Acceptance Scenarios**:
 
 1. **Given** a new subscription, **When** it opens, **Then** the first event is `reset` with reason `opened` at
    `seq` 1. Each later event has `seq` equal to the previous plus 1.
 2. **Given** an open subscription, **When** `specs/<F>/tasks.md` is rewritten in place or replaced by an atomic
-   rename, **Then** exactly one `changed` event follows, for resource `document` F `tasks.md`. That resource covers
-   the tasks, documents and feature reads the edit can alter.
+   rename, **Then** exactly one `changed` event follows, for resource `document` with `featureId` F and `path`
+   `specs/<F>/tasks.md`. A `document` resource's `path` is always the root-relative path `listDocuments` serves for
+   that document, never a path relative to the feature folder. That resource covers the tasks, documents and
+   feature reads the edit can alter.
 3. **Given** an open subscription, **When** a new feature folder is created, or the feature directory itself appears
-   (for example `specs/` created in a tree that had none), **Then** a `changed` event for `feature-list` follows. **When** a document other than `tasks.md` is added to or removed from a feature, **Then**
-   a `changed` event for `documents` F follows. **When** `specs/<F>/tasks.md` is created or deleted, **Then** exactly
-   one `changed` event follows, for resource `document` F `tasks.md`, because only that resource covers both the
-   document list and the tasks read (`absent` to `present` or back) the change alters (FR-014).
+   (for example `specs/` created in a tree that had none), **Then** a `changed` event for `feature-list` follows.
+   **When** a document other than `tasks.md` is added to or removed from a feature, or a subfolder of a feature
+   (such as `checklists/`) is added, removed or renamed as a whole, **Then** a `changed` event for `documents` F
+   follows. **When** `specs/<F>/tasks.md` is created or deleted, **Then** exactly one `changed` event follows, for
+   resource `document` F `specs/<F>/tasks.md`, because only that resource covers both the document list and the
+   tasks read (`absent` to `present` or back) the change alters (FR-014).
 4. **Given** an open subscription, **When** a run's files under `.specify/workflows/runs/` change, **Then** a
-   `changed` event for `workflow-runs` follows. **When** `.specify/memory/constitution.md`,
+   `changed` event for `workflow-runs` follows, including the first run of a tree that had no `runs/` folder.
+   **When** `.specify/memory/constitution.md`,
    `.specify/init-options.json` or `.specify/integration.json` is created, changed or deleted, **Then** a `changed`
    event for `project` follows.
 5. **Given** a burst of writes to one file within the debounce window, **When** the window closes, **Then** the
@@ -150,12 +158,10 @@ and the time from each file operation to its event.
    `provider-restart` (FR-015).
 9. **Given** 100 or more scripted single-file edits on the CI runner, **When** the time from each file operation to
    its emitted event is measured at the crate boundary, **Then** the p95 is at most 250 ms.
-10. **Given** an open subscription, **When** `.specify/feature.json` is created, changed or deleted so that the
-    feature directory the reader uses (FR-004) changes, **Then** a `changed` event for `project` follows
-    (`featureDirectory`) and a `changed` event for `feature-list` follows (features added or removed). For each
-    feature id present under both the old and the new directory, events follow whose covered reads include every
-    read of that feature (FR-014). From then on the reader watches the new directory and no longer the old one.
-    **When** the change leaves the directory used unchanged, **Then** no event follows.
+10. **Given** an open subscription, **When** `.specify/feature.json` is created, changed or deleted, whatever it
+    names, **Then** no event follows: the feature directory is always `specs/` (FR-004), and no read depends on
+    that file. (Operator answer (a) to PLAN-CORRECTNESS-1-001, which replaced the earlier `feature.json` move
+    scenario.)
 
 ---
 
@@ -170,8 +176,10 @@ screens do.
 
 **Independent Test**: Run the reader over trees the tests build with hostile content:
 
-- symlinked documents, feature folders, `.specify/` and `feature.json` pointing outside the root;
-- a `feature.json` naming a path outside the root or with `..`;
+- symlinked documents, feature folders, feature subfolders, `.specify/`, `.specify/memory/` and
+  `.specify/workflows/runs/` pointing outside the root;
+- a `.specify/feature.json` naming `specs/<F>`, another directory, a path outside the root or a path with `..`;
+- a FIFO where a document would be;
 - symlink loops;
 - files and folders beyond every cap;
 - an executable file where a script would be.
@@ -181,11 +189,14 @@ Check what is read, what is opened, and that nothing is written.
 **Acceptance Scenarios**:
 
 1. **Given** a symlink anywhere under the project root whose target resolves outside the root, **When** any read or
-   the watcher reaches it, **Then** the reader does not read its target. The entry is treated as not present, and the
-   reader's diagnostics record it. The check applies to the file actually opened, not only to a path checked earlier.
-2. **Given** a `.specify/feature.json` whose `feature_directory` is absolute, contains a `..` segment, or resolves
-   outside the root, **When** the reader locates features, **Then** it ignores that value and falls back to `specs/`.
-   The project's `featureDirectory` reports the directory actually used.
+   the watcher reaches it, **Then** the reader does not read, list or watch its target. The entry is treated as not
+   present, and the reader's diagnostics record it. On Linux the check applies to the file actually opened, not
+   only to a path checked earlier; on macOS, other Unix and Windows the remaining check-to-open window is a
+   documented limit (FR-018).
+2. **Given** a `.specify/feature.json` with any content (naming `specs/<F>`, another directory, an absolute path,
+   a path with a `..` segment or a path outside the root, or not JSON at all), **When** the reader locates
+   features, **Then** it does not open that file: the feature directory is `specs/`, the project's
+   `featureDirectory` is `specs`, and every read equals the same read of the tree without that file.
 3. **Given** any repository, **When** the reader runs, **Then** it starts no process, loads no code from the
    repository, and opens every file read-only. It creates, changes or deletes nothing under the root.
 4. **Given** a feature directory with more features, documents per feature or workflow runs than the reader's caps,
@@ -225,15 +236,15 @@ difference. On the unchanged contract the test passes.
 - **Timestamped, unnumbered or oddly named feature folders** (`20260319-143022-name`, `name`, `0001-name`): each
   folder that the contract's feature id pattern admits is a feature. A folder it does not admit is not listed as a
   feature, and the reader's diagnostics record it.
-- **`feature.json` present but unreadable, empty, invalid JSON or without `feature_directory`**: the reader falls
-  back to `specs/`. If `specs/` does not exist, the feature list is empty.
+- **`specs/` does not exist**: the feature list is empty and `featureDirectory` is still `specs`. A
+  `.specify/feature.json`, whatever it holds, changes nothing (FR-004).
 - **The feature directory itself disappears** while a subscription is open: a `changed` event for `feature-list`
   follows, and the reads then report zero features.
 - **The feature directory appears** while a subscription is open (`specs/` created in a tree such as `empty-project`
-  or `with-workflow-run`, or the directory `feature.json` names created): a `changed` event for `feature-list`
-  follows (US3 scenario 3).
-- **`feature.json` changes the feature directory** while a subscription is open: the events of US3 scenario 10
-  follow, and the watcher follows the new directory.
+  or `with-workflow-run`): a `changed` event for `feature-list` follows (US3 scenario 3), and later edits under it
+  produce their events.
+- **A watched folder appears later** (`.specify/workflows/runs/` for the first run, `.specify/memory/`, a feature
+  folder): the reader sees it through its nearest existing ancestor and emits the events its content calls for.
 - **The project root disappears or becomes unreadable**: the reads fail with the port's `unavailable` failure, not
   with a wire document. An open subscription ends as US3 scenario 7 states: no further event, and the Rust API
   reports the end and its reason to the subscriber.
@@ -243,7 +254,7 @@ difference. On the unchanged contract the test passes.
 - **A file that changes while it is being read** (size differs between metadata and read): the reader serves the
   bytes it read, with `size` consistent with them. The next event covers the change.
 - **Case-only renames and case-insensitive file systems** (macOS, Windows): document kinds are matched by the stock
-  file names as Spec Kit writes them, lower case. Another case is kind `other` or `unknown`, as the kind rules define.
+  file names as Spec Kit writes them, lower case. Another case is kind `unknown` (research R6).
 - **Editor temporary and swap files** (`.#tasks.md`, `tasks.md~`, `*.swp`, `4913`): they trigger no event of their
   own. The atomic rename that follows does.
 - **Very many events for one feature in one window** (a `git checkout`): the reader coalesces them. If the queue
@@ -269,9 +280,11 @@ difference. On the unchanged contract the test passes.
 
 **Locating features**
 
-- **FR-004**: The reader MUST take the feature directory from `.specify/feature.json` (`feature_directory`) when that
-  value is a relative path inside the root with no `..` segment, and otherwise from `specs/`. It reports the
-  directory it used as the project's `featureDirectory`.
+- **FR-004**: The feature directory MUST be `specs/` at the project root, Spec Kit 1.4.8's `SPECS_DIR`. The reader
+  MUST NOT read or watch `.specify/feature.json`: in 1.4.8 that file names the one active feature's folder
+  (`specs/<branch>`), not the folder that holds the features. The project's `featureDirectory` is always `specs`.
+  (Operator answer (a) to PLAN-CORRECTNESS-1-001, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on
+  2027-01-02; it edits the approved spec, and the operator re-approves it at the plan gate.)
 - **FR-005**: Every direct subfolder of the feature directory whose name matches the contract's feature id pattern is
   a feature, whatever its numbering: sequential, timestamped or none. Features are listed in the order the contract
   defines.
@@ -308,14 +321,15 @@ difference. On the unchanged contract the test passes.
 
 - **FR-013**: The reader MUST watch every file and folder any of its reads depends on, so that every change that
   alters a read produces an event (FR-014). This includes at least:
-  - the feature directory in use (FR-004), including its appearance and disappearance, and the new directory once
-    `feature.json` changes it;
-  - `.specify/feature.json`;
+  - the feature directory `specs/` (FR-004), including its appearance and disappearance, each feature folder and
+    its subfolders down to the depth cap;
   - `.specify/init-options.json` and `.specify/integration.json`;
   - `.specify/memory/`;
-  - `.specify/workflows/runs/`.
-  It uses a debounce window that fits the latency target of FR-016. It MUST survive atomic saves (a write to a temporary file
-  followed by a rename) and editor temporary files.
+  - `.specify/workflows/runs/` and each run folder.
+  A watched folder that does not exist yet is seen through its nearest existing ancestor inside the root and watched
+  once it appears. Every watch stays inside the root (FR-018) and within the caps (FR-019), and reading a file is
+  not a change. It uses a debounce window that fits the latency target of FR-016. It MUST survive atomic saves (a
+  write to a temporary file followed by a rename) and editor temporary files.
 - **FR-014**: The reader MUST map each settled file change to the narrowest `ResourceRef` whose covered reads include
   every read the change alters (data-model "Reads a change covers"), and emit one `changed` event per resource per
   settled window.
@@ -337,16 +351,20 @@ difference. On the unchanged contract the test passes.
 
 - **FR-017**: The reader MUST open every file read-only, write nothing under the project root, start no process, and
   load or evaluate no content of the repository as code.
-- **FR-018**: The reader MUST NOT read through a symlink whose target resolves outside the project root. This covers
-  documents, feature folders, `.specify/` itself and `feature.json`. The check applies to the file actually opened. A
-  symlink loop is treated as not present.
+- **FR-018**: The reader MUST NOT read, list or watch through a symlink whose target resolves outside the project
+  root. This covers documents, feature folders and their subfolders, `.specify/` itself and the folders under it.
+  The check applies to the file actually opened: on Linux the opened handle itself is verified. On macOS, other Unix
+  and Windows, std exposes no way to verify the handle's path, so a check-to-open window remains there; it is a
+  documented limit in the crate README (operator answer (a) to PLAN-RUST-HOST-1-001). A symlink loop is treated as
+  not present. Only regular files are opened; a FIFO, socket or device is not present.
 - **FR-019**: The reader MUST enforce caps. The plan fixes their values and tests each at its bound:
   - a per-file read cap (at least `DOCUMENT_TEXT_CAP`);
   - the number of features;
   - documents per feature;
   - workflow runs;
   - the directory depth walked;
-  - the per-subscriber event queue.
+  - the per-subscriber event queue;
+  - the watcher's directory watches and its pending, unsettled changes.
   Past a cap, it serves a deterministic, schema-valid partial answer and records the cap in its diagnostics.
 - **FR-020**: The reader's diagnostics record every skipped item (symlink out of the root, loop, cap hit, folder not
   matching the feature id pattern, unreadable run) with its relative path and category. Diagnostics never contain
@@ -364,7 +382,10 @@ difference. On the unchanged contract the test passes.
   - `tasks.md` created or deleted;
   - a change to `init-options.json` or `integration.json` (US3 scenario 4);
   - the feature directory appearing (US3 scenario 3);
-  - `feature.json` changing the feature directory, and changing it to the same directory (US3 scenario 10);
+  - a feature subfolder added, removed or renamed as a whole, and the first workflow run of a tree without `runs/`;
+  - a `.specify/feature.json` with any content, which changes no read and emits no event (US3 scenario 10, US4
+    scenario 2);
+  - the root becoming unreadable, for reads and for an open subscription;
   - no `provider-restart`.
   The tests build these trees in temporary directories and do not commit them, except for small, reviewed fixture
   files.
@@ -400,7 +421,7 @@ difference. On the unchanged contract the test passes.
 
 - **Project root**: the directory the caller names. Everything the reader serves is relative to it, and nothing
   outside it is read.
-- **Feature directory**: the folder that holds the features, from `feature.json` or `specs/`.
+- **Feature directory**: the folder that holds the features, always `specs/` at the root (FR-004).
 - **Feature**: a subfolder of the feature directory whose name matches the feature id pattern. Its documents, tasks,
   checklists, derived stage and evidence are the model's.
 - **Workflow run**: a folder under `.specify/workflows/runs/` with its recorded state and steps.
@@ -423,9 +444,10 @@ difference. On the unchanged contract the test passes.
   are created, changed or deleted, across the hostile-input suite.
 - **SC-005**: The wire test fails on each of the two seeded drifts (enum value, requiredness), and passes on the
   contract as merged.
-- **SC-006**: The mission's CI cost stays within the budgets `docs/ci.md` sets relative to main at the phase-1 base.
-  The rust and contract legs' added time is measured and reported in the pull request (#233 tracks the existing
-  overrun).
+- **SC-006**: The mission's CI growth over main at the phase-1 base stays within the budgets of research R13: the
+  `rust` gate step, the `proof (rust)` leg, and the `contract` and hygiene legs. An early phase records those budgets
+  and the base figures in `docs/ci.md` § Performance budgets; the measured growth of each is recorded there and
+  reported in the pull request (#233 tracks the existing overrun).
 
 ## Assumptions
 
