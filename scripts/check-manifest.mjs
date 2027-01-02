@@ -11,14 +11,15 @@
 // The required `status` property applies to SCREENS only: a module under packages/*/src/screens/ (the analyzer globs cover it), or one whose source
 // carries a `@screen` JSDoc line (scripts/manifest-screen.mjs). sk-mission-sample is marked `@screen`, so the sample
 // template stays covered; reusable widgets under src/elements/ are not forced to carry a view state.
+// The event rules (prefix, literal dispatch) live in scripts/manifest-rules.mjs, side-effect free, so a test imports them.
 // Sees untracked files: sources are listed with `git ls-files --cached --others --exclude-standard`.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
 import { isScreen } from './manifest-screen.mjs';
+import { eventPrefixProblem, scanDispatches } from './manifest-rules.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const pkg = 'packages/mission-ui';
@@ -58,56 +59,6 @@ function listedFiles() {
 }
 
 const SOURCE_EXT = /\.(ts|mts|cts|tsx|js|mjs|cjs|jsx)$/;
-const isDispatchName = (n) => ts.isIdentifier(n) && n.text === 'dispatchEvent';
-const isStringLit = (n) => n !== undefined && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n));
-
-// Scans one source file. Every dispatchEvent reference (property, string element access, bare
-// identifier, bind/call alias) must be the direct callee of X.dispatchEvent(new CustomEvent('<literal>', ...)).
-// Returns the CustomEvent literal names found; non-literal CustomEvent names fail.
-function scanSource(file) {
-  const names = [];
-  const sf = ts.createSourceFile(file, readFileSync(join(root, file), 'utf8'), ts.ScriptTarget.Latest, true);
-  const where = (node) => `${file}:${sf.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
-  const unwrap = (n) => {
-    let cur = n;
-    while (cur && (ts.isParenthesizedExpression(cur) || ts.isAsExpression(cur) || ts.isNonNullExpression(cur) || ts.isSatisfiesExpression(cur) || ts.isTypeAssertionExpression(cur))) cur = cur.expression;
-    return cur;
-  };
-  const allowedRefs = new Set(); // dispatchEvent names that are direct callees
-  const allowedNews = new Set(); // CustomEvent constructions passed directly to such a call
-  const visit = (node) => {
-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && isDispatchName(node.expression.name)) {
-      const arg = node.arguments.length === 1 ? unwrap(node.arguments[0]) : undefined;
-      const callee = arg !== undefined && ts.isNewExpression(arg) ? unwrap(arg.expression) : undefined;
-      if (callee !== undefined && ts.isIdentifier(callee) && callee.text === 'CustomEvent' && isStringLit(arg.arguments?.[0])) {
-        allowedRefs.add(node.expression.name);
-        allowedNews.add(arg);
-        names.push({ name: arg.arguments[0].text, at: where(arg) });
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sf);
-  const visitRefs = (node) => {
-    const stringAccess = ts.isElementAccessExpression(node) && isStringLit(node.argumentExpression) && node.argumentExpression.text === 'dispatchEvent';
-    if ((isDispatchName(node) && !allowedRefs.has(node)) || stringAccess) {
-      failures.push(`${where(node)}: dispatchEvent must only be called as X.dispatchEvent(new CustomEvent('<string literal>', ...))`);
-    }
-    if (ts.isNewExpression(node)) {
-      const callee = unwrap(node.expression);
-      if (ts.isIdentifier(callee) && callee.text === 'Event') failures.push(`${where(node)}: new Event is forbidden; use a directly dispatched new CustomEvent('<literal>')`);
-      if (ts.isIdentifier(callee) && callee.text === 'CustomEvent' && !allowedNews.has(node)) {
-        failures.push(`${where(node)}: new CustomEvent must be passed directly to X.dispatchEvent(...) with a string literal name`);
-      }
-    } else if (ts.isIdentifier(node) && node.text === 'CustomEvent' && !ts.isTypeReferenceNode(node.parent) && !ts.isExpressionWithTypeArguments(node.parent)) {
-      const parentNew = ts.isNewExpression(node.parent) || ts.isParenthesizedExpression(node.parent) || ts.isAsExpression(node.parent) || ts.isNonNullExpression(node.parent);
-      if (!parentNew) failures.push(`${where(node)}: CustomEvent may only be used as new CustomEvent('<literal>') passed directly to dispatchEvent`);
-    }
-    ts.forEachChild(node, visitRefs);
-  };
-  visitRefs(sf);
-  return names;
-}
 
 const committed = readFileSync(committedPath, 'utf8');
 const fresh = regenerate();
@@ -129,7 +80,8 @@ for (const mod of manifest.modules ?? []) {
       failures.push(`${decl.name}: screen-contract element must declare a 'status' property`);
     }
     for (const ev of decl.events ?? []) {
-      if (!/^sk-/.test(ev.name)) failures.push(`${decl.name}: event '${ev.name}' must start with 'sk-'`);
+      const problem = eventPrefixProblem(decl.name, ev.name);
+      if (problem !== null) failures.push(problem);
     }
   }
 }
@@ -141,7 +93,9 @@ for (const file of listedFiles()) {
     failures.push(`${file}: element packages are TypeScript only (.ts); other source extensions are not analysed`);
     continue;
   }
-  for (const { name, at } of scanSource(file)) {
+  const { names, problems } = scanDispatches(file, readFileSync(join(root, file), 'utf8'));
+  failures.push(...problems);
+  for (const { name, at } of names) {
     if (!declared.has(name)) failures.push(`${at}: event '${name}' is dispatched in source but not declared in the manifest`);
   }
 }

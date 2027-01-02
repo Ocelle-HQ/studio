@@ -3,6 +3,7 @@
   // renders exactly one root element, <sk-mission-shell>, so stories and hosts get that element itself (R-07). Every
   // decision is the controller's; this file renders the snapshot and forwards intents.
   import '@moes-media/mission-ui';
+  import type { SkMissionShell } from '@moes-media/mission-ui';
   import { onDestroy, tick, untrack } from 'svelte';
   import type { MissionStatusClient } from '../client/port';
   import { createShellController } from '../controller/shell-controller';
@@ -11,6 +12,7 @@
   import { bindIntents } from './bind-intents';
   import ConnectionBanner from './ConnectionBanner.svelte';
   import { UI_COPY } from './copy';
+  import { createFocusReturn, restoreAfterRender } from './focus-return';
   import { navigationOf } from './navigation';
   import type { ShellOptions } from './options';
   import RefreshButton from './RefreshButton.svelte';
@@ -21,6 +23,10 @@
   import PipelineScreen from './screens/PipelineScreen.svelte';
   import ProjectsScreen from './screens/ProjectsScreen.svelte';
   import WorkPackageScreen from './screens/WorkPackageScreen.svelte';
+  import { createSettingsSession } from '../settings/session';
+  import SettingsAction from './SettingsAction.svelte';
+  import SettingsPlaceholder from './SettingsPlaceholder.svelte';
+  import SettingsSidebar from './SettingsSidebar.svelte';
   import { mirrorSnapshot } from './shell-state.svelte';
   import Trees from './Trees.svelte';
 
@@ -35,11 +41,25 @@
     'work-packages': WorkPackageScreen,
     artifacts: ArtifactScreen,
     projects: ProjectsScreen,
+    settings: SettingsPlaceholder,
   } as const;
 
   // The controller takes the options once, at creation; later changes of `client`, `route` and `copy` are forwarded below.
-  const controller = untrack(() => createShellController({ ...options, afterRender: () => tick() }));
+  // The settings session is created beside it from the same host and passed as the controller-only `settingsPort`
+  // (029 research R2), so a Svelte host that renders MissionShell gets Settings exactly as mountShell does.
+  const settingsSession = untrack(() => createSettingsSession(options.host ?? {}));
+  const controller = untrack(() => createShellController({ ...options, afterRender: () => tick(), settingsPort: settingsSession }));
   const mirror = mirrorSnapshot(controller);
+  // Focus return of Settings (029 research R5): every snapshot is observed synchronously, so the element focused when a
+  // new return point appears is recorded before the DOM changes; the planned move is made once the view has flushed and
+  // the frame has finished its update (so after the frame's own overlay focus, phase-2 R1-01). The fallback, and the
+  // target of a section switch, is the frame's main content region.
+  let frame: SkMissionShell | undefined = $state();
+  const focusReturn = createFocusReturn({ focusContent: () => frame?.focusContent() });
+  const releaseFocus = controller.subscribe((next) => {
+    focusReturn.observe(next);
+    void restoreAfterRender(focusReturn, { flush: () => tick(), frameUpdated: () => frame?.updateComplete });
+  });
   let lastClient = untrack(() => options.client);
   let lastRoute = untrack(() => options.route);
   let lastCopy = untrack(() => options.copy);
@@ -49,10 +69,10 @@
     controller.setRoute(route);
   }
 
-  export function setClient(client: MissionStatusClient | null, route?: string): void {
+  export function setClient(client: MissionStatusClient | null, route?: string, projectId?: string): void {
     lastClient = client;
     if (route !== undefined) lastRoute = route;
-    controller.setClient(client, route);
+    controller.setClient(client, route, projectId);
   }
 
   export function setCopy(copy: ShellCopyOverrides): void {
@@ -69,7 +89,8 @@
     // none, so the new project opens at its default route, as the handle's setClient does (ARCH-001).
     if (client !== lastClient) {
       const route = untrack(() => options.route);
-      setClient(client, route !== lastRoute ? route : undefined);
+      // The project identity goes with its client (029 research R4).
+      setClient(client, route !== lastRoute ? route : undefined, untrack(() => options.projectId));
     }
   });
   $effect(() => {
@@ -91,16 +112,21 @@
   });
 
   onDestroy(() => {
+    releaseFocus();
     mirror.release();
     controller.destroy();
+    settingsSession.destroy();
   });
 
   const snapshot = $derived(mirror.snapshot);
   const navigation = $derived(navigationOf(snapshot));
   const Screen = $derived(SCREENS[snapshot.destination.screen]);
+  // The External tools screen's data while External tools is shown (029 FR-035); other sections keep the placeholder.
+  const tools = $derived(snapshot.settings.tools);
 </script>
 
 <sk-mission-shell
+  bind:this={frame}
   use:bindIntents={{ tag: 'sk-mission-shell', controller }}
   layout={snapshot.layout}
   current={navigation.current}
@@ -116,8 +142,31 @@
   flyoutOpen={snapshot.session.flyoutOpen}
 >
   <span slot="brand">{UI_COPY.brand[snapshot.mode]}</span>
+  <SettingsAction settings={snapshot.settings} {controller} />
   <RefreshButton {snapshot} {controller} />
+  {#if snapshot.destination.screen === 'settings'}
+    <SettingsSidebar {snapshot} {controller} />
+  {/if}
   <Trees {snapshot} />
   <ConnectionBanner {snapshot} />
-  <Screen {snapshot} {controller} />
+  {#if tools !== null}
+    <!-- External tools (029 phase 4): one element per visit, kept across route changes within the section. -->
+    <studio-external-tools-screen
+      use:bindIntents={{ tag: 'studio-external-tools-screen', controller }}
+      status={tools.status}
+      inventory={tools.inventory}
+      saved={tools.saved}
+      capabilities={tools.capabilities}
+      rows={tools.rows}
+      rescanPending={tools.rescanPending}
+      patchPending={tools.patchPending}
+      notice={tools.notice}
+      expandTool={tools.expandTool}
+      expandSeq={tools.expandSeq}
+      diagnosticsLink={tools.diagnosticsLink}
+      announcements={tools.announcements}
+    ></studio-external-tools-screen>
+  {:else}
+    <Screen {snapshot} {controller} />
+  {/if}
 </sk-mission-shell>

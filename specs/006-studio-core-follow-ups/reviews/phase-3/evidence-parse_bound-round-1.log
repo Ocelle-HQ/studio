@@ -1,0 +1,1004 @@
+candidate: d2df18eb
+load loop iterations at start: 0
+run 1: .timing: case 1: outcome after 66.469206ms, budget 2s
+run 1: ..timing: case 2: outcome after 75.012697ms, budget 2s
+run 1: ..timing: case 3, 129 levels: outcome after 56.820201ms, budget 2s
+run 1: timing: case 3, 128 levels: outcome after 11.036171ms, budget 2s
+run 1: timing: case 3, 4 MiB of `- `: outcome after 48.721239ms, budget 2s
+run 1: .timing: `--- ` and 4 MiB of `[`: outcome after 32.434338ms, budget 2s
+run 1: timing: a byte-order mark and 4 MiB of `- `: outcome after 38.207234ms, budget 2s
+run 1: .timing: case 4: fastest parse of 3 2.166455153s (2097128 bytes), budget 150ms
+run 1: timing: case 4: outcome after 164.717925ms, budget 150ms
+run 1: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.88s
+run 2: .timing: case 1: outcome after 61.153883ms, budget 2s
+run 2: ..timing: case 2: outcome after 54.620353ms, budget 2s
+run 2: ..timing: case 3, 129 levels: outcome after 58.307161ms, budget 2s
+run 2: timing: case 3, 128 levels: outcome after 13.643405ms, budget 2s
+run 2: timing: case 3, 4 MiB of `- `: outcome after 35.869121ms, budget 2s
+run 2: .timing: `--- ` and 4 MiB of `[`: outcome after 38.877267ms, budget 2s
+run 2: timing: a byte-order mark and 4 MiB of `- `: outcome after 41.292413ms, budget 2s
+run 2: .timing: case 4: fastest parse of 3 1.965967395s (2097128 bytes), budget 150ms
+run 2: timing: case 4: outcome after 163.549482ms, budget 150ms
+run 2: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.70s
+run 3: timing: case 1: outcome after 54.700827ms, budget 2s
+run 3: ...timing: case 2: outcome after 67.008756ms, budget 2s
+run 3: ..timing: case 3, 129 levels: outcome after 50.839735ms, budget 2s
+run 3: timing: case 3, 128 levels: outcome after 13.726198ms, budget 2s
+run 3: timing: case 3, 4 MiB of `- `: outcome after 32.76747ms, budget 2s
+run 3: .timing: `--- ` and 4 MiB of `[`: outcome after 49.432491ms, budget 2s
+run 3: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.625333ms, budget 2s
+run 3: .timing: case 4: fastest parse of 3 1.995548147s (2097128 bytes), budget 150ms
+run 3: timing: case 4: outcome after 163.381705ms, budget 150ms
+run 3: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.89s
+run 4: timing: case 1: outcome after 60.268535ms, budget 2s
+run 4: ...timing: case 2: outcome after 69.918404ms, budget 2s
+run 4: ..timing: case 3, 129 levels: outcome after 59.255958ms, budget 2s
+run 4: timing: case 3, 128 levels: outcome after 14.450369ms, budget 2s
+run 4: timing: case 3, 4 MiB of `- `: outcome after 38.798112ms, budget 2s
+run 4: .timing: `--- ` and 4 MiB of `[`: outcome after 37.790021ms, budget 2s
+run 4: timing: a byte-order mark and 4 MiB of `- `: outcome after 45.280816ms, budget 2s
+run 4: .timing: case 4: fastest parse of 3 2.421790266s (2097128 bytes), budget 150ms
+run 4: timing: case 4: outcome after 163.757976ms, budget 150ms
+run 4: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.52s
+run 5: timing: case 1: outcome after 76.769844ms, budget 2s
+run 5: .timing: case 2: outcome after 79.631137ms, budget 2s
+run 5: ....timing: case 3, 129 levels: outcome after 71.231089ms, budget 2s
+run 5: timing: case 3, 128 levels: outcome after 24.154254ms, budget 2s
+run 5: timing: case 3, 4 MiB of `- `: outcome after 84.451799ms, budget 2s
+run 5: .timing: `--- ` and 4 MiB of `[`: outcome after 42.827399ms, budget 2s
+run 5: timing: a byte-order mark and 4 MiB of `- `: outcome after 101.188202ms, budget 2s
+run 5: .timing: case 4: fastest parse of 3 2.492492338s (2097128 bytes), budget 150ms
+run 5: timing: case 4: outcome after 163.468616ms, budget 150ms
+run 5: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.51s
+run 6: timing: case 1: outcome after 79.696937ms, budget 2s
+run 6: ...timing: case 2: outcome after 88.58254ms, budget 2s
+run 6: ..timing: case 3, 129 levels: outcome after 73.947794ms, budget 2s
+run 6: timing: case 3, 128 levels: outcome after 21.688976ms, budget 2s
+run 6: timing: case 3, 4 MiB of `- `: outcome after 54.505882ms, budget 2s
+run 6: .timing: `--- ` and 4 MiB of `[`: outcome after 55.467743ms, budget 2s
+run 6: timing: a byte-order mark and 4 MiB of `- `: outcome after 51.647453ms, budget 2s
+run 6: .timing: case 4: fastest parse of 3 2.24545771s (2097128 bytes), budget 150ms
+run 6: timing: case 4: outcome after 163.018561ms, budget 150ms
+run 6: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.56s
+run 7: .timing: case 1: outcome after 92.68285ms, budget 2s
+run 7: ..timing: case 2: outcome after 98.878382ms, budget 2s
+run 7: ..timing: case 3, 129 levels: outcome after 68.76005ms, budget 2s
+run 7: timing: case 3, 128 levels: outcome after 13.934428ms, budget 2s
+run 7: timing: case 3, 4 MiB of `- `: outcome after 54.370051ms, budget 2s
+run 7: .timing: `--- ` and 4 MiB of `[`: outcome after 52.500107ms, budget 2s
+run 7: timing: a byte-order mark and 4 MiB of `- `: outcome after 48.794468ms, budget 2s
+run 7: .timing: case 4: fastest parse of 3 2.056655549s (2097128 bytes), budget 150ms
+run 7: timing: case 4: outcome after 163.257098ms, budget 150ms
+run 7: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.34s
+run 8: timing: case 1: outcome after 195.919694ms, budget 2s
+run 8: .timing: case 2: outcome after 229.149065ms, budget 2s
+run 8: ....timing: case 3, 129 levels: outcome after 185.457558ms, budget 2s
+run 8: timing: case 3, 128 levels: outcome after 41.825561ms, budget 2s
+run 8: timing: case 3, 4 MiB of `- `: outcome after 159.937916ms, budget 2s
+run 8: .timing: `--- ` and 4 MiB of `[`: outcome after 78.556092ms, budget 2s
+run 8: timing: a byte-order mark and 4 MiB of `- `: outcome after 121.271297ms, budget 2s
+run 8: .timing: case 4: fastest parse of 3 2.527379748s (2097128 bytes), budget 150ms
+run 8: timing: case 4: outcome after 163.561582ms, budget 150ms
+run 8: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.79s
+run 9: .timing: case 1: outcome after 57.411274ms, budget 2s
+run 9: ..timing: case 2: outcome after 58.747967ms, budget 2s
+run 9: ..timing: case 3, 129 levels: outcome after 57.233223ms, budget 2s
+run 9: timing: case 3, 128 levels: outcome after 13.113188ms, budget 2s
+run 9: timing: case 3, 4 MiB of `- `: outcome after 46.614637ms, budget 2s
+run 9: .timing: `--- ` and 4 MiB of `[`: outcome after 46.420687ms, budget 2s
+run 9: timing: a byte-order mark and 4 MiB of `- `: outcome after 49.811351ms, budget 2s
+run 9: .timing: case 4: fastest parse of 3 2.109528271s (2097128 bytes), budget 150ms
+run 9: timing: case 4: outcome after 163.255694ms, budget 150ms
+run 9: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.01s
+run 10: .timing: case 1: outcome after 77.586874ms, budget 2s
+run 10: ..timing: case 2: outcome after 76.935601ms, budget 2s
+run 10: ..timing: case 3, 129 levels: outcome after 74.148079ms, budget 2s
+run 10: timing: case 3, 128 levels: outcome after 13.636102ms, budget 2s
+run 10: timing: case 3, 4 MiB of `- `: outcome after 61.806998ms, budget 2s
+run 10: .timing: `--- ` and 4 MiB of `[`: outcome after 40.458683ms, budget 2s
+run 10: timing: a byte-order mark and 4 MiB of `- `: outcome after 40.35949ms, budget 2s
+run 10: .timing: case 4: fastest parse of 3 1.896648474s (2097128 bytes), budget 150ms
+run 10: timing: case 4: outcome after 163.497467ms, budget 150ms
+run 10: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.79s
+run 11: .timing: case 1: outcome after 67.350605ms, budget 2s
+run 11: ..timing: case 2: outcome after 68.99699ms, budget 2s
+run 11: ..timing: case 3, 129 levels: outcome after 55.911023ms, budget 2s
+run 11: timing: case 3, 128 levels: outcome after 15.94977ms, budget 2s
+run 11: timing: case 3, 4 MiB of `- `: outcome after 33.312041ms, budget 2s
+run 11: .timing: `--- ` and 4 MiB of `[`: outcome after 38.055194ms, budget 2s
+run 11: timing: a byte-order mark and 4 MiB of `- `: outcome after 34.506528ms, budget 2s
+run 11: .timing: case 4: fastest parse of 3 1.867013709s (2097128 bytes), budget 150ms
+run 11: timing: case 4: outcome after 162.782791ms, budget 150ms
+run 11: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.15s
+run 12: .timing: case 1: outcome after 73.053369ms, budget 2s
+run 12: ..timing: case 2: outcome after 82.422063ms, budget 2s
+run 12: ..timing: case 3, 129 levels: outcome after 73.103689ms, budget 2s
+run 12: timing: case 3, 128 levels: outcome after 18.173017ms, budget 2s
+run 12: timing: case 3, 4 MiB of `- `: outcome after 40.462373ms, budget 2s
+run 12: .timing: `--- ` and 4 MiB of `[`: outcome after 43.689676ms, budget 2s
+run 12: timing: a byte-order mark and 4 MiB of `- `: outcome after 45.617489ms, budget 2s
+run 12: .timing: case 4: fastest parse of 3 1.892741811s (2097128 bytes), budget 150ms
+run 12: timing: case 4: outcome after 168.588108ms, budget 150ms
+run 12: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.72s
+run 13: timing: case 1: outcome after 64.329332ms, budget 2s
+run 13: ...timing: case 2: outcome after 57.702699ms, budget 2s
+run 13: ..timing: case 3, 129 levels: outcome after 66.634708ms, budget 2s
+run 13: timing: case 3, 128 levels: outcome after 21.491764ms, budget 2s
+run 13: timing: case 3, 4 MiB of `- `: outcome after 80.624ms, budget 2s
+run 13: .timing: `--- ` and 4 MiB of `[`: outcome after 99.779944ms, budget 2s
+run 13: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.614366ms, budget 2s
+run 13: .timing: case 4: fastest parse of 3 1.958774499s (2097128 bytes), budget 150ms
+run 13: timing: case 4: outcome after 162.554413ms, budget 150ms
+run 13: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.59s
+run 14: .timing: case 1: outcome after 66.634199ms, budget 2s
+run 14: ..timing: case 2: outcome after 63.348079ms, budget 2s
+run 14: ..timing: case 3, 129 levels: outcome after 56.43884ms, budget 2s
+run 14: timing: case 3, 128 levels: outcome after 24.150733ms, budget 2s
+run 14: timing: case 3, 4 MiB of `- `: outcome after 41.942696ms, budget 2s
+run 14: .timing: `--- ` and 4 MiB of `[`: outcome after 35.532987ms, budget 2s
+run 14: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.337714ms, budget 2s
+run 14: .timing: case 4: fastest parse of 3 1.876718499s (2097128 bytes), budget 150ms
+run 14: timing: case 4: outcome after 164.850946ms, budget 150ms
+run 14: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.42s
+run 15: .timing: case 1: outcome after 82.614435ms, budget 2s
+run 15: ..timing: case 2: outcome after 81.091951ms, budget 2s
+run 15: ..timing: case 3, 129 levels: outcome after 64.03769ms, budget 2s
+run 15: timing: case 3, 128 levels: outcome after 11.585093ms, budget 2s
+run 15: timing: case 3, 4 MiB of `- `: outcome after 44.237534ms, budget 2s
+run 15: .timing: `--- ` and 4 MiB of `[`: outcome after 41.990716ms, budget 2s
+run 15: timing: a byte-order mark and 4 MiB of `- `: outcome after 47.580772ms, budget 2s
+run 15: .timing: case 4: fastest parse of 3 2.044294992s (2097128 bytes), budget 150ms
+run 15: timing: case 4: outcome after 162.422204ms, budget 150ms
+run 15: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.24s
+run 16: timing: case 1: outcome after 120.701894ms, budget 2s
+run 16: .timing: case 2: outcome after 187.567875ms, budget 2s
+run 16: ....timing: case 3, 129 levels: outcome after 116.185058ms, budget 2s
+run 16: timing: case 3, 128 levels: outcome after 43.795531ms, budget 2s
+run 16: timing: case 3, 4 MiB of `- `: outcome after 152.20307ms, budget 2s
+run 16: .timing: `--- ` and 4 MiB of `[`: outcome after 107.364018ms, budget 2s
+run 16: timing: a byte-order mark and 4 MiB of `- `: outcome after 100.992091ms, budget 2s
+run 16: .timing: case 4: fastest parse of 3 2.057708284s (2097128 bytes), budget 150ms
+run 16: timing: case 4: outcome after 164.140336ms, budget 150ms
+run 16: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.79s
+run 17: timing: case 1: outcome after 88.737862ms, budget 2s
+run 17: .timing: case 2: outcome after 88.25759ms, budget 2s
+run 17: ....timing: case 3, 129 levels: outcome after 76.6547ms, budget 2s
+run 17: timing: case 3, 128 levels: outcome after 23.000389ms, budget 2s
+run 17: timing: case 3, 4 MiB of `- `: outcome after 38.234181ms, budget 2s
+run 17: .timing: `--- ` and 4 MiB of `[`: outcome after 65.432295ms, budget 2s
+run 17: timing: a byte-order mark and 4 MiB of `- `: outcome after 36.330147ms, budget 2s
+run 17: .timing: case 4: fastest parse of 3 2.10550619s (2097128 bytes), budget 150ms
+run 17: timing: case 4: outcome after 162.842177ms, budget 150ms
+run 17: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.90s
+run 18: .timing: case 1: outcome after 63.03026ms, budget 2s
+run 18: ..timing: case 2: outcome after 57.915125ms, budget 2s
+run 18: ..timing: case 3, 129 levels: outcome after 62.797247ms, budget 2s
+run 18: timing: case 3, 128 levels: outcome after 14.844649ms, budget 2s
+run 18: timing: case 3, 4 MiB of `- `: outcome after 43.520603ms, budget 2s
+run 18: .timing: `--- ` and 4 MiB of `[`: outcome after 37.969377ms, budget 2s
+run 18: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.946934ms, budget 2s
+run 18: .timing: case 4: fastest parse of 3 1.818549818s (2097128 bytes), budget 150ms
+run 18: timing: case 4: outcome after 164.710658ms, budget 150ms
+run 18: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.20s
+run 19: .timing: case 1: outcome after 61.494562ms, budget 2s
+run 19: ..timing: case 2: outcome after 60.196644ms, budget 2s
+run 19: ..timing: case 3, 129 levels: outcome after 59.445288ms, budget 2s
+run 19: timing: case 3, 128 levels: outcome after 13.011347ms, budget 2s
+run 19: timing: case 3, 4 MiB of `- `: outcome after 37.397942ms, budget 2s
+run 19: .timing: `--- ` and 4 MiB of `[`: outcome after 38.545315ms, budget 2s
+run 19: timing: a byte-order mark and 4 MiB of `- `: outcome after 43.745609ms, budget 2s
+run 19: .timing: case 4: fastest parse of 3 2.001129486s (2097128 bytes), budget 150ms
+run 19: timing: case 4: outcome after 163.620557ms, budget 150ms
+run 19: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.54s
+run 20: .timing: case 1: outcome after 66.714488ms, budget 2s
+run 20: ..timing: case 2: outcome after 68.086764ms, budget 2s
+run 20: ..timing: case 3, 129 levels: outcome after 59.372394ms, budget 2s
+run 20: timing: case 3, 128 levels: outcome after 22.162237ms, budget 2s
+run 20: timing: case 3, 4 MiB of `- `: outcome after 41.234038ms, budget 2s
+run 20: .timing: `--- ` and 4 MiB of `[`: outcome after 43.369264ms, budget 2s
+run 20: timing: a byte-order mark and 4 MiB of `- `: outcome after 81.581111ms, budget 2s
+run 20: .timing: case 4: fastest parse of 3 1.856461459s (2097128 bytes), budget 150ms
+run 20: timing: case 4: outcome after 163.343489ms, budget 150ms
+run 20: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.61s
+run 21: timing: case 1: outcome after 91.508499ms, budget 2s
+run 21: ...timing: case 2: outcome after 92.25499ms, budget 2s
+run 21: ..timing: case 3, 129 levels: outcome after 75.101682ms, budget 2s
+run 21: timing: case 3, 128 levels: outcome after 39.826265ms, budget 2s
+run 21: timing: case 3, 4 MiB of `- `: outcome after 88.353976ms, budget 2s
+run 21: .timing: `--- ` and 4 MiB of `[`: outcome after 74.180224ms, budget 2s
+run 21: timing: a byte-order mark and 4 MiB of `- `: outcome after 85.67778ms, budget 2s
+run 21: .timing: case 4: fastest parse of 3 2.462366421s (2097128 bytes), budget 150ms
+run 21: timing: case 4: outcome after 163.426911ms, budget 150ms
+run 21: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.23s
+run 22: .timing: case 1: outcome after 50.915265ms, budget 2s
+run 22: ..timing: case 2: outcome after 62.96372ms, budget 2s
+run 22: ..timing: case 3, 129 levels: outcome after 61.157905ms, budget 2s
+run 22: timing: case 3, 128 levels: outcome after 21.092184ms, budget 2s
+run 22: timing: case 3, 4 MiB of `- `: outcome after 37.333766ms, budget 2s
+run 22: .timing: `--- ` and 4 MiB of `[`: outcome after 41.16725ms, budget 2s
+run 22: timing: a byte-order mark and 4 MiB of `- `: outcome after 38.015862ms, budget 2s
+run 22: .timing: case 4: fastest parse of 3 2.014596044s (2097128 bytes), budget 150ms
+run 22: timing: case 4: outcome after 165.209161ms, budget 150ms
+run 22: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.73s
+run 23: .timing: case 1: outcome after 74.6346ms, budget 2s
+run 23: ..timing: case 2: outcome after 73.93131ms, budget 2s
+run 23: ..timing: case 3, 129 levels: outcome after 75.016526ms, budget 2s
+run 23: timing: case 3, 128 levels: outcome after 28.06008ms, budget 2s
+run 23: timing: case 3, 4 MiB of `- `: outcome after 45.330009ms, budget 2s
+run 23: .timing: `--- ` and 4 MiB of `[`: outcome after 54.264329ms, budget 2s
+run 23: timing: a byte-order mark and 4 MiB of `- `: outcome after 36.279242ms, budget 2s
+run 23: .timing: case 4: fastest parse of 3 2.071209753s (2097128 bytes), budget 150ms
+run 23: timing: case 4: outcome after 163.188528ms, budget 150ms
+run 23: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.70s
+run 24: .timing: case 2: outcome after 56.912616ms, budget 2s
+run 24: ..timing: case 1: outcome after 74.138431ms, budget 2s
+run 24: ..timing: case 3, 129 levels: outcome after 58.654303ms, budget 2s
+run 24: timing: case 3, 128 levels: outcome after 21.776101ms, budget 2s
+run 24: timing: case 3, 4 MiB of `- `: outcome after 40.228534ms, budget 2s
+run 24: .timing: `--- ` and 4 MiB of `[`: outcome after 40.948444ms, budget 2s
+run 24: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.835051ms, budget 2s
+run 24: .timing: case 4: fastest parse of 3 1.960170473s (2097128 bytes), budget 150ms
+run 24: timing: case 4: outcome after 164.482101ms, budget 150ms
+run 24: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.51s
+run 25: .timing: case 1: outcome after 62.938913ms, budget 2s
+run 25: ..timing: case 2: outcome after 50.379425ms, budget 2s
+run 25: ..timing: case 3, 129 levels: outcome after 51.006413ms, budget 2s
+run 25: timing: case 3, 128 levels: outcome after 13.229999ms, budget 2s
+run 25: timing: case 3, 4 MiB of `- `: outcome after 43.834124ms, budget 2s
+run 25: .timing: `--- ` and 4 MiB of `[`: outcome after 35.57463ms, budget 2s
+run 25: timing: a byte-order mark and 4 MiB of `- `: outcome after 36.822968ms, budget 2s
+run 25: .timing: case 4: fastest parse of 3 1.780290952s (2097128 bytes), budget 150ms
+run 25: timing: case 4: outcome after 163.992873ms, budget 150ms
+run 25: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.26s
+run 26: .timing: case 1: outcome after 53.512154ms, budget 2s
+run 26: ..timing: case 2: outcome after 56.434942ms, budget 2s
+run 26: ..timing: case 3, 129 levels: outcome after 48.688175ms, budget 2s
+run 26: timing: case 3, 128 levels: outcome after 17.883581ms, budget 2s
+run 26: timing: case 3, 4 MiB of `- `: outcome after 40.968364ms, budget 2s
+run 26: .timing: `--- ` and 4 MiB of `[`: outcome after 33.716245ms, budget 2s
+run 26: timing: a byte-order mark and 4 MiB of `- `: outcome after 36.18746ms, budget 2s
+run 26: .timing: case 4: fastest parse of 3 1.956152765s (2097128 bytes), budget 150ms
+run 26: timing: case 4: outcome after 165.953002ms, budget 150ms
+run 26: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.13s
+run 27: timing: case 1: outcome after 205.622147ms, budget 2s
+run 27: .timing: case 2: outcome after 170.143592ms, budget 2s
+run 27: ....timing: case 3, 129 levels: outcome after 193.023063ms, budget 2s
+run 27: timing: case 3, 128 levels: outcome after 38.625384ms, budget 2s
+run 27: timing: case 3, 4 MiB of `- `: outcome after 161.748366ms, budget 2s
+run 27: .timing: `--- ` and 4 MiB of `[`: outcome after 113.095978ms, budget 2s
+run 27: timing: a byte-order mark and 4 MiB of `- `: outcome after 105.173714ms, budget 2s
+run 27: .timing: case 4: fastest parse of 3 2.337081171s (2097128 bytes), budget 150ms
+run 27: timing: case 4: outcome after 164.844549ms, budget 150ms
+run 27: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.27s
+run 28: timing: case 1: outcome after 71.54889ms, budget 2s
+run 28: .timing: case 2: outcome after 75.216312ms, budget 2s
+run 28: ....timing: case 3, 129 levels: outcome after 79.50518ms, budget 2s
+run 28: timing: case 3, 128 levels: outcome after 55.138348ms, budget 2s
+run 28: timing: case 3, 4 MiB of `- `: outcome after 126.452977ms, budget 2s
+run 28: .timing: `--- ` and 4 MiB of `[`: outcome after 102.914742ms, budget 2s
+run 28: timing: a byte-order mark and 4 MiB of `- `: outcome after 123.269364ms, budget 2s
+run 28: .timing: case 4: fastest parse of 3 1.880814414s (2097128 bytes), budget 150ms
+run 28: timing: case 4: outcome after 164.6867ms, budget 150ms
+run 28: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.44s
+run 29: timing: case 1: outcome after 76.692058ms, budget 2s
+run 29: ...timing: case 2: outcome after 75.503047ms, budget 2s
+run 29: ..timing: case 3, 129 levels: outcome after 77.372455ms, budget 2s
+run 29: timing: case 3, 128 levels: outcome after 17.565099ms, budget 2s
+run 29: timing: case 3, 4 MiB of `- `: outcome after 36.722958ms, budget 2s
+run 29: .timing: `--- ` and 4 MiB of `[`: outcome after 38.012606ms, budget 2s
+run 29: timing: a byte-order mark and 4 MiB of `- `: outcome after 43.694043ms, budget 2s
+run 29: .timing: case 4: fastest parse of 3 1.869528646s (2097128 bytes), budget 150ms
+run 29: timing: case 4: outcome after 163.448377ms, budget 150ms
+run 29: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.22s
+run 30: .timing: case 1: outcome after 61.819771ms, budget 2s
+run 30: ..timing: case 2: outcome after 58.622807ms, budget 2s
+run 30: ..timing: case 3, 129 levels: outcome after 45.059236ms, budget 2s
+run 30: timing: case 3, 128 levels: outcome after 12.0193ms, budget 2s
+run 30: timing: case 3, 4 MiB of `- `: outcome after 35.278154ms, budget 2s
+run 30: .timing: `--- ` and 4 MiB of `[`: outcome after 57.402495ms, budget 2s
+run 30: timing: a byte-order mark and 4 MiB of `- `: outcome after 36.394196ms, budget 2s
+run 30: .timing: case 4: fastest parse of 3 1.865770794s (2097128 bytes), budget 150ms
+run 30: timing: case 4: outcome after 163.25709ms, budget 150ms
+run 30: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.19s
+run 31: .timing: case 1: outcome after 70.021188ms, budget 2s
+run 31: ..timing: case 2: outcome after 70.553321ms, budget 2s
+run 31: ..timing: case 3, 129 levels: outcome after 62.606119ms, budget 2s
+run 31: timing: case 3, 128 levels: outcome after 17.102185ms, budget 2s
+run 31: timing: case 3, 4 MiB of `- `: outcome after 35.44356ms, budget 2s
+run 31: .timing: `--- ` and 4 MiB of `[`: outcome after 36.99501ms, budget 2s
+run 31: timing: a byte-order mark and 4 MiB of `- `: outcome after 47.020745ms, budget 2s
+run 31: .timing: case 4: fastest parse of 3 2.063253459s (2097128 bytes), budget 150ms
+run 31: timing: case 4: outcome after 164.668779ms, budget 150ms
+run 31: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.56s
+run 32: .timing: case 1: outcome after 67.394582ms, budget 2s
+run 32: ..timing: case 2: outcome after 78.163266ms, budget 2s
+run 32: ..timing: case 3, 129 levels: outcome after 73.290755ms, budget 2s
+run 32: timing: case 3, 128 levels: outcome after 16.830353ms, budget 2s
+run 32: timing: case 3, 4 MiB of `- `: outcome after 38.885931ms, budget 2s
+run 32: .timing: `--- ` and 4 MiB of `[`: outcome after 35.897337ms, budget 2s
+run 32: timing: a byte-order mark and 4 MiB of `- `: outcome after 81.857047ms, budget 2s
+run 32: .timing: case 4: fastest parse of 3 2.04792592s (2097128 bytes), budget 150ms
+run 32: timing: case 4: outcome after 164.610622ms, budget 150ms
+run 32: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.78s
+run 33: .timing: case 1: outcome after 70.117627ms, budget 2s
+run 33: ..timing: case 2: outcome after 56.480163ms, budget 2s
+run 33: ..timing: case 3, 129 levels: outcome after 57.999469ms, budget 2s
+run 33: timing: case 3, 128 levels: outcome after 16.723258ms, budget 2s
+run 33: timing: case 3, 4 MiB of `- `: outcome after 40.795794ms, budget 2s
+run 33: .timing: `--- ` and 4 MiB of `[`: outcome after 41.825613ms, budget 2s
+run 33: timing: a byte-order mark and 4 MiB of `- `: outcome after 35.418187ms, budget 2s
+run 33: .timing: case 4: fastest parse of 3 2.112296783s (2097128 bytes), budget 150ms
+run 33: timing: case 4: outcome after 163.254967ms, budget 150ms
+run 33: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.91s
+run 34: .timing: case 1: outcome after 60.608077ms, budget 2s
+run 34: ..timing: case 2: outcome after 65.423682ms, budget 2s
+run 34: ..timing: case 3, 129 levels: outcome after 68.912479ms, budget 2s
+run 34: timing: case 3, 128 levels: outcome after 14.594343ms, budget 2s
+run 34: timing: case 3, 4 MiB of `- `: outcome after 62.964663ms, budget 2s
+run 34: .timing: `--- ` and 4 MiB of `[`: outcome after 48.550948ms, budget 2s
+run 34: timing: a byte-order mark and 4 MiB of `- `: outcome after 52.826126ms, budget 2s
+run 34: .timing: case 4: fastest parse of 3 1.972353305s (2097128 bytes), budget 150ms
+run 34: timing: case 4: outcome after 165.140431ms, budget 150ms
+run 34: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.58s
+run 35: .timing: case 1: outcome after 129.888485ms, budget 2s
+run 35: ..timing: case 2: outcome after 115.506931ms, budget 2s
+run 35: ..timing: case 3, 129 levels: outcome after 136.249622ms, budget 2s
+run 35: timing: case 3, 128 levels: outcome after 13.131286ms, budget 2s
+run 35: timing: case 3, 4 MiB of `- `: outcome after 70.410379ms, budget 2s
+run 35: .timing: `--- ` and 4 MiB of `[`: outcome after 47.124933ms, budget 2s
+run 35: timing: a byte-order mark and 4 MiB of `- `: outcome after 39.132189ms, budget 2s
+run 35: .timing: case 4: fastest parse of 3 1.981413821s (2097128 bytes), budget 150ms
+run 35: timing: case 4: outcome after 163.235117ms, budget 150ms
+run 35: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.23s
+run 36: .timing: case 1: outcome after 60.511594ms, budget 2s
+run 36: ..timing: case 2: outcome after 62.819599ms, budget 2s
+run 36: ..timing: case 3, 129 levels: outcome after 49.374075ms, budget 2s
+run 36: timing: case 3, 128 levels: outcome after 13.650427ms, budget 2s
+run 36: timing: case 3, 4 MiB of `- `: outcome after 42.126078ms, budget 2s
+run 36: .timing: `--- ` and 4 MiB of `[`: outcome after 39.353808ms, budget 2s
+run 36: timing: a byte-order mark and 4 MiB of `- `: outcome after 39.906118ms, budget 2s
+run 36: .timing: case 4: fastest parse of 3 2.016617764s (2097128 bytes), budget 150ms
+run 36: timing: case 4: outcome after 163.799289ms, budget 150ms
+run 36: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.34s
+run 37: .timing: case 1: outcome after 52.574817ms, budget 2s
+run 37: ..timing: case 2: outcome after 77.08624ms, budget 2s
+run 37: ..timing: case 3, 129 levels: outcome after 57.244717ms, budget 2s
+run 37: timing: case 3, 128 levels: outcome after 17.122555ms, budget 2s
+run 37: timing: case 3, 4 MiB of `- `: outcome after 40.246938ms, budget 2s
+run 37: .timing: `--- ` and 4 MiB of `[`: outcome after 45.512444ms, budget 2s
+run 37: timing: a byte-order mark and 4 MiB of `- `: outcome after 43.897193ms, budget 2s
+run 37: .timing: case 4: fastest parse of 3 2.049605581s (2097128 bytes), budget 150ms
+run 37: timing: case 4: outcome after 163.471656ms, budget 150ms
+run 37: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.93s
+run 38: timing: case 1: outcome after 115.007808ms, budget 2s
+run 38: .timing: case 2: outcome after 109.467018ms, budget 2s
+run 38: ....timing: case 3, 129 levels: outcome after 115.895638ms, budget 2s
+run 38: timing: case 3, 128 levels: outcome after 33.482085ms, budget 2s
+run 38: timing: case 3, 4 MiB of `- `: outcome after 112.333694ms, budget 2s
+run 38: .timing: `--- ` and 4 MiB of `[`: outcome after 97.19414ms, budget 2s
+run 38: timing: a byte-order mark and 4 MiB of `- `: outcome after 110.145011ms, budget 2s
+run 38: .timing: case 4: fastest parse of 3 1.95003301s (2097128 bytes), budget 150ms
+run 38: timing: case 4: outcome after 163.630991ms, budget 150ms
+run 38: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.17s
+run 39: .timing: case 1: outcome after 50.59838ms, budget 2s
+run 39: ..timing: case 2: outcome after 55.040954ms, budget 2s
+run 39: ..timing: case 3, 129 levels: outcome after 49.42046ms, budget 2s
+run 39: timing: case 3, 128 levels: outcome after 12.110194ms, budget 2s
+run 39: timing: case 3, 4 MiB of `- `: outcome after 37.388438ms, budget 2s
+run 39: .timing: `--- ` and 4 MiB of `[`: outcome after 35.46073ms, budget 2s
+run 39: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.824931ms, budget 2s
+run 39: .timing: case 4: fastest parse of 3 1.926280154s (2097128 bytes), budget 150ms
+run 39: timing: case 4: outcome after 163.031706ms, budget 150ms
+run 39: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.44s
+run 40: .timing: case 1: outcome after 65.840095ms, budget 2s
+run 40: ..timing: case 2: outcome after 87.350614ms, budget 2s
+run 40: ..timing: case 3, 129 levels: outcome after 57.072468ms, budget 2s
+run 40: timing: case 3, 128 levels: outcome after 18.39371ms, budget 2s
+run 40: timing: case 3, 4 MiB of `- `: outcome after 36.195289ms, budget 2s
+run 40: .timing: `--- ` and 4 MiB of `[`: outcome after 37.701696ms, budget 2s
+run 40: timing: a byte-order mark and 4 MiB of `- `: outcome after 39.435629ms, budget 2s
+run 40: .timing: case 4: fastest parse of 3 1.922251914s (2097128 bytes), budget 150ms
+run 40: timing: case 4: outcome after 163.651495ms, budget 150ms
+run 40: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.56s
+run 41: .timing: case 1: outcome after 57.711347ms, budget 2s
+run 41: ..timing: case 2: outcome after 56.899776ms, budget 2s
+run 41: ..timing: case 3, 129 levels: outcome after 61.754687ms, budget 2s
+run 41: timing: case 3, 128 levels: outcome after 14.356755ms, budget 2s
+run 41: timing: case 3, 4 MiB of `- `: outcome after 39.419573ms, budget 2s
+run 41: .timing: `--- ` and 4 MiB of `[`: outcome after 36.186898ms, budget 2s
+run 41: timing: a byte-order mark and 4 MiB of `- `: outcome after 36.0869ms, budget 2s
+run 41: .timing: case 4: fastest parse of 3 1.997483918s (2097128 bytes), budget 150ms
+run 41: timing: case 4: outcome after 162.647472ms, budget 150ms
+run 41: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.09s
+run 42: timing: case 1: outcome after 147.035025ms, budget 2s
+run 42: ...timing: case 2: outcome after 169.872802ms, budget 2s
+run 42: ..timing: case 3, 129 levels: outcome after 132.8248ms, budget 2s
+run 42: timing: case 3, 128 levels: outcome after 37.33952ms, budget 2s
+run 42: timing: case 3, 4 MiB of `- `: outcome after 102.90166ms, budget 2s
+run 42: .timing: `--- ` and 4 MiB of `[`: outcome after 83.279883ms, budget 2s
+run 42: timing: a byte-order mark and 4 MiB of `- `: outcome after 114.695256ms, budget 2s
+run 42: .timing: case 4: fastest parse of 3 2.142858212s (2097128 bytes), budget 150ms
+run 42: timing: case 4: outcome after 163.484722ms, budget 150ms
+run 42: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.82s
+run 43: .timing: case 1: outcome after 59.17776ms, budget 2s
+run 43: ..timing: case 2: outcome after 51.237544ms, budget 2s
+run 43: ..timing: case 3, 129 levels: outcome after 56.047995ms, budget 2s
+run 43: timing: case 3, 128 levels: outcome after 13.618306ms, budget 2s
+run 43: timing: case 3, 4 MiB of `- `: outcome after 35.623598ms, budget 2s
+run 43: .timing: `--- ` and 4 MiB of `[`: outcome after 41.609747ms, budget 2s
+run 43: timing: a byte-order mark and 4 MiB of `- `: outcome after 41.905091ms, budget 2s
+run 43: .timing: case 4: fastest parse of 3 2.097255494s (2097128 bytes), budget 150ms
+run 43: timing: case 4: outcome after 164.845799ms, budget 150ms
+run 43: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.29s
+run 44: .timing: case 1: outcome after 63.122995ms, budget 2s
+run 44: ..timing: case 2: outcome after 62.636063ms, budget 2s
+run 44: ..timing: case 3, 129 levels: outcome after 53.102102ms, budget 2s
+run 44: timing: case 3, 128 levels: outcome after 19.150158ms, budget 2s
+run 44: timing: case 3, 4 MiB of `- `: outcome after 34.357051ms, budget 2s
+run 44: .timing: `--- ` and 4 MiB of `[`: outcome after 34.25833ms, budget 2s
+run 44: timing: a byte-order mark and 4 MiB of `- `: outcome after 39.385556ms, budget 2s
+run 44: .timing: case 4: fastest parse of 3 2.163600467s (2097128 bytes), budget 150ms
+run 44: timing: case 4: outcome after 163.292828ms, budget 150ms
+run 44: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.06s
+run 45: .timing: case 1: outcome after 75.3222ms, budget 2s
+run 45: ..timing: case 2: outcome after 76.85263ms, budget 2s
+run 45: ..timing: case 3, 129 levels: outcome after 57.019314ms, budget 2s
+run 45: timing: case 3, 128 levels: outcome after 14.89641ms, budget 2s
+run 45: timing: case 3, 4 MiB of `- `: outcome after 58.092792ms, budget 2s
+run 45: .timing: `--- ` and 4 MiB of `[`: outcome after 52.598715ms, budget 2s
+run 45: timing: a byte-order mark and 4 MiB of `- `: outcome after 58.926155ms, budget 2s
+run 45: .timing: case 4: fastest parse of 3 1.752083337s (2097128 bytes), budget 150ms
+run 45: timing: case 4: outcome after 163.548319ms, budget 150ms
+run 45: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.41s
+run 46: .timing: case 1: outcome after 79.107659ms, budget 2s
+run 46: .timing: case 2: outcome after 63.667356ms, budget 2s
+run 46: ...timing: case 3, 129 levels: outcome after 61.110286ms, budget 2s
+run 46: timing: case 3, 128 levels: outcome after 33.732619ms, budget 2s
+run 46: timing: case 3, 4 MiB of `- `: outcome after 66.862964ms, budget 2s
+run 46: .timing: `--- ` and 4 MiB of `[`: outcome after 67.206247ms, budget 2s
+run 46: timing: a byte-order mark and 4 MiB of `- `: outcome after 68.538194ms, budget 2s
+run 46: .timing: case 4: fastest parse of 3 1.84442817s (2097128 bytes), budget 150ms
+run 46: timing: case 4: outcome after 164.736946ms, budget 150ms
+run 46: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.14s
+run 47: timing: case 1: outcome after 53.116054ms, budget 2s
+run 47: ...timing: case 2: outcome after 51.433229ms, budget 2s
+run 47: ..timing: case 3, 129 levels: outcome after 50.541009ms, budget 2s
+run 47: timing: case 3, 128 levels: outcome after 13.054741ms, budget 2s
+run 47: timing: case 3, 4 MiB of `- `: outcome after 38.871875ms, budget 2s
+run 47: .timing: `--- ` and 4 MiB of `[`: outcome after 45.069744ms, budget 2s
+run 47: timing: a byte-order mark and 4 MiB of `- `: outcome after 47.000008ms, budget 2s
+run 47: .timing: case 4: fastest parse of 3 1.935980612s (2097128 bytes), budget 150ms
+run 47: timing: case 4: outcome after 163.847269ms, budget 150ms
+run 47: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.41s
+run 48: .timing: case 1: outcome after 64.813552ms, budget 2s
+run 48: ..timing: case 2: outcome after 65.289924ms, budget 2s
+run 48: ..timing: case 3, 129 levels: outcome after 57.271466ms, budget 2s
+run 48: timing: case 3, 128 levels: outcome after 16.298128ms, budget 2s
+run 48: timing: case 3, 4 MiB of `- `: outcome after 34.994926ms, budget 2s
+run 48: .timing: `--- ` and 4 MiB of `[`: outcome after 47.067199ms, budget 2s
+run 48: timing: a byte-order mark and 4 MiB of `- `: outcome after 42.57058ms, budget 2s
+run 48: .timing: case 4: fastest parse of 3 1.894930073s (2097128 bytes), budget 150ms
+run 48: timing: case 4: outcome after 162.744097ms, budget 150ms
+run 48: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.97s
+run 49: .timing: case 1: outcome after 57.468879ms, budget 2s
+run 49: ..timing: case 2: outcome after 58.526812ms, budget 2s
+run 49: ..timing: case 3, 129 levels: outcome after 53.866997ms, budget 2s
+run 49: timing: case 3, 128 levels: outcome after 21.665764ms, budget 2s
+run 49: timing: case 3, 4 MiB of `- `: outcome after 42.399934ms, budget 2s
+run 49: .timing: `--- ` and 4 MiB of `[`: outcome after 37.014585ms, budget 2s
+run 49: timing: a byte-order mark and 4 MiB of `- `: outcome after 41.809228ms, budget 2s
+run 49: .timing: case 4: fastest parse of 3 2.247363863s (2097128 bytes), budget 150ms
+run 49: timing: case 4: outcome after 163.158943ms, budget 150ms
+run 49: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.96s
+run 50: timing: case 1: outcome after 74.983666ms, budget 2s
+run 50: ...timing: case 2: outcome after 73.07645ms, budget 2s
+run 50: ..timing: case 3, 129 levels: outcome after 72.086547ms, budget 2s
+run 50: timing: case 3, 128 levels: outcome after 24.910802ms, budget 2s
+run 50: timing: case 3, 4 MiB of `- `: outcome after 41.451427ms, budget 2s
+run 50: .timing: `--- ` and 4 MiB of `[`: outcome after 45.289614ms, budget 2s
+run 50: timing: a byte-order mark and 4 MiB of `- `: outcome after 44.032945ms, budget 2s
+run 50: .timing: case 4: fastest parse of 3 2.035696265s (2097128 bytes), budget 150ms
+run 50: timing: case 4: outcome after 163.808933ms, budget 150ms
+run 50: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.11s
+run 51: timing: case 1: outcome after 69.377779ms, budget 2s
+run 51: ...timing: case 2: outcome after 81.482696ms, budget 2s
+run 51: ..timing: case 3, 129 levels: outcome after 83.485621ms, budget 2s
+run 51: timing: case 3, 128 levels: outcome after 20.468914ms, budget 2s
+run 51: timing: case 3, 4 MiB of `- `: outcome after 40.857804ms, budget 2s
+run 51: .timing: `--- ` and 4 MiB of `[`: outcome after 45.525588ms, budget 2s
+run 51: timing: a byte-order mark and 4 MiB of `- `: outcome after 40.895285ms, budget 2s
+run 51: .timing: case 4: fastest parse of 3 2.13647285s (2097128 bytes), budget 150ms
+run 51: timing: case 4: outcome after 163.016598ms, budget 150ms
+run 51: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.03s
+run 52: timing: case 1: outcome after 65.474109ms, budget 2s
+run 52: ...timing: case 2: outcome after 75.333592ms, budget 2s
+run 52: ..timing: case 3, 129 levels: outcome after 63.552293ms, budget 2s
+run 52: timing: case 3, 128 levels: outcome after 18.062905ms, budget 2s
+run 52: timing: case 3, 4 MiB of `- `: outcome after 35.993158ms, budget 2s
+run 52: .timing: `--- ` and 4 MiB of `[`: outcome after 42.169688ms, budget 2s
+run 52: timing: a byte-order mark and 4 MiB of `- `: outcome after 38.841374ms, budget 2s
+run 52: .timing: case 4: fastest parse of 3 2.19943283s (2097128 bytes), budget 150ms
+run 52: timing: case 4: outcome after 163.047437ms, budget 150ms
+run 52: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.39s
+run 53: timing: case 1: outcome after 119.560239ms, budget 2s
+run 53: .timing: case 2: outcome after 117.719745ms, budget 2s
+run 53: ....timing: case 3, 129 levels: outcome after 132.283576ms, budget 2s
+run 53: timing: case 3, 128 levels: outcome after 53.373216ms, budget 2s
+run 53: timing: case 3, 4 MiB of `- `: outcome after 86.91883ms, budget 2s
+run 53: .timing: `--- ` and 4 MiB of `[`: outcome after 120.244743ms, budget 2s
+run 53: timing: a byte-order mark and 4 MiB of `- `: outcome after 53.372937ms, budget 2s
+run 53: .timing: case 4: fastest parse of 3 3.017202809s (2097128 bytes), budget 150ms
+run 53: timing: case 4: outcome after 167.610364ms, budget 150ms
+run 53: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.79s
+run 54: timing: case 1: outcome after 110.32565ms, budget 2s
+run 54: ...timing: case 2: outcome after 86.395574ms, budget 2s
+run 54: ..timing: case 3, 129 levels: outcome after 98.114263ms, budget 2s
+run 54: timing: case 3, 128 levels: outcome after 32.430887ms, budget 2s
+run 54: timing: case 3, 4 MiB of `- `: outcome after 40.593344ms, budget 2s
+run 54: .timing: `--- ` and 4 MiB of `[`: outcome after 31.159153ms, budget 2s
+run 54: timing: a byte-order mark and 4 MiB of `- `: outcome after 53.508479ms, budget 2s
+run 54: .timing: case 4: fastest parse of 3 2.017176591s (2097128 bytes), budget 150ms
+run 54: timing: case 4: outcome after 163.932297ms, budget 150ms
+run 54: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.89s
+run 55: .timing: case 1: outcome after 72.307496ms, budget 2s
+run 55: ..timing: case 2: outcome after 68.460005ms, budget 2s
+run 55: ..timing: case 3, 129 levels: outcome after 71.633191ms, budget 2s
+run 55: timing: case 3, 128 levels: outcome after 13.37664ms, budget 2s
+run 55: timing: case 3, 4 MiB of `- `: outcome after 44.317972ms, budget 2s
+run 55: .timing: `--- ` and 4 MiB of `[`: outcome after 48.51287ms, budget 2s
+run 55: timing: a byte-order mark and 4 MiB of `- `: outcome after 41.585812ms, budget 2s
+run 55: .timing: case 4: fastest parse of 3 2.141625874s (2097128 bytes), budget 150ms
+run 55: timing: case 4: outcome after 162.739353ms, budget 150ms
+run 55: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.28s
+run 56: .timing: case 1: outcome after 94.596769ms, budget 2s
+run 56: ..timing: case 2: outcome after 91.84222ms, budget 2s
+run 56: ..timing: case 3, 129 levels: outcome after 91.741754ms, budget 2s
+run 56: timing: case 3, 128 levels: outcome after 18.088614ms, budget 2s
+run 56: timing: case 3, 4 MiB of `- `: outcome after 52.163059ms, budget 2s
+run 56: .timing: `--- ` and 4 MiB of `[`: outcome after 85.986378ms, budget 2s
+run 56: timing: a byte-order mark and 4 MiB of `- `: outcome after 59.035831ms, budget 2s
+run 56: .timing: case 4: fastest parse of 3 2.198245197s (2097128 bytes), budget 150ms
+run 56: timing: case 4: outcome after 164.875244ms, budget 150ms
+run 56: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.95s
+run 57: .timing: case 1: outcome after 63.237052ms, budget 2s
+run 57: ..timing: case 2: outcome after 66.25605ms, budget 2s
+run 57: ..timing: case 3, 129 levels: outcome after 56.27404ms, budget 2s
+run 57: timing: case 3, 128 levels: outcome after 15.128662ms, budget 2s
+run 57: timing: case 3, 4 MiB of `- `: outcome after 46.232366ms, budget 2s
+run 57: .timing: `--- ` and 4 MiB of `[`: outcome after 46.116727ms, budget 2s
+run 57: timing: a byte-order mark and 4 MiB of `- `: outcome after 40.579349ms, budget 2s
+run 57: .timing: case 4: fastest parse of 3 2.396281943s (2097128 bytes), budget 150ms
+run 57: timing: case 4: outcome after 162.953543ms, budget 150ms
+run 57: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.90s
+run 58: .timing: case 1: outcome after 68.060229ms, budget 2s
+run 58: ..timing: case 2: outcome after 62.232226ms, budget 2s
+run 58: ..timing: case 3, 129 levels: outcome after 60.50837ms, budget 2s
+run 58: timing: case 3, 128 levels: outcome after 16.703357ms, budget 2s
+run 58: timing: case 3, 4 MiB of `- `: outcome after 53.423301ms, budget 2s
+run 58: .timing: `--- ` and 4 MiB of `[`: outcome after 60.910029ms, budget 2s
+run 58: timing: a byte-order mark and 4 MiB of `- `: outcome after 39.59324ms, budget 2s
+run 58: .timing: case 4: fastest parse of 3 2.030116811s (2097128 bytes), budget 150ms
+run 58: timing: case 4: outcome after 163.521586ms, budget 150ms
+run 58: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.92s
+run 59: .timing: case 1: outcome after 64.631419ms, budget 2s
+run 59: ..timing: case 2: outcome after 73.58482ms, budget 2s
+run 59: ..timing: case 3, 129 levels: outcome after 64.479217ms, budget 2s
+run 59: timing: case 3, 128 levels: outcome after 17.116711ms, budget 2s
+run 59: timing: case 3, 4 MiB of `- `: outcome after 39.08055ms, budget 2s
+run 59: .timing: `--- ` and 4 MiB of `[`: outcome after 50.877605ms, budget 2s
+run 59: timing: a byte-order mark and 4 MiB of `- `: outcome after 48.988924ms, budget 2s
+run 59: .timing: case 4: fastest parse of 3 2.403012687s (2097128 bytes), budget 150ms
+run 59: timing: case 4: outcome after 171.502316ms, budget 150ms
+run 59: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.28s
+run 60: .timing: case 1: outcome after 106.599546ms, budget 2s
+run 60: ..timing: case 2: outcome after 55.601176ms, budget 2s
+run 60: ..timing: case 3, 129 levels: outcome after 108.691955ms, budget 2s
+run 60: timing: case 3, 128 levels: outcome after 35.210333ms, budget 2s
+run 60: timing: case 3, 4 MiB of `- `: outcome after 40.201641ms, budget 2s
+run 60: .timing: `--- ` and 4 MiB of `[`: outcome after 46.716381ms, budget 2s
+run 60: timing: a byte-order mark and 4 MiB of `- `: outcome after 51.120651ms, budget 2s
+run 60: .timing: case 4: fastest parse of 3 1.77811261s (2097128 bytes), budget 150ms
+run 60: timing: case 4: outcome after 163.54333ms, budget 150ms
+run 60: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.27s
+run 61: .timing: case 1: outcome after 71.082759ms, budget 2s
+run 61: ..timing: case 2: outcome after 66.519187ms, budget 2s
+run 61: ..timing: case 3, 129 levels: outcome after 77.224042ms, budget 2s
+run 61: timing: case 3, 128 levels: outcome after 14.457439ms, budget 2s
+run 61: timing: case 3, 4 MiB of `- `: outcome after 39.334123ms, budget 2s
+run 61: .timing: `--- ` and 4 MiB of `[`: outcome after 34.711434ms, budget 2s
+run 61: timing: a byte-order mark and 4 MiB of `- `: outcome after 33.591525ms, budget 2s
+run 61: .timing: case 4: fastest parse of 3 1.853446363s (2097128 bytes), budget 150ms
+run 61: timing: case 4: outcome after 163.852239ms, budget 150ms
+run 61: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.25s
+run 62: .timing: case 1: outcome after 63.055659ms, budget 2s
+run 62: ..timing: case 2: outcome after 56.330876ms, budget 2s
+run 62: ..timing: case 3, 129 levels: outcome after 66.519827ms, budget 2s
+run 62: timing: case 3, 128 levels: outcome after 22.951096ms, budget 2s
+run 62: timing: case 3, 4 MiB of `- `: outcome after 33.743051ms, budget 2s
+run 62: .timing: `--- ` and 4 MiB of `[`: outcome after 44.326936ms, budget 2s
+run 62: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.647087ms, budget 2s
+run 62: .timing: case 4: fastest parse of 3 1.994690494s (2097128 bytes), budget 150ms
+run 62: timing: case 4: outcome after 163.304427ms, budget 150ms
+run 62: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.51s
+run 63: timing: case 1: outcome after 72.920984ms, budget 2s
+run 63: ...timing: case 2: outcome after 74.78065ms, budget 2s
+run 63: ..timing: case 3, 129 levels: outcome after 81.465015ms, budget 2s
+run 63: timing: case 3, 128 levels: outcome after 13.566765ms, budget 2s
+run 63: timing: case 3, 4 MiB of `- `: outcome after 39.009955ms, budget 2s
+run 63: .timing: `--- ` and 4 MiB of `[`: outcome after 40.738773ms, budget 2s
+run 63: timing: a byte-order mark and 4 MiB of `- `: outcome after 40.525179ms, budget 2s
+run 63: .timing: case 4: fastest parse of 3 2.116138368s (2097128 bytes), budget 150ms
+run 63: timing: case 4: outcome after 164.241881ms, budget 150ms
+run 63: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.11s
+run 64: .timing: case 1: outcome after 70.826327ms, budget 2s
+run 64: ..timing: case 2: outcome after 74.532126ms, budget 2s
+run 64: ..timing: case 3, 129 levels: outcome after 66.349462ms, budget 2s
+run 64: timing: case 3, 128 levels: outcome after 17.184765ms, budget 2s
+run 64: timing: case 3, 4 MiB of `- `: outcome after 37.972162ms, budget 2s
+run 64: .timing: `--- ` and 4 MiB of `[`: outcome after 43.133633ms, budget 2s
+run 64: timing: a byte-order mark and 4 MiB of `- `: outcome after 44.138736ms, budget 2s
+run 64: .timing: case 4: fastest parse of 3 2.077085044s (2097128 bytes), budget 150ms
+run 64: timing: case 4: outcome after 163.284293ms, budget 150ms
+run 64: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.86s
+run 65: .timing: case 1: outcome after 68.439256ms, budget 2s
+run 65: ..timing: case 2: outcome after 67.121642ms, budget 2s
+run 65: ..timing: case 3, 129 levels: outcome after 65.789273ms, budget 2s
+run 65: timing: case 3, 128 levels: outcome after 15.911509ms, budget 2s
+run 65: timing: case 3, 4 MiB of `- `: outcome after 35.481228ms, budget 2s
+run 65: .timing: `--- ` and 4 MiB of `[`: outcome after 48.655154ms, budget 2s
+run 65: timing: a byte-order mark and 4 MiB of `- `: outcome after 45.969125ms, budget 2s
+run 65: .timing: case 4: fastest parse of 3 2.024663819s (2097128 bytes), budget 150ms
+run 65: timing: case 4: outcome after 163.518498ms, budget 150ms
+run 65: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.61s
+run 66: .timing: case 1: outcome after 71.737553ms, budget 2s
+run 66: ..timing: case 2: outcome after 69.336184ms, budget 2s
+run 66: ..timing: case 3, 129 levels: outcome after 63.195087ms, budget 2s
+run 66: timing: case 3, 128 levels: outcome after 21.993985ms, budget 2s
+run 66: timing: case 3, 4 MiB of `- `: outcome after 39.840494ms, budget 2s
+run 66: .timing: `--- ` and 4 MiB of `[`: outcome after 40.927812ms, budget 2s
+run 66: timing: a byte-order mark and 4 MiB of `- `: outcome after 49.909312ms, budget 2s
+run 66: .timing: case 4: fastest parse of 3 2.060603154s (2097128 bytes), budget 150ms
+run 66: timing: case 4: outcome after 163.161286ms, budget 150ms
+run 66: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.04s
+run 67: .timing: case 1: outcome after 96.560815ms, budget 2s
+run 67: ..timing: case 2: outcome after 80.142974ms, budget 2s
+run 67: ..timing: case 3, 129 levels: outcome after 73.34792ms, budget 2s
+run 67: timing: case 3, 128 levels: outcome after 14.410558ms, budget 2s
+run 67: timing: case 3, 4 MiB of `- `: outcome after 61.990324ms, budget 2s
+run 67: .timing: `--- ` and 4 MiB of `[`: outcome after 46.419446ms, budget 2s
+run 67: timing: a byte-order mark and 4 MiB of `- `: outcome after 40.984565ms, budget 2s
+run 67: .timing: case 4: fastest parse of 3 2.101495687s (2097128 bytes), budget 150ms
+run 67: timing: case 4: outcome after 163.836848ms, budget 150ms
+run 67: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.97s
+run 68: .timing: case 1: outcome after 63.807608ms, budget 2s
+run 68: ..timing: case 2: outcome after 60.962899ms, budget 2s
+run 68: ..timing: case 3, 129 levels: outcome after 54.880621ms, budget 2s
+run 68: timing: case 3, 128 levels: outcome after 14.638773ms, budget 2s
+run 68: timing: case 3, 4 MiB of `- `: outcome after 44.26025ms, budget 2s
+run 68: .timing: `--- ` and 4 MiB of `[`: outcome after 40.716111ms, budget 2s
+run 68: timing: a byte-order mark and 4 MiB of `- `: outcome after 74.244671ms, budget 2s
+run 68: .timing: case 4: fastest parse of 3 2.284098371s (2097128 bytes), budget 150ms
+run 68: timing: case 4: outcome after 163.755246ms, budget 150ms
+run 68: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.59s
+run 69: .timing: case 1: outcome after 66.758547ms, budget 2s
+run 69: ..timing: case 2: outcome after 65.088041ms, budget 2s
+run 69: ..timing: case 3, 129 levels: outcome after 53.254641ms, budget 2s
+run 69: timing: case 3, 128 levels: outcome after 16.046794ms, budget 2s
+run 69: timing: case 3, 4 MiB of `- `: outcome after 52.584786ms, budget 2s
+run 69: .timing: `--- ` and 4 MiB of `[`: outcome after 46.689031ms, budget 2s
+run 69: timing: a byte-order mark and 4 MiB of `- `: outcome after 49.351449ms, budget 2s
+run 69: .timing: case 4: fastest parse of 3 2.224623543s (2097128 bytes), budget 150ms
+run 69: timing: case 4: outcome after 163.084769ms, budget 150ms
+run 69: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.55s
+run 70: .timing: case 1: outcome after 57.741936ms, budget 2s
+run 70: ..timing: case 2: outcome after 70.361627ms, budget 2s
+run 70: ..timing: case 3, 129 levels: outcome after 66.878516ms, budget 2s
+run 70: timing: case 3, 128 levels: outcome after 16.28454ms, budget 2s
+run 70: timing: case 3, 4 MiB of `- `: outcome after 44.278483ms, budget 2s
+run 70: .timing: `--- ` and 4 MiB of `[`: outcome after 35.656271ms, budget 2s
+run 70: timing: a byte-order mark and 4 MiB of `- `: outcome after 53.972483ms, budget 2s
+run 70: .timing: case 4: fastest parse of 3 2.142208063s (2097128 bytes), budget 150ms
+run 70: timing: case 4: outcome after 163.222653ms, budget 150ms
+run 70: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.52s
+run 71: .timing: case 1: outcome after 59.879355ms, budget 2s
+run 71: ..timing: case 2: outcome after 61.381866ms, budget 2s
+run 71: ..timing: case 3, 129 levels: outcome after 56.016592ms, budget 2s
+run 71: timing: case 3, 128 levels: outcome after 15.923564ms, budget 2s
+run 71: timing: case 3, 4 MiB of `- `: outcome after 36.999504ms, budget 2s
+run 71: .timing: `--- ` and 4 MiB of `[`: outcome after 47.101107ms, budget 2s
+run 71: timing: a byte-order mark and 4 MiB of `- `: outcome after 45.928809ms, budget 2s
+run 71: .timing: case 4: fastest parse of 3 2.290549643s (2097128 bytes), budget 150ms
+run 71: timing: case 4: outcome after 164.657826ms, budget 150ms
+run 71: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.43s
+run 72: .timing: case 1: outcome after 92.908183ms, budget 2s
+run 72: ..timing: case 2: outcome after 95.974141ms, budget 2s
+run 72: ..timing: case 3, 129 levels: outcome after 85.935379ms, budget 2s
+run 72: timing: case 3, 128 levels: outcome after 13.078479ms, budget 2s
+run 72: timing: case 3, 4 MiB of `- `: outcome after 45.014853ms, budget 2s
+run 72: .timing: `--- ` and 4 MiB of `[`: outcome after 39.824597ms, budget 2s
+run 72: timing: a byte-order mark and 4 MiB of `- `: outcome after 51.077528ms, budget 2s
+run 72: .timing: case 4: fastest parse of 3 1.938699756s (2097128 bytes), budget 150ms
+run 72: timing: case 4: outcome after 163.587684ms, budget 150ms
+run 72: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.62s
+run 73: .timing: case 1: outcome after 77.229845ms, budget 2s
+run 73: ..timing: case 2: outcome after 71.251916ms, budget 2s
+run 73: ..timing: case 3, 129 levels: outcome after 61.909836ms, budget 2s
+run 73: timing: case 3, 128 levels: outcome after 13.868073ms, budget 2s
+run 73: timing: case 3, 4 MiB of `- `: outcome after 38.520674ms, budget 2s
+run 73: .timing: `--- ` and 4 MiB of `[`: outcome after 38.187841ms, budget 2s
+run 73: timing: a byte-order mark and 4 MiB of `- `: outcome after 48.232594ms, budget 2s
+run 73: .timing: case 4: fastest parse of 3 1.913948766s (2097128 bytes), budget 150ms
+run 73: timing: case 4: outcome after 164.093378ms, budget 150ms
+run 73: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.54s
+run 74: .timing: case 1: outcome after 62.328533ms, budget 2s
+run 74: ..timing: case 2: outcome after 56.250936ms, budget 2s
+run 74: ..timing: case 3, 129 levels: outcome after 60.568223ms, budget 2s
+run 74: timing: case 3, 128 levels: outcome after 17.348162ms, budget 2s
+run 74: timing: case 3, 4 MiB of `- `: outcome after 45.959538ms, budget 2s
+run 74: .timing: `--- ` and 4 MiB of `[`: outcome after 39.685741ms, budget 2s
+run 74: timing: a byte-order mark and 4 MiB of `- `: outcome after 39.02499ms, budget 2s
+run 74: .timing: case 4: fastest parse of 3 2.438902826s (2097128 bytes), budget 150ms
+run 74: timing: case 4: outcome after 164.883463ms, budget 150ms
+run 74: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.68s
+run 75: .timing: case 1: outcome after 76.917684ms, budget 2s
+run 75: ..timing: case 2: outcome after 56.759067ms, budget 2s
+run 75: ..timing: case 3, 129 levels: outcome after 64.68324ms, budget 2s
+run 75: timing: case 3, 128 levels: outcome after 13.109036ms, budget 2s
+run 75: timing: case 3, 4 MiB of `- `: outcome after 44.440398ms, budget 2s
+run 75: .timing: `--- ` and 4 MiB of `[`: outcome after 65.237152ms, budget 2s
+run 75: timing: a byte-order mark and 4 MiB of `- `: outcome after 41.51969ms, budget 2s
+run 75: .timing: case 4: fastest parse of 3 1.940913969s (2097128 bytes), budget 150ms
+run 75: timing: case 4: outcome after 163.37015ms, budget 150ms
+run 75: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.64s
+run 76: .timing: case 1: outcome after 99.796718ms, budget 2s
+run 76: ..timing: case 2: outcome after 110.381416ms, budget 2s
+run 76: ..timing: case 3, 129 levels: outcome after 97.999046ms, budget 2s
+run 76: timing: case 3, 128 levels: outcome after 14.073137ms, budget 2s
+run 76: timing: case 3, 4 MiB of `- `: outcome after 34.96252ms, budget 2s
+run 76: .timing: `--- ` and 4 MiB of `[`: outcome after 41.865764ms, budget 2s
+run 76: timing: a byte-order mark and 4 MiB of `- `: outcome after 67.878659ms, budget 2s
+run 76: .timing: case 4: fastest parse of 3 2.117443169s (2097128 bytes), budget 150ms
+run 76: timing: case 4: outcome after 163.39624ms, budget 150ms
+run 76: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.48s
+run 77: timing: case 1: outcome after 76.727377ms, budget 2s
+run 77: ...timing: case 2: outcome after 78.329899ms, budget 2s
+run 77: ..timing: case 3, 129 levels: outcome after 66.822802ms, budget 2s
+run 77: timing: case 3, 128 levels: outcome after 17.899111ms, budget 2s
+run 77: timing: case 3, 4 MiB of `- `: outcome after 45.365861ms, budget 2s
+run 77: .timing: `--- ` and 4 MiB of `[`: outcome after 45.058305ms, budget 2s
+run 77: timing: a byte-order mark and 4 MiB of `- `: outcome after 48.665635ms, budget 2s
+run 77: .timing: case 4: fastest parse of 3 1.962107898s (2097128 bytes), budget 150ms
+run 77: timing: case 4: outcome after 163.055182ms, budget 150ms
+run 77: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.68s
+run 78: timing: case 1: outcome after 75.478522ms, budget 2s
+run 78: ...timing: case 2: outcome after 76.495349ms, budget 2s
+run 78: ..timing: case 3, 129 levels: outcome after 82.935873ms, budget 2s
+run 78: timing: case 3, 128 levels: outcome after 42.424193ms, budget 2s
+run 78: timing: case 3, 4 MiB of `- `: outcome after 46.784921ms, budget 2s
+run 78: .timing: `--- ` and 4 MiB of `[`: outcome after 51.183394ms, budget 2s
+run 78: timing: a byte-order mark and 4 MiB of `- `: outcome after 44.354107ms, budget 2s
+run 78: .timing: case 4: fastest parse of 3 2.653246999s (2097128 bytes), budget 150ms
+run 78: timing: case 4: outcome after 164.780298ms, budget 150ms
+run 78: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.45s
+run 79: .timing: case 1: outcome after 67.470682ms, budget 2s
+run 79: ..timing: case 2: outcome after 43.005541ms, budget 2s
+run 79: ..timing: case 3, 129 levels: outcome after 57.560223ms, budget 2s
+run 79: timing: case 3, 128 levels: outcome after 15.228858ms, budget 2s
+run 79: timing: case 3, 4 MiB of `- `: outcome after 49.362804ms, budget 2s
+run 79: .timing: `--- ` and 4 MiB of `[`: outcome after 40.386434ms, budget 2s
+run 79: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.577864ms, budget 2s
+run 79: .timing: case 4: fastest parse of 3 1.948685774s (2097128 bytes), budget 150ms
+run 79: timing: case 4: outcome after 163.691426ms, budget 150ms
+run 79: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.59s
+run 80: .timing: case 1: outcome after 58.991496ms, budget 2s
+run 80: ..timing: case 2: outcome after 65.737436ms, budget 2s
+run 80: ..timing: case 3, 129 levels: outcome after 60.653477ms, budget 2s
+run 80: timing: case 3, 128 levels: outcome after 17.232411ms, budget 2s
+run 80: timing: case 3, 4 MiB of `- `: outcome after 71.839046ms, budget 2s
+run 80: .timing: `--- ` and 4 MiB of `[`: outcome after 38.470306ms, budget 2s
+run 80: timing: a byte-order mark and 4 MiB of `- `: outcome after 42.836445ms, budget 2s
+run 80: .timing: case 4: fastest parse of 3 1.952077641s (2097128 bytes), budget 150ms
+run 80: timing: case 4: outcome after 163.631521ms, budget 150ms
+run 80: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.51s
+run 81: .timing: case 1: outcome after 69.498678ms, budget 2s
+run 81: ..timing: case 2: outcome after 64.610682ms, budget 2s
+run 81: ..timing: case 3, 129 levels: outcome after 61.526791ms, budget 2s
+run 81: timing: case 3, 128 levels: outcome after 13.23439ms, budget 2s
+run 81: timing: case 3, 4 MiB of `- `: outcome after 46.280244ms, budget 2s
+run 81: .timing: `--- ` and 4 MiB of `[`: outcome after 36.15959ms, budget 2s
+run 81: timing: a byte-order mark and 4 MiB of `- `: outcome after 44.329958ms, budget 2s
+run 81: .timing: case 4: fastest parse of 3 2.08046463s (2097128 bytes), budget 150ms
+run 81: timing: case 4: outcome after 164.262683ms, budget 150ms
+run 81: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.86s
+run 82: .timing: case 1: outcome after 69.827646ms, budget 2s
+run 82: ..timing: case 2: outcome after 88.828604ms, budget 2s
+run 82: ..timing: case 3, 129 levels: outcome after 76.27665ms, budget 2s
+run 82: timing: case 3, 128 levels: outcome after 25.213541ms, budget 2s
+run 82: timing: case 3, 4 MiB of `- `: outcome after 48.138606ms, budget 2s
+run 82: .timing: `--- ` and 4 MiB of `[`: outcome after 37.707715ms, budget 2s
+run 82: timing: a byte-order mark and 4 MiB of `- `: outcome after 47.890609ms, budget 2s
+run 82: .timing: case 4: fastest parse of 3 2.104898166s (2097128 bytes), budget 150ms
+run 82: timing: case 4: outcome after 163.913908ms, budget 150ms
+run 82: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.31s
+run 83: timing: case 1: outcome after 69.087471ms, budget 2s
+run 83: ...timing: case 2: outcome after 65.80145ms, budget 2s
+run 83: ..timing: case 3, 129 levels: outcome after 57.657137ms, budget 2s
+run 83: timing: case 3, 128 levels: outcome after 19.255551ms, budget 2s
+run 83: timing: case 3, 4 MiB of `- `: outcome after 68.046723ms, budget 2s
+run 83: .timing: `--- ` and 4 MiB of `[`: outcome after 37.174553ms, budget 2s
+run 83: timing: a byte-order mark and 4 MiB of `- `: outcome after 60.988003ms, budget 2s
+run 83: .timing: case 4: fastest parse of 3 2.103515392s (2097128 bytes), budget 150ms
+run 83: timing: case 4: outcome after 163.846746ms, budget 150ms
+run 83: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.21s
+run 84: timing: case 1: outcome after 61.003495ms, budget 2s
+run 84: ...timing: case 2: outcome after 61.291297ms, budget 2s
+run 84: ..timing: case 3, 129 levels: outcome after 62.751262ms, budget 2s
+run 84: timing: case 3, 128 levels: outcome after 25.91943ms, budget 2s
+run 84: timing: case 3, 4 MiB of `- `: outcome after 40.318262ms, budget 2s
+run 84: .timing: `--- ` and 4 MiB of `[`: outcome after 41.457039ms, budget 2s
+run 84: timing: a byte-order mark and 4 MiB of `- `: outcome after 56.694632ms, budget 2s
+run 84: .timing: case 4: fastest parse of 3 1.97055698s (2097128 bytes), budget 150ms
+run 84: timing: case 4: outcome after 163.558114ms, budget 150ms
+run 84: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.65s
+run 85: .timing: case 1: outcome after 56.903605ms, budget 2s
+run 85: ..timing: case 2: outcome after 63.509552ms, budget 2s
+run 85: ..timing: case 3, 129 levels: outcome after 48.684616ms, budget 2s
+run 85: timing: case 3, 128 levels: outcome after 16.606486ms, budget 2s
+run 85: timing: case 3, 4 MiB of `- `: outcome after 39.421063ms, budget 2s
+run 85: .timing: `--- ` and 4 MiB of `[`: outcome after 35.855378ms, budget 2s
+run 85: timing: a byte-order mark and 4 MiB of `- `: outcome after 50.496963ms, budget 2s
+run 85: .timing: case 4: fastest parse of 3 2.805756846s (2097128 bytes), budget 150ms
+run 85: timing: case 4: outcome after 163.844943ms, budget 150ms
+run 85: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.42s
+run 86: .timing: case 1: outcome after 50.929339ms, budget 2s
+run 86: ..timing: case 2: outcome after 77.604337ms, budget 2s
+run 86: ..timing: case 3, 129 levels: outcome after 66.598913ms, budget 2s
+run 86: timing: case 3, 128 levels: outcome after 13.164635ms, budget 2s
+run 86: timing: case 3, 4 MiB of `- `: outcome after 47.874041ms, budget 2s
+run 86: .timing: `--- ` and 4 MiB of `[`: outcome after 43.706549ms, budget 2s
+run 86: timing: a byte-order mark and 4 MiB of `- `: outcome after 45.946599ms, budget 2s
+run 86: .timing: case 4: fastest parse of 3 1.977922964s (2097128 bytes), budget 150ms
+run 86: timing: case 4: outcome after 163.177131ms, budget 150ms
+run 86: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.56s
+run 87: .timing: case 1: outcome after 56.545504ms, budget 2s
+run 87: ..timing: case 2: outcome after 48.893059ms, budget 2s
+run 87: ..timing: case 3, 129 levels: outcome after 48.35474ms, budget 2s
+run 87: timing: case 3, 128 levels: outcome after 15.880871ms, budget 2s
+run 87: timing: case 3, 4 MiB of `- `: outcome after 37.642216ms, budget 2s
+run 87: .timing: `--- ` and 4 MiB of `[`: outcome after 37.902131ms, budget 2s
+run 87: timing: a byte-order mark and 4 MiB of `- `: outcome after 49.740208ms, budget 2s
+run 87: .timing: case 4: fastest parse of 3 2.175065229s (2097128 bytes), budget 150ms
+run 87: timing: case 4: outcome after 167.176359ms, budget 150ms
+run 87: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.50s
+run 88: timing: case 1: outcome after 65.202205ms, budget 2s
+run 88: ...timing: case 2: outcome after 77.541699ms, budget 2s
+run 88: ..timing: case 3, 129 levels: outcome after 81.78371ms, budget 2s
+run 88: timing: case 3, 128 levels: outcome after 22.765279ms, budget 2s
+run 88: timing: case 3, 4 MiB of `- `: outcome after 40.099376ms, budget 2s
+run 88: .timing: `--- ` and 4 MiB of `[`: outcome after 47.571316ms, budget 2s
+run 88: timing: a byte-order mark and 4 MiB of `- `: outcome after 40.022095ms, budget 2s
+run 88: .timing: case 4: fastest parse of 3 2.0539078s (2097128 bytes), budget 150ms
+run 88: timing: case 4: outcome after 164.610394ms, budget 150ms
+run 88: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.82s
+run 89: .timing: case 1: outcome after 64.642358ms, budget 2s
+run 89: ..timing: case 2: outcome after 66.030063ms, budget 2s
+run 89: ..timing: case 3, 129 levels: outcome after 63.097854ms, budget 2s
+run 89: timing: case 3, 128 levels: outcome after 16.17064ms, budget 2s
+run 89: timing: case 3, 4 MiB of `- `: outcome after 37.551988ms, budget 2s
+run 89: .timing: `--- ` and 4 MiB of `[`: outcome after 45.597689ms, budget 2s
+run 89: timing: a byte-order mark and 4 MiB of `- `: outcome after 47.375863ms, budget 2s
+run 89: .timing: case 4: fastest parse of 3 2.115971156s (2097128 bytes), budget 150ms
+run 89: timing: case 4: outcome after 162.606815ms, budget 150ms
+run 89: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.60s
+run 90: .timing: case 1: outcome after 69.775923ms, budget 2s
+run 90: ..timing: case 2: outcome after 84.091707ms, budget 2s
+run 90: ..timing: case 3, 129 levels: outcome after 69.809521ms, budget 2s
+run 90: timing: case 3, 128 levels: outcome after 12.548576ms, budget 2s
+run 90: timing: case 3, 4 MiB of `- `: outcome after 37.576741ms, budget 2s
+run 90: .timing: `--- ` and 4 MiB of `[`: outcome after 39.997625ms, budget 2s
+run 90: timing: a byte-order mark and 4 MiB of `- `: outcome after 36.352723ms, budget 2s
+run 90: .timing: case 4: fastest parse of 3 2.011888592s (2097128 bytes), budget 150ms
+run 90: timing: case 4: outcome after 163.115813ms, budget 150ms
+run 90: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.93s
+run 91: .timing: case 1: outcome after 70.662035ms, budget 2s
+run 91: ..timing: case 2: outcome after 83.254772ms, budget 2s
+run 91: ..timing: case 3, 129 levels: outcome after 67.279029ms, budget 2s
+run 91: timing: case 3, 128 levels: outcome after 27.040869ms, budget 2s
+run 91: timing: case 3, 4 MiB of `- `: outcome after 47.702733ms, budget 2s
+run 91: .timing: `--- ` and 4 MiB of `[`: outcome after 43.653659ms, budget 2s
+run 91: timing: a byte-order mark and 4 MiB of `- `: outcome after 44.372581ms, budget 2s
+run 91: .timing: case 4: fastest parse of 3 2.155591368s (2097128 bytes), budget 150ms
+run 91: timing: case 4: outcome after 163.19474ms, budget 150ms
+run 91: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.46s
+run 92: timing: case 1: outcome after 65.405065ms, budget 2s
+run 92: ...timing: case 2: outcome after 75.317604ms, budget 2s
+run 92: ..timing: case 3, 129 levels: outcome after 61.413825ms, budget 2s
+run 92: timing: case 3, 128 levels: outcome after 19.166505ms, budget 2s
+run 92: timing: case 3, 4 MiB of `- `: outcome after 36.500921ms, budget 2s
+run 92: .timing: `--- ` and 4 MiB of `[`: outcome after 46.028919ms, budget 2s
+run 92: timing: a byte-order mark and 4 MiB of `- `: outcome after 45.915363ms, budget 2s
+run 92: .timing: case 4: fastest parse of 3 2.256923493s (2097128 bytes), budget 150ms
+run 92: timing: case 4: outcome after 164.009072ms, budget 150ms
+run 92: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.68s
+run 93: .timing: case 1: outcome after 55.790066ms, budget 2s
+run 93: ..timing: case 2: outcome after 44.344004ms, budget 2s
+run 93: ..timing: case 3, 129 levels: outcome after 60.480576ms, budget 2s
+run 93: timing: case 3, 128 levels: outcome after 12.700263ms, budget 2s
+run 93: timing: case 3, 4 MiB of `- `: outcome after 40.941105ms, budget 2s
+run 93: .timing: `--- ` and 4 MiB of `[`: outcome after 55.082402ms, budget 2s
+run 93: timing: a byte-order mark and 4 MiB of `- `: outcome after 51.412817ms, budget 2s
+run 93: .timing: case 4: fastest parse of 3 2.042622472s (2097128 bytes), budget 150ms
+run 93: timing: case 4: outcome after 164.785926ms, budget 150ms
+run 93: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.27s
+run 94: .timing: case 1: outcome after 49.975344ms, budget 2s
+run 94: ..timing: case 2: outcome after 51.069733ms, budget 2s
+run 94: ..timing: case 3, 129 levels: outcome after 50.705274ms, budget 2s
+run 94: timing: case 3, 128 levels: outcome after 12.413319ms, budget 2s
+run 94: timing: case 3, 4 MiB of `- `: outcome after 34.032833ms, budget 2s
+run 94: .timing: `--- ` and 4 MiB of `[`: outcome after 32.559142ms, budget 2s
+run 94: timing: a byte-order mark and 4 MiB of `- `: outcome after 40.182661ms, budget 2s
+run 94: .timing: case 4: fastest parse of 3 1.880604124s (2097128 bytes), budget 150ms
+run 94: timing: case 4: outcome after 162.911281ms, budget 150ms
+run 94: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.30s
+run 95: .timing: case 1: outcome after 62.039933ms, budget 2s
+run 95: ..timing: case 2: outcome after 48.145223ms, budget 2s
+run 95: ..timing: case 3, 129 levels: outcome after 58.045865ms, budget 2s
+run 95: timing: case 3, 128 levels: outcome after 13.727354ms, budget 2s
+run 95: timing: case 3, 4 MiB of `- `: outcome after 33.987889ms, budget 2s
+run 95: .timing: `--- ` and 4 MiB of `[`: outcome after 40.706302ms, budget 2s
+run 95: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.670723ms, budget 2s
+run 95: .timing: case 4: fastest parse of 3 2.055497178s (2097128 bytes), budget 150ms
+run 95: timing: case 4: outcome after 164.772007ms, budget 150ms
+run 95: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.63s
+run 96: .timing: case 1: outcome after 63.298378ms, budget 2s
+run 96: ..timing: case 2: outcome after 73.206363ms, budget 2s
+run 96: ..timing: case 3, 129 levels: outcome after 57.18912ms, budget 2s
+run 96: timing: case 3, 128 levels: outcome after 15.484268ms, budget 2s
+run 96: timing: case 3, 4 MiB of `- `: outcome after 48.804994ms, budget 2s
+run 96: .timing: `--- ` and 4 MiB of `[`: outcome after 42.108951ms, budget 2s
+run 96: timing: a byte-order mark and 4 MiB of `- `: outcome after 45.138031ms, budget 2s
+run 96: .timing: case 4: fastest parse of 3 2.755069086s (2097128 bytes), budget 150ms
+run 96: timing: case 4: outcome after 164.205501ms, budget 150ms
+run 96: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.70s
+run 97: .timing: case 1: outcome after 69.684586ms, budget 2s
+run 97: ..timing: case 2: outcome after 78.572112ms, budget 2s
+run 97: ..timing: case 3, 129 levels: outcome after 69.370907ms, budget 2s
+run 97: timing: case 3, 128 levels: outcome after 40.060759ms, budget 2s
+run 97: timing: case 3, 4 MiB of `- `: outcome after 72.176701ms, budget 2s
+run 97: .timing: `--- ` and 4 MiB of `[`: outcome after 63.73233ms, budget 2s
+run 97: timing: a byte-order mark and 4 MiB of `- `: outcome after 37.415534ms, budget 2s
+run 97: .timing: case 4: fastest parse of 3 1.921212384s (2097128 bytes), budget 150ms
+run 97: timing: case 4: outcome after 163.597212ms, budget 150ms
+run 97: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.77s
+run 98: timing: case 1: outcome after 64.039443ms, budget 2s
+run 98: ...timing: case 2: outcome after 54.643383ms, budget 2s
+run 98: ..timing: case 3, 129 levels: outcome after 55.79149ms, budget 2s
+run 98: timing: case 3, 128 levels: outcome after 16.960583ms, budget 2s
+run 98: timing: case 3, 4 MiB of `- `: outcome after 42.496991ms, budget 2s
+run 98: .timing: `--- ` and 4 MiB of `[`: outcome after 44.181891ms, budget 2s
+run 98: timing: a byte-order mark and 4 MiB of `- `: outcome after 41.773766ms, budget 2s
+run 98: .timing: case 4: fastest parse of 3 1.991618733s (2097128 bytes), budget 150ms
+run 98: timing: case 4: outcome after 163.691828ms, budget 150ms
+run 98: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.51s
+run 99: .timing: case 1: outcome after 80.358114ms, budget 2s
+run 99: ..timing: case 2: outcome after 94.170261ms, budget 2s
+run 99: ..timing: case 3, 129 levels: outcome after 63.102613ms, budget 2s
+run 99: timing: case 3, 128 levels: outcome after 15.65727ms, budget 2s
+run 99: timing: case 3, 4 MiB of `- `: outcome after 38.338385ms, budget 2s
+run 99: .timing: `--- ` and 4 MiB of `[`: outcome after 45.857847ms, budget 2s
+run 99: timing: a byte-order mark and 4 MiB of `- `: outcome after 64.328396ms, budget 2s
+run 99: .timing: case 4: fastest parse of 3 2.436574259s (2097128 bytes), budget 150ms
+run 99: timing: case 4: outcome after 162.671707ms, budget 150ms
+run 99: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.20s
+run 100: .timing: case 1: outcome after 65.848356ms, budget 2s
+run 100: ..timing: case 2: outcome after 62.037023ms, budget 2s
+run 100: ..timing: case 3, 129 levels: outcome after 52.485643ms, budget 2s
+run 100: timing: case 3, 128 levels: outcome after 15.001287ms, budget 2s
+run 100: timing: case 3, 4 MiB of `- `: outcome after 50.425413ms, budget 2s
+run 100: .timing: `--- ` and 4 MiB of `[`: outcome after 38.245764ms, budget 2s
+run 100: timing: a byte-order mark and 4 MiB of `- `: outcome after 38.363358ms, budget 2s
+run 100: .timing: case 4: fastest parse of 3 1.986611124s (2097128 bytes), budget 150ms
+run 100: timing: case 4: outcome after 164.017977ms, budget 150ms
+run 100: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.59s
+load loop iterations at end: 28
+summary: 100 of 100 passed, 0 failed

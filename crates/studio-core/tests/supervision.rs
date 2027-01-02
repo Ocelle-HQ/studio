@@ -15,8 +15,8 @@ use std::time::{Duration, Instant};
 
 use common::claims::{claim_listener, claim_path, release_port, unique_port};
 use common::{
-    assert_no_panics, fixtures_dir, http_ok, squatter_on, test_timings, within, write_scenario,
-    SquatterGuard, TempDir,
+    assert_no_panics, fake_service, fixtures_dir, http_ok, squatter_on, test_timings, within,
+    write_scenario, SquatterGuard, TempDir,
 };
 use serde_json::Value;
 use studio_core::client::Timings;
@@ -31,8 +31,6 @@ use studio_core::supervisor::{
     spawn_supervisor, FailureLog, ManualClock, PortPicker, RecordingSleeper, RestartPolicy,
     StatusSink, SupervisorConfig, SupervisorHandle, CAUSE_BUDGET, CAUSE_BUDGET_503,
 };
-
-const FAKE: &str = env!("CARGO_BIN_EXE_studio-fake-service");
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -454,7 +452,7 @@ impl Rig {
             ports: ScriptedPorts::new(&[]),
             timings: test_timings(),
             policy: RestartPolicy::default(),
-            discovery: Arc::new(FixedDiscovery(PathBuf::from(FAKE))),
+            discovery: Arc::new(FixedDiscovery(fake_service())),
             passthrough: Vec::new(),
             handle: None,
         }
@@ -1575,7 +1573,7 @@ fn host_process_for_the_parent_death_test() {
     let clock = Arc::new(ManualClock::new());
     let config = SupervisorConfig {
         project_root: PathBuf::from(root),
-        discovery: Arc::new(FixedDiscovery(PathBuf::from(FAKE))),
+        discovery: Arc::new(FixedDiscovery(fake_service())),
         contract: ContractPin::embedded(),
         timings: test_timings(),
         policy: RestartPolicy::default(),
@@ -1706,7 +1704,7 @@ fn the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch() {
         }
     }
     let _release = Release(port);
-    let child = std::process::Command::new(FAKE)
+    let child = std::process::Command::new(fake_service())
         .arg(format!("--mission-status.project-root={}", root.display()))
         .arg(format!("--mission-status.port={port}"))
         .stdin(std::process::Stdio::null())

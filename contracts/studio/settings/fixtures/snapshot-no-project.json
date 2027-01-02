@@ -1,0 +1,37 @@
+{
+  "name": "snapshot-no-project",
+  "document": "snapshot",
+  "input": {
+    "schemaVersion": 1,
+    "application": {
+      "appearance": {
+        "theme": "light"
+      }
+    },
+    "device": {
+      "tools": {
+        "specify": {
+          "customLocation": "\\\\tools.example\\share\\git.exe"
+        }
+      }
+    }
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "application": {
+        "appearance": {
+          "theme": "light"
+        }
+      },
+      "device": {
+        "tools": {
+          "specify": {
+            "customLocation": "\\\\tools.example\\share\\git.exe"
+          }
+        }
+      },
+      "schemaVersion": 1
+    }
+  }
+}

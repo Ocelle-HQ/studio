@@ -1,0 +1,107 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:236e280c69fa7a18d11f97af9d638c3a0e2d52f127d0d1ce9cdaecbde0cfec23",
+  "topics": [
+    {"id": "boundaries", "assessment": "checked", "evidence": "Repository tooling only: no screen, shell, host, core or contracts/ unit is touched (plan Constitution Check I-VI). Inside the tooling, the new equivalence tool imports scripts/gate-proof/lib.mjs (applyPlant), which imports only Node built-ins at top level (lib.mjs:1-8), so no cycle with scripts/hygiene. One undeclared consumer of the changed module crosses into another gate: scripts/contract/check.mjs:12,554 calls scanText (PLAN-ARCHITECTURE-1-002)."},
+    {"id": "compatibility", "assessment": "checked", "evidence": "No contracts/, Rust struct or generated type changes. The rules.mjs export surface is consumed by check-hygiene.mjs, legacy-refs.mjs, scripts/contract/check.mjs, scripts/contract/drift-bulk.test.mjs and tooling/speckit/test/guard-rails.test.mjs; D2 keeps the exported signatures and adds LINE_GUARDS. The behavioural compatibility of scanText for its non-hygiene caller is not covered by the planned proof (PLAN-ARCHITECTURE-1-002)."},
+    {"id": "sequencing", "assessment": "checked", "evidence": "Phase 1 order (D7: red, guards and tool, fixtures and expected file from the unchanged scanner, then D2/D3) is sound, and the full compare against the git baseline catches a rewritten expected file. Phase 2 does not work as written: the inventory tool does not exist at the phase 1 head where D9/D10 record with it, and phase 2's own new tests make the before and after lists differ (PLAN-ARCHITECTURE-1-005). The start condition (#178 on main) is not met yet: local origin/main is fd58bb47 and does not contain #178. The plan says this (D1)."},
+    {"id": "graph-and-inventory", "assessment": "checked", "evidence": "Scanner module graph: everything check-hygiene.mjs imports is under scripts/ (hygiene/, supply-chain/, vendor/), so `git archive <sha> scripts/` is complete. yaml is a direct root devDependency (package.json:72, node_modules/yaml symlink), so linking node_modules beside the extracted scripts/ resolves it. scripts/hygiene/index.js and entry-points.test.mjs make new *.test.mjs files in the hygiene directory run once. sync-check only enforces listing for tooling/speckit/test/*.test.mjs (sync-check.test.mjs:180-186; story-test-lists.test.mjs:20). Nothing enforces it for top-level scripts/*.test.mjs (PLAN-ARCHITECTURE-1-006)."},
+    {"id": "enforcement", "assessment": "checked", "evidence": "Probed. (1) scanText flags user-path on a line that does not contain the literal the plan would guard on (PLAN-ARCHITECTURE-1-001). (2) check-hygiene.mjs --root on a directory that is not a git repository exits 2 with empty stdout, so two scanners that both fail closed compare as equal under the contract (PLAN-ARCHITECTURE-1-003). (3) Node 22.24 TAP output has no file-level wrapper subtest and marks a skip as `# SKIP`, so the D10 parser design holds."},
+    {"id": "integration", "assessment": "checked", "evidence": "`node --test scripts/hygiene` at HEAD 31f3a435: exit 0, 345 tests, 11.5 s wall, 11.5 s user+sys (Node v22.24.0; the repo pins 22.22.2). I did not run the pooled leg, the full test:scripts or the contract proof leg here. test:contract (scripts/contract/*.test.mjs) is not part of test:scripts, and story-suites selects only the node suite for a change to scripts/hygiene/rules.mjs (story-suites.test.mjs:73), so the contract gate's use of scanText is not exercised by the phase's normal runs (PLAN-ARCHITECTURE-1-002). The extracted baseline scanner defaults its root to its own location (check-hygiene.mjs:27) (PLAN-ARCHITECTURE-1-004)."}
+  ],
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 4,
+      "title": "The planned pathFindings guard skips lines that the user-path rule matches: an unsafe guard derivation",
+      "evidence": [
+        "research.md R2: guards are 'read off the regex' and 'pathFindings without `/home/`, `/Users/`, `:\\` or a CI root's literal'. plan.md D3: guard `need(text)` with `rule matches line => need(line)`, evaluated on the line and on the whole file text",
+        "scripts/hygiene/rules.mjs:383: pathFindings first rewrites the line, `stripAllowed(file, lineText).replace(/\\\\\\//g, '/')`, which turns every escaped `\\/` into `/` before the HOME/USERS regexes run. So the regex never sees the raw line",
+        "Probe (a scratch script importing rules.mjs at HEAD): a line holding a JSON-escaped home path, built as backslash-slash + 'home' + backslash-slash + 'alice' + ..., does not contain the literal '/home/' (includes() is false), but scanText('a.json', line) returns ['user-path']",
+        "plan.md D6 fixture list and D7 guard tests ('lines without the literal fail it') do not include escaped-slash paths. The clean tree has zero findings and no hygiene plant writes an escaped path (gates/plants/hygiene/plant.json), so neither the fixture equivalence nor the full compare would detect the regression"
+      ],
+      "claim": "If D3 is implemented as R2 describes, a guard on the raw line skips user-path findings that the baseline reports, for example a JSON-escaped home path. The new scanner would then accept content the baseline refuses, and none of the three proof layers would notice, because their inputs do not include that form. This breaks FR-005 and weakens a merge gate silently. The general flaw: a guard's necessary condition must hold for the text the regex actually receives, after every per-line rewrite (stripAllowed, the `\\/` replace, CI_ROOTS stripping), not for the regex source in isolation. Only rewrites that can add a match matter, and the `\\/` replace is one.",
+      "remedies": [
+        "In plan D3 and research R2, define each guard over the raw line as a necessary condition of a match after every rewrite the rule applies before matching. For pathFindings this means accepting `\\/home\\/`-style escapes, or applying the guard after the rewrite. State that rewrites that only remove text (stripAllowed, CI_ROOTS) cannot invalidate a guard and that rewrites that can create text must be accounted for. Add escaped-slash home and Users paths (and the Windows double-backslash form) to the D6 fixtures. Extend the D7 guard test so that for every guarded rule it also checks raw lines whose rewritten form matches."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 3,
+      "title": "scanText is also the contract gate's hygiene check; the plan neither names nor proves that consumer",
+      "evidence": [
+        "scripts/contract/check.mjs:12 imports scanText from '../hygiene/rules.mjs'. Line 554 calls `scanText(file, text)` with default options over the vendored contract, the types, the fixtures, the bulk file and authored files, and turns each finding into a contract-gate problem",
+        "scripts/contract/drift-bulk.test.mjs:64 asserts scanText(...) == [] on a generated report. That file runs under test:contract (`node --test scripts/contract/*.test.mjs`), not test:scripts",
+        "tooling/speckit/test/story-suites.test.mjs:73: a change to scripts/hygiene/rules.mjs selects only the 'node' suite, not 'contract'",
+        "plan.md Scale/Scope and D4 cover only check-hygiene.mjs output, through the CLI and through in-process scanText with the scanner's options. Plan Constitution Check row 'Quality gates' names only the hygiene gate, gate-proof coverage and the hygiene pooled leg"
+      ],
+      "claim": "D2 and D3 change scanText itself (hoisting, LINE_GUARDS, the file-level skip). That changes the code path of a second merge gate, the contract gate, which calls scanText with different options (no names, the default privateRepos, no operatorRecords, no strictCi). The planned equivalence proves byte-identical output only for check-hygiene.mjs's invocations. The phase's red/green runs and the hygiene leg would not run test:contract or the contract proof leg. A guard defect specific to the default-options path would weaken the contract gate without any planned check noticing.",
+      "remedies": [
+        "Name scripts/contract/check.mjs (and drift-bulk.test.mjs) in the plan as an affected consumer of rules.mjs. Make the in-process fixture equivalence (D4/D6) also record and compare scanText(file, text) with default options, the contract gate's call, against the baseline. Add `pnpm test:contract` and the contract gate's pooled proof leg (`node scripts/gate-proof.mjs leg --gate contract`) to phase 1's acceptance (quickstart Phase 1 step 5, FR-010 evidence)."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 3,
+      "title": "The equivalence check accepts two scanners that both fail closed: plant copies may not be git repositories, and expected exit statuses are not validated",
+      "evidence": [
+        "contracts/equivalence-cli.md compare step 2: each plant is 'applied with applyPlant to a temporary copy of the tree (tracked and untracked-not-ignored files)'. The contract does not say the copy is a git repository with an index",
+        "scripts/check-hygiene.mjs:48-49,79: the default scan lists files with `git ls-files -co --exclude-standard` and reads the index with `git ls-files -s`. Probe: `node scripts/check-hygiene.mjs --root <a non-git scratch dir>` exits 2 with empty stdout",
+        "contracts/equivalence-cli.md step 4 treats only exit statuses outside 0-2 as tool errors. data-model.md equivalence.json validation requires only `differences == 0` and `control.exit == 1`, not each case's exit value",
+        "spec.md US1 acceptance 1 and 2: both scanners exit 0 on the clean tree, and 1 for the plants the scanner refuses and 0 for the others"
+      ],
+      "claim": "As specified, a plant copy that is not a git repository, or that has no index, makes both scanners exit 2 with identical empty stdout. The check then records `same: true` for all 29 plants and SC-004 passes without comparing a single finding. The same happens for any setup error that fails both scanners identically, such as a missing yaml link. The proof that most needs to be adversarial can pass vacuously.",
+      "remedies": [
+        "In contracts/equivalence-cli.md, require each plant tree to be a git repository whose index matches the checkout (for example `git worktree add --detach` at HEAD plus a copy of the untracked, not ignored files, as runLeg's pool does). Make compare exit 2 when any case's baseline exit differs from the expected one: 0 for the clean tree and for plants not refused by the scanner, and 1 with the plant's expectFailPattern in stdout for plants the scanner refuses. Add per-case `expected_exit` to data-model.md equivalence.json with that validation rule, and an equivalence.test.mjs case where both scanners fail closed and compare must not pass."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-004",
+      "severity": 2,
+      "title": "The extracted baseline scanner resolves its default root to its own temporary location; 'default mode' runs and the SC-001 measurement must pass --root explicitly",
+      "evidence": [
+        "scripts/check-hygiene.mjs:27: `root: resolve(dirname(fileURLToPath(import.meta.url)), '..')`. Without --root, a scanner extracted by `git archive` into a temporary directory scans that directory, not the repository",
+        "quickstart.md Phase 1 step 4: '7 alternating runs each of the baseline scanner (extracted as in the contract) and the new one, `node scripts/check-hygiene.mjs`', with no --root",
+        "spec.md lists 'the default scan' and '--root <dir>' as separate CLI modes. contracts/equivalence-cli.md compares the clean tree with `--root <tree>`, so a no-argument default run is never compared between scanners"
+      ],
+      "claim": "If quickstart step 4 is followed literally, the baseline 'scan' runs on a directory that is not a git repository and fails closed in milliseconds. SC-001's baseline figure would then be meaningless. The no-argument default mode is also never compared. That is acceptable only because parseArgs is frozen (D8), and the plan should say so instead of claiming 'every CLI mode'.",
+      "remedies": [
+        "In quickstart Phase 1 step 4, D11 and cpu.json, state that both scanners are timed as `node <scanner> --root <repository root>` with identical argv. In plan D4/D8 and the contract, state that the no-argument default mode differs from `--root <repo>` only in parseArgs, which D8 freezes, and that the equivalence compares the default scan through `--root`."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-005",
+      "severity": 3,
+      "title": "Phase 2 inventory sequencing: the tool does not exist at the phase 1 head, and phase 2's own new tests make 'identical' lists impossible",
+      "evidence": [
+        "plan.md D9 step 1 and D10: record the test inventory at the phase 1 head (`evidence/test-inventory-phase-1.txt`) with scripts/test-inventory.mjs. D7: that tool and its test are phase 2's red/green commits, so they are not in the phase 1 head",
+        "plan.md Project Structure: scripts/test-inventory.test.mjs is 'listed in test:scripts'. contracts/test-inventory-cli.md: the default command is the test:scripts list read from package.json",
+        "spec.md FR-012 and SC-005: the sorted lists at the phase 1 head and the phase 2 head must be identical and the counts equal. Probe: Node 22 TAP output lists every top-level test of every file, so the inventory tool's own tests appear at the phase 2 head and are absent at the phase 1 head",
+        "contracts/test-inventory-cli.md: with no `--`, the tool runs the whole test:scripts list. test-inventory.test.mjs runs inside test:scripts"
+      ],
+      "claim": "Run as planned, `compare` at the phase 2 head always fails, because it finds extra lines for test-inventory.test.mjs. Recording 'at the phase 1 head' with a tool that only exists later needs a procedure the plan does not describe (for example a worktree of the phase 1 head, with the tool run from outside it). The implementer would have to improvise: drop the new file from the list, or record later than the spec says. Either way the evidence would no longer match FR-012 as written. Separately, a test of the tool that used the default command would recursively run all of test:scripts inside test:scripts.",
+      "remedies": [
+        "In plan D9/D10 and the test-inventory contract, define the procedure explicitly. Record the inventory with the phase 2 tool against a worktree of the phase 1 head, and compare at the phase 2 head with an explicit command that excludes the test files phase 2 adds (only scripts/test-inventory.test.mjs), recording that exclusion in the evidence. Or, if the operator prefers, amend FR-012/SC-005 to say 'the phase 1 head's tests are present unchanged, plus phase 2's new test files'. Also state that test-inventory.test.mjs always passes a tiny fixture command after `--` and never the default list."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-006",
+      "severity": 2,
+      "title": "Nothing enforces that top-level scripts/*.test.mjs files are run, and D9's 'move to a file named in test:scripts' misreads the directory-suite constraint",
+      "evidence": [
+        "tooling/speckit/test/sync-check.test.mjs:180-186 and story-test-lists.test.mjs:20 check listing only for tooling/speckit/test/*.test.mjs. package.json test:scripts:dormant shows that a top-level scripts/*.test.mjs may legitimately be in neither test:scripts nor the story-flow list",
+        "plan.md Technical Context and Project Structure: the new scripts/test-inventory.test.mjs is 'named in the test:scripts list'. spec FR-013 says the sync check keeps the list complete, which is true only for tooling/speckit/test/",
+        "plan.md D9 step 3: a directory suite 'is shortened ... by moving tests to a file named in the test:scripts list'. scripts/hygiene/entry-points.test.mjs requires every *.test.mjs in scripts/hygiene to be imported by index.js, so such a file cannot stay in that directory without running twice or failing the guard"
+      ],
+      "claim": "A phase 2 test file outside tooling/speckit/test/ (the inventory tool's test, or a destination for tests moved out of a directory suite) can drop out of test:scripts and no check will notice. The inventory compare catches moved baseline tests that go missing, but not the inventory tool's own test. D9 also leaves open where moved tests may go, and the constraint that rules out the directory itself is not stated.",
+      "remedies": [
+        "In plan D9 and FR-013's realisation, restrict destinations for tests moved out of a directory suite to tooling/speckit/test/ (guarded by sync-check), or to a top-level scripts/*.test.mjs together with a new assertion in phase 2's red commit: every tracked top-level scripts/*.test.mjs is named in exactly one of test:scripts and test:scripts:dormant. State that a file inside a directory suite cannot also be named in package.json."
+      ]
+    }
+  ]
+}

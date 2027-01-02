@@ -1,0 +1,16 @@
+{
+  "name": "patch-project-id-missing",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "project",
+    "set": {
+      "provider": "spec-kitty"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-scope",
+    "path": ""
+  }
+}

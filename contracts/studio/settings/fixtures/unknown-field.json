@@ -1,0 +1,16 @@
+{
+  "name": "unknown-field",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "device",
+    "set": {
+      "tools.git.arguments": "--version"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/set/tools.git.arguments"
+  }
+}

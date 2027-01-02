@@ -1,0 +1,52 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "landing",
+  "round": 2,
+  "base": "90db683c338fce243d1830a383bdc8197d7bf2f6",
+  "head": "84613f11d926f5ac9a33bd1e26e580acec88c32f",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan.md. Since landing receipt 1 (head 5d18a757) no file under packages/*/src, contracts, crates, apps, vendor or .github changed: git diff --name-only 5d18a757..84613f11 over those paths prints nothing. The phase 4 operator round 3 (OP-01 to OP-03) touched only mission-shell test support modules, scripts/hygiene/entry-points.test.mjs, tooling/speckit/test/story-test-lists.test.mjs, root package.json scripts and docs/ci.md, as phase-4/architecture-3.json records. Against base 90db683c the only gate-config change is eslint.config.mjs adding a SHELL_BOUNDARY_PATTERNS entry that forbids shell sources importing settings-controllable (research R10, FR-026), a tightening. pnpm lint:no-io exit 0, pnpm test:no-io exit 0, pnpm lint exit 0 on the candidate. The ownership recorded in landing/architecture-1.json stands."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/. git diff 90db683c..84613f11 -- contracts crates is empty, and contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json are unchanged. On the candidate: pnpm contract:check exit 0, pnpm test:contract exit 0, pnpm manifest:check exit 0 (it now also runs scripts/check-manifest.test.mjs, per OP-03). The custom-elements.json, CHANGELOG.md and generated elements.d.ts entries checked in landing receipt 1 are unchanged since its head."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan.md phases 1 to 4; tasks.md. After landing receipt 1 the operator reopened phase 4 (reviews/phase-4/round-3.md, OP-01 to OP-03); the fix commits 5f03f83e (red), 58aa909a, 262812ad, dcd6399e, 221168ea were reviewed by phase-4/architecture-3.json (clean, head 3363fc65; phase-status 4 --head 4897904f exit 0) and by Renata round-4.md (changes_requested on R4-01 to R4-03, all evidence and process); phase-4/operator-accepted.md records the operator's acceptance at round 4. Between 4897904f and the candidate the branch adds only review, gate, landing and retrospective documents plus merge 059b8673 of origin/main 90db683c. That merge is a clean three-way merge (git merge-tree gives tree 9d1a99e7, equal to the merge's tree) and brings only specs/034-kiblet-new-actions/approvals.md and reviews/landing.json. Observed: phase-status N at HEAD now exits 2 (stale) for every phase, because those two 034 files sit outside this feature's review-only paths; each phase receipt is current at its own reviewed head, and the landing flow binds this receipt, not the phase receipts, to the candidate."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "docs/development-workflow.md; plan.md. Against base 90db683c: pnpm-lock.yaml differs only by the two planned mission-shell links @ocelle/elements and @ocelle/tokens to vendor/ocelle; no change to Cargo.toml, Cargo.lock or pnpm-workspace.yaml. Root package.json keeps scripts/check-manifest.test.mjs in manifest:check, not in test:scripts (OP-03), and tooling/speckit/test/story-test-lists.test.mjs counts that third list. pnpm install --frozen-lockfile --offline exit 0; node tooling/speckit/bin/sync-check.mjs exit 0; pnpm vendor:check exit 0."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "docs/ci.md, docs/hygiene.md, constitution VIII. On the candidate: pnpm lint:data-driven exit 0, pnpm lint:no-io exit 0, pnpm test:no-io exit 0, npm run hygiene exit 0, pnpm test:scripts exit 0 (1631 pass, 0 fail, including the entry-points import-walk guard for the hygiene job's fetch list). The only gate-config change against base adds a restriction (eslint.config.mjs, see boundaries); no suppression or exception scope widens. The allowed and prohibited probes of the OP-03 guard were run in phase-4/architecture-3.json on 3363fc65, and the guard's files are unchanged since; not repeated here."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md. On 84613f11, clean tree, node v22.24.0, pnpm 11.18.0: mission-shell typecheck exit 0 (svelte-check 0 errors, 0 warnings); mission-shell test:logic 39 files, 1023 tests passed; pnpm test:scripts 1631 pass; contract, manifest, lint, hygiene and vendor checks exit 0 as above. Not run: the browser tests (pnpm --filter @moes-media/mission-shell test exit 1 at Playwright launch, chromium executable absent), Storybook and visual baselines, and the Rust suite (no crates/ file differs from base). The PR checks and SonarCloud gate could not be read here (gh pr view returned HTTP 403 for GraphQL); phase-4/operator-accepted.md records the SonarCloud result as an operator fact.",
+      "finding": "ARCH-001"
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from landing/architecture-1.json: the mission-shell browser tests (test/shell/*, including the five External tools screen files, settings-focus-return and intents.test.ts) have not been run on an integrated candidate with svelte 5.60.2",
+      "evidence": "This review's pnpm --filter @moes-media/mission-shell test failed at Playwright launch (no browser); phase-4/architecture-3.json ARCH-002 and round-4.md record them as not run, covered by handoff-14.md item 17",
+      "remedy": "When a browser is available, run pnpm --filter @moes-media/mission-shell test on the landing head and record the result; no change is required for the merge recommendation"
+    }
+  ]
+}

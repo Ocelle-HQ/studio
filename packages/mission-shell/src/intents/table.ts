@@ -3,6 +3,7 @@
 // element carries a handler; a nested pattern element carries only `via`, the hosting element whose binding delivers the same
 // bubbling event (so each intent is handled exactly once). Type imports only: this layer imports neither svelte nor the
 // mission-ui runtime.
+import type { IntentName } from '@moes-media/mission-ui';
 import type { MissionUiIntents, MissionUiTag } from '../generated/elements';
 import type { IntentCommands } from '../controller/shell-controller';
 
@@ -18,7 +19,8 @@ export type HostingTag =
   | 'sk-drift-screen'
   | 'sk-ops-screen'
   | 'sk-projects-screen'
-  | 'sk-open-project-dialog';
+  | 'sk-open-project-dialog'
+  | 'studio-external-tools-screen';
 export type NestedTag = Exclude<HostedTag, HostingTag>;
 
 export type Handler<D> = (commands: IntentCommands, detail: D) => void | Promise<void>;
@@ -101,7 +103,23 @@ export const INTENT_TABLE = {
     'sk-retry-load': desktopOnly((c, d) => c.retryFolders(d)),
   },
   'sk-phase-bar': {},
+  // The External tools screen's 030 intents (029 data-model "Intent commands", research R12): four go to the settings
+  // session undecoded, Diagnostics navigates. No entry for studio-open-setup-guidance (FR-039).
+  'studio-external-tools-screen': {
+    'studio-tool-test': (c, d) => c.settingsIntent('studio-tool-test', d),
+    'studio-tool-browse': (c, d) => c.settingsIntent('studio-tool-browse', d),
+    'studio-settings-patch': (c, d) => c.settingsIntent('studio-settings-patch', d),
+    'studio-tools-rescan': (c, d) => c.settingsIntent('studio-tools-rescan', d),
+    'studio-open-diagnostics': (c, d) => c.openDiagnostics(d),
+  },
 } as const satisfies IntentTableShape;
+
+/**
+ * The External tools entries' keys are 030 intent names (research R12): `true` while they are, otherwise the keys that
+ * are not, named in the svelte-check error.
+ */
+type ToolsEvent = keyof (typeof INTENT_TABLE)['studio-external-tools-screen'];
+export const toolsIntentNames: [Exclude<ToolsEvent, IntentName>] extends [never] ? true : Exclude<ToolsEvent, IntentName> = true;
 
 /** Every (tag, event) pair of the table, derived from it: WP06's binding and sweep read this, never a hand-written list. */
 export const INTENT_PAIRS: readonly (readonly [tag: string, event: string])[] = Object.entries(INTENT_TABLE).flatMap(([tag, events]) =>

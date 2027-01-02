@@ -1,0 +1,15 @@
+{
+  "name": "envelope-project",
+  "document": "envelope",
+  "input": {
+    "requestId": "r1",
+    "projectId": "project-example-1"
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "projectId": "project-example-1",
+      "requestId": "r1"
+    }
+  }
+}

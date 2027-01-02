@@ -1,0 +1,68 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:63ac6de54084fc394bca1bd8192946944fa76f83a78b6384fe638b33a0d6f335",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "The accepted risk names only the texts \"on the page\", but harmful code could read everything the read actions reach",
+      "evidence": [
+        "spec.md § The addition, \"Accepted risk\": \"read the texts of the person's projects that are on the page\"",
+        "spec.md § The addition, \"Actions and hosts\": \"Read corrections, approvals, scan findings and groups\" and \"Read the data of the map, and search rules by words\" are both \"allowed; needs no act for each item\"",
+        "spec.md § The addition, \"Accepted risk\", the list \"The questions about this risk did not name these further effects\" has no entry for reading; reviews/spec/check-1.md, \"Question for the operator\", also asked only about texts \"that the page shows\"",
+        "specs/029-constitution-kiblet-boundary/spec.md:477 (FR-019): \"The text MUST name what it does not protect against, so that no screen or document promises more\"; its webview entries (lines 485-491) name no reading"
+      ],
+      "claim": "The page starts the reads through the host, and no act of the person is needed for one. So harmful code in the webview can ask for every correction, group, map level and search result of every project while the person is signed in, not only for what happens to be displayed. The record states a smaller exposure of private text than its own table permits, and the operator accepted only the smaller one. This does not reopen the read rows or the accepted effects: it is about naming the reach of a permission already given.",
+      "remedies": [
+        "In \"Accepted risk\", keep the third accepted effect as it was asked, and add to the list of effects that the questions did not name: because reading needs no act, this code could also ask Studio for corrections, groups, map data and search results of all the person's projects that are not on the page, while signed in. Have the operator confirm this sentence with the plan gate, because it changes the approved text; then compute the digest of G13 from the new text."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 2,
+      "title": "FR-027 leaves out private text that the same screens hold: the proposal, the rule being written, and search results",
+      "evidence": [
+        "spec.md § The addition, FR-027: \"Studio keeps the text of corrections and groups, the data of the map and the words of a search only in memory. None of it goes into a log ...\"",
+        "Issue #213, deliverables: \"What the app does with private text of several projects on one screen: nothing in logs, events for diagnostics, or files\" (no limit to corrections)",
+        "Issue #211: the person writes the rule \"with the corrections beside the form\"; \"One of the standard sentences can be taken as a first text\"",
+        "specs/029-constitution-kiblet-boundary/spec.md, FR-008 covers only the password and the sign-in secret; triage/034-kiblet-new-actions.md, \"Reading grows\": \"FR-008 covers only the password and the sign-in secret, so the rule for this text is new\""
+      ],
+      "claim": "FR-027 opens with \"private text of several projects\" but then lists fewer things than #213 decided. The text and reason of a proposal made from corrections, an unsent rule written beside joined corrections, and the rules that a search returns are on the same screens and can repeat the private corrections. None is in the list and no older requirement covers them. An implementation of #214 could log a proposal or save a draft to a file and still satisfy the record; only the words of a search, not its results, are protected.",
+      "remedies": [
+        "Extend the list in FR-027 with the text and reason of a proposal that comes from corrections, a rule that the person is writing from joined corrections until it is sent, and the results of a search; use the same list in the P2 lens strings. The operator confirms the changed text with the plan gate, and the digest of G13 is computed from it."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 2,
+      "title": "The rust-host lens omits the stop rule for a Kiblet operation that cannot be held to what was shown",
+      "evidence": [
+        "plan.md § P2, `rust-host` string: \"a write there names exactly what was shown and not left out\", with no word on an operation that cannot do this",
+        "spec.md § The addition, FR-025, last point: \"If Kiblet's published operation cannot be held to exactly what was shown, the action is not connected, and it comes back to the operator\"",
+        "spec.md § Assumptions: \"Kiblet's text does not say what a request for joining names\"; the facts table: \"No address exists yet\""
+      ],
+      "claim": "Whether Kiblet can name exactly the shown corrections is unknown today, and separating is lasting. A request that names only a group or a proposal could include a correction that arrived unseen, with no way back. FR-025 answers this with a stop, but the lens that reviews the adapter of #214 does not carry it, so a reviewer may pass an adapter that sends the shown identifier to an operation acting on the current contents. The lens points to the record, but P2 exists to put the new write limits before the reviewer.",
+      "remedies": [
+        "Add to the `rust-host` string of P2, after \"at least two parts of an entry,\": \"an action whose published operation cannot be held to exactly that is not connected and goes back to the operator,\". G8 pins the changed string."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 1,
+      "title": "The lit and svelte lenses state a weaker limit for private text than FR-027",
+      "evidence": [
+        "plan.md § P2, `lit` and `svelte` string: \"private text never reaches a log, an event for diagnostics or a file\"",
+        "spec.md § The addition, FR-027: \"only in memory. None of it goes into a log, an event for diagnostics, a diagnostic report, a crash message or a file\"",
+        "plan.md § P2, `rust-host` string, which does carry \"stay in memory\" and all five places"
+      ],
+      "claim": "The two frontend lenses drop \"only in memory\", the diagnostic report and the crash message. An error object that carries the text of a correction into a crash message or a report starts in exactly this code. MR-004 asks the lenses to name the limit for private text and to agree with the record; the shorter list invites the reading that the other places are allowed there.",
+      "remedies": [
+        "Replace the last part of the `lit` and `svelte` string with: \"private text stays in memory and never reaches a log, an event for diagnostics, a diagnostic report, a crash message or a file, and fixtures hold made-up text only.\""
+      ]
+    }
+  ]
+}

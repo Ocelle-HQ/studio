@@ -63,6 +63,68 @@ pub fn read_operations() -> impl Iterator<Item = &'static RouteEntry> {
     table().iter().filter(|e| e.kind == RouteKind::Read)
 }
 
+/// Every entry of the embedded route table, reads and the stream alike. For the classifier's table checks in `tests/`;
+/// not part of the documented API (Studio #31).
+#[doc(hidden)]
+pub fn all_operations() -> impl Iterator<Item = &'static RouteEntry> {
+    table().iter()
+}
+
+/// What a request target is, by the embedded route table (FR-001).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RouteMatch {
+    /// A `kind: read` entry, named by its operation id.
+    Read { operation_id: &'static str },
+    /// The `kind: stream` entry (`streamEvents`).
+    Stream,
+    /// Neither, or a target the pass-through refuses.
+    NoMatch,
+}
+
+/// Classifies a request target (`/api/v1/...`, optionally `?query`) by the embedded route table (FR-001, Studio #31).
+///
+/// A target the pass-through (`ContractClient::forward`) refuses, for any reason, is [`RouteMatch::NoMatch`]
+/// (SPEC-3-01). Otherwise the query string is cut off and the path after `/api/v1` is matched segment by segment, as
+/// sent and without decoding: a literal segment matches only its exact text, a `{name}` segment any one non-empty
+/// segment. Every route is a `GET`; classify only `GET` requests.
+pub fn classify(target: &str) -> RouteMatch {
+    if !crate::forward::pass_through_accepts(target) {
+        return RouteMatch::NoMatch;
+    }
+    let path = target.split_once('?').map_or(target, |(path, _)| path);
+    let Some(rest) = path.strip_prefix(API_PREFIX) else {
+        return RouteMatch::NoMatch;
+    };
+    let segments: Vec<&str> = rest.split('/').collect();
+    let found = table()
+        .iter()
+        .find(|entry| template_matches(&entry.path_template, &segments));
+    match found {
+        Some(entry) => match entry.kind {
+            RouteKind::Read => RouteMatch::Read {
+                operation_id: entry.operation_id.as_str(),
+            },
+            RouteKind::Stream => RouteMatch::Stream,
+        },
+        None => RouteMatch::NoMatch,
+    }
+}
+
+/// True when `segments` (the path after `/api/v1`, split on `/`) has the template's segment count, its literal
+/// segments equal and its placeholder segments non-empty.
+fn template_matches(template: &str, segments: &[&str]) -> bool {
+    let parts: Vec<&str> = template.split('/').collect();
+    parts.len() == segments.len()
+        && parts.iter().zip(segments).all(|(part, segment)| {
+            if part.starts_with('{') && part.ends_with('}') {
+                !segment.is_empty()
+            } else {
+                part == segment
+            }
+        })
+}
+
 /// The entry of a stream operation, or of any other kind, by id.
 pub(crate) fn entry(operation_id: &str) -> Option<&'static RouteEntry> {
     table().iter().find(|e| e.operation_id == operation_id)
