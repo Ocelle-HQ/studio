@@ -1,0 +1,60 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 1,
+  "base": "0f4bddd364fdab023ab0cef37730b97b3787fdc1",
+  "head": "9b681bf3d7bf7f2233affd0be5daa5b078ffbe00",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D3. git diff 0f4bddd3..9b681bf3 touches only tooling/speckit/ (bin/story-test.sh, new bin/story-ts-map.mjs, three test files), package.json test:scripts, specs/014 data-model.md and 034's own records; no crates/, apps/, packages/, contracts/ or vendor/ path, so no screen, shell, host or core boundary moves. Dependency direction: the runner imports the module from its own directory (story-test.sh L174 here=, L566-571 prelude via STORY_TS_MAP and pathToFileURL); the flow runs the runner from the main checkout's committed tooling (extensions/story/scripts/common.sh L279-313, STORY_TOOLING), so the module always sits beside the runner. The module reads only the files named in its arguments and writes only the result entry missionShell() is given. The phase moves the whole shared vitest classification (vitestTool, browserRun), not only MS_MAP, and runs the gates and mission-ui mappers as ES modules too (ARCH-001)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; spec FR-013, US5 1-4; contracts/exit-mapping.md L14. contracts/ and the Rust and frontend contract types are untouched. The result-file change is additive: tools.logic.problems only when non-empty (story-ts-map.mjs mapVitest L533-537), documented by the dated amendment in specs/014-story-test-ts-suites/data-model.md L52-57 and the runner header L136-138. svelte-check's vocabulary and code path are unchanged (SVELTE_CHECK_PROBLEMS L515; svelteCheck L429-509 pinned by story-ts-map.test.mjs). The gates and browser tool records carry no problems key (browserRun L398-401 copies only exit, cause, unhandled, files, outside), as FR-013's tool list (logic, desktop, dashboard-web unit and integration) allows. The one consumer of the result file, story-suites.mjs countBase, reads svelte_check.problems (L611-618) but not logic.problems (L590-603), so counting on base is unchanged as FR-013 requires (ARCH-002)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Plan Phasing L448-477; tasks.md phase 1 T001-T007. The module exposes only what phase 1 needs and refuses the rest: mapVitest throws for a rule other than 014 and mapTypecheck for a tool other than svelte-check (L533-535, L549-551; probe below), so phase 3 adds rule 034, tsc and the suppression without an intermediate state that silently accepts them. Phase 2 (selection groundwork) needs nothing from this phase's module; phase 3 extends the same module. No migration or rollback state: reverting the green commit restores the heredocs. tdd-check.json: red commit 48ef4126 exit 1, final tests on base 1, head 0, status pass. The green commit's edit of story-ts-map.test.mjs (85726a5f) makes the missing-package case stricter (whole record asserted beside a passing file), not weaker."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "docs/development-workflow.md; plan D11. package.json test:scripts names tooling/speckit/test/story-ts-map.test.mjs once (diff L35); story-test-lists.test.mjs RUNNER_FILES adds tooling/speckit/bin/story-ts-map.mjs (L57), so the no-stand-in scan covers it. tooling/speckit/bin/ has no installed copy (sync-check.mjs header lists the synced sources); node tooling/speckit/bin/sync-check.mjs exit 0. No workspace member, package export or generated artifact changes."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; constitution VIII. The vocabularies are pinned by story-ts-map.test.mjs (each vitest string on a recorded case, no problem for an assertion failure, a module or file-level error, a missing package or an unhandled error; the five svelte-check strings) and story-test-exit.test.mjs (logic zero tests, no report, tool exit 3, suite 2). The gates and mission-ui ES-module mappers are exercised by the existing story-test-exit stub fixtures (mission-ui L1510-1707 and the gates cases). Disposable probe outside the tree: the module copied to a scratch directory whose name holds '#', '%20' and '?', imported through pathToFileURL as the runner does: mapVitest(null, 3, null, rule 014) gave {exit 2, problems ['no report', 'tool exit 3']}, and rule 034 was refused with an error. No suppression or exception was added."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "On the candidate, Node v22.24.0 (engines pins 22.22.2), pnpm 11.18.0: node --test story-ts-map, story-test-exit and story-test-lists exit 0 (258 of 258); pnpm test:scripts exit 0 (1948 of 1948); sync-check exit 0. The flow's head run (reviews/phase-1/check-head.log L44-46) ran node, contract, cargo and mission-shell, each exit 0; mission-ui and mission-shell's browser projects were not selected (shared input only) and the gates tool was not selected, as on main under 032's rules. Limits: no real-browser or real gates run of the ES-module mappers here; their behaviour rests on the stub fixtures. No upstream pin (contracts/spec-kitty/PIN.json, vendor/ocelle/VENDOR.json) is touched; no other mission's files change."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The phase moves the whole shared vitest classification (vitestTool, browserRun) into story-ts-map.mjs and runs the gates and mission-ui mappers as ES modules, beyond the letter of T005/T006 (move MS_MAP) and the Phasing line 'mission-shell only'. It is the one-mapping design of D3 and avoids a second copy, but the SC-003 differential in notes.md covers mission-shell only, and the flow's own runs did not start mission-ui or the gates tool.",
+      "evidence": "story-test.sh L566-571, L612, L898, L935; story-ts-map.mjs L19-22, L343-413; reviews/phase-1/notes.md 'SC-003'; check-head.log L44-46; story-test-exit mission-ui and gates fixtures pass.",
+      "remedy": "Reviewer Renata confirms the wider move is acceptable; optionally record in reviews/phase-1/notes.md a differential of the gates and mission-ui result entries (runner at 48ef4126 against the candidate, stub tools) like the mission-shell one."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "countBase's moduleRed refuses a mission-shell run with svelte_check.problems but ignores logic.problems. That keeps counting unchanged as FR-013 requires (a test file that cannot load its module often leaves zero tests, so 'no tests ran' sits beside a countable file-level import error), but neither the 014 amendment nor 034's plan says so, and phase 3/4's new vitest tools could copy the svelte-check rule by analogy.",
+      "evidence": "tooling/speckit/bin/story-suites.mjs L590-618; specs/014-story-test-ts-suites/data-model.md L48-57; plan D10 (FR-011) L342-345.",
+      "remedy": "When phase 3 or phase 6 implements D10, state (in 014's data model or plan D10) that vitest problems entries are information and no moduleRed refusal, and pin it with a counted-exit case."
+    }
+  ]
+}
