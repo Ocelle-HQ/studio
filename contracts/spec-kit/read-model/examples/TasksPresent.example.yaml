@@ -1,0 +1,40 @@
+schemaVersion: "0.1"
+state: present
+path: specs/001-photo-albums/tasks.md
+groups:
+  - title: ""
+    line: 1
+    tasks: []
+  - title: "Phase 1: Setup"
+    line: 9
+    tasks:
+      - line: 11
+        checked: true
+        text: Create the album model in src/albums/model.ts
+        id: T001
+      - line: 12
+        checked: true
+        text: Add the photo storage adapter in src/albums/storage.ts
+        id: T002
+        parallel: true
+  - title: "Phase 2: User Story 1 - Create an album (Priority: P1)"
+    line: 15
+    tasks:
+      - line: 17
+        checked: true
+        text: Album creation form in src/albums/new.ts
+        id: T003
+        story: US1
+      - line: 18
+        checked: false
+        text: Cover picker in src/albums/cover.ts
+        id: T004
+        parallel: true
+        story: US1
+      - line: 19
+        checked: false
+        text: Check the album name length
+unknown:
+  - path: specs/001-photo-albums/tasks.md
+    rawKind: task-line
+    line: 31

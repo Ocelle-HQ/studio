@@ -1,0 +1,15 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ConstitutionPresent
+description: The project has a constitution.
+type: object
+additionalProperties: false
+required:
+  - state
+  - path
+properties:
+  state:
+    type: string
+    const: present
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: The constitution file.

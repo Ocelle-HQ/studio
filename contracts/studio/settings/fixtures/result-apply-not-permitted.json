@@ -1,0 +1,23 @@
+{
+  "name": "result-apply-not-permitted",
+  "document": "result:applyPreferencesPatch",
+  "input": {
+    "issued": {
+      "requestId": "r1"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "outcome": {
+        "ok": false,
+        "code": "not-permitted"
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "not-permitted"
+    }
+  }
+}

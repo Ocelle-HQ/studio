@@ -1,0 +1,17 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: StageUnknown
+description: "The stage is unknown; the evidence list may be empty (data-model.md: Stage.evidence)."
+type: object
+additionalProperties: false
+required:
+  - state
+  - evidence
+properties:
+  state:
+    type: string
+    const: unknown
+  evidence:
+    type: array
+    items:
+      $ref: ./Evidence.yaml
+    description: What was found; every unknown-content item is listed.

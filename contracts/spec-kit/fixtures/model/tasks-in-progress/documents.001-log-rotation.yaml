@@ -1,0 +1,27 @@
+op: listDocuments
+params:
+  featureId: 001-log-rotation
+document:
+  schemaVersion: "0.1"
+  documents:
+    - kind: checklist
+      path: specs/001-log-rotation/checklists/requirements.md
+      size: 1898
+    - kind: data-model
+      path: specs/001-log-rotation/data-model.md
+      size: 719
+    - kind: plan
+      path: specs/001-log-rotation/plan.md
+      size: 2375
+    - kind: quickstart
+      path: specs/001-log-rotation/quickstart.md
+      size: 622
+    - kind: research
+      path: specs/001-log-rotation/research.md
+      size: 1466
+    - kind: spec
+      path: specs/001-log-rotation/spec.md
+      size: 3789
+    - kind: tasks
+      path: specs/001-log-rotation/tasks.md
+      size: 3520

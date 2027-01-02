@@ -1,0 +1,15 @@
+{
+  "name": "no-capabilities",
+  "document": "capabilities",
+  "input": {
+    "schemaVersion": 1,
+    "capabilities": []
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "capabilities": [],
+      "schemaVersion": 1
+    }
+  }
+}

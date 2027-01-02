@@ -1,0 +1,124 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:63ac6de54084fc394bca1bd8192946944fa76f83a78b6384fe638b33a0d6f335",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "The rust-host lens string neither names the new writes nor says which need a confirmation, so MR-004 is not met",
+      "evidence": [
+        "spec.md MR-004: \"the `rust-host`, `lit` and `svelte` lenses in `tooling/speckit/governance/classes.json` name the new writes, which of them need a confirmation, that one press answers one entry, and the limit for private text\"",
+        "plan.md P2, `rust-host` string: \"only the actions in its table are added; a write there names exactly what was shown ...\"; the words \"confirm\", \"proposal\" and \"needs no rule\" do not occur in it. Only the `lit` and `svelte` string has \"separating the corrections of a proposal and saying that no rule is needed also need a confirmation\"",
+        "plan.md P3, G8 \"Covers MR-003, MR-004\": G8 compares with the P2 literals, so it passes with the gap"
+      ],
+      "claim": "The planned text misses two of the four things that MR-004 asks of each of the three lenses. The guard then pins the incomplete string, and a green guard is reported as covering MR-004. #214 is mostly Rust and is reviewed with this lens; a host command that accepts \"needs no rule\" or the separation of a proposal without the confirmation would not be named there.",
+      "remedies": [
+        "In plan.md P2, extend the `rust-host` string: name the writes (separating the corrections of a proposal, joining or separating an entry, saying that a joined group needs no rule) and say that the first and the last also need a confirmation in Studio's screen."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 2,
+      "title": "The three notes of spec check 2 were passed to this round, but only the lens part of one is worked in; the effect of \"do not belong together\" on a group inside an entry stays open",
+      "evidence": [
+        "approvals.md, spec gate: \"the three notes of check 2 go to the plan squad\"; plan.md and research.md do not mention them, and plan.md Constraints fix \"the approved text of the spec, verbatim\"",
+        "reviews/spec/check-2.md SPEC-2-01: for a group of three from A and one correction from B the answer can mean \"A's group and B stay apart, and the group stays\" or \"all four count alone from now on\"; \"The sentence that D29 puts on the screen does depend on it\"",
+        "spec.md D29 and K19/K20: K19 says for a proposal \"It undoes all matches of the group\"; K20 says nothing about a group that is a part of a refused entry, and the addition does not say that this is unknown",
+        "reviews/spec/check-2.md SPEC-2-03: no example for a missing confirmation or a missing D29 sentence; spec.md Examples still has 14 rows. SPEC-2-02: MR-004 still lacks \"shown in full with hidden characters marked\" and the D29 sentence, although plan.md P2 has both for `lit` and `svelte`"
+      ],
+      "claim": "The record will be pinned by digest, so this is the last cheap moment. D29 makes the screen tell the person what lasts. For an entry with a group inside, the record gives two possible sentences, one of which tells the person something false about an act that cannot be undone.",
+      "remedies": [
+        "Work the notes into the addition before the red commit: say that the answer is about the parts to each other, and under K20 that Kiblet's text does not say what happens to a group inside an entry, so #214 checks it before the action is connected; add two refused examples (one press for \"needs no rule\"; an answer \"do not belong together\" without the D29 sentence) and set SC-002 to 16; add the two limits to MR-004. Show the changed text to the operator at the plan gate."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 2,
+      "title": "The rust-host lens loses the case of a changed part that was left out",
+      "evidence": [
+        "spec.md FR-025: \"If Studio knows before it sends that the proposal, the entry (also a part that was left out) or the group has changed since it was shown, it sends nothing\"",
+        "spec.md Terms, \"Item\": \"for the two answers to an entry: this entry, without the parts that the person left out\"",
+        "plan.md P2, `rust-host`: \"if the item is known to have changed, nothing is sent\"; the `lit` and `svelte` string has no sentence about a known change"
+      ],
+      "claim": "The lens uses \"item\", which by the record's own definition excludes the parts that were left out. Read with that term, the lens lets Studio send when only a left-out part changed, which FR-025 refuses and the operator confirmed at the gate (reading 3). MR-004 asks that the guidance agrees with the record.",
+      "remedies": [
+        "In plan.md P2, write \"if the proposal, the entry (also a part that was left out) or the group is known to have changed since it was shown, nothing is sent and the new state is shown\" in the `rust-host` string, and add the same limit to the `lit` and `svelte` string."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 2,
+      "title": "The lit and svelte lens string narrows the limit for private text to an undefined term and drops the map, the search words and two places",
+      "evidence": [
+        "spec.md FR-027: \"the text of corrections and groups, the data of the map and the words of a search only in memory. None of it goes into a log, an event for diagnostics, a diagnostic report, a crash message or a file\"",
+        "plan.md P2, `lit` and `svelte`: \"private text never reaches a log, an event for diagnostics or a file\"",
+        "plan.md P2, `rust-host` names all three kinds of data and all five places"
+      ],
+      "claim": "The search field and the map are drawn by exactly the packages that these two lenses review. The words of a search and map data are not obviously \"private text\", and a diagnostic report and a crash message are missing. A reviewer with only the lens can pass a shell error report that carries the search words.",
+      "remedies": [
+        "Use the words of the `rust-host` string for this limit in the `lit` and `svelte` string too: the text of corrections and groups, the data of the map and the words of a search stay in memory and never reach a log, an event for diagnostics, a diagnostic report, a crash message or a file."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 2,
+      "title": "No row allows Studio to read the entries that two other rows let the person answer",
+      "evidence": [
+        "spec.md, addition, \"Actions and hosts\": \"Read corrections, approvals, scan findings and groups\"",
+        "spec.md Terms: \"Group: corrections that already count together\" and \"Entry: two or more parts that Kiblet shows to the owner together because they may look alike\" are separate terms",
+        "spec.md FR-024: \"Every other new operation of Kiblet stays refused until the operator decides about it\"; D27: \"and by nothing else\""
+      ],
+      "claim": "An entry is Kiblet's own suggestion of what may look alike; it is neither a correction nor a group. With the closed list read literally, as D17 wants, an operation that lists entries is not named and FR-024 refuses it, although joining cannot work without it. SC-001 and SC-002 promise an answer without a guess. The operator's row in #213 clearly means this reading, so the text needs a clarification, not a new permission.",
+      "remedies": [
+        "Keep the words of the row and add one sentence to Terms or below the table: reading corrections and groups includes the entries in which Kiblet shows them, and the corrections that a proposal comes from. List it at the plan gate as a reading to confirm."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-006",
+      "severity": 2,
+      "title": "The accepted risk says \"texts that are on the page\", but the allowed reads let harmful code fetch texts that are not on it",
+      "evidence": [
+        "spec.md, \"Accepted risk\": \"read the texts of the person's projects that are on the page\"",
+        "spec.md, \"Actions and hosts\": both read rows are \"allowed; needs no act for each item\"",
+        "spec.md, \"The questions about this risk did not name these further effects (K19, K20)\": three points, none about reading more than is shown"
+      ],
+      "claim": "Code in the webview can send the same read and search intents as the page. While the person is signed in it can therefore bring the corrections, groups and map data of every project onto the page, not only what the person opened. The record exists to state the accepted risk exactly (triage 034: \"The accepted risk must be exact\") and lists effects that the questions did not name; this one is missing. That the webview makes no network requests limits where the texts can go, but not what is read.",
+      "remedies": [
+        "Add a fourth point to the list of effects that the questions did not name: this code can also make Studio read and search corrections, groups and map data that the person did not open, because reading needs no act for each item. Tell the operator at the plan gate."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-007",
+      "severity": 2,
+      "title": "The addition describes the operator's decisions as they were before the spec gate",
+      "evidence": [
+        "spec.md, addition, first paragraph: \"Decided by the operator on 2026-12-31, in #213 and, for D29, when asked again\"",
+        "spec.md, \"Accepted risk\": \"The questions about this risk did not name these further effects\"",
+        "approvals.md, spec gate, approve: \"D27 to D29, the readings 1 to 6 of check-1-fixes.md and the further effects of joining confirmed\"",
+        "spec.md FR-025: whole parts only, known and unknown change, unknown result; #213 has none of these"
+      ],
+      "claim": "The operator confirmed six readings and the further effects of joining at the gate. The binding record names only #213 and D29 as the sources, and leaves the effects of joining as not put to the operator. A later reader cannot tell which limits of FR-024 and FR-025 the operator confirmed, and will reopen settled points. The record is pinned, so a correction afterwards needs a further governance pull request.",
+      "remedies": [
+        "In the first paragraph of the addition, add that the operator confirmed the readings behind FR-024 and FR-025 at the spec gate of mission 034 (`specs/034-kiblet-new-actions/approvals.md`). In \"Accepted risk\", say that the last two effects (separating joined corrections, reaching the number) were confirmed there, and keep the first one as told but not asked as a risk."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-008",
+      "severity": 1,
+      "title": "The list of what holds for the addition includes FR-003 with its old table and leaves out FR-023",
+      "evidence": [
+        "spec.md, addition, first paragraph: \"its limits hold here too: T1 to T4, D1 to D26 and FR-002 to FR-022\"",
+        "specs/029-constitution-kiblet-boundary/spec.md FR-003: \"Of the owner interface only the actions of the table \\\"Actions and hosts\\\" are allowed\"; the addition has a second table with the same name",
+        "specs/029-constitution-kiblet-boundary/spec.md FR-023: \"the whole record, also Terms and the settled text, MUST change only in a governance-security pull request with the operator's approval\""
+      ],
+      "claim": "Taken literally, FR-003 holds unchanged and limits Studio to the old table, against D27. And the one rule that protects the text from later edits is the one after which the list stops, so a reader can ask whether it covers the addition. Both are resolved by goodwill, not by the text.",
+      "remedies": [
+        "Write \"FR-002 to FR-023\", and add that where D17 and FR-003 speak of the closed list or the table \"Actions and hosts\", the table of this addition counts too."
+      ]
+    }
+  ]
+}

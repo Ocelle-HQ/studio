@@ -1,0 +1,15 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: WorkflowStep
+description: "One step of a workflow run (data-model.md: WorkflowRun.steps)."
+type: object
+additionalProperties: false
+required:
+  - id
+  - state
+properties:
+  id:
+    $ref: ./_defs.yaml#/Name
+    description: The step id.
+  state:
+    $ref: ./_defs.yaml#/RunState
+    description: The step state.

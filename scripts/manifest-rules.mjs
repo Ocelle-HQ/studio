@@ -1,79 +1,64 @@
-// The packages whose element manifest the gate checks, and the rules of that check that need no TypeScript
-// (specs/030-kiblet-rules-screens/contracts/manifest-check.md). scripts/check-manifest.mjs makes the manifests again and
-// scans the sources. Plain Node, no dependencies.
-import { isScreen } from './manifest-screen.mjs';
+// The manifest gate's two event rules (029 research R12), as pure functions with no top-level side effects (no file or
+// process access, no module-level state), so `scripts/check-manifest.test.mjs` can import them; `check-manifest.mjs`
+// runs the gate itself and calls these.
+//  - eventPrefixProblem: the prefix rule for a declared element event (`sk-` or `studio-`; each package may allow fewer).
+//    It is in scripts/manifest-packages.mjs, with the packages and the rules that need no TypeScript.
+//  - scanDispatches: the literal-dispatch rule. Every dispatchEvent reference (property, string element access, bare
+//    identifier, bind/call alias) must be the direct callee of X.dispatchEvent(new CustomEvent('<literal>', ...)).
+import ts from 'typescript';
 
-/** @typedef {{ dir: string, name: string, prefix: string }} ManifestPackage */
+export { eventPrefixProblem } from './manifest-packages.mjs';
 
-/** The packages with a manifest of their own, each with the prefix of its events. */
-export const PACKAGES = Object.freeze([
-  Object.freeze({ dir: 'packages/mission-ui', name: '@moes-media/mission-ui', prefix: 'sk-' }),
-  Object.freeze({ dir: 'packages/studio-rules', name: '@ocelle/studio-rules', prefix: 'studio-' }),
-]);
-
-/**
- * The names of all events that a manifest declares.
- * @param {object} manifest the parsed custom-elements.json
- * @returns {Set<string>}
- */
-export function eventNames(manifest) {
-  const declarations = (manifest.modules ?? []).flatMap((mod) => mod.declarations ?? []);
-  return new Set(declarations.flatMap((declaration) => declaration.events ?? []).map((event) => event.name));
-}
+const isDispatchName = (n) => ts.isIdentifier(n) && n.text === 'dispatchEvent';
+const isStringLit = (n) => n !== undefined && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n));
 
 /**
- * Rule 1: the committed manifest equals the one made again, byte for byte.
- * @param {ManifestPackage} pkg
- * @param {string} committed
- * @param {string} fresh
- * @returns {string[]} the problems
+ * Scans one source text. Returns `{ names, problems }`: the literal CustomEvent names dispatched directly, each with
+ * its `file:line`, and the literal-dispatch problems (a non-literal name, a dispatchEvent reference that is not the
+ * direct callee, `new Event`, a CustomEvent used any other way).
  */
-export function driftProblems(pkg, committed, fresh) {
-  if (committed === fresh) return [];
-  const before = eventNames(JSON.parse(committed));
-  const after = eventNames(JSON.parse(fresh));
-  const file = `${pkg.dir}/custom-elements.json`;
-  return [
-    ...[...after].filter((name) => !before.has(name)).map((name) => `manifest drift: event '${name}' is in source but not in the committed manifest`),
-    ...[...before].filter((name) => !after.has(name)).map((name) => `manifest drift: event '${name}' is in the committed manifest but not in source`),
-    `manifest drift: ${file} differs from the regenerated output (run pnpm manifest:generate)`,
-  ];
-}
-
-/**
- * Rules 2 and 3: the prefix of each event, and `status` on each screen.
- * @param {ManifestPackage} pkg
- * @param {object} manifest the parsed custom-elements.json
- * @param {(modulePath: string) => string} sourceOf the source of a module, by its path in the manifest
- * @returns {string[]} the problems
- */
-export function manifestProblems(pkg, manifest, sourceOf) {
+export function scanDispatches(file, sourceText) {
+  const names = [];
   const problems = [];
-  for (const mod of manifest.modules ?? []) {
-    for (const declaration of mod.declarations ?? []) {
-      if (declaration.customElement !== true) continue;
-      const hasStatus = (declaration.members ?? []).some((member) => member.kind === 'field' && member.name === 'status');
-      if (isScreen(mod.path, sourceOf(mod.path)) && !hasStatus) problems.push(`${declaration.name}: screen-contract element must declare a 'status' property`);
-      for (const { name } of declaration.events ?? []) {
-        if (!name.startsWith(pkg.prefix) || name === pkg.prefix) problems.push(`${declaration.name}: event '${name}' must start with '${pkg.prefix}'`);
+  const sf = ts.createSourceFile(file, sourceText, ts.ScriptTarget.Latest, true);
+  const where = (node) => `${file}:${sf.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
+  const unwrap = (n) => {
+    let cur = n;
+    while (cur && (ts.isParenthesizedExpression(cur) || ts.isAsExpression(cur) || ts.isNonNullExpression(cur) || ts.isSatisfiesExpression(cur) || ts.isTypeAssertionExpression(cur))) cur = cur.expression;
+    return cur;
+  };
+  const allowedRefs = new Set(); // dispatchEvent names that are direct callees
+  const allowedNews = new Set(); // CustomEvent constructions passed directly to such a call
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && isDispatchName(node.expression.name)) {
+      const arg = node.arguments.length === 1 ? unwrap(node.arguments[0]) : undefined;
+      const callee = arg !== undefined && ts.isNewExpression(arg) ? unwrap(arg.expression) : undefined;
+      if (callee !== undefined && ts.isIdentifier(callee) && callee.text === 'CustomEvent' && isStringLit(arg.arguments?.[0])) {
+        allowedRefs.add(node.expression.name);
+        allowedNews.add(arg);
+        names.push({ name: arg.arguments[0].text, at: where(arg) });
       }
     }
-  }
-  return problems;
-}
-
-/**
- * Rule 4: every event that a source sends is declared, in the manifest of its own package if that is listed, else in
- * mission-ui's.
- * @param {{ file: string, name: string, at: string }[]} dispatches what the scan of the sources found
- * @param {Map<string, Set<string>>} declared the declared names, by the `dir` of the package
- * @returns {string[]} the problems
- */
-export function dispatchProblems(dispatches, declared) {
-  return dispatches
-    .filter(({ file, name }) => {
-      const own = PACKAGES.find(({ dir }) => file.startsWith(`${dir}/`)) ?? PACKAGES[0];
-      return !declared.get(own.dir)?.has(name);
-    })
-    .map(({ name, at }) => `${at}: event '${name}' is dispatched in source but not declared in the manifest`);
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  const visitRefs = (node) => {
+    const stringAccess = ts.isElementAccessExpression(node) && isStringLit(node.argumentExpression) && node.argumentExpression.text === 'dispatchEvent';
+    if ((isDispatchName(node) && !allowedRefs.has(node)) || stringAccess) {
+      problems.push(`${where(node)}: dispatchEvent must only be called as X.dispatchEvent(new CustomEvent('<string literal>', ...))`);
+    }
+    if (ts.isNewExpression(node)) {
+      const callee = unwrap(node.expression);
+      if (ts.isIdentifier(callee) && callee.text === 'Event') problems.push(`${where(node)}: new Event is forbidden; use a directly dispatched new CustomEvent('<literal>')`);
+      if (ts.isIdentifier(callee) && callee.text === 'CustomEvent' && !allowedNews.has(node)) {
+        problems.push(`${where(node)}: new CustomEvent must be passed directly to X.dispatchEvent(...) with a string literal name`);
+      }
+    } else if (ts.isIdentifier(node) && node.text === 'CustomEvent' && !ts.isTypeReferenceNode(node.parent) && !ts.isExpressionWithTypeArguments(node.parent)) {
+      const parentNew = ts.isNewExpression(node.parent) || ts.isParenthesizedExpression(node.parent) || ts.isAsExpression(node.parent) || ts.isNonNullExpression(node.parent);
+      if (!parentNew) problems.push(`${where(node)}: CustomEvent may only be used as new CustomEvent('<literal>') passed directly to dispatchEvent`);
+    }
+    ts.forEachChild(node, visitRefs);
+  };
+  visitRefs(sf);
+  return { names, problems };
 }

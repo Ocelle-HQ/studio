@@ -1,0 +1,25 @@
+op: listFeatures
+params: {}
+document:
+  schemaVersion: "0.1"
+  features:
+    - id: 001-watering-rota
+      title:
+        state: known
+        value: "Feature Specification: Watering Rota"
+      path: specs/001-watering-rota
+      stage:
+        state: known
+        value: specified
+        evidence:
+          - kind: document-present
+            document: spec
+            path: specs/001-watering-rota/spec.md
+          - kind: checklist-state
+            path: specs/001-watering-rota/checklists/requirements.md
+            total: 16
+            checked: 16
+      documentCount: 2
+      taskCount:
+        total: 0
+        checked: 0

@@ -1,0 +1,32 @@
+op: listFeatures
+params: {}
+document:
+  schemaVersion: "0.1"
+  features:
+    - id: 001-loan-renewals
+      title:
+        state: known
+        value: "Feature Specification: Online Loan Renewals"
+      path: specs/001-loan-renewals
+      stage:
+        state: known
+        value: planned
+        evidence:
+          - kind: document-present
+            document: spec
+            path: specs/001-loan-renewals/spec.md
+          - kind: document-present
+            document: plan
+            path: specs/001-loan-renewals/plan.md
+          - kind: checklist-state
+            path: specs/001-loan-renewals/checklists/accessibility.md
+            total: 8
+            checked: 0
+          - kind: checklist-state
+            path: specs/001-loan-renewals/checklists/requirements.md
+            total: 16
+            checked: 16
+      documentCount: 8
+      taskCount:
+        total: 0
+        checked: 0

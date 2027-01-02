@@ -1,0 +1,68 @@
+schemaVersion: "0.1"
+id: 001-photo-albums
+title:
+  state: known
+  value: Photo albums
+path: specs/001-photo-albums
+stage:
+  state: known
+  value: implementing
+  evidence:
+    - kind: document-present
+      document: spec
+      path: specs/001-photo-albums/spec.md
+    - kind: section-present
+      document: spec
+      section: clarifications
+      path: specs/001-photo-albums/spec.md
+      line: 58
+    - kind: document-present
+      document: plan
+      path: specs/001-photo-albums/plan.md
+    - kind: document-present
+      document: tasks
+      path: specs/001-photo-albums/tasks.md
+    - kind: task-count
+      path: specs/001-photo-albums/tasks.md
+      total: 12
+      checked: 5
+      unknownLines: 1
+    - kind: checklist-state
+      path: specs/001-photo-albums/checklists/requirements.md
+      total: 16
+      checked: 16
+    - kind: workflow-run
+      runId: run-20261201-01
+      state: completed
+    - kind: unknown-content
+      path: specs/001-photo-albums/tasks.md
+      line: 31
+      rawKind: task-line
+documentCount: 5
+taskCount:
+  total: 12
+  checked: 5
+documents:
+  - kind: spec
+    path: specs/001-photo-albums/spec.md
+    size: 8421
+  - kind: plan
+    path: specs/001-photo-albums/plan.md
+    size: 12093
+  - kind: research
+    path: specs/001-photo-albums/research.md
+    size: 5310
+  - kind: tasks
+    path: specs/001-photo-albums/tasks.md
+    size: 6702
+  - kind: checklist
+    path: specs/001-photo-albums/checklists/requirements.md
+    size: 2214
+unknown:
+  - path: specs/001-photo-albums/tasks.md
+    rawKind: task-line
+    line: 31
+checklists:
+  - path: specs/001-photo-albums/checklists/requirements.md
+    total: 16
+    checked: 16

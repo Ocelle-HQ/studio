@@ -126,17 +126,21 @@ story_tooling_tree() {
   git -C "$(story_repo_root)" rev-parse "HEAD:tooling/speckit/bin" 2>/dev/null || printf 'none'
 }
 
-# The suite selection of a commit range (plan D4, specs/014 contracts/story-suites.md): one JSON object
-# {"suites":[...],"uncovered":[...],"svelte_only":[...],"shared":[...]} from story-suites.mjs, the one place the
-# path-to-suite mapping lives, with the feature's own directory dropped. Usage: story_select <from> <to> [feature_rel].
+# The suite selection of a commit range (plan D4, specs/014 contracts/story-suites.md, specs/032 contracts/story-suites.md):
+# one JSON object {"suites":[...],"uncovered":[...],"shared":[...],"browser":{...},"browser_not_selected":[...],
+# "gates":true|false} from story-suites.mjs, the one place the path-to-suite mapping lives, with the feature's own
+# directory dropped. Usage: story_select <from> <to> [feature_rel].
 # Non-zero on a git or usage error.
 story_select() {
   node "$(story_repo_root)/tooling/speckit/bin/story-suites.mjs" --from "$1" --to "$2" ${3:+--feature "$3"}
 }
 
 # Makes a selection (story_select's JSON) the one every later story_run_tests_at of this script passes to the runner:
-# STORY_TEST_REQUIRED (comma-separated suites), STORY_TEST_UNCOVERED and STORY_TEST_SVELTE_ONLY (newline-separated
-# paths). tdd-check.sh calls it once, so every worktree of a check runs with the same selection (FR-008).
+# STORY_TEST_REQUIRED (comma-separated suites), STORY_TEST_UNCOVERED (newline-separated paths), STORY_TEST_BROWSER
+# (comma-separated <suite>:<tool> from `browser`), STORY_TEST_BROWSER_SKIPPED (newline-separated <package><TAB><reason>
+# from `browser_not_selected`) and STORY_TEST_GATES (1 from `gates: true`, else empty; specs/032 plan D3, D11). A
+# selection without `browser`, `browser_not_selected` or a boolean `gates` is refused. tdd-check.sh calls it once, so every worktree of a check runs with
+# the same selection (FR-008).
 story_use_selection() {
   local -a parts
   mapfile -d '' -t parts < <(printf '%s' "$1" | node -e '
@@ -144,11 +148,24 @@ story_use_selection() {
     process.stdin.on("data", (c) => { s += c; }).on("end", () => {
       const j = JSON.parse(s);
       const list = (k) => { if (!Array.isArray(j[k])) throw new Error(`selection has no ${k}[]`); return j[k]; };
-      process.stdout.write([list("suites").join(","), list("uncovered").join("\n"), list("svelte_only").join("\n")].map((x) => `${x}\0`).join(""));
+      if (!j.browser || typeof j.browser !== "object" || Array.isArray(j.browser)) throw new Error("selection has no browser{}");
+      const browser = Object.entries(j.browser).flatMap(([suite, tools]) => {
+        if (!Array.isArray(tools)) throw new Error(`selection browser.${suite} is no list`);
+        return tools.map((t) => `${suite}:${t}`);
+      });
+      const skipped = list("browser_not_selected").map((e) => {
+        if (typeof e?.package !== "string" || typeof e?.reason !== "string") throw new Error("selection browser_not_selected entry without package and reason");
+        return `${e.package}\t${e.reason}`;
+      });
+      if (typeof j.gates !== "boolean") throw new Error("selection has no boolean gates");
+      const parts = [list("suites").join(","), list("uncovered").join("\n"), browser.join(","), skipped.join("\n"), j.gates ? "1" : ""];
+      if (parts.some((p) => p.includes("\0"))) throw new Error("selection holds a NUL");
+      process.stdout.write(parts.map((x) => `${x}\0`).join(""));
     });
   ') || return 1
-  (( ${#parts[@]} == 3 )) || return 1
-  story_sel_set=1 story_sel_required=${parts[0]} story_sel_uncovered=${parts[1]} story_sel_svelte_only=${parts[2]}
+  (( ${#parts[@]} == 5 )) || return 1
+  story_sel_set=1 story_sel_required=${parts[0]} story_sel_uncovered=${parts[1]}
+  story_sel_browser=${parts[2]} story_sel_browser_skipped=${parts[3]} story_sel_gates=${parts[4]}
 }
 
 # The manifests and lockfile a phase changed between two commits (D3): taken from HEAD for setup only in the runs of
@@ -263,7 +280,10 @@ story_gate_rows_only() (
 # main checkout's pnpm version (STORY_PNPM_VERSION, D2). They run in a clean environment: every STORY_TEST_*
 # variable except STORY_TEST_SUITES, and STORY_MISSING_LOG, STORY_MODULE_LOG, NODE_OPTIONS and NODE_PATH, are
 # removed, so the caller's selection, test-file filters and Node preloads never reach a run (FR-009). The flow then
-# sets the selection itself (story_use_selection: STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY).
+# sets the selection itself (story_use_selection: STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_BROWSER,
+# STORY_TEST_BROWSER_SKIPPED, STORY_TEST_GATES). The caller's STORY_BROWSER_CACHE and PLAYWRIGHT_BROWSERS_PATH pass
+# through (specs/032 plan D5); when only the latter is set, it is copied into STORY_BROWSER_CACHE, which the runner
+# keeps in every suite's environment.
 # With story_result_file set (a path outside the worktree), the runner writes its run result file there
 # (STORY_TEST_RESULT, data-model.md "Run result file"; plan D12); any earlier file of that name is removed first.
 # With story_setup_overlay set (newline-separated manifests, D3) and $3 given, each of those files is taken from $3
@@ -291,13 +311,15 @@ story_run_tests_at() {
       esac
     done < <(compgen -e)
     export STORY_TOOLING="$tooling" STORY_PNPM_VERSION="$pnpm_version"
+    if [[ -z "${STORY_BROWSER_CACHE:-}" && -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]]; then export STORY_BROWSER_CACHE="$PLAYWRIGHT_BROWSERS_PATH"; fi
     if [[ -n "${story_result_file:-}" ]]; then
       rm -f -- "$story_result_file"
       export STORY_TEST_RESULT="$story_result_file"
     fi
     if [[ -n "${story_sel_set:-}" ]]; then
       export STORY_TEST_REQUIRED="$story_sel_required" STORY_TEST_UNCOVERED="$story_sel_uncovered" \
-        STORY_TEST_SVELTE_ONLY="$story_sel_svelte_only"
+        STORY_TEST_BROWSER="$story_sel_browser" STORY_TEST_BROWSER_SKIPPED="$story_sel_browser_skipped" \
+        STORY_TEST_GATES="$story_sel_gates"
     fi
     git worktree add --quiet --detach "$wt" "$commit" >/dev/null || exit 2
     cd "$wt" || exit 2
@@ -353,6 +375,10 @@ story_phase_table() {
 #   - round files are numbered 1..k with no gap;
 #   - no review file was ever deleted, and none was changed after its commit (except by the landing redaction);
 #   - no uncommitted change to a review file.
+# A review file is a review round, round-<digits>.md (the names story_latest_round counts). Fix notes and other
+# round-<digits>-* evidence beside them (round-1-fixes.md, round-1-equivalence.md) are not reviews and are not
+# checked (op 019, #241). Git globs cannot say "one or more digits", so the pathspecs select candidates and the
+# regex on each path's base name decides.
 # A failed review therefore cannot disappear: deleting or rewriting it is reported, and the verdict scripts fail.
 story_review_integrity() {
   local feature_rel="$1" phase="$2" dir latest k
@@ -361,16 +387,40 @@ story_review_integrity() {
   for ((k = 1; k <= latest; k++)); do
     [[ -f "$dir/round-$k.md" ]] || echo "review round $k of phase $phase is missing (rounds must be 1..$latest)"
   done
-  git log --format='%h' --diff-filter=D -- ":(glob)$dir/round-*.md" | while read -r c; do
-    [[ -n "$c" ]] && echo "commit $c deleted a review file of phase $phase"
+  story_review_rounds_touched D "$dir" | while read -r c s; do
+    echo "commit $c deleted a review file of phase $phase"
   done
-  git log --format='%h %s' --diff-filter=M -- ":(glob)$dir/round-[0-9]*.md" | while read -r c s; do
-    [[ -n "$c" && "$s" != "chore(landing): redact"* ]] && echo "commit $c changed a committed review file of phase $phase ($s)"
+  story_review_rounds_touched M "$dir" | while read -r c s; do
+    [[ "$s" != "chore(landing): redact"* ]] && echo "commit $c changed a committed review file of phase $phase ($s)"
   done
-  git status --porcelain -- ":(glob)$dir/round-*.md" | while read -r line; do
-    [[ -n "$line" ]] && echo "uncommitted change to a review file: $line"
+  # A porcelain line is "XY <path>", or "XY <source> -> <destination>" for a rename or copy: it is reported when any
+  # of its paths is a review round, so a staged rename of round-2.md to round-2-old.md is still reported. The message
+  # drops the leading space of an unstaged status, as before.
+  git status --porcelain -- ":(glob)$dir/round-*.md" | while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    local paths="${line:3}" src dst
+    src="${paths%% -> *}" dst="${paths##* -> }"
+    if [[ "${src##*/}" =~ ^round-[0-9]+\.md$ || "${dst##*/}" =~ ^round-[0-9]+\.md$ ]]; then
+      echo "uncommitted change to a review file: ${line# }"
+    fi
   done
   return 0
+}
+
+# Prints "<short sha> <subject>" once for each commit that made a change of kind $1 (a --diff-filter letter) to a
+# review round (round-<digits>.md) directly under $2, newest first. Other round-* files of the same commit are ignored.
+story_review_rounds_touched() {
+  local kind="$1" dir="$2"
+  git log --format='%x01%h %s' --name-only --diff-filter="$kind" -- ":(glob)$dir/round-*.md" | awk -v dir="$dir" '
+    /^\001/ { head = substr($0, 2); shown = 0; next }
+    shown || $0 == "" { next }
+    {
+      name = $0
+      if (substr(name, 1, length(dir) + 1) != dir "/") next
+      name = substr(name, length(dir) + 2)
+      if (name ~ /^round-[0-9]+\.md$/) { print head; shown = 1 }
+    }
+  '
 }
 
 # Architect Andy (plan D1, D6 and its amendment). The validator is tooling/speckit/bin/architecture-evidence.mjs, the

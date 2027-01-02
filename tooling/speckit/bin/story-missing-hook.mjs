@@ -21,11 +21,20 @@
 //   STORY_TEST_FILE. `node --test` runs each file in a subprocess whose argv[1] is the test file's absolute path
 //   (Node 22.23, reviews/phase-5/measurements.md "R-12"), so a child process the test starts records false.
 //   CommonJS's MODULE_NOT_FOUND is not recorded: FR-018 never counts it.
+//   Since specs/032 FR-017 (plan D8) the same record is also written for a bare specifier of a workspace member with a
+//   deep path (`<pkg>/<subpath>`) whose ESM resolution failed with ERR_MODULE_NOT_FOUND inside the installed package:
+//   Node's error names the file it looked for under node_modules/<pkg>/ (through the member's `exports` when it has
+//   them), and that node_modules/<pkg> is a link to a directory outside every node_modules directory, which is how pnpm
+//   installs a workspace member (by HEAD's pnpm-workspace.yaml and member manifests in the flow's base and scaffold
+//   runs, which install with HEAD's). `resolved` is that file as Node named it; the runner makes it worktree-relative.
+//   No other bare specifier gets a module record; the missing-package record above is written as before, and the
+//   runner reads a missing-package record that a workspace-deep module record of the same package explains as that
+//   module error, not as a missing package.
 // Without module.registerHooks the hook cannot see a child's miss, so it writes a marker line to the missing-package
 // log instead: every file is then unusable rather than silently unchecked.
 import { appendFileSync, realpathSync } from 'node:fs';
 import * as nodeModule from 'node:module';
-import { resolve as resolvePath } from 'node:path';
+import { resolve as resolvePath, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const log = process.env.STORY_MISSING_LOG;
@@ -36,6 +45,7 @@ const isBare = (s) => typeof s === 'string' && s !== '' && !/^(\.|\/|node:|file:
 const isRelativeOrPath = (s) => typeof s === 'string' && /^(\.{1,2}(\/|$)|\/|file:)/.test(s);
 const inNodeModules = (parent) => typeof parent === 'string' && /[\\/]node_modules[\\/]/.test(parent);
 const packageOf = (s) => (s.startsWith('@') ? s.split('/').slice(0, 2).join('/') : s.split('/')[0]);
+const inAnyNodeModules = (p) => /[\\/]node_modules([\\/]|$)/.test(p);
 const real = (p) => {
   try {
     return realpathSync(p);
@@ -85,6 +95,24 @@ function resolvedOf(specifier, parentURL, err) {
   }
 }
 
+// FR-017: whether a failed bare specifier is a workspace member's deep path. `resolvedPath` is the file Node looked for;
+// the part up to node_modules/<pkg> is the installed package, a workspace member when its real path lies outside every
+// node_modules directory (pnpm's link to the member's directory). A package-root specifier is never one.
+function workspaceDeep(specifier, resolvedPath) {
+  const pkg = packageOf(specifier);
+  if (!resolvedPath || specifier === pkg || !specifier.startsWith(`${pkg}/`)) return false;
+  const marker = `${sep}node_modules${sep}${pkg.split('/').join(sep)}${sep}`;
+  const at = resolvedPath.lastIndexOf(marker);
+  if (at < 0) return false;
+  let dir;
+  try {
+    dir = realpathSync(resolvedPath.slice(0, at + marker.length - 1));
+  } catch {
+    return false;
+  }
+  return !inAnyNodeModules(dir);
+}
+
 if (log || moduleLog) {
   if (typeof nodeModule.registerHooks === 'function') {
     nodeModule.registerHooks({
@@ -95,7 +123,8 @@ if (log || moduleLog) {
           if (log && NOT_FOUND.has(err?.code) && isBare(specifier) && !isOptionalHelper(specifier, context?.parentURL)) {
             append(log, JSON.stringify({ package: packageOf(specifier), in_node_modules: inNodeModules(context?.parentURL) }));
           }
-          if (moduleLog && err?.code === 'ERR_MODULE_NOT_FOUND' && isRelativeOrPath(specifier)) {
+          if (moduleLog && err?.code === 'ERR_MODULE_NOT_FOUND'
+            && (isRelativeOrPath(specifier) || (isBare(specifier) && workspaceDeep(specifier, filePath(err?.url))))) {
             append(moduleLog, JSON.stringify({
               specifier,
               importer: filePath(context?.parentURL),

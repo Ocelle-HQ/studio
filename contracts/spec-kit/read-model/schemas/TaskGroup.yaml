@@ -1,0 +1,23 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: TaskGroup
+description: "One heading of the tasks document and its tasks (data-model.md: TaskGroup)."
+type: object
+additionalProperties: false
+required:
+  - title
+  - line
+  - tasks
+properties:
+  title:
+    type: string
+    minLength: 0
+    maxLength: 512
+    description: "The heading text; empty for the tasks before the first heading (data-model.md: TaskGroup.title)."
+  line:
+    $ref: ./_defs.yaml#/Count
+    description: "The heading line (data-model.md: TaskGroup.line)."
+  tasks:
+    type: array
+    items:
+      $ref: ./Task.yaml
+    description: "The tasks, in order (data-model.md: TaskGroup.tasks)."

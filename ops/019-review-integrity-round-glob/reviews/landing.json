@@ -1,0 +1,37 @@
+{
+  "feature": "ops/019-review-integrity-round-glob",
+  "followed_up": [],
+  "head": "f67d042bc2696e8ee21978bc34a9c29d4c9e35a9",
+  "landing": {
+    "commits": [
+      "4f13adf89ddf47739be7cc2a9d1ccf35bfa97de4",
+      "a5376a241487aa00962158801a8762b68b479a3c",
+      "68a382aa671614b419a9699250705a8f7c8e7fa9"
+    ],
+    "count": 3
+  },
+  "phases": {
+    "1": {
+      "commits": [
+        "a9deacdb8764b3ecb027e4fe029fa4a90d9bd5de",
+        "b55128558c641d7efee9d548693502caad0be105",
+        "e4e8d2bec8bd488e846481ed461130c89716f2bc",
+        "f2a9723291510a032dfb540437d64adba86664bf",
+        "0a9b25a6ab69320b3b8573bd1ea4473156628a74",
+        "457cc8cca7280937b69252a0944442a576bdaede",
+        "07932b68b5c0960e5fad96aea5337815abc82399",
+        "2c7e50c3a96a0f67e1c8ff0555bbf82ea14b9bda",
+        "f17030e32d81cb6e7938dee7047a08e5373642be",
+        "cc997e0886031ec489593f0b375563eb7134e8cf",
+        "d2f09cd4ea18954d8650e274f1d992cedf34ce3f",
+        "e507ea89e4851d09fc544a96fe2e68b9a9208397",
+        "7d4508650da65d4f7e2546ab51ac4d702903b1ea",
+        "f9ac64b28c96dfcc3ffb7e4cdec52bb906be9307",
+        "99ac931f694a17db031380690c33ea42e4e89217"
+      ],
+      "count": 15
+    }
+  },
+  "pr": 248,
+  "squash": "5e21386d169cf24d198e0c205b5aabf0118b571d"
+}

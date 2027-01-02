@@ -1,0 +1,34 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: FeatureSummary
+description: "One feature directory in the feature list (data-model.md: FeatureSummary)."
+type: object
+additionalProperties: false
+required:
+  - id
+  - title
+  - path
+  - stage
+  - documentCount
+  - taskCount
+properties:
+  id:
+    $ref: ./_defs.yaml#/FeatureId
+    description: "The feature directory name (data-model.md: FeatureSummary.id)."
+  title:
+    $ref: ./StringValue.yaml
+    description: "The text of the spec's first heading, or unknown with reason not-recorded or unreadable (data-model.md:
+      FeatureSummary.title)."
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: "The feature directory (data-model.md: FeatureSummary.path)."
+  stage:
+    $ref: ./Stage.yaml
+    description: "The derived stage with its evidence (data-model.md: FeatureSummary.stage; stage-derivation.md)."
+  documentCount:
+    $ref: ./_defs.yaml#/Count
+    description: "The number of documents of the feature, the length of its documents list (data-model.md:
+      FeatureSummary.documentCount)."
+  taskCount:
+    $ref: ./TaskCount.yaml
+    description: "All and checked tasks of the feature's tasks document; 0 and 0 without one (data-model.md:
+      FeatureSummary.taskCount)."

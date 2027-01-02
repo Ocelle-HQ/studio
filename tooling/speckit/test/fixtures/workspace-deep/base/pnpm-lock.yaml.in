@@ -1,0 +1,15 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      '@fx/lib':
+        specifier: workspace:*
+        version: link:packages/lib
+
+  packages/lib: {}

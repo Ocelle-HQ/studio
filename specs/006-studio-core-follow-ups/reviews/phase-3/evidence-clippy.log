@@ -1,0 +1,4 @@
+candidate 8bfd2be9: cargo clippy --workspace --all-targets --frozen -- -D warnings
+    Checking studio-core v0.0.0 (<repo>/crates/studio-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s
+exit 0

@@ -1,0 +1,14 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ResourceFeature
+description: "getFeature of one feature (data-model.md: ResourceRef.featureId)."
+type: object
+additionalProperties: false
+required:
+  - type
+  - featureId
+properties:
+  type:
+    type: string
+    const: feature
+  featureId:
+    $ref: ./_defs.yaml#/FeatureId

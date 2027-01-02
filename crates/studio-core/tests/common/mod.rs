@@ -51,6 +51,152 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+// ---- The fake service ----------------------------------------------------------------------------------------
+
+/// The fake service's executable: the one place the integration tests find it. It is an example (Studio #31), built
+/// by `cargo test` and by `cargo build -p studio-core --examples` into `<target>/<profile>/examples`, next to the
+/// `deps` directory that holds this test executable. A missing or stale fake fails the test by name
+/// ([`check_fake_service`]): a filtered `--test` run does not build the examples. Stale means older than an input
+/// listed in the dep-info file cargo writes beside the fake, or that file missing; `Cargo.toml` and `Cargo.lock` are
+/// not in it, so a manifest- or lockfile-only change is not compared (a known limit, research.md R10).
+pub fn fake_service() -> PathBuf {
+    let exe =
+        std::env::current_exe().unwrap_or_else(|e| panic!("cannot find the test executable: {e}"));
+    let profile = exe
+        .parent()
+        .and_then(Path::parent)
+        .unwrap_or_else(|| panic!("{} is not in <target>/<profile>/deps", exe.display()));
+    let fake = profile.join("examples").join(format!(
+        "studio-fake-service{}",
+        std::env::consts::EXE_SUFFIX
+    ));
+    if let Err(refusal) = check_fake_service(&fake) {
+        panic!("{refusal}");
+    }
+    fake
+}
+
+/// Checks `fake`, the fake service built as an example, against the dep-info file cargo writes beside it
+/// (`fake.with_extension("d")`, `<target>/<profile>/examples/studio-fake-service.d`), which lists the inputs cargo
+/// compiled the fake from (phase 4 OP-01, research.md R10). It refuses, in this order: a missing fake; a missing
+/// dep-info file (the fake is then stale); a dep-info file that cannot be read (not UTF-8 text, or no
+/// `<target>: <inputs>` line with at least one input); a fake older than any listed file, a listed file whose time
+/// cannot be read counting as newer. Each refusal names the path it is about and
+/// `cargo build -p studio-core --examples`, which clears it whenever the examples build succeeds: cargo rebuilds the
+/// fake exactly when a listed file changed. A file the dep-info file does not list (another example, a non-source
+/// file, `tests/`) is not compared, since cargo does not rebuild the fake for it. Known limits (research.md R10):
+/// `Cargo.toml` and `Cargo.lock` are not listed, so a manifest- or lockfile-only change is not compared; the listed
+/// paths are taken as cargo writes them, absolute, and a `build.dep-info-basedir` setting is not supported.
+pub fn check_fake_service(fake: &Path) -> Result<(), String> {
+    const REMEDY: &str = "run `cargo build -p studio-core --examples` at this revision first";
+    let built = std::fs::metadata(fake)
+        .and_then(|meta| meta.modified())
+        .map_err(|e| {
+            format!(
+                "the fake service {} cannot be used ({e}); {REMEDY}",
+                fake.display()
+            )
+        })?;
+    let dep_info = fake.with_extension("d");
+    let bytes = std::fs::read(&dep_info).map_err(|e| {
+        format!(
+            "the fake service {} is stale: its dep-info file {} cannot be opened ({e}); {REMEDY}",
+            fake.display(),
+            dep_info.display()
+        )
+    })?;
+    let inputs = String::from_utf8(bytes)
+        .map_err(|_| "it is not UTF-8 text".to_owned())
+        .map(|text| dep_info_inputs(&text))
+        .and_then(|inputs| {
+            if inputs.is_empty() {
+                Err("it holds no `<target>: <inputs>` line with an input".to_owned())
+            } else {
+                Ok(inputs)
+            }
+        })
+        .map_err(|why| {
+            format!(
+                "the dep-info file {} of the fake service {} cannot be read: {why}; {REMEDY}",
+                dep_info.display(),
+                fake.display()
+            )
+        })?;
+    for input in inputs {
+        match std::fs::metadata(&input).and_then(|meta| meta.modified()) {
+            Ok(changed) if changed <= built => {}
+            Ok(_) => {
+                return Err(format!(
+                    "the fake service {} is older than {}; {REMEDY}",
+                    fake.display(),
+                    input.display()
+                ));
+            }
+            Err(e) => {
+                return Err(format!(
+                    "the fake service {} lists {}, whose time cannot be read ({e}), so it counts as newer; {REMEDY}",
+                    fake.display(),
+                    input.display()
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The inputs of every rule line of a dep-info file, in make syntax as cargo writes it: `#` lines are skipped, a
+/// trailing `\` continues the line, the target ends at the first `: ` (or a `:` that ends the line, so a drive letter
+/// is not taken for it), and inputs are separated by unescaped spaces, `\ ` being a space inside a path.
+fn dep_info_inputs(text: &str) -> Vec<PathBuf> {
+    let mut logical: Vec<String> = Vec::new();
+    let mut pending = String::new();
+    for line in text.lines() {
+        if pending.is_empty() && line.trim_start().starts_with('#') {
+            continue;
+        }
+        match line.strip_suffix('\\') {
+            Some(head) => {
+                pending.push_str(head);
+                pending.push(' ');
+            }
+            None => {
+                pending.push_str(line);
+                logical.push(std::mem::take(&mut pending));
+            }
+        }
+    }
+    if !pending.is_empty() {
+        logical.push(pending);
+    }
+    let mut inputs = Vec::new();
+    for line in &logical {
+        let rest = match line.find(": ") {
+            Some(at) => &line[at + 2..],
+            None => continue,
+        };
+        let mut current = String::new();
+        let mut chars = rest.chars().peekable();
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' if chars.peek() == Some(&' ') => {
+                    current.push(' ');
+                    chars.next();
+                }
+                ' ' | '\t' => {
+                    if !current.is_empty() {
+                        inputs.push(PathBuf::from(std::mem::take(&mut current)));
+                    }
+                }
+                other => current.push(other),
+            }
+        }
+        if !current.is_empty() {
+            inputs.push(PathBuf::from(current));
+        }
+    }
+    inputs
+}
+
 // ---- Fixture files --------------------------------------------------------------------------------------------
 
 pub fn fixtures_dir() -> PathBuf {
@@ -163,7 +309,8 @@ pub async fn stub(spec: StubSpec) -> RunningStub {
     });
     RunningStub {
         port,
-        endpoint: ServiceEndpoint::loopback(port),
+        endpoint: ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+            .expect("a non-zero port"),
         task,
     }
 }
@@ -343,7 +490,8 @@ pub async fn raw_fake(script: Vec<Step>) -> RawFake {
     });
     RawFake {
         port,
-        endpoint: ServiceEndpoint::loopback(port),
+        endpoint: ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+            .expect("a non-zero port"),
         log,
         task,
     }
@@ -515,21 +663,38 @@ pub fn assert_no_panics() {
 
 // ---- Scratch directories and scenario files ---------------------------------------------------------------------
 
-/// A unique directory under the system temp directory, removed on drop (also while a failing test unwinds).
+/// The name of a new scratch directory for `label`: `studio-core-<label>-` and 16 hex digits drawn from a randomly
+/// keyed hasher, with no process id in it, so nobody can predict it (Studio #31).
+pub fn scratch_name(label: &str) -> String {
+    use std::hash::{BuildHasher as _, Hasher as _};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    // `RandomState` keys SipHash from the OS's random source once per thread and changes the key for every new state,
+    // so the output cannot be derived from what is hashed (the pid, a counter and the time only keep it distinct).
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    hasher.write_u32(std::process::id());
+    hasher.write_usize(NEXT.fetch_add(1, Ordering::SeqCst));
+    if let Ok(now) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+        hasher.write_u128(now.as_nanos());
+    }
+    format!("studio-core-{label}-{:016x}", hasher.finish())
+}
+
+/// A new directory under the system temp directory, removed on drop (also while a failing test unwinds). It is
+/// created fresh with mode 0700 under an unpredictable name ([`scratch_name`]), and an existing path fails the test
+/// instead of being reused (Studio #31).
 pub struct TempDir {
     path: PathBuf,
 }
 
 impl TempDir {
     pub fn new(label: &str) -> Self {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let unique = format!(
-            "studio-core-{label}-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::SeqCst)
-        );
-        let path = std::env::temp_dir().join(unique);
-        std::fs::create_dir_all(&path).expect("create scratch directory");
+        let path = std::env::temp_dir().join(scratch_name(label));
+        claims::create_fresh(&path).unwrap_or_else(|e| {
+            panic!(
+                "cannot create the scratch directory {}: {e}",
+                path.display()
+            )
+        });
         Self { path }
     }
 

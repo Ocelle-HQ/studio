@@ -1,0 +1,2 @@
+$ cargo fmt --all --check  # at a2abdc73
+exit 0

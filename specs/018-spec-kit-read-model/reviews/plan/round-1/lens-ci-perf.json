@@ -1,0 +1,69 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:32801045cdf45301fbc56c9ced98e2095c75076b1845fde82f1622c9298ae3af",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 4,
+      "title": "The port and stub tests are planned in packages/mission-shell/test/spec-kit/, which no active CI gate runs",
+      "evidence": [
+        "plan.md § Project Structure: `packages/mission-shell/test/spec-kit/*.test.ts`; contracts/client-port.md § Coverage: `test/spec-kit/port-coverage.test.ts`; quickstart.md:51 `pnpm --filter @moes-media/mission-shell test -- spec-kit`",
+        "packages/mission-shell/vitest.config.ts: project `unit` includes `test/**/*.test.ts` excluding `test/logic/**` and runs in browser mode (Playwright); project `logic` includes only `test/logic/**/*.test.ts`",
+        ".github/workflows/ci.yml:128 the mission-shell gate runs `pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic`, and package.json `test:logic` is `vitest run --project logic`",
+        "gates/dormant.json: `unit-tests` is dormant (\"12 of mission-shell's 31 browser test files mount mission-ui elements ... mission-shell's Node logic project runs in the mission-shell gate\"); ci.yml:7 a dormant gate has \"no job here, never counted as coverage\""
+      ],
+      "claim": "Every test that proves US2 (FR-011, FR-012, FR-012a, SC-002, SC-003 with its two seeded mutations, the hold/fail/break/skipSeq cases, and the FR-014 check that the existing MissionStatusClient tests still pass) would land in the browser `unit` project. CI only runs the `logic` project, and the gate that would run `unit` is dormant. These tests would never execute on a pull request, yet `all` would go green: a missing gate counting as success, which is what this lens exists to stop. svelte-check type-checks `test/**` (tsconfig include), so the type-level assertions would run, but none of the runtime assertions would. The existing `test/port-coverage.test.ts` and `test/fixture-client.test.ts` that FR-014 relies on are in the same unrun project.",
+      "remedies": [
+        "Put the spec-kit port and stub tests under `packages/mission-shell/test/logic/spec-kit/` so the Node `logic` project, which the active mission-shell gate runs, picks them up. The stub does no I/O and needs no DOM, so it fits there. Fix the quickstart command to `pnpm --filter @moes-media/mission-shell test:logic`. Add a mission-shell gate-proof plant, for example a removed operation in `SPEC_KIT_CLIENT_OPERATIONS`, so the leg proves the coverage test runs in CI. Restate FR-014's evidence as the existing logic-project tests plus typecheck, or say explicitly that its browser tests stay dormant."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 3,
+      "title": "The Rust wire test has no zero-document floor, so an empty or moved fixture glob passes the rust gate",
+      "evidence": [
+        "spec.md FR-009 sets the zero-document rule only for the Spec Kit check: \"MUST fail when it is not run, or when it validates zero documents\"; plan.md § Summary and research.md R10 apply it only to `check.mjs` (\"counts the documents it validates, and fails at 0\")",
+        "research.md R8/R9 and quickstart.md § 2 describe `spec_kit_wire` as \"every example and fixture round-trips\" and \"every struct's FIELDS equals the properties\", with no minimum count; plan.md § Phases step 2 says the model fixtures \"join it in phase 4\", which means the test enumerates directories",
+        ".github/workflows/ci.yml:90 the rust gate is `cargo test --workspace --frozen`, which passes a test whose loop runs zero times"
+      ],
+      "claim": "SC-007 (\"100% of the Spec Kit examples and fixtures round-trip\") is enforced only by the rust gate. If the test's path resolution breaks, for example because of 005's crate rename that the plan expects mid-flight (`crates/<core>` and a different `CARGO_MANIFEST_DIR` depth), or because the fixture layout moves, the test iterates over nothing and passes. Constitution III would then be enforced by a vacuous green check. The same applies to the FIELDS comparison if it iterates over schema components it fails to find.",
+      "remedies": [
+        "Require `spec_kit_wire` to assert a non-zero count for examples, for model fixtures (after phase 4) and for compared schema components. Better still, compare the counts with an expected-count manifest that `generate.mjs` writes, such as a `count` in `contracts/fixtures/spec-kit.examples.json`, so a dropped directory fails. Record this in research.md R9 and quickstart.md § 2, and list a red test for it."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "The seeded-copy gate-proof plant cannot work as a copied directory, because no-copy reads only tracked files",
+      "evidence": [
+        "contracts/no-copy.md:10 \"**Corpus:** every tracked file under `contracts/spec-kit/fixtures/`\"; research.md R10 plant 3 is \"a seeded copy\"; spec.md US3 Independent Test: \"copy one of Studio's own feature directories into a scratch copy of the corpus\"",
+        "scripts/gate-proof/lib.mjs applyPlant: a `source` overlay writes a new file, and restorePlant removes it as untracked (`git ls-files` empty), so a planted new file is never tracked during the planted run",
+        "scripts/gate-proof/lib.mjs:258-259 a leg fails when any plant's `expectFailPattern` appears in the clean output; quickstart.md:21 the clean run prints `no-copy: 0 findings`"
+      ],
+      "claim": "A plant that drops a copied Studio feature directory or file into the corpus, which is the natural form of the spec's seeded copy, is invisible to a check that enumerates tracked files. The planted run would exit 0 and the contract proof leg would fail, or the plant would be quietly reshaped late in implementation. A name-copy plant cannot be expressed at all with tracked-only enumeration plus anchored edits, because it needs a new path segment. A pattern such as `no-copy:` would also collide with the clean output and fail the leg.",
+      "remedies": [
+        "State in research.md R10 that the seeded-copy plant is an anchored `edits` overlay on a tracked raw-tree file (a pasted Studio paragraph of 250 or more characters, a body copy), with `expectFailPattern` `text copied from`, and that the name-copy case is proven only by `no-copy.test.mjs` on a scratch tree.",
+        "Make no-copy enumerate tracked plus untracked, non-ignored files under `contracts/spec-kit/fixtures/` (`git ls-files --cached --others --exclude-standard`) so a `source`-overlay directory plant is seen, and say so in contracts/no-copy.md § Sides."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 1,
+      "title": "The performance goal budgets contract:check only, not test:contract or the contract proof leg, which is the run's critical path",
+      "evidence": [
+        "plan.md § Technical Context: \"Performance Goals: `pnpm contract:check` grows by at most 5 s on CI\"",
+        "docs/ci.md § Performance budgets: `all` budget < 8 min, measured 404 s; contract proof leg 374 s (9 plants), leg timeout 10 min; \"The critical path is `proof (contract)` → `proof` → `all`, about 400 s\"",
+        "gates/plants/contract/plant.json has 9 plants, each re-running `pnpm contract:check && pnpm test:contract` (scripts/gate-proof/lib.mjs runLeg: one clean run plus one run per plant); research.md R10 adds 3 plants and new `scripts/spec-kit-contract/*.test.mjs` to `test:contract`; research.md R10 rejects any `ci.yml` change, so the leg timeout cannot be re-sized in this mission",
+        "Probe: `node <scratchpad>/nocopy-probe.mjs <repo>` (200-char windows, step 1, sha1 into a Set, 300 KiB stand-in corpus against the 97 tracked files of specs/, ops/, triage/ and .specify/templates, 777283 chars) gave {\"ms\":1817} locally for one pass"
+      ],
+      "claim": "The added cost lands mostly outside the one budget the plan sets. The clean run and the gate step both run the new `test:contract` suites, and no-copy.test.mjs alone runs about six scenarios, each about 1.8 s if it scans the real Studio trees. That Studio side grows with every mission. The proof leg runs contract:check 13 times instead of 10. The 404 s critical path has about 76 s of headroom under the 8-minute budget, and nothing in the plan measures the change against it or records it in docs/ci.md's table.",
+      "remedies": [
+        "Restate the performance goal as: the contract gate step and the contract proof leg each grow by at most N s, measured on the PR's CI run, with `all` staying under 8 min. Plan no-copy.test.mjs to run on small scratch trees, not on the real specs/, ops/ and triage/, except for one clean-corpus case. Add a task that updates the contract row of docs/ci.md § Performance budgets (gate seconds, leg seconds, 12 plants)."
+      ]
+    }
+  ]
+}

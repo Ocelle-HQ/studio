@@ -226,10 +226,11 @@ Commands: `pnpm --filter @ocelle/studio-rules check` (types, logic, layout, othe
 fails), `… test:logic`, `… test:browser`, `… gallery`.
 
 **D8 The manifest check knows two packages.** `scripts/check-manifest.mjs` takes its packages from a table: directory,
-package name and prefix (`packages/mission-ui` → `sk-`, `packages/studio-rules` → `studio-`). Each package's manifest is
-made again and compared on its own. An event name must start with its package's prefix. A dispatch in a listed package
+package name and prefixes (`packages/mission-ui` → `sk-` and, since main was merged, `studio-`; `packages/studio-rules` →
+`studio-`). Each package's manifest is
+made again and compared on its own. An event name must start with a prefix of its package. A dispatch in a listed package
 must be declared in that package's own manifest; in any other package it must be declared in mission-ui's, as today. The
-rules that need no TypeScript are moved to `scripts/manifest-rules.mjs`, so they have fast tests that the hygiene gate
+rules that need no TypeScript are moved to `scripts/manifest-packages.mjs`, so they have fast tests that the hygiene gate
 runs. The scan of the sources needs TypeScript, which that gate does not install; plants prove it. See
 [contracts/manifest-check.md](contracts/manifest-check.md).
 
@@ -389,7 +390,7 @@ packages/studio-rules/
     ├── browser/*.test.mjs
     └── support/gallery.mjs
 
-scripts/check-manifest.mjs, scripts/manifest-rules.mjs, scripts/manifest-rules.test.mjs
+scripts/check-manifest.mjs, scripts/manifest-packages.mjs, scripts/manifest-packages.test.mjs
 scripts/gate-proof/gate-proof.test.mjs                    # the list of active gates
 gates/plants/manifest/, gates/plants/stylelint/, gates/plants/studio-rules/
 .github/workflows/ci.yml                                  # one job, one matrix entry, all.needs

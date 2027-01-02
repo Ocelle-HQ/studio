@@ -1,0 +1,57 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: FeatureDetail
+description: "The answer of getFeature: every field of FeatureSummary, plus the feature's documents, unknown entries and
+  checklists (data-model.md § Feature)."
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - id
+  - title
+  - path
+  - stage
+  - documentCount
+  - taskCount
+  - documents
+  - unknown
+  - checklists
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  id:
+    $ref: ./_defs.yaml#/FeatureId
+    description: "The feature directory name (data-model.md: FeatureSummary.id)."
+  title:
+    $ref: ./StringValue.yaml
+    description: "The text of the spec's first heading, or unknown with reason not-recorded or unreadable (data-model.md:
+      FeatureSummary.title)."
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: "The feature directory (data-model.md: FeatureSummary.path)."
+  stage:
+    $ref: ./Stage.yaml
+    description: "The derived stage with its evidence (data-model.md: FeatureSummary.stage; stage-derivation.md)."
+  documentCount:
+    $ref: ./_defs.yaml#/Count
+    description: "The number of documents of the feature, the length of its documents list (data-model.md:
+      FeatureSummary.documentCount)."
+  taskCount:
+    $ref: ./TaskCount.yaml
+    description: "All and checked tasks of the feature's tasks document; 0 and 0 without one (data-model.md:
+      FeatureSummary.taskCount)."
+  documents:
+    type: array
+    items:
+      $ref: ./DocumentRef.yaml
+    description: The feature's documents; listDocuments returns the same list (data-model.md § Coherence rule 3).
+  unknown:
+    type: array
+    items:
+      $ref: ./UnknownEntry.yaml
+    description: Content the model does not recognize (FR-004). Absent is an empty array.
+  checklists:
+    type: array
+    items:
+      $ref: ./ChecklistSummary.yaml
+    description: The feature's checklists.

@@ -1,0 +1,11 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ResourceProject
+description: getProject.
+type: object
+additionalProperties: false
+required:
+  - type
+properties:
+  type:
+    type: string
+    const: project

@@ -1,0 +1,24 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: DocumentContentBinary
+description: "A document that is not valid UTF-8: no text (research R7)."
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - encoding
+  - path
+  - size
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  encoding:
+    type: string
+    const: binary
+    description: The document is not valid UTF-8.
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: The file.
+  size:
+    $ref: ./_defs.yaml#/Size
+    description: The file size in bytes.

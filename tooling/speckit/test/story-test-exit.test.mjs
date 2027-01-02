@@ -3,17 +3,21 @@
 // the configured commands' STORY_TOOLING fallback, an empty run set or a suite with no files (2), the hook's record
 // format and its URL, and the spawn guard that keeps the missing-package hook in every node child of a test; and the
 // mission-shell suite's exit mapping (plan D5, contracts/exit-mapping.md) fed recorded svelte-check machine-verbose
-// lines and vitest JSON reports by stub tools. Fixture repositories hold plain node:test files and stub tools only,
+// lines and vitest JSON reports by stub tools; and the mission-ui suite of specs/032 (plan D1, D2, D4, D5, D6;
+// contracts/exit-mapping.md, data-model.md): its browser start through a stand-in provider chain and fixture cache,
+// recorded vitest reports per tool (tooling/speckit/test/fixtures/vitest-browser), the cleared environment, the
+// flow's browser variables and their refusals. Fixture repositories hold plain node:test files and stub tools only,
 // so this file runs in the hygiene gate (test:scripts, D13).
 // Run: node --test tooling/speckit/test/story-test-exit.test.mjs
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { storyEnv } from './lib/story-env.mjs';
+import { installProvider, installVitestStub, makeCache, recorded, stubProject, vitestReport } from './fixtures/vitest-browser/stubs.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const BIN = join(root, 'tooling/speckit/bin');
@@ -50,7 +54,8 @@ const quote = (text) => text.replace(/Cannot find|ERR_MODULE_NOT_FOUND|MODULE_NO
 const runner = (cwd, env) => spawnSync('bash', [RUNNER], { cwd, encoding: 'utf8', env: storyEnv(env) });
 
 // ---- STORY_TEST_NODE_FILES is test-only (D1) ----
-for (const flow of ['STORY_TEST_REQUIRED', 'STORY_TEST_UNCOVERED', 'STORY_TEST_SVELTE_ONLY', 'STORY_TEST_OVERLAY']) {
+// STORY_TEST_GATES replaces the removed STORY_TEST_SVELTE_ONLY in the refused list (specs/032 plan D5; T020).
+for (const flow of ['STORY_TEST_REQUIRED', 'STORY_TEST_UNCOVERED', 'STORY_TEST_GATES', 'STORY_TEST_OVERLAY']) {
   test(`STORY_TEST_NODE_FILES together with ${flow} is exit 2, naming both`, () => {
     const d = twoSuites();
     const r = runner(d, { STORY_TEST_ONLY: 'node', STORY_TEST_NODE_FILES: 'a.test.mjs', [flow]: 'node' });
@@ -473,6 +478,36 @@ test('mission-shell: svelte-check 2307 records module-not-found for a relative s
   assert.match(out, /svelte-check: packages\/mission-shell\/test\/logic\/a\.test\.ts exit 2 .*\.\.\/\.\.\/src\/core\/nope/);
 });
 
+// specs/032 FR-017 (plan D8): a workspace member's deep path in a test file's own import. The member is installed as
+// pnpm does (packages/mission-shell/node_modules/@moes-media/mission-ui, a link to packages/mission-ui); the TS2307 and
+// the logic import error record module-not-found with the subpath's candidates in the member's directory, while the
+// deep path of a package that is not installed stays missing-package.
+test('mission-shell: a TS2307 and a logic import error of a workspace member\'s deep path record module-not-found with the member\'s candidates (FR-017)', () => {
+  const d = msRepo({ 'packages/mission-ui/package.json': JSON.stringify({ name: '@moes-media/mission-ui', private: true }) });
+  mkdirSync(join(d, MS, 'node_modules/@moes-media'), { recursive: true });
+  symlinkSync('../../../mission-ui', join(d, MS, 'node_modules/@moes-media/mission-ui'));
+  const deep = '@moes-media/mission-ui/src/contract/settings/index';
+  stubs(d, {
+    diags: [
+      diag('test/logic/a.test.ts', 2307, `Cannot find module '${deep}' or its corresponding type declarations.`),
+      diag('test/logic/b.test.ts', 2307, "Cannot find module 'story-absent-pkg/sub' or its corresponding type declarations."),
+    ],
+    report: [
+      { file: 'test/logic/a.test.ts', status: 'failed', message: `Cannot find package '${deep}' imported from ${join(d, MS, 'test/logic/a.test.ts')}` },
+      { file: 'test/logic/b.test.ts', status: 'failed', message: `Cannot find package 'story-absent-pkg/sub' imported from ${join(d, MS, 'test/logic/b.test.ts')}` },
+    ],
+  });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  const a = `${MS_TEST}/logic/a.test.ts`;
+  const candidates = ['packages/mission-ui/src/contract/settings/index', 'packages/mission-ui/src/contract/settings/index.ts', 'packages/mission-ui/src/contract/settings/index.tsx', 'packages/mission-ui/src/contract/settings/index/index.ts'];
+  const err = { specifier: deep, importer: a, candidates };
+  assert.deepEqual(tools(result)?.svelte_check?.files?.[a], { exit: 2, signals: ['module-not-found'], module_errors: [err] });
+  assert.deepEqual(tools(result)?.logic?.files?.[a], { exit: 2, signals: ['module-not-found'], module_errors: [err] });
+  assert.deepEqual(tools(result)?.svelte_check?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: ['missing-package'] });
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`]?.signals, ['missing-package']);
+});
+
 for (const [name, file, code] of [
   ['a source file (a type error)', 'src/core/math.ts', 2322],
   ['a source file (a syntax error)', 'src/core/math.ts', 1109],
@@ -716,13 +751,18 @@ for (const [sc, vt, want] of [[1, 0, 1], [0, 1, 1], [1, 2, 2], [2, 1, 2], [2, 0,
   });
 }
 
-test('mission-shell: each STORY_TEST_SVELTE_ONLY file logs that its runtime assertions did not run', () => {
+// specs/032 US2-2, T019: STORY_TEST_SVELTE_ONLY is removed; no file is logged as covered by svelte-check only, also
+// when a caller still sets it, and neither the runner nor its header names it any more.
+test('mission-shell: no file is logged as covered by svelte-check only, also with a leftover STORY_TEST_SVELTE_ONLY', () => {
   const d = msRepo();
   stubs(d);
   const files = [`${MS_TEST}/stream.test.ts`, `${MS_TEST}/shell/view.test.ts`];
   const r = runner(d, { STORY_TEST_SVELTE_ONLY: files.join('\n') });
   assert.equal(r.status, 0, defang(r.stdout));
-  for (const f of files) assert.ok(r.stdout.split('\n').includes(`story-test: mission-shell: ${f}: ${SVELTE_ONLY_LINE}`), `${f}: ${defang(r.stdout)}`);
+  assert.equal(r.stdout.includes('covered by svelte-check only'), false, defang(r.stdout));
+  assert.equal(r.stdout.includes(SVELTE_ONLY_LINE), false, defang(r.stdout));
+  const text = readFileSync(RUNNER, 'utf8');
+  assert.equal(/SVELTE_ONLY|covered by svelte-check only/.test(text), false, 'story-test.sh still names STORY_TEST_SVELTE_ONLY or the covered-by-svelte-check-only line');
 });
 
 test("mission-shell: the runner's svelte-check flags are the package typecheck script's, apart from --output", () => {
@@ -1441,6 +1481,15 @@ for (const [lib, files] of BUNDLES) {
   });
 }
 
+test('studio-rules: its tests get the browser cache as PLAYWRIGHT_BROWSERS_PATH; the tests of node do not', () => {
+  const source = (want) => `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('the cache', () => { assert.equal(process.env.PLAYWRIGHT_BROWSERS_PATH, ${want}); });\n`;
+  const d = repo({ [RULES_TEST]: source("'/made-up/cache'"), 'a.test.mjs': source('undefined') });
+  for (const cache of [{ STORY_BROWSER_CACHE: '/made-up/cache' }, { STORY_BROWSER_CACHE: '', PLAYWRIGHT_BROWSERS_PATH: '/made-up/cache' }]) {
+    const { status, out } = rulesRun(d, { STORY_TEST_REQUIRED: 'node,studio-rules', ...cache });
+    assert.equal(status, 0, out);
+  }
+});
+
 test('studio-rules: the importer counts by its real path: vite in a pnpm store, reached through a link, is exit 1', () => {
   const store = 'node_modules/.pnpm/vite@1.0.0/node_modules/vite';
   const d = repo({ ...esmLib('vite', 'dist/node/chunks/chunk.js', HELPERS, store), [RULES_TEST]: libTest('vite', { fails: true }) });
@@ -1568,3 +1617,1144 @@ for (const [name, files, env] of [
     assert.match(out, /story-test: studio-rules: exit 2/);
   });
 }
+
+// ---- the mission-ui suite (specs/032 plan D1, D2, D4, D5, D6; contracts/exit-mapping.md, data-model.md) ----
+// A fixture repository laid out as packages/mission-ui with a stand-in provider chain in its node_modules, a fixture
+// browser cache (STORY_BROWSER_CACHE) and a stub vitest that replays, per project, the recorded report, story-reporter
+// record, output and exit (tooling/speckit/test/fixtures/vitest-browser). The browser start runs for real against
+// them; no browser starts.
+const MU = 'packages/mission-ui';
+const MU_TEST = `${MU}/test`;
+// Built in two parts, so missing-deps.mjs does not read the recorded text as a static import of this file.
+const VITE_RESOLVE = 'Failed to resolve ' + 'import';
+
+function muRepo({ files = {}, chain = {} } = {}) {
+  const d = repo({
+    '.gitignore': 'node_modules/\n',
+    [`${MU}/vitest.config.ts`]: 'export default {};\n',
+    [`${MU}/test/a.test.ts`]: 'export {};\n',
+    ...files,
+  });
+  installProvider(join(d, 'node_modules'), { rev: 1234, ...chain });
+  const data = installVitestStub(d);
+  const cache = makeCache(temp('story-mu-cache-'), [{ rev: 1243, version: '159.0.8154.112' }]);
+  return { d, data, cache, pkg: join(d, MU) };
+}
+const muFile = (fx, name) => join(fx.pkg, 'test', name);
+const PASS_A = (fx) => vitestReport([{ file: muFile(fx, 'a.test.ts'), assertions: ['passed', 'passed'] }]);
+const PASS_PERF = (fx) => vitestReport([{ file: muFile(fx, 'a.perf.test.ts'), assertions: ['passed'] }]);
+// Both tools passing unless a project's replay is given.
+function muStubs(fx, { unit = {}, perf = {} } = {}) {
+  stubProject(fx.data, 'unit', { report: PASS_A(fx), ...unit });
+  stubProject(fx.data, 'perf', { report: PASS_PERF(fx), ...perf });
+}
+// The environment of a mission-ui run with a result file: the fixture cache unless `env` overrides it (null deletes).
+function muEnv(fx, env, file) {
+  const childEnv = storyEnv({ STORY_TEST_RESULT: file, STORY_BROWSER_CACHE: fx.cache, ...env });
+  delete childEnv.PLAYWRIGHT_BROWSERS_PATH;
+  for (const [k, v] of Object.entries(env)) if (v === null) delete childEnv[k];
+  if (!('STORY_TEST_REQUIRED' in env) && !('STORY_TEST_ONLY' in env)) childEnv.STORY_TEST_ONLY = 'mission-ui';
+  return childEnv;
+}
+const readResult = (file) => {
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  try {
+    return { text, result: JSON.parse(text) };
+  } catch {
+    return { text, result: null };
+  }
+};
+// A run with a result file. `runner` runs another copy of the runner; `timeout` bounds a run whose stub may hang.
+function muRun(fx, env = {}, { runner: script = RUNNER, timeout } = {}) {
+  const file = join(temp('story-result-'), 'result.json');
+  const r = spawnSync('bash', [script], { cwd: fx.d, encoding: 'utf8', env: muEnv(fx, env, file), ...(timeout ? { timeout } : {}) });
+  const { text, result } = readResult(file);
+  return { r, out: defang(r.stdout ?? ''), result, text };
+}
+const mu = (result) => result?.suites?.['mission-ui'];
+const muTools = (result) => mu(result)?.tools;
+const stubSaw = (fx, project, kind) => (existsSync(join(fx.data, `${project}.${kind}`)) ? readFileSync(join(fx.data, `${project}.${kind}`), 'utf8') : null);
+
+test('mission-ui: unit and perf passing give 0; the result file records the browser start and both tools, keyed unit and perf', () => {
+  const fx = muRepo();
+  muStubs(fx);
+  const { r, out, result, text } = muRun(fx);
+  assert.equal(r.status, 0, out);
+  assert.deepEqual(mu(result), {
+    exit: 0,
+    browser: { started: true, pinned: '1234', launched: '1243', cause: null },
+    tools: {
+      unit: { exit: 0, cause: null, unhandled: [], files: { [`${MU_TEST}/a.test.ts`]: { exit: 0, signals: [] } }, outside: [] },
+      perf: { exit: 0, cause: null, unhandled: [], files: { [`${MU_TEST}/a.perf.test.ts`]: { exit: 0, signals: [] } }, outside: [] },
+    },
+  });
+  assert.match(out, /^story-test: mission-ui: browser: pinned 1234, launched 1243 \(159\.0\.8154\.112\)$/m);
+  assert.match(out, /story-test: mission-ui: exit 0/);
+  assert.equal(text.includes(fx.d), false, 'the result file holds an absolute path');
+  assert.equal(text.includes(fx.cache), false, 'the result file holds the cache path');
+  assert.equal(r.stdout.includes(fx.cache), false, 'the log holds the cache path');
+});
+
+test('mission-ui: unit runs before perf, each in the package directory with its own report, story reporter, record and free port', () => {
+  const fx = muRepo();
+  muStubs(fx);
+  const { r, out } = muRun(fx);
+  assert.equal(r.status, 0, out);
+  const args = { unit: stubSaw(fx, 'unit', 'args'), perf: stubSaw(fx, 'perf', 'args') };
+  for (const [project, text] of Object.entries(args)) {
+    assert.ok(text, `vitest --project ${project} did not run`);
+    const [cwd, ...argv] = text.trim().split('\n');
+    assert.equal(realpathSync(cwd), realpathSync(fx.pkg), `${project} ran outside the package directory`);
+    assert.deepEqual(argv.slice(0, 3), ['run', '--project', project]);
+    assert.ok(argv.includes('--reporter=json'), argv.join(' '));
+    assert.ok(argv.some((a) => /^--outputFile=.+/.test(a)), argv.join(' '));
+    assert.ok(argv.includes(`--reporter=${join(BIN, 'story-vitest-reporter.mjs')}`), argv.join(' '));
+    assert.ok(argv.some((a) => /^--browser\.api\.port=[1-9]\d*$/.test(a)), argv.join(' '));
+    assert.match(stubSaw(fx, project, 'env'), /^STORY_VITEST_UNHANDLED=.+$/m);
+  }
+  const report = (t) => t.split('\n').find((a) => a.startsWith('--outputFile='));
+  assert.notEqual(report(args.unit), report(args.perf), 'unit and perf share a report file');
+  const unitAt = out.indexOf('story-test: mission-ui: unit: exit');
+  const perfAt = out.indexOf('story-test: mission-ui: perf: vitest run');
+  assert.ok(unitAt >= 0 && perfAt > unitAt, `perf did not start after unit ended: ${out}`);
+});
+
+test('mission-ui: a unit run with zero tests is 2, saying no tests ran', () => {
+  const fx = muRepo();
+  muStubs(fx, { unit: { report: vitestReport([]), code: 1 } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(muTools(result)?.unit?.exit, 2);
+  assert.equal(mu(result)?.exit, 2);
+  assert.match(out, /story-test: mission-ui: unit: unusable: no tests ran/);
+});
+
+test('mission-ui: a failing beforeAll (assertions skipped) is a file-level error, 2 with signal other', () => {
+  const fx = muRepo();
+  muStubs(fx, { unit: { report: vitestReport([{ file: muFile(fx, 'a.test.ts'), status: 'failed', message: 'Error: hook broke', assertions: ['skipped'] }]), code: 1 } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/a.test.ts`], { exit: 2, signals: ['other'] });
+  assert.match(out, /mission-ui: unit: packages\/mission-ui\/test\/a\.test\.ts exit 2 \(file-level error: Error: hook broke\)/);
+});
+
+test("mission-ui: a missing package in vite's import-analysis wording (recorded browser run) is 2 with missing-package, naming it", () => {
+  const fx = muRepo({ files: { [`${MU}/test/missing.test.ts`]: 'export {};\n' } });
+  muStubs(fx, {
+    unit: {
+      report: recorded('missing-package.report.json', { pkg: fx.pkg }),
+      unhandled: JSON.parse(recorded('missing-package.unhandled.json', { pkg: fx.pkg })).unhandled,
+      out: recorded('missing-package.out', { pkg: fx.pkg }),
+      code: 1,
+    },
+  });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/missing.test.ts`], { exit: 2, signals: ['missing-package'] });
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/add.test.ts`], { exit: 0, signals: [] });
+  assert.match(out, /mission-ui: unit: packages\/mission-ui\/test\/missing\.test\.ts exit 2 \(file-level error: .*@story-absent\/tokens/);
+});
+
+test("mission-ui: a file that fails to load through a source file, with vite's dependency scan wording, is 2 with missing-package", () => {
+  const fx = muRepo();
+  const file = muFile(fx, 'a.test.ts');
+  const scan = `The following dependencies are imported but could not be resolved:\n\n  @story-absent/elements (imported by ${join(fx.pkg, 'src/x.ts')})\n\nAre they installed?\n`;
+  muStubs(fx, { unit: { report: vitestReport([{ file, status: 'failed', message: `Failed to import test file ${file}` }]), code: 1, out: scan } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/a.test.ts`], { exit: 2, signals: ['missing-package'] });
+  assert.match(out, /mission-ui: unit: packages\/mission-ui\/test\/a\.test\.ts exit 2 \(file-level error: .*@story-absent\/elements/);
+});
+
+test("mission-ui: a file that fails to load through a source file, with vite's import-analysis line naming the source, is 2 with missing-package", () => {
+  const fx = muRepo();
+  const file = muFile(fx, 'a.test.ts');
+  const line = `10:28:28 PM [vite] Internal server error: ${VITE_RESOLVE} "@story-absent/elements" from "src/elements/x.ts". Does the file exist?\n`;
+  muStubs(fx, { unit: { report: vitestReport([{ file, status: 'failed', message: `Failed to import test file ${file}` }]), code: 1, out: line } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/a.test.ts`], { exit: 2, signals: ['missing-package'] });
+  assert.match(out, /a\.test\.ts exit 2 \(file-level error: .*@story-absent\/elements/);
+});
+
+test('mission-ui: a file that fails to load with no import error in the output is 2 with signal other, never missing-package', () => {
+  const fx = muRepo();
+  const file = muFile(fx, 'a.test.ts');
+  muStubs(fx, { unit: { report: vitestReport([{ file, status: 'failed', message: `Failed to import test file ${file}` }]), code: 1, out: 'Transform failed\n' } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/a.test.ts`], { exit: 2, signals: ['other'] });
+});
+
+test('mission-ui: a missing package in the "cannot find package" wording of a file message is 2 with missing-package', () => {
+  const fx = muRepo();
+  const file = muFile(fx, 'a.test.ts');
+  muStubs(fx, { unit: { report: vitestReport([{ file, status: 'failed', message: `Error: Cannot find package '@story-absent/x' imported from ${file}` }]), code: 1 } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/a.test.ts`], { exit: 2, signals: ['missing-package'] });
+});
+
+test('mission-ui: a missing package inside a failed assertion message is 2 with missing-package, never 1, next to a real failure', () => {
+  const fx = muRepo({ files: { [`${MU}/test/b.test.ts`]: 'export {};\n' } });
+  const failure = `Error: ${VITE_RESOLVE} "@story-absent/x" from "test/b.test.ts". Does the file exist?`;
+  muStubs(fx, {
+    unit: {
+      report: vitestReport([
+        { file: muFile(fx, 'a.test.ts'), status: 'failed', assertions: ['failed'] },
+        { file: muFile(fx, 'b.test.ts'), status: 'failed', assertions: ['passed', { status: 'failed', failure }] },
+      ]),
+      code: 1,
+    },
+  });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/b.test.ts`], { exit: 2, signals: ['missing-package'] });
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/a.test.ts`], { exit: 1, signals: [] });
+});
+
+test('mission-ui: a failed assertion and nothing unusable is 1', () => {
+  const fx = muRepo();
+  muStubs(fx, { unit: { report: vitestReport([{ file: muFile(fx, 'a.test.ts'), status: 'failed', assertions: ['passed', 'failed'] }]), code: 1 } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 1, out);
+  assert.equal(mu(result)?.exit, 1);
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/a.test.ts`], { exit: 1, signals: [] });
+  assert.equal(muTools(result)?.perf?.exit, 0);
+});
+
+test('mission-ui: an unhandled error the story reporter recorded is 2, recorded in an unhandled array without the worktree path', () => {
+  const fx = muRepo();
+  muStubs(fx, { unit: { unhandled: [`Error: boom in ${join(fx.pkg, 'test/a.test.ts')}`] } });
+  const { r, out, result, text } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(muTools(result)?.unit?.exit, 2);
+  assert.ok(Array.isArray(muTools(result)?.unit?.unhandled), 'unhandled is no array');
+  assert.equal(muTools(result)?.unit?.unhandled?.length, 1);
+  assert.ok(Array.isArray(muTools(result)?.perf?.unhandled), 'perf unhandled is no array');
+  assert.deepEqual(muTools(result)?.perf?.unhandled, []);
+  assert.equal(text.includes(fx.d), false, 'the result file holds an absolute path');
+});
+
+test("mission-ui: a run whose browser never started (recorded: success true, zero tests, the launch error) is 2, success unread", () => {
+  const fx = muRepo();
+  const browserDir = temp('story-mu-nobrowser-');
+  muStubs(fx, {
+    unit: {
+      report: recorded('no-browser.report.json', { pkg: fx.pkg, browserDir }),
+      unhandled: JSON.parse(recorded('no-browser.unhandled.json', { pkg: fx.pkg, browserDir })).unhandled,
+      code: 1,
+    },
+  });
+  const { r, out, result } = muRun(fx);
+  assert.equal(JSON.parse(recorded('no-browser.report.json', { pkg: fx.pkg })).success, true, 'the recording is not the success-true shape');
+  assert.equal(r.status, 2, out);
+  assert.equal(muTools(result)?.unit?.exit, 2);
+  assert.match(out, /mission-ui: unit: unusable: no tests ran/);
+});
+
+test('mission-ui: a browser killed mid-run (recorded probe) is 2 with signal disconnected and browser cause disconnected', () => {
+  const fx = muRepo({ files: { [`${MU}/test/wait.test.ts`]: 'export {};\n' } });
+  muStubs(fx, {
+    unit: {
+      report: recorded('disconnect.report.json', { pkg: fx.pkg }),
+      unhandled: JSON.parse(recorded('disconnect.unhandled.json', { pkg: fx.pkg })).unhandled,
+      out: recorded('disconnect.out', { pkg: fx.pkg }),
+      code: 1,
+    },
+  });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(muTools(result)?.unit?.exit, 2);
+  assert.equal(muTools(result)?.unit?.files?.[`${MU_TEST}/wait.test.ts`]?.exit, 2);
+  assert.ok(muTools(result)?.unit?.files?.[`${MU_TEST}/wait.test.ts`]?.signals?.includes('disconnected'), JSON.stringify(muTools(result)?.unit));
+  assert.equal(mu(result)?.browser?.cause, 'disconnected');
+  assert.match(out, /story-test: mission-ui: unit: browser disconnected mid-run/);
+});
+
+test("mission-ui: Playwright's closed wording in a file message is a file-level error with signal disconnected", () => {
+  const fx = muRepo();
+  muStubs(fx, { unit: { report: vitestReport([{ file: muFile(fx, 'a.test.ts'), status: 'failed', message: 'Error: Target page, context or browser has been closed' }]), code: 1 } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(muTools(result)?.unit?.files?.[`${MU_TEST}/a.test.ts`], { exit: 2, signals: ['disconnected'] });
+  assert.equal(mu(result)?.browser?.cause, 'disconnected');
+});
+
+test('mission-ui: no record from the story reporter is 2, failing closed', () => {
+  const fx = muRepo();
+  muStubs(fx, { perf: { unhandled: null } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(muTools(result)?.perf?.exit, 2);
+  assert.match(muTools(result)?.perf?.unhandled?.[0] ?? '', /no record from the story reporter/);
+});
+
+test('mission-ui: perf 2 with unit 0 is a suite of 2, each tool recorded', () => {
+  const fx = muRepo();
+  muStubs(fx, { perf: { report: vitestReport([]), code: 1 } });
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(muTools(result)?.unit?.exit, 0);
+  assert.equal(muTools(result)?.perf?.exit, 2);
+  assert.equal(mu(result)?.exit, 2);
+  assert.match(out, /story-test: mission-ui: exit 2/);
+});
+
+test('mission-ui: tdd-check judges the tools under the keys mission-ui.unit and mission-ui.perf', async () => {
+  const { countBase } = await import(pathToFileURL(join(BIN, 'story-suites.mjs')).href).catch(() => ({}));
+  assert.equal(typeof countBase, 'function', 'story-suites.mjs exports no countBase');
+  const fx = muRepo();
+  muStubs(fx, { unit: { report: vitestReport([]), code: 1 } });
+  const { result } = muRun(fx);
+  assert.equal(mu(result)?.exit, 2, JSON.stringify(result));
+  const scaffold = { suites: { 'mission-ui': { exit: 1 } } };
+  assert.deepEqual(countBase(result, scaffold, { 'mission-ui.unit': { accepted: true, reason: 'unit accepted' } }), { exit: 1, reasons: ['unit accepted'] });
+  assert.equal(countBase(result, scaffold, { 'mission-ui.perf': { accepted: true, reason: 'wrong key' } }).exit, 2);
+});
+
+test('mission-ui: with no browser cache, neither tool runs: each 2, browser cause no-browser, the log naming both variables', () => {
+  const fx = muRepo();
+  muStubs(fx);
+  const { r, out, result } = muRun(fx, { STORY_BROWSER_CACHE: null, PLAYWRIGHT_BROWSERS_PATH: null });
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(mu(result)?.browser, { started: false, pinned: null, launched: null, cause: 'no-browser' });
+  assert.equal(muTools(result)?.unit?.exit, 2);
+  assert.equal(muTools(result)?.perf?.exit, 2);
+  assert.equal(stubSaw(fx, 'unit', 'args'), null, 'vitest ran without a browser');
+  assert.match(out, /mission-ui: browser: .*no-browser.*STORY_BROWSER_CACHE.*PLAYWRIGHT_BROWSERS_PATH/);
+});
+
+test('mission-ui: a launch check that fails is 2 with cause launch-failed, and vitest does not run', () => {
+  const fx = muRepo({ chain: { behaviour: 'throw' } });
+  muStubs(fx);
+  const { r, out, result } = muRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(mu(result)?.browser?.cause, 'launch-failed');
+  assert.equal(mu(result)?.browser?.started, false);
+  assert.equal(stubSaw(fx, 'unit', 'args'), null, 'vitest ran after a failed launch check');
+  assert.equal(r.stdout.includes(fx.cache), false, 'the log holds the cache path');
+});
+
+test('mission-ui: a hand run with no packages/mission-ui/vitest.config.ts leaves the suite out and logs it', () => {
+  const d = repo({ 'a.test.mjs': PASSING });
+  const r = runner(d, {});
+  assert.equal(r.status, 0, quote(r.stdout));
+  assert.match(r.stdout, /story-test: hand run: left out mission-ui \(no packages\/mission-ui\/vitest\.config\.ts\)/);
+});
+
+test('mission-ui: a hand run runs the suite when packages/mission-ui/vitest.config.ts is there', () => {
+  const fx = muRepo({ files: { 'b.test.mjs': PASSING } });
+  muStubs(fx);
+  const file = join(temp('story-result-'), 'result.json');
+  const r = spawnSync('bash', [RUNNER], { cwd: fx.d, encoding: 'utf8', env: storyEnv({ STORY_TEST_RESULT: file, STORY_BROWSER_CACHE: fx.cache }) });
+  assert.equal(r.status, 0, quote(r.stdout));
+  assert.match(r.stdout, /story-test: run set: node mission-ui$/m);
+  assert.match(r.stdout, /story-test: mission-ui: exit 0/);
+});
+
+// ---- the cleared environment (specs/032 plan D5, data-model.md "Runner environment"; T004) ----
+const CLEARED = {
+  PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: '/nowhere/chrome', PW_TEST_HTML_REPORT_OPEN: 'always', PWTEST_SKIP_TEST_OUTPUT: '1',
+  VITEST_POOL_ID: '7', VITE_CJS_IGNORE_WARNING: '1', PWDEBUG: '1', DEBUG: 'pw:browser*', DEBUG_FILE: '/nowhere/debug.log', BROWSER: 'none',
+};
+
+test('env: one variable of each cleared prefix and PWDEBUG, DEBUG, DEBUG_FILE, BROWSER reach neither vitest nor a node test', () => {
+  const dump = join(temp('story-env-dump-'), 'node.env');
+  const fx = muRepo({ files: { 'env.test.mjs': `import { writeFileSync } from 'node:fs';\nimport { test } from 'node:test';\ntest('dumps', () => { writeFileSync(${JSON.stringify(dump)}, Object.keys(process.env).join('\\n')); });\n` } });
+  muStubs(fx);
+  const file = join(temp('story-result-'), 'result.json');
+  const env = storyEnv({ STORY_TEST_RESULT: file, ...CLEARED, PLAYWRIGHT_BROWSERS_PATH: fx.cache });
+  delete env.STORY_BROWSER_CACHE;
+  const r = spawnSync('bash', [RUNNER], { cwd: fx.d, encoding: 'utf8', env });
+  assert.equal(r.status, 0, quote(r.stdout));
+  const seen = Object.fromEntries((stubSaw(fx, 'unit', 'env') ?? '').split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  for (const k of Object.keys(CLEARED)) assert.equal(k in seen, false, `${k} reached vitest`);
+  assert.equal(seen.STORY_BROWSER_CACHE, fx.cache, 'STORY_BROWSER_CACHE was not set from PLAYWRIGHT_BROWSERS_PATH and kept');
+  assert.ok(seen.PLAYWRIGHT_BROWSERS_PATH && seen.PLAYWRIGHT_BROWSERS_PATH !== fx.cache, 'vitest did not get the per-run directory as PLAYWRIGHT_BROWSERS_PATH');
+  assert.equal(seen.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD, '1');
+  const nodeKeys = existsSync(dump) ? readFileSync(dump, 'utf8').split('\n') : [];
+  assert.ok(nodeKeys.length > 0, 'the node test did not run');
+  for (const k of [...Object.keys(CLEARED), 'PLAYWRIGHT_BROWSERS_PATH', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD']) assert.equal(nodeKeys.includes(k), false, `${k} reached the node suite`);
+  assert.ok(nodeKeys.includes('STORY_BROWSER_CACHE'), 'STORY_BROWSER_CACHE did not reach the node suite');
+  assert.match(r.stdout, /mission-ui: browser: cache from \$PLAYWRIGHT_BROWSERS_PATH/);
+});
+
+test("env: the flow's worktree runs (story_run_tests_at) pass the caller's PLAYWRIGHT_BROWSERS_PATH on as STORY_BROWSER_CACHE to the suites", () => {
+  const cache = temp('story-env-cache-');
+  const d = repo({
+    'env.test.mjs': `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('the cache arrives', () => {\n  assert.equal(process.env.STORY_BROWSER_CACHE, ${JSON.stringify(cache)});\n  assert.equal(process.env.PLAYWRIGHT_BROWSERS_PATH, undefined);\n});\n`,
+    '.specify/extensions/story/story-config.yml': 'test_command: bash "${STORY_TOOLING:-tooling/speckit/bin}/story-test.sh"\n',
+  });
+  cpSync(BIN, join(d, 'tooling/speckit/bin'), { recursive: true });
+  git(d, 'add', '-A');
+  execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'fixture'], { cwd: d, env: storyEnv({ GIT_CONFIG_NOSYSTEM: '1' }) });
+  const log = join(temp('story-env-log-'), 'run.log');
+  const common = join(root, 'tooling/speckit/extensions/story/scripts/common.sh');
+  const env = storyEnv({ PLAYWRIGHT_BROWSERS_PATH: cache });
+  delete env.STORY_BROWSER_CACHE;
+  const r = spawnSync('bash', ['-c', 'source "$1"; set +e; story_run_tests_at HEAD "$2" ""', '_', common, log], { cwd: d, encoding: 'utf8', env });
+  const text = existsSync(log) ? readFileSync(log, 'utf8') : '';
+  assert.equal(r.stdout.trim(), '0', `the worktree run did not pass: ${quote(text)}${quote(r.stderr)}`);
+  assert.match(text, /story-test: node: env\.test\.mjs exit 0/);
+});
+
+// ---- the flow's browser variables and the runner checks (specs/032 plan D5, contracts/story-suites.md; T006) ----
+for (const flow of ['STORY_TEST_BROWSER', 'STORY_TEST_BROWSER_SKIPPED']) {
+  test(`STORY_TEST_NODE_FILES together with ${flow} is exit 2, naming both`, () => {
+    const d = twoSuites();
+    const r = runner(d, { STORY_TEST_ONLY: 'node', STORY_TEST_NODE_FILES: 'a.test.mjs', [flow]: '' });
+    assert.equal(r.status, 2, quote(r.stdout));
+    assert.match(r.stdout, new RegExp(`STORY_TEST_NODE_FILES.*${flow}`));
+    didNotRun(r.stdout, 'node');
+  });
+}
+
+for (const [name, env, cause] of [
+  ['an unknown <suite>:<tool> in STORY_TEST_BROWSER', { STORY_TEST_REQUIRED: 'node,mission-ui', STORY_TEST_BROWSER: 'mission-ui:unit,mission-ui:perf,mission-ui:e2e' }, /unusable: STORY_TEST_BROWSER names unknown browser tool 'mission-ui:e2e'/],
+  ['a malformed STORY_TEST_BROWSER_SKIPPED line', { STORY_TEST_REQUIRED: 'node', STORY_TEST_BROWSER_SKIPPED: 'mission-ui source-only' }, /unusable: malformed STORY_TEST_BROWSER_SKIPPED line/],
+  ['a STORY_TEST_BROWSER_SKIPPED line with an unknown reason', { STORY_TEST_REQUIRED: 'node', STORY_TEST_BROWSER_SKIPPED: 'mission-ui\tbecause' }, /unusable: malformed STORY_TEST_BROWSER_SKIPPED line/],
+  ['a required mission-ui named in neither STORY_TEST_BROWSER nor STORY_TEST_BROWSER_SKIPPED', { STORY_TEST_REQUIRED: 'node,mission-ui' }, /unusable: required mission-ui named in neither STORY_TEST_BROWSER nor STORY_TEST_BROWSER_SKIPPED/],
+  ['a browser entry whose suite is in neither STORY_TEST_REQUIRED nor STORY_TEST_SUITES', { STORY_TEST_REQUIRED: 'node', STORY_TEST_BROWSER: 'mission-ui:unit,mission-ui:perf' }, /unusable: STORY_TEST_BROWSER names mission-ui:unit, but mission-ui is in neither STORY_TEST_REQUIRED nor STORY_TEST_SUITES/],
+  ['a required mission-ui with only some of its tools', { STORY_TEST_REQUIRED: 'node,mission-ui', STORY_TEST_BROWSER: 'mission-ui:unit' }, /unusable: required mission-ui without both of its tools/],
+]) {
+  test(`flow: ${name} is exit 2 with its cause, and no suite runs`, () => {
+    const fx = muRepo({ files: { 'b.test.mjs': PASSING } });
+    muStubs(fx);
+    const { r, out } = muRun(fx, env);
+    assert.equal(r.status, 2, out);
+    assert.ok(cause.test(r.stdout), `${cause} does not match: ${out}`);
+    didNotRun(r.stdout, 'node');
+    didNotRun(r.stdout, 'mission-ui');
+  });
+}
+
+test('flow: a required mission-ui in which no tool ran (named only in STORY_TEST_BROWSER_SKIPPED) is 2, "mission-ui: no tool ran"', () => {
+  const fx = muRepo({ files: { 'b.test.mjs': PASSING } });
+  muStubs(fx);
+  const { r, out, result } = muRun(fx, { STORY_TEST_REQUIRED: 'node,mission-ui', STORY_TEST_BROWSER_SKIPPED: 'mission-ui\tsource-only' });
+  assert.equal(r.status, 2, out);
+  assert.match(out, /story-test: mission-ui: no tool ran/);
+  assert.match(out, /story-test: mission-ui: exit 2/);
+  assert.equal(mu(result)?.exit, 2);
+  assert.equal(stubSaw(fx, 'unit', 'args'), null, 'a tool ran');
+});
+
+test('flow: a required mission-ui with both tools runs unit then perf, and every skipped line is logged', () => {
+  const fx = muRepo({ files: { 'b.test.mjs': PASSING } });
+  muStubs(fx);
+  const { r, out, result } = muRun(fx, {
+    STORY_TEST_REQUIRED: 'node,mission-ui',
+    STORY_TEST_BROWSER: 'mission-ui:unit,mission-ui:perf',
+    STORY_TEST_BROWSER_SKIPPED: 'mission-shell\tsource-only',
+  });
+  assert.equal(r.status, 0, out);
+  assert.deepEqual(Object.keys(muTools(result) ?? {}), ['unit', 'perf']);
+  assert.match(out, /^story-test: browser projects not selected: mission-shell \(source-only\)$/m);
+});
+
+test('flow: each STORY_TEST_BROWSER_SKIPPED line is logged as "browser projects not selected: <package> (<reason>)"', () => {
+  const d = twoSuites();
+  const r = runner(d, { STORY_TEST_REQUIRED: 'node', STORY_TEST_BROWSER: '', STORY_TEST_BROWSER_SKIPPED: 'mission-ui\tshared input only\nmission-shell\tshared input only' });
+  assert.equal(r.status, 0, quote(r.stdout));
+  assert.match(r.stdout, /^story-test: browser projects not selected: mission-ui \(shared input only\)$/m);
+  assert.match(r.stdout, /^story-test: browser projects not selected: mission-shell \(shared input only\)$/m);
+  didNotRun(r.stdout, 'mission-ui');
+});
+
+test('flow: a mission-ui the caller adds with STORY_TEST_SUITES runs both tools and is logged as added by the caller', () => {
+  const fx = muRepo({ files: { 'b.test.mjs': PASSING } });
+  muStubs(fx);
+  const { r, out, result } = muRun(fx, { STORY_TEST_REQUIRED: 'node', STORY_TEST_SUITES: 'mission-ui', STORY_TEST_BROWSER: '', STORY_TEST_BROWSER_SKIPPED: 'mission-ui\tshared input only' });
+  assert.equal(r.status, 0, out);
+  assert.match(out, /story-test: mission-ui: added by the caller \(STORY_TEST_SUITES\); running all its tools/);
+  assert.deepEqual(Object.keys(muTools(result) ?? {}), ['unit', 'perf']);
+  assert.ok(stubSaw(fx, 'unit', 'args') && stubSaw(fx, 'perf', 'args'), 'not both tools ran');
+});
+
+// ---- the wall-clock bound on each browser tool run (specs/032 plan D12, spec FR-019, contracts/exit-mapping.md the
+// timeout, interrupted and bound rows; T017a) ----
+// A stub vitest that hangs writes its pid; every case that starts one kills it in a finally (before the shared after
+// removes the fixture), so a red run (no bound yet) whose own spawnSync timeout stopped the runner leaves nothing
+// running.
+// Runs fn on a fresh fixture, then kills any stub it left hanging.
+async function withHang(fn) {
+  const fx = muRepo();
+  try {
+    return await fn(fx);
+  } finally {
+    reap(fx);
+  }
+}
+function reap(fx) {
+  for (const project of ['unit', 'perf']) {
+    const f = join(fx.data, `${project}.pid`);
+    if (!existsSync(f)) continue;
+    const pid = Number(readFileSync(f, 'utf8').trim());
+    // Only the stub itself (bash, then sleep after its exec), never a process that reused a gone stub's pid.
+    const comm = String(spawnSync('ps', ['-o', 'comm=', '-p', String(pid)], { encoding: 'utf8', env: storyEnv() }).stdout ?? '').trim();
+    if (!/(^|\/)(sleep|bash)$/.test(comm)) continue;
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {
+      // gone already
+    }
+  }
+}
+// A process counts as running unless ps no longer lists it or lists it as a zombie.
+function stillRunning(pid) {
+  const r = spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8', env: storyEnv() });
+  const st = String(r.stdout ?? '').trim();
+  return st !== '' && !st.startsWith('Z');
+}
+const stubPid = (fx, project) => {
+  const text = stubSaw(fx, project, 'pid');
+  return text === null ? null : Number(text.trim());
+};
+const BOUND_RANGE = /unusable: STORY_BROWSER_TOOL_TIMEOUT must be a whole number of seconds from 1 to 3600/;
+const UNREAD = { exit: 2, cause: null, unhandled: [], files: {}, outside: [] };
+const TIMED_OUT = { exit: 2, cause: 'timeout', unhandled: [], files: {}, outside: [] };
+// A copy of the runner's directory whose story-bound.mjs is a stub: it runs nothing, writes `status` (null: no status
+// file) and exits 0.
+function stubHelperRunner(status) {
+  const dir = join(temp('story-bound-stub-'), 'bin');
+  cpSync(BIN, dir, { recursive: true });
+  const write = status === null ? '' : `writeFileSync(a[a.indexOf('--status') + 1], ${JSON.stringify(JSON.stringify(status))});\n`;
+  writeFileSync(join(dir, 'story-bound.mjs'), `import { writeFileSync } from 'node:fs';\nconst a = process.argv.slice(2);\n${write}`);
+  return join(dir, 'story-test.sh');
+}
+
+test('mission-ui: a unit run that passes and then hangs is ended at STORY_BROWSER_TOOL_TIMEOUT=1: 2 cause timeout, its report not read, perf still run, nothing left', () => withHang(async (fx) => {
+  muStubs(fx, { unit: { hang: 'hang' } });
+  const t0 = Date.now();
+  const { r, out, result } = muRun(fx, { STORY_BROWSER_TOOL_TIMEOUT: '1' }, { timeout: 30_000 });
+  const took = Date.now() - t0;
+  assert.equal(r.status, 2, out);
+  assert.match(out, /^story-test: browser tool bound: 1 s \(STORY_BROWSER_TOOL_TIMEOUT\)$/m);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: tool timed out \(1 s, STORY_BROWSER_TOOL_TIMEOUT\)$/m);
+  assert.deepEqual(muTools(result)?.unit, TIMED_OUT);
+  assert.equal(muTools(result)?.perf?.exit, 0, JSON.stringify(muTools(result)?.perf));
+  assert.equal(muTools(result)?.perf?.cause, null);
+  assert.ok(stubSaw(fx, 'perf', 'args'), 'perf did not run after the timed-out unit');
+  assert.ok(took < 1000 + 5000 + 15_000, `the runner took ${took} ms, more than bound + grace + margin`);
+  const pid = stubPid(fx, 'unit');
+  assert.ok(pid, 'the hanging stub wrote no pid');
+  assert.equal(stillRunning(pid), false, `the hanging stub (${pid}) is still running`);
+}));
+
+test('mission-ui: with STORY_BROWSER_TOOL_TIMEOUT unset or empty the bound is logged once as 300 s (default)', () => {
+  for (const env of [{}, { STORY_BROWSER_TOOL_TIMEOUT: '' }]) {
+    const fx = muRepo();
+    muStubs(fx);
+    const { r, out } = muRun(fx, env);
+    assert.equal(r.status, 0, out);
+    assert.equal((out.match(/^story-test: browser tool bound: 300 s \(default\)$/gm) ?? []).length, 1, out);
+  }
+});
+
+for (const value of ['0', '-1', '1.5', 'abc', '3601']) {
+  test(`STORY_BROWSER_TOOL_TIMEOUT=${value} is exit 2 before any suite, naming the variable and the range`, () => {
+    const fx = muRepo({ files: { 'b.test.mjs': PASSING } });
+    muStubs(fx);
+    const { r, out } = muRun(fx, { STORY_BROWSER_TOOL_TIMEOUT: value, STORY_TEST_ONLY: 'node,mission-ui' });
+    assert.equal(r.status, 2, out);
+    assert.match(r.stdout, BOUND_RANGE);
+    didNotRun(r.stdout, 'node');
+    didNotRun(r.stdout, 'mission-ui');
+    assert.equal(stubSaw(fx, 'unit', 'args'), null, 'vitest ran');
+  });
+}
+
+test("flow: the worktree runs (story_run_tests_at) pass the caller's STORY_BROWSER_TOOL_TIMEOUT through to the runner", () => {
+  const d = repo({
+    'a.test.mjs': PASSING,
+    '.specify/extensions/story/story-config.yml': 'test_command: bash "${STORY_TOOLING:-tooling/speckit/bin}/story-test.sh"\n',
+  });
+  cpSync(BIN, join(d, 'tooling/speckit/bin'), { recursive: true });
+  git(d, 'add', '-A');
+  execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'fixture'], { cwd: d, env: storyEnv({ GIT_CONFIG_NOSYSTEM: '1' }) });
+  const log = join(temp('story-bound-log-'), 'run.log');
+  const common = join(root, 'tooling/speckit/extensions/story/scripts/common.sh');
+  const r = spawnSync('bash', ['-c', 'source "$1"; set +e; story_run_tests_at HEAD "$2" ""', '_', common, log], { cwd: d, encoding: 'utf8', env: storyEnv({ STORY_BROWSER_TOOL_TIMEOUT: 'abc' }) });
+  const text = existsSync(log) ? readFileSync(log, 'utf8') : '';
+  assert.equal(r.stdout.trim(), '2', `the worktree run did not refuse the caller's value: ${quote(text)}${quote(r.stderr)}`);
+  assert.match(text, BOUND_RANGE);
+});
+
+test('mission-ui: a unit stub that signals SIGTERM to its parent (the bound helper) is 2 cause null, report and record not read; perf still run, nothing left', () => withHang(async (fx) => {
+  muStubs(fx, { unit: { hang: 'term-parent' } });
+  const { r, out, result } = muRun(fx, {}, { timeout: 30_000 });
+  assert.equal(r.status, 2, out);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: the bound helper was interrupted \(SIGTERM\)$/m);
+  assert.deepEqual(muTools(result)?.unit, UNREAD);
+  assert.equal(muTools(result)?.perf?.exit, 0, JSON.stringify(muTools(result)?.perf));
+  assert.equal(muTools(result)?.perf?.cause, null);
+  const pid = stubPid(fx, 'unit');
+  assert.ok(pid, 'the stub wrote no pid');
+  assert.equal(stillRunning(pid), false, `the stub (${pid}) is still running`);
+}));
+
+test('mission-ui: SIGTERM to the runner alone, while a browser tool runs, ends the tool through its bound helper: nothing left, runner exit 2 (ARCH-009)', () => withHang(async (fx) => {
+  muStubs(fx, { unit: { hang: 'hang' } });
+  const file = join(temp('story-result-'), 'result.json');
+  const child = spawn('bash', [RUNNER], { cwd: fx.d, env: muEnv(fx, { STORY_BROWSER_TOOL_TIMEOUT: '600' }, file), stdio: ['ignore', 'pipe', 'pipe'] });
+  let stdout = '';
+  child.stdout.on('data', (c) => { stdout += c; });
+  child.stderr.on('data', () => {});
+  const closed = new Promise((done) => child.on('close', (code, signal) => done({ code, signal })));
+  const t0 = Date.now();
+  while (!stubPid(fx, 'unit') && Date.now() - t0 < 20_000) await new Promise((done) => setTimeout(done, 50));
+  const pid = stubPid(fx, 'unit');
+  child.kill('SIGTERM');
+  const killer = setTimeout(() => child.kill('SIGKILL'), 30_000);
+  const { code, signal } = await closed;
+  clearTimeout(killer);
+  assert.ok(pid, `the hanging stub wrote no pid: ${defang(stdout)}`);
+  assert.deepEqual({ code, signal }, { code: 2, signal: null }, defang(stdout));
+  assert.match(stdout, /^story-test: unusable: interrupted \(SIGTERM\)/m);
+  assert.equal(stillRunning(pid), false, `the hanging stub (${pid}) is still running after the runner was stopped`);
+}));
+
+test('mission-ui: a bound helper that writes no status gives the tool 2 cause null, logged, and the runner 2', () => {
+  const fx = muRepo();
+  muStubs(fx);
+  const { r, out, result } = muRun(fx, {}, { runner: stubHelperRunner(null) });
+  assert.equal(r.status, 2, out);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: the bound helper wrote no status$/m);
+  assert.deepEqual(muTools(result)?.unit, UNREAD);
+  assert.deepEqual(muTools(result)?.perf, UNREAD);
+});
+
+test('mission-ui: a timed-out status with survivors gives the tool 2 timeout, the timeout line and the survivors line, runner 2', () => {
+  const fx = muRepo();
+  muStubs(fx);
+  const { r, out, result } = muRun(fx, { STORY_BROWSER_TOOL_TIMEOUT: '1' }, { runner: stubHelperRunner({ timed_out: true, seconds: 1, survivors: 2 }) });
+  assert.equal(r.status, 2, out);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: tool timed out \(1 s, STORY_BROWSER_TOOL_TIMEOUT\)$/m);
+  assert.match(out, /^story-test: mission-ui: unit: 2 processes still running after the kill$/m);
+  assert.deepEqual(muTools(result)?.unit, TIMED_OUT);
+});
+
+// ---- mission-shell `unit` (specs/032 plan D2, D4, D5, D12; contracts/story-suites.md, exit-mapping.md; T019-T021) --
+// A fixture laid out as packages/mission-shell with the stand-in provider chain and fixture cache of the mission-ui
+// cases, the stub svelte-check above, and the per-project stub vitest (fixtures/vitest-browser), which replays `logic`
+// and `unit` separately. The browser start runs for real against them; no browser starts.
+const MS_SHELL = `${MS_TEST}/shell/a.test.ts`;
+const MS_LOGIC = `${MS_TEST}/logic/a.test.ts`;
+function msuRepo(files = {}) {
+  const d = repo({
+    '.gitignore': 'node_modules/\n',
+    [`${MS}/package.json`]: JSON.stringify({ name: 'fx-mission-shell', private: true, scripts: { typecheck: TYPECHECK } }),
+    [`${MS}/vitest.config.ts`]: 'export default {};\n',
+    [`${MS}/src/core/math.ts`]: 'export const add = (a: number, b: number): number => a + b;\n',
+    [MS_SHELL]: 'export {};\n',
+    [MS_LOGIC]: 'export {};\n',
+    ...files,
+  });
+  installProvider(join(d, 'node_modules'), { rev: 1234 });
+  const data = installVitestStub(d);
+  writeFileSync(join(d, 'node_modules/.bin/svelte-check'), SC_STUB);
+  chmodSync(join(d, 'node_modules/.bin/svelte-check'), 0o755);
+  const cache = makeCache(temp('story-ms-cache-'), [{ rev: 1243, version: '159.0.8154.112' }]);
+  return { d, data, cache, pkg: join(d, MS) };
+}
+const msuFile = (fx, rel) => join(fx.d, rel);
+// svelte-check's diagnostics (`diags`) and each project's replay; every tool passes unless given.
+function msuStubs(fx, { diags = [], logic = {}, unit = {} } = {}) {
+  writeFileSync(join(fx.data, 'sc.out'), scOutput(fx.d, diags));
+  writeFileSync(join(fx.data, 'sc.code'), String(diags.length ? 1 : 0));
+  stubProject(fx.data, 'logic', { report: vitestReport([{ file: msuFile(fx, MS_LOGIC), assertions: ['passed'] }]), ...logic });
+  stubProject(fx.data, 'unit', { report: vitestReport([{ file: msuFile(fx, MS_SHELL), assertions: ['passed', 'passed'] }]), ...unit });
+}
+// A run with a result file and the fixture cache; a hand run naming mission-shell in STORY_TEST_ONLY unless `env` sets
+// STORY_TEST_ONLY or STORY_TEST_REQUIRED itself (null deletes a variable).
+function msuRun(fx, env = {}, { timeout } = {}) {
+  const file = join(temp('story-result-'), 'result.json');
+  const childEnv = storyEnv({ STORY_TEST_RESULT: file, STORY_BROWSER_CACHE: fx.cache, ...env });
+  delete childEnv.PLAYWRIGHT_BROWSERS_PATH;
+  for (const [k, v] of Object.entries(env)) if (v === null) delete childEnv[k];
+  if (!('STORY_TEST_REQUIRED' in env) && !('STORY_TEST_ONLY' in env)) childEnv.STORY_TEST_ONLY = 'mission-shell';
+  const r = spawnSync('bash', [RUNNER], { cwd: fx.d, encoding: 'utf8', env: childEnv, ...(timeout ? { timeout } : {}) });
+  const { text, result } = readResult(file);
+  return { r, out: defang(r.stdout ?? ''), result, text };
+}
+const HAND_RUN_NO_UNIT = 'story-test: hand run: mission-shell unit not run (name mission-shell in STORY_TEST_ONLY or STORY_TEST_SUITES to run it)';
+const envOf = (fx, project) => Object.fromEntries((stubSaw(fx, project, 'env') ?? '').split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+
+test('mission-shell: a hand run naming mission-shell runs svelte-check, logic and the browser unit project; all passing give 0, unit recorded with the browser start', () => {
+  const fx = msuRepo();
+  msuStubs(fx);
+  const { r, out, result, text } = msuRun(fx);
+  assert.equal(r.status, 0, out);
+  assert.deepEqual(Object.keys(tools(result) ?? {}), ['svelte_check', 'logic', 'unit'], JSON.stringify(result));
+  assert.deepEqual(tools(result)?.unit, { exit: 0, cause: null, unhandled: [], files: { [MS_SHELL]: { exit: 0, signals: [] } }, outside: [] });
+  assert.deepEqual(ms(result)?.browser, { started: true, pinned: '1234', launched: '1243', cause: null });
+  assert.equal(ms(result)?.exit, 0);
+  assert.match(out, /^story-test: mission-shell: browser: pinned 1234, launched 1243 \(159\.0\.8154\.112\)$/m);
+  assert.equal((out.match(/^story-test: browser tool bound: 300 s \(default\)$/gm) ?? []).length, 1, out);
+  assert.match(out, /^story-test: mission-shell: unit: exit 0$/m);
+  assert.equal(out.includes(HAND_RUN_NO_UNIT), false, out);
+  const [cwd, ...argv] = (stubSaw(fx, 'unit', 'args') ?? '').trim().split('\n');
+  assert.equal(realpathSync(cwd), realpathSync(fx.pkg), 'unit ran outside the package directory');
+  assert.deepEqual(argv.slice(0, 3), ['run', '--project', 'unit']);
+  assert.ok(argv.includes('--reporter=json'), argv.join(' '));
+  assert.ok(argv.some((a) => /^--outputFile=.+/.test(a)), argv.join(' '));
+  assert.ok(argv.includes(`--reporter=${join(BIN, 'story-vitest-reporter.mjs')}`), argv.join(' '));
+  assert.ok(argv.some((a) => /^--browser\.api\.port=[1-9]\d*$/.test(a)), argv.join(' '));
+  const unitEnv = envOf(fx, 'unit');
+  assert.ok(unitEnv.STORY_VITEST_UNHANDLED, 'unit has no STORY_VITEST_UNHANDLED');
+  assert.ok(unitEnv.PLAYWRIGHT_BROWSERS_PATH && unitEnv.PLAYWRIGHT_BROWSERS_PATH !== fx.cache, 'unit did not get the per-run directory');
+  assert.equal(unitEnv.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD, '1');
+  assert.equal('PLAYWRIGHT_BROWSERS_PATH' in envOf(fx, 'logic'), false, 'the Node logic project got the browser directory');
+  assert.notEqual(envOf(fx, 'logic').STORY_VITEST_UNHANDLED, unitEnv.STORY_VITEST_UNHANDLED, 'logic and unit share a story-reporter record');
+  assert.ok(out.indexOf('mission-shell: logic: exit') < out.indexOf('mission-shell: unit: vitest run'), `unit did not run after logic: ${out}`);
+  assert.equal(text.includes(fx.d), false, 'the result file holds an absolute path');
+  assert.equal(r.stdout.includes(fx.cache), false, 'the log holds the cache path');
+});
+
+test('mission-shell: a hand run naming mission-shell in STORY_TEST_SUITES runs unit too', () => {
+  const fx = msuRepo();
+  msuStubs(fx);
+  const { r, out, result } = msuRun(fx, { STORY_TEST_ONLY: null, STORY_TEST_SUITES: 'mission-shell' });
+  assert.equal(r.status, 0, out);
+  assert.equal(tools(result)?.unit?.exit, 0, JSON.stringify(result));
+  assert.ok(stubSaw(fx, 'unit', 'args'), 'unit did not run');
+});
+
+test('mission-shell: a hand run that names mission-shell in neither STORY_TEST_ONLY nor STORY_TEST_SUITES runs no unit and logs it', () => {
+  const fx = msuRepo({ 'b.test.mjs': PASSING });
+  msuStubs(fx);
+  const { r, out, result } = msuRun(fx, { STORY_TEST_ONLY: null });
+  assert.equal(r.status, 0, out);
+  assert.ok(out.split('\n').includes(HAND_RUN_NO_UNIT), out);
+  assert.deepEqual(Object.keys(tools(result) ?? {}), ['svelte_check', 'logic'], JSON.stringify(result));
+  assert.equal(stubSaw(fx, 'unit', 'args'), null, 'unit ran');
+  assert.equal(ms(result)?.exit, 0);
+});
+
+for (const [sc, logic, unit, want] of [[0, 0, 1, 1], [1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 2, 2], [1, 1, 2, 2], [2, 0, 1, 2], [0, 2, 1, 2]]) {
+  test(`mission-shell: svelte-check ${sc}, logic ${logic} and unit ${unit} give the suite ${want} (worst of the three), each tool recorded`, () => {
+    const fx = msuRepo();
+    const diags = { 0: [], 1: [diag('test/types.test.ts', 2322)], 2: [diag('src/core/math.ts', 2322)] }[sc];
+    const replay = (rel, v) => ({
+      0: {},
+      1: { report: vitestReport([{ file: msuFile(fx, rel), status: 'failed', assertions: ['passed', 'failed'] }]), code: 1 },
+      2: { report: vitestReport([]), code: 1 },
+    }[v]);
+    msuStubs(fx, { diags, logic: replay(MS_LOGIC, logic), unit: replay(MS_SHELL, unit) });
+    const { r, out, result } = msuRun(fx);
+    assert.equal(r.status, want, out);
+    assert.equal(ms(result)?.exit, want);
+    assert.equal(tools(result)?.svelte_check?.exit, sc);
+    assert.equal(tools(result)?.logic?.exit, logic);
+    assert.equal(tools(result)?.unit?.exit, unit);
+    assert.match(out, new RegExp(`^story-test: mission-shell: exit ${want}$`, 'm'));
+  });
+}
+
+test('mission-shell: a failed unit assertion records the file 1; a file that fails on a missing package is 2 with missing-package', () => {
+  const fx = msuRepo({ [`${MS_TEST}/shell/b.test.ts`]: 'export {};\n' });
+  const b = msuFile(fx, `${MS_TEST}/shell/b.test.ts`);
+  msuStubs(fx, { unit: { report: vitestReport([
+    { file: msuFile(fx, MS_SHELL), status: 'failed', assertions: ['failed'] },
+    { file: b, status: 'failed', message: `Error: Cannot find package '@story-absent/x' imported from ${b}` },
+  ]), code: 1 } });
+  const { r, out, result } = msuRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.unit?.files?.[MS_SHELL], { exit: 1, signals: [] });
+  assert.deepEqual(tools(result)?.unit?.files?.[`${MS_TEST}/shell/b.test.ts`], { exit: 2, signals: ['missing-package'] });
+});
+
+test('mission-shell: a unit run with no record from the story reporter is 2, failing closed', () => {
+  const fx = msuRepo();
+  msuStubs(fx, { unit: { unhandled: null } });
+  const { r, out, result } = msuRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.unit?.exit, 2);
+  assert.match(String(tools(result)?.unit?.unhandled?.[0]), /no record from the story reporter/);
+  assert.equal(tools(result)?.logic?.exit, 0);
+});
+
+test('mission-shell: a unit run with zero tests is 2, saying no tests ran', () => {
+  const fx = msuRepo();
+  msuStubs(fx, { unit: { report: vitestReport([]), code: 1 } });
+  const { r, out, result } = msuRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.unit?.exit, 2);
+  assert.match(out, /story-test: mission-shell: unit: unusable: no tests ran/);
+});
+
+test('mission-shell: with no browser cache unit does not run: 2, browser cause no-browser; svelte-check and logic still run and are recorded', () => {
+  const fx = msuRepo();
+  msuStubs(fx);
+  const { r, out, result } = msuRun(fx, { STORY_BROWSER_CACHE: null, PLAYWRIGHT_BROWSERS_PATH: null });
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(ms(result)?.browser, { started: false, pinned: null, launched: null, cause: 'no-browser' });
+  assert.equal(tools(result)?.unit?.exit, 2);
+  assert.equal(tools(result)?.svelte_check?.exit, 0);
+  assert.equal(tools(result)?.logic?.exit, 0);
+  assert.equal(stubSaw(fx, 'unit', 'args'), null, 'vitest unit ran without a browser');
+  assert.match(out, /mission-shell: browser: .*no-browser.*STORY_BROWSER_CACHE.*PLAYWRIGHT_BROWSERS_PATH/);
+});
+
+test('mission-shell: a unit run that hangs is ended at STORY_BROWSER_TOOL_TIMEOUT=1: 2 cause timeout, report not read, nothing left (FR-019)', async () => {
+  const fx = msuRepo();
+  try {
+    msuStubs(fx, { unit: { hang: 'hang' } });
+    const t0 = Date.now();
+    const { r, out, result } = msuRun(fx, { STORY_BROWSER_TOOL_TIMEOUT: '1' }, { timeout: 30_000 });
+    const took = Date.now() - t0;
+    assert.equal(r.status, 2, out);
+    assert.match(out, /^story-test: browser tool bound: 1 s \(STORY_BROWSER_TOOL_TIMEOUT\)$/m);
+    assert.match(out, /^story-test: mission-shell: unit: unusable: tool timed out \(1 s, STORY_BROWSER_TOOL_TIMEOUT\)$/m);
+    assert.deepEqual(tools(result)?.unit, TIMED_OUT);
+    assert.equal(tools(result)?.logic?.exit, 0);
+    assert.equal(tools(result)?.svelte_check?.exit, 0);
+    assert.equal(ms(result)?.exit, 2);
+    assert.ok(took < 1000 + 5000 + 15_000, `the runner took ${took} ms, more than bound + grace + margin`);
+    const pid = stubPid(fx, 'unit');
+    assert.ok(pid, 'the hanging stub wrote no pid');
+    assert.equal(stillRunning(pid), false, `the hanging stub (${pid}) is still running`);
+  } finally {
+    reap(fx);
+  }
+});
+
+// ---- the flow's mission-shell `unit` and the runner checks (specs/032 plan D5; T020) ----
+test('flow: a required mission-shell runs unit only when STORY_TEST_BROWSER names mission-shell:unit; a skipped line is logged', () => {
+  const fx = msuRepo();
+  msuStubs(fx);
+  const { r, out, result } = msuRun(fx, { STORY_TEST_REQUIRED: 'mission-shell', STORY_TEST_BROWSER: 'mission-shell:unit', STORY_TEST_BROWSER_SKIPPED: '' });
+  assert.equal(r.status, 0, out);
+  assert.deepEqual(Object.keys(tools(result) ?? {}), ['svelte_check', 'logic', 'unit']);
+  const fx2 = msuRepo();
+  msuStubs(fx2);
+  const off = msuRun(fx2, { STORY_TEST_REQUIRED: 'mission-shell', STORY_TEST_BROWSER: '', STORY_TEST_BROWSER_SKIPPED: 'mission-shell\tsource-only' });
+  assert.equal(off.r.status, 0, off.out);
+  assert.deepEqual(Object.keys(tools(off.result) ?? {}), ['svelte_check', 'logic'], JSON.stringify(off.result));
+  assert.equal(stubSaw(fx2, 'unit', 'args'), null, 'unit ran');
+  assert.match(off.out, /^story-test: browser projects not selected: mission-shell \(source-only\)$/m);
+  assert.equal(off.out.includes('browser tool bound'), false, `a bound was logged for a run with no browser tool: ${off.out}`);
+});
+
+test('flow: a mission-shell the caller adds with STORY_TEST_SUITES runs all three tools and is logged as added by the caller', () => {
+  const fx = msuRepo({ 'b.test.mjs': PASSING });
+  msuStubs(fx);
+  const { r, out, result } = msuRun(fx, { STORY_TEST_REQUIRED: 'node', STORY_TEST_SUITES: 'mission-shell', STORY_TEST_BROWSER: '', STORY_TEST_BROWSER_SKIPPED: '' });
+  assert.equal(r.status, 0, out);
+  assert.match(out, /^story-test: mission-shell: added by the caller \(STORY_TEST_SUITES\); running all its tools$/m);
+  assert.deepEqual(Object.keys(tools(result) ?? {}), ['svelte_check', 'logic', 'unit']);
+  assert.ok(stubSaw(fx, 'unit', 'args'), 'unit did not run');
+});
+
+test('flow: a mission-shell in both STORY_TEST_REQUIRED and STORY_TEST_SUITES runs the flow\'s tools, logging that the caller\'s entry adds nothing', () => {
+  const fx = msuRepo();
+  msuStubs(fx);
+  const { r, out, result } = msuRun(fx, { STORY_TEST_REQUIRED: 'mission-shell', STORY_TEST_SUITES: 'mission-shell', STORY_TEST_BROWSER: '', STORY_TEST_BROWSER_SKIPPED: '' });
+  assert.equal(r.status, 0, out);
+  assert.match(out, /^story-test: mission-shell: in STORY_TEST_REQUIRED and STORY_TEST_SUITES; the caller's entry adds nothing \(running the flow's tools\)$/m);
+  assert.deepEqual(Object.keys(tools(result) ?? {}), ['svelte_check', 'logic']);
+});
+
+test('flow: STORY_TEST_BROWSER naming a mission-shell tool other than unit is exit 2 as an unknown browser tool', () => {
+  const fx = msuRepo();
+  msuStubs(fx);
+  const { r, out } = msuRun(fx, { STORY_TEST_REQUIRED: 'mission-shell', STORY_TEST_BROWSER: 'mission-shell:unit,mission-shell:perf' });
+  assert.equal(r.status, 2, out);
+  assert.match(out, /unusable: STORY_TEST_BROWSER names unknown browser tool 'mission-shell:perf'/);
+  didNotRun(r.stdout, 'mission-shell');
+});
+
+for (const [name, env, cause] of [
+  ['STORY_TEST_GATES set without node required', { STORY_TEST_REQUIRED: 'contract', STORY_TEST_GATES: '1' }, /unusable: STORY_TEST_GATES set without node required/],
+  ['a STORY_TEST_GATES other than 1 or empty', { STORY_TEST_REQUIRED: 'node,contract', STORY_TEST_GATES: 'yes' }, /unusable: STORY_TEST_GATES must be 1 or empty/],
+  ['STORY_TEST_GATES in a hand run', { STORY_TEST_GATES: '1' }, /unusable: STORY_TEST_GATES set without node required/],
+]) {
+  test(`flow: ${name} is exit 2 with its cause, and no suite runs`, () => {
+    const d = twoSuites();
+    const r = runner(d, env);
+    assert.equal(r.status, 2, quote(r.stdout));
+    assert.ok(cause.test(r.stdout), `${cause} does not match: ${quote(r.stdout)}`);
+    didNotRun(r.stdout, 'node');
+    didNotRun(r.stdout, 'contract');
+  });
+}
+
+// ---- the node suite's `gates` tool (specs/032 plan D2, D4, D11; contracts/story-suites.md; T019, T020, T025) ----
+// A fixture with a node test, gates/vitest.config.ts and a stub vitest at the root that replays a recorded report for
+// `vitest run --config gates/vitest.config.ts` and records its working directory, arguments and environment.
+const GATES_STUB = `#!/usr/bin/env bash
+data="$(cd "$(dirname "$0")/../.stub" && pwd)"
+{ pwd; printf '%s\\n' "$@"; } > "$data/gates.args"
+env > "$data/gates.env"
+out=""
+for a in "$@"; do case "$a" in --outputFile=*) out="\${a#--outputFile=}" ;; esac; done
+if [ -f "$data/gates.json" ] && [ -n "$out" ]; then cp "$data/gates.json" "$out"; fi
+if [ -n "\${STORY_VITEST_UNHANDLED:-}" ] && [ -f "$data/gates.unhandled" ]; then cp "$data/gates.unhandled" "$STORY_VITEST_UNHANDLED"; fi
+exit "$(cat "$data/gates.code" 2>/dev/null || echo 0)"
+`;
+const SELFTEST = 'gates/a.selftest.ts';
+function gatesRepo({ config = true, files = {} } = {}) {
+  const d = repo({
+    '.gitignore': 'node_modules/\n',
+    'a.test.mjs': PASSING,
+    [SELFTEST]: 'export {};\n',
+    ...(config ? { 'gates/vitest.config.ts': 'export default {};\n' } : {}),
+    ...files,
+  });
+  const bin = join(d, 'node_modules/.bin');
+  const data = join(d, 'node_modules/.stub');
+  mkdirSync(bin, { recursive: true });
+  mkdirSync(data, { recursive: true });
+  writeFileSync(join(bin, 'vitest'), GATES_STUB);
+  chmodSync(join(bin, 'vitest'), 0o755);
+  return { d, data };
+}
+// The gates replay: `files` ({file (repository-relative), status, message, assertions}), `code`, `unhandled` (null:
+// no story-reporter record), `report: false` for no report.
+function gatesStub(fx, { files = [{ file: SELFTEST, assertions: ['passed', 'passed'] }], code, unhandled = [], report = true } = {}) {
+  if (report) writeFileSync(join(fx.data, 'gates.json'), vitestReport(files.map((f) => ({ ...f, file: join(fx.d, f.file) }))));
+  if (unhandled !== null) writeFileSync(join(fx.data, 'gates.unhandled'), JSON.stringify({ unhandled }));
+  const failing = files.some((f) => f.status === 'failed');
+  writeFileSync(join(fx.data, 'gates.code'), String(code ?? (failing || !report ? 1 : 0)));
+}
+const GATES_FLOW = { STORY_TEST_REQUIRED: 'node', STORY_TEST_GATES: '1', STORY_TEST_BROWSER: '', STORY_TEST_BROWSER_SKIPPED: '' };
+function gatesRun(fx, env = GATES_FLOW) {
+  const file = join(temp('story-result-'), 'result.json');
+  const r = runner(fx.d, { STORY_TEST_RESULT: file, ...env });
+  const { text, result } = readResult(file);
+  return { r, out: defang(r.stdout), result, text };
+}
+const nodeEntry = (result) => result?.suites?.node;
+const gatesRan = (fx) => existsSync(join(fx.data, 'gates.args'));
+const NOT_SELECTED_GATES = 'story-test: gate self-tests not selected (no change under gates/)';
+
+test('gates: a flow run with STORY_TEST_GATES=1 runs the gate self-tests from the root with the common invocation; passing gives 0, recorded as tool gates of node', () => {
+  const fx = gatesRepo();
+  gatesStub(fx);
+  const { r, out, result, text } = gatesRun(fx);
+  assert.equal(r.status, 0, out);
+  assert.deepEqual(nodeEntry(result)?.tools?.gates, { exit: 0, unhandled: [], files: { [SELFTEST]: { exit: 0, signals: [] } }, outside: [] });
+  assert.deepEqual(nodeEntry(result)?.files?.['a.test.mjs']?.exit, 0, JSON.stringify(nodeEntry(result)));
+  assert.equal(nodeEntry(result)?.exit, 0);
+  const [cwd, ...argv] = readFileSync(join(fx.data, 'gates.args'), 'utf8').trim().split('\n');
+  assert.equal(realpathSync(cwd), realpathSync(fx.d), 'gates did not run from the repository root');
+  assert.deepEqual(argv.slice(0, 3), ['run', '--config', 'gates/vitest.config.ts']);
+  assert.ok(argv.includes('--reporter=json'), argv.join(' '));
+  assert.ok(argv.some((a) => /^--outputFile=.+/.test(a)), argv.join(' '));
+  assert.ok(argv.includes(`--reporter=${join(BIN, 'story-vitest-reporter.mjs')}`), argv.join(' '));
+  assert.equal(argv.some((a) => a.startsWith('--browser')), false, `gates got a browser option: ${argv.join(' ')}`);
+  assert.match(readFileSync(join(fx.data, 'gates.env'), 'utf8'), /^STORY_VITEST_UNHANDLED=.+$/m);
+  assert.match(out, /^story-test: node: gates: gates\/a\.selftest\.ts exit 0$/m);
+  assert.match(out, /^story-test: node: gates: exit 0$/m);
+  assert.equal(out.includes(NOT_SELECTED_GATES), false, out);
+  assert.equal(text.includes(fx.d), false, 'the result file holds an absolute path');
+});
+
+test('gates: a failed self-test assertion is 1, the file recorded 1', () => {
+  const fx = gatesRepo();
+  gatesStub(fx, { files: [{ file: SELFTEST, status: 'failed', assertions: ['passed', 'failed'] }] });
+  const { r, out, result } = gatesRun(fx);
+  assert.equal(r.status, 1, out);
+  assert.equal(nodeEntry(result)?.tools?.gates?.exit, 1);
+  assert.deepEqual(nodeEntry(result)?.tools?.gates?.files?.[SELFTEST], { exit: 1, signals: [] });
+  assert.equal(nodeEntry(result)?.exit, 1);
+});
+
+test('gates: no record from the story reporter is 2, failing closed', () => {
+  const fx = gatesRepo();
+  gatesStub(fx, { unhandled: null });
+  const { r, out, result } = gatesRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(nodeEntry(result)?.tools?.gates?.exit, 2);
+  assert.match(String(nodeEntry(result)?.tools?.gates?.unhandled?.[0]), /no record from the story reporter/);
+});
+
+test('gates: zero tests, or no report, is 2', () => {
+  for (const opts of [{ files: [], code: 1 }, { report: false }]) {
+    const fx = gatesRepo();
+    gatesStub(fx, opts);
+    const { r, out, result } = gatesRun(fx);
+    assert.equal(r.status, 2, out);
+    assert.equal(nodeEntry(result)?.tools?.gates?.exit, 2, JSON.stringify(opts));
+  }
+});
+
+test('gates: a self-test that fails to import a package is 2 with missing-package', () => {
+  const fx = gatesRepo();
+  gatesStub(fx, { files: [{ file: SELFTEST, status: 'failed', message: `Error: Cannot find package '@story-absent/x' imported from ${join(fx.d, SELFTEST)}` }] });
+  const { r, out, result } = gatesRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(nodeEntry(result)?.tools?.gates?.files?.[SELFTEST], { exit: 2, signals: ['missing-package'] });
+});
+
+const FAILING_NODE = "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('fails', () => { assert.equal(1, 2); });\n";
+for (const [files, gates, want] of [[1, 0, 1], [0, 2, 2], [1, 2, 2], [0, 1, 1]]) {
+  test(`gates: node files ${files} and gates ${gates} give the node suite ${want} (worst of its files and the tool)`, () => {
+    const fx = gatesRepo({ files: files ? { 'b.test.mjs': FAILING_NODE } : {} });
+    gatesStub(fx, { 0: {}, 1: { files: [{ file: SELFTEST, status: 'failed', assertions: ['failed'] }] }, 2: { unhandled: null } }[gates]);
+    const { r, out, result } = gatesRun(fx);
+    assert.equal(r.status, want, out);
+    assert.equal(nodeEntry(result)?.exit, want);
+    assert.equal(nodeEntry(result)?.tools?.gates?.exit, gates);
+    assert.match(out, new RegExp(`^story-test: node: exit ${want}`, 'm'));
+  });
+}
+
+// Review round 1, R1-01: the node entry keeps its files part's own exit (files_exit) beside the gates tool, so the
+// files part's 2 is not lost when the suite's exit becomes the worst of the files and the tool.
+for (const [files, gates] of [[0, 0], [1, 0], [1, 2], [0, 2]]) {
+  test(`gates (R1-01): node files ${files} and gates ${gates} record the files part's own exit ${files} as files_exit`, () => {
+    const fx = gatesRepo({ files: files ? { 'b.test.mjs': FAILING_NODE } : {} });
+    gatesStub(fx, { 0: {}, 2: { unhandled: null } }[gates]);
+    const { out, result } = gatesRun(fx);
+    assert.equal(nodeEntry(result)?.files_exit, files, `${out}\n${JSON.stringify(nodeEntry(result))}`);
+    assert.equal(nodeEntry(result)?.tools?.gates?.exit, gates);
+  });
+}
+
+test('gates (R1-01): no node file ran and gates 0 record the files part as 2 (files_exit 2, files {}), the suite 2', () => {
+  const fx = gatesRepo();
+  rmSync(join(fx.d, 'a.test.mjs'));
+  gatesStub(fx);
+  const { r, out, result } = gatesRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual({ exit: nodeEntry(result)?.exit, files_exit: nodeEntry(result)?.files_exit, files: nodeEntry(result)?.files }, { exit: 2, files_exit: 2, files: {} }, out);
+  assert.equal(nodeEntry(result)?.tools?.gates?.exit, 0);
+  assert.match(out, /^story-test: node: unusable: no files ran/m);
+});
+
+test('gates: STORY_TEST_GATES=1 with no gates/vitest.config.ts is 2, naming the config', () => {
+  const fx = gatesRepo({ config: false });
+  gatesStub(fx);
+  const { r, out, result } = gatesRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.equal(nodeEntry(result)?.tools?.gates?.exit, 2);
+  assert.match(out, /story-test: node: gates: unusable: .*gates\/vitest\.config\.ts/);
+  assert.equal(gatesRan(fx), false, 'vitest ran without the gates config');
+});
+
+test('gates: a hand run of the node suite runs the gate self-tests when gates/vitest.config.ts is there', () => {
+  const fx = gatesRepo();
+  gatesStub(fx);
+  const { r, out, result } = gatesRun(fx, { STORY_TEST_ONLY: 'node' });
+  assert.equal(r.status, 0, out);
+  assert.equal(nodeEntry(result)?.tools?.gates?.exit, 0, JSON.stringify(nodeEntry(result)));
+  assert.ok(gatesRan(fx), 'the gates tool did not run');
+});
+
+test('gates: a hand run with no gates/vitest.config.ts runs no gates tool and logs it', () => {
+  const fx = gatesRepo({ config: false });
+  gatesStub(fx);
+  const { r, out, result } = gatesRun(fx, { STORY_TEST_ONLY: 'node' });
+  assert.equal(r.status, 0, out);
+  assert.equal(gatesRan(fx), false, 'the gates tool ran');
+  assert.equal(nodeEntry(result)?.tools, undefined, JSON.stringify(nodeEntry(result)));
+  assert.match(out, /^story-test: hand run: gate self-tests not run \(no gates\/vitest\.config\.ts\)$/m);
+});
+
+// SPEC-4-03 (T025): when no file under gates/** changed, the flow gives no STORY_TEST_GATES and the tool does not run.
+for (const [name, env] of [
+  ['STORY_TEST_GATES empty', { ...GATES_FLOW, STORY_TEST_GATES: '' }],
+  ['STORY_TEST_GATES unset', { STORY_TEST_REQUIRED: 'node', STORY_TEST_BROWSER: '', STORY_TEST_BROWSER_SKIPPED: '' }],
+]) {
+  test(`gates: a flow run with ${name} runs no gates tool and logs "gate self-tests not selected (no change under gates/)"`, () => {
+    const fx = gatesRepo();
+    gatesStub(fx);
+    const { r, out, result } = gatesRun(fx, env);
+    assert.equal(r.status, 0, out);
+    assert.equal(gatesRan(fx), false, 'the gates tool ran');
+    assert.ok(out.split('\n').includes(NOT_SELECTED_GATES), out);
+    assert.equal(nodeEntry(result)?.tools, undefined, JSON.stringify(nodeEntry(result)));
+  });
+}
+
+test('gates: STORY_TEST_NODE_FILES runs only the named files, never the gates tool, and logs it', () => {
+  const fx = gatesRepo();
+  gatesStub(fx);
+  const { r, out, result } = gatesRun(fx, { STORY_TEST_ONLY: 'node', STORY_TEST_NODE_FILES: 'a.test.mjs' });
+  assert.equal(r.status, 0, out);
+  assert.equal(gatesRan(fx), false, 'the gates tool ran');
+  assert.ok(out.split('\n').includes('story-test: gate self-tests not run (STORY_TEST_NODE_FILES)'), out);
+  assert.equal(nodeEntry(result)?.tools, undefined);
+});
+
+test('gates: a node suite the caller adds with STORY_TEST_SUITES runs its files and not the gates tool, logged as not selected', () => {
+  const fx = gatesRepo({ files: { 'scripts/contract/c.test.mjs': PASSING } });
+  gatesStub(fx);
+  const { r, out, result } = gatesRun(fx, { STORY_TEST_REQUIRED: 'contract', STORY_TEST_SUITES: 'node', STORY_TEST_BROWSER: '', STORY_TEST_BROWSER_SKIPPED: '' });
+  assert.equal(r.status, 0, out);
+  assert.match(out, /story-test: node: a\.test\.mjs exit 0/);
+  assert.equal(gatesRan(fx), false, 'the gates tool ran');
+  assert.ok(out.split('\n').includes(NOT_SELECTED_GATES), out);
+  const node = nodeEntry(result);
+  assert.equal(node?.exit, 0, JSON.stringify(result));
+  assert.equal(node?.files?.['a.test.mjs']?.exit, 0, JSON.stringify(node));
+  assert.equal(node?.tools, undefined, JSON.stringify(node));
+});
+
+// ---- the mappings' log tail through a slow pipe (phase 3 review round 1, ARCH-002) ----
+// Each suite's mapping prints its tools' output and then its verdict lines to a pipe that a slow reader drains (the
+// flow's redactor). Output past the pipe's 64 KiB must not cut those lines from the log: the cause of a timed-out tool
+// with its bound and source (spec FR-019), the per-file verdicts and the per-tool exit lines.
+const LOUD = Array.from({ length: 3000 }, (_, i) => `loud line ${i} ${'x'.repeat(80)}`).join('\n');
+// Runs the runner in `cwd` with `env` (null deletes a variable, PLAYWRIGHT_BROWSERS_PATH is dropped), its
+// stdout read through a pipe whose reader starts two seconds late; returns {r, out, result}.
+function slowPipeRun(cwd, env, { timeout = 60_000 } = {}) {
+  const file = join(temp('story-result-'), 'result.json');
+  const childEnv = storyEnv({ STORY_TEST_RESULT: file, ...env });
+  delete childEnv.PLAYWRIGHT_BROWSERS_PATH;
+  for (const [k, v] of Object.entries(env)) if (v === null) delete childEnv[k];
+  const r = spawnSync('bash', ['-c', 'bash "$1" | { sleep 2; cat; }', '_', RUNNER], { cwd, encoding: 'utf8', env: childEnv, timeout, maxBuffer: 64 * 1024 * 1024 });
+  const { result } = readResult(file);
+  return { r, out: defang(r.stdout ?? ''), result };
+}
+
+test('mission-ui: a large tool output read through a slow pipe keeps the timed-out cause, every verdict and each tool exit in the log (ARCH-002)', () => withHang(async (fx) => {
+  muStubs(fx, { unit: { hang: 'hang', out: LOUD } });
+  const { r, out, result } = slowPipeRun(fx.d, { STORY_BROWSER_CACHE: fx.cache, STORY_TEST_ONLY: 'mission-ui', STORY_BROWSER_TOOL_TIMEOUT: '1' });
+  assert.equal(r.error, undefined, String(r.error));
+  assert.deepEqual(muTools(result)?.unit, TIMED_OUT);
+  assert.match(out, /^story-test: mission-ui: unit: unusable: tool timed out \(1 s, STORY_BROWSER_TOOL_TIMEOUT\)$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-ui: unit: exit 2$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-ui: perf: packages\/mission-ui\/test\/a\.perf\.test\.ts exit 0$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-ui: perf: exit 0$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-ui: exit 2$/m, out.slice(-2000));
+  assert.ok(out.length > 64 * 1024, `the log is only ${out.length} bytes`);
+  assert.match(out, /^loud line 2999 x+$/m, 'the tool output lost its tail');
+}));
+
+test('mission-shell: a large unit output read through a slow pipe keeps the unit verdicts and exit in the log (ARCH-002)', () => {
+  const fx = msuRepo();
+  msuStubs(fx, { unit: { out: LOUD } });
+  const { r, out, result } = slowPipeRun(fx.d, { STORY_BROWSER_CACHE: fx.cache, STORY_TEST_ONLY: 'mission-shell' });
+  assert.equal(r.error, undefined, String(r.error));
+  assert.equal(tools(result)?.unit?.exit, 0, JSON.stringify(result));
+  assert.match(out, /^story-test: mission-shell: unit: packages\/mission-shell\/test\/shell\/a\.test\.ts exit 0$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-shell: unit: exit 0$/m, out.slice(-2000));
+  assert.match(out, /^story-test: mission-shell: exit 0$/m, out.slice(-2000));
+  assert.ok(out.length > 64 * 1024, `the log is only ${out.length} bytes`);
+  assert.match(out, /^loud line 2999 x+$/m, 'the tool output lost its tail');
+});
+
+test('gates: a large verdict line read through a slow pipe keeps the gates exit and the suite line in the log (ARCH-002)', () => {
+  const fx = gatesRepo();
+  gatesStub(fx, { files: [{ file: SELFTEST, status: 'failed', assertions: ['passed', { status: 'failed', failure: `AssertionError: ${'y'.repeat(200 * 1024)}` }] }] });
+  const { r, out, result } = slowPipeRun(fx.d, GATES_FLOW);
+  assert.equal(r.error, undefined, String(r.error));
+  assert.equal(nodeEntry(result)?.tools?.gates?.exit, 1, JSON.stringify(nodeEntry(result)?.tools?.gates?.files));
+  assert.match(out, /^story-test: node: gates: gates\/a\.selftest\.ts exit 1 \(failed: case 1: AssertionError: y+\)$/m, out.slice(-2000));
+  assert.match(out, /^story-test: node: gates: exit 1$/m, out.slice(-2000));
+  assert.match(out, /^story-test: node: exit 1 \(the worst of its files and the gates tool\)$/m, out.slice(-2000));
+  assert.ok(out.length > 200 * 1024, `the log is only ${out.length} bytes`);
+});
+
+test('cargo: a large test output read through a slow pipe keeps the verdict and the suite exit in the log (ARCH-002)', () => {
+  const fx = cargoRepo({ build: okBuild(FX_A), test: { out: `${LOUD}\n${testOutput([[FX_A, false]])}`, code: 0 } });
+  const { r, out, result } = slowPipeRun(fx.d, { STORY_TEST_ONLY: 'cargo', ...fx.env });
+  assert.equal(r.error, undefined, String(r.error));
+  assert.equal(result?.suites?.cargo?.exit, 0, JSON.stringify(result?.suites?.cargo));
+  assert.match(out, /^story-test: cargo: pass$/m, out.slice(-2000));
+  assert.match(out, /^story-test: cargo: exit 0$/m, out.slice(-2000));
+  assert.ok(out.length > 64 * 1024, `the log is only ${out.length} bytes`);
+});

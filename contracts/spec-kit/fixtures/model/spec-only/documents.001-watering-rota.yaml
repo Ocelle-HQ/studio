@@ -1,0 +1,12 @@
+op: listDocuments
+params:
+  featureId: 001-watering-rota
+document:
+  schemaVersion: "0.1"
+  documents:
+    - kind: checklist
+      path: specs/001-watering-rota/checklists/requirements.md
+      size: 1946
+    - kind: spec
+      path: specs/001-watering-rota/spec.md
+      size: 3595

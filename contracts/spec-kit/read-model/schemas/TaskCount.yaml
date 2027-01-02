@@ -1,0 +1,15 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: TaskCount
+description: "Task totals over a tasks document (data-model.md: FeatureSummary.taskCount)."
+type: object
+additionalProperties: false
+required:
+  - total
+  - checked
+properties:
+  total:
+    $ref: ./_defs.yaml#/Count
+    description: All tasks.
+  checked:
+    $ref: ./_defs.yaml#/Count
+    description: Checked tasks.

@@ -1,0 +1,72 @@
+# Machine form of stage-derivation.md (normative, FR-003a): the input of scripts/spec-kit-contract/derivation.mjs.
+# Changing this file, or stage-derivation.md, is a contract change under constitution III (research R2); the two
+# change together.
+#
+# A row matches when every condition of `when` holds over the feature's evidence list; the first row that matches
+# wins. Conditions:
+#   has: <item>        some evidence item has every field of <item>
+#   lacks: <item>      no evidence item has every field of <item>
+#   taskCount: {...}   the task-count item exists and each named field meets its constraint:
+#                      {min: n} (>= n) or {equals: n | <field>} (= n, or = another field of the same item)
+# `requires` lists the items the row requires in the output (invariant 2). `requiresWhen` adds an item when a
+# taskCount condition holds.
+version: '0.1'
+stages: [specified, clarified, planned, tasked, implementing, done]
+informational: [checklist-state, workflow-run]
+rows:
+  - row: 1
+    stage: unknown
+    when:
+      - lacks: { kind: document-present, document: spec }
+    requires: []
+  - row: 2
+    stage: done
+    when:
+      - has: { kind: document-present, document: tasks }
+      - taskCount: { total: { min: 1 }, checked: { equals: total }, unknownLines: { equals: 0 } }
+    requires:
+      - { kind: document-present, document: tasks }
+      - { kind: task-count }
+  - row: 3
+    stage: implementing
+    when:
+      - has: { kind: document-present, document: tasks }
+      - taskCount: { checked: { min: 1 } }
+    requires:
+      - { kind: document-present, document: tasks }
+      - { kind: task-count }
+  - row: 4
+    stage: tasked
+    when:
+      - has: { kind: document-present, document: tasks }
+      - taskCount: { total: { min: 1 }, checked: { equals: 0 } }
+    requires:
+      - { kind: document-present, document: tasks }
+      - { kind: task-count }
+  - row: 5
+    stage: unknown
+    when:
+      - has: { kind: document-present, document: tasks }
+      - taskCount: { total: { equals: 0 } }
+    requires:
+      - { kind: task-count }
+    requiresWhen:
+      - taskCount: { unknownLines: { min: 1 } }
+        item: { kind: unknown-content }
+  - row: 6
+    stage: planned
+    when:
+      - has: { kind: document-present, document: plan }
+    requires:
+      - { kind: document-present, document: plan }
+  - row: 7
+    stage: clarified
+    when:
+      - has: { kind: section-present, document: spec, section: clarifications }
+    requires:
+      - { kind: section-present, document: spec, section: clarifications }
+  - row: 8
+    stage: specified
+    when: []
+    requires:
+      - { kind: document-present, document: spec }

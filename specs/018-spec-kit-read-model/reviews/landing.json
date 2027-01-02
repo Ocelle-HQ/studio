@@ -1,0 +1,110 @@
+{
+  "feature": "specs/018-spec-kit-read-model",
+  "followed_up": [],
+  "head": null,
+  "landing": {
+    "commits": [
+      "01d2fd86acc0d77ee3f5d3010fc0d8339ed050eb",
+      "2c222baf55d6f87116b74e785d32125824c84292"
+    ],
+    "count": 2
+  },
+  "phases": {
+    "1": {
+      "commits": [
+        "50ab52e406d089eb568360f6c4e84ce5819e5148",
+        "742c3cf5a97b89c0873ea5be4f41041690c667d2",
+        "562da1629ff06bf3d0d07e3a754395a9b90dc57f",
+        "33eb42f07be1a35a82addb8768c41a9b7d385801",
+        "5f97aed962ea62fb42608dcb880e217f7295cb04",
+        "4e42d16109f6977eb080aa3967680fad1b6816e6",
+        "453755f1da6998d1b7fe7de8e6612ce7c23a7db4",
+        "22a90f9f0370d32283a0467c93121bf0d73ea23a",
+        "7a46472c846e976b731d849e82ad11f08c76b1d5",
+        "3641f7df379e8b45b329f1f105a23366b4da5efb",
+        "722ecfa95d63124a1bdb4b406e97927e5cb91895",
+        "f93c793e00e5c606ddbe34c93e6f547a34c3aa05",
+        "09fe4bb73dd6050658c0e4d1e17cd89746aaea50",
+        "36ba0638753bdf67ecefa812a15695e38cdb72f2",
+        "56cd8c948d1308d819679494ee7d06858605a0bd",
+        "73500e7493249848bdbfa31f2c6089b1c48a7fc1",
+        "12a4ccd889f08125bdbd409a7b0f07b06e520a9a",
+        "aa6aae5707a49d2cd04dd780aa73ca7c4197a7ff",
+        "0027485ddeb22a7c8d3f8b3ac11059b14a74126d",
+        "3c85795342a4946c7cdd8d48661d8137b2888050",
+        "087cf983df7d22d3563414bf56b5ad9536dcc783",
+        "ac6792e7b20725bc0da1b00ad7a2e3c6e20adf75",
+        "008cd042b8d6678e81cc3b3d979c76cd98de1164",
+        "1391cb185ef5bf50a7d833b0bb7f26863c4d3447",
+        "f36c44b1644d1c06a7a4dd6946f1804b526f74ce"
+      ],
+      "count": 25
+    },
+    "2": {
+      "commits": [
+        "2a8d3ab9ee4bd2a21b53427fc8fe9912332cddd6",
+        "e5bc3c15578845556cec612738dbbc2d875b628c",
+        "f48437fa605217797e41d22d6cb9429847927cc2",
+        "6e14186c1de5e06bb49bd3a90f797d310bb5de63",
+        "8ef4ed48d4be4db6b4e5d224e96d3616dd2fdb56",
+        "cea63022909c7c93d45ef779c2ceca5cc84f456f",
+        "d573c95b9fac67888771c78d1c8c070a41a79608"
+      ],
+      "count": 7
+    },
+    "3": {
+      "commits": [
+        "5de0a11e0b2b3964a7666586f33fd5737a52870f",
+        "d36a2bf69627fab748dde87e8ab13de87fa4f0bf",
+        "ea02c9b4bb242e21997abc69427cdc86bf6fab23",
+        "d656cd706a9d471ac28eb9f182f8fb7984cb8f08",
+        "250a90f6f3d915a455fe1357c046ab6c95e01ad8",
+        "749ae47c29beb79e266f575d58fc44931d0e4f26",
+        "ba9a15b175c8d039814b1b06620fe1c1c6722225",
+        "ab3117c3f9651bd520304dd58a351d9723fc0235",
+        "368cc2978b62088a9bed7cd5db7e0a73a2f527f7",
+        "8291c4cc5f56e02c22e2a89a266e180ada3a4ad3",
+        "f8d64e4128d7813f3337f9e5a4f6d594169ea57f",
+        "7b22550489471d1967cf7bab1a4e51d2c204ed2b",
+        "8f27a371ae79bebbffe5e0848e57f4519da7f694",
+        "ceb26e81c70a55405675e923a4082682f6da517e",
+        "128d2b54323c6505a2d3f47d587798162961994a",
+        "bf210cdd1965543699f8d8621b5bda536bf55cd0",
+        "7b0f849d36e2486428ea285bc9008408d933e451",
+        "ae089397375463617c806d15bf0b32592181494e",
+        "b1afed4f3e7f4b33661e428a3f59b11e019d2949",
+        "b5ba1964c92641367d18ddb9a30d8ee1c6b3b3ad",
+        "9425a5e21cf3b43be21e5b6ae83b28676aa9f230",
+        "1b0c2a5e5c7c5470c9bc48cae4b32ba8ef9b1525",
+        "8ea7001a6c7720a212b73ae66db0843e2b6e7eb6",
+        "bac036558b0e6db50cd7d021ce332b07469e7e6f"
+      ],
+      "count": 24
+    },
+    "4": {
+      "commits": [
+        "f5d6e5d99f7fa9093459050143eb9b7377affdc1",
+        "db856df09ff2e61ecd6a0145dc3346b85d85f443",
+        "4ea88ac1808d987d2279f4809c36a4b4d29788ae",
+        "3e92c13714bd978dd4c510a0b96e97f7d126a78f",
+        "ac70c0a0fbceb47b8702b74ecac07a4513202200",
+        "77ff81a4c901e49e3b34c597b9faf5f5493e3df7",
+        "8c78a4fe7bb5403d3ad51124192a818eefd61f14",
+        "9dccb4026f5d2a9296c2788101fded96ef149210",
+        "9023d75e75b22ae0bc68962101a5001cbfcd9e54",
+        "ba1fe981be16349d730c05d45bb88a1f54b221e0",
+        "cfa141be804545b23363a99717702c3bbc31e229",
+        "4ac45f5ad16f6b0a0436a1f86e98fbe226bcde18",
+        "3c6b638c6a4cd221c2ca665539220eae46e29761",
+        "a33f49917e8563d0e65a11f6504528da06fbcd26",
+        "6340b05fe352f1006c1194d4364a677a4789a497",
+        "93bcfebc1f101808e549fa5081726bbd222a7d7f",
+        "d16da04f8102ff7abdc848cba58c1ad25a4249d9",
+        "c2850d987db83c90a9189b12fdf19b9f04a0129a"
+      ],
+      "count": 18
+    }
+  },
+  "pr": 126,
+  "squash": null
+}

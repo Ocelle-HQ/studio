@@ -1,0 +1,24 @@
+op: listDocuments
+params:
+  featureId: 002-backup-report
+document:
+  schemaVersion: "0.1"
+  documents:
+    - kind: checklist
+      path: specs/002-backup-report/checklists/requirements.md
+      size: 1876
+    - kind: data-model
+      path: specs/002-backup-report/data-model.md
+      size: 597
+    - kind: plan
+      path: specs/002-backup-report/plan.md
+      size: 2284
+    - kind: quickstart
+      path: specs/002-backup-report/quickstart.md
+      size: 444
+    - kind: spec
+      path: specs/002-backup-report/spec.md
+      size: 3085
+    - kind: tasks
+      path: specs/002-backup-report/tasks.md
+      size: 2923

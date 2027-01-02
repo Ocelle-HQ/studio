@@ -1,0 +1,13 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ResourceRef
+description: "A resource of the read model, discriminated on type (data-model.md: ResourceRef.type)."
+oneOf:
+  - $ref: ./ResourceProject.yaml
+  - $ref: ./ResourceFeatureList.yaml
+  - $ref: ./ResourceFeature.yaml
+  - $ref: ./ResourceDocuments.yaml
+  - $ref: ./ResourceDocument.yaml
+  - $ref: ./ResourceTasks.yaml
+  - $ref: ./ResourceWorkflowRuns.yaml
+discriminator:
+  propertyName: type

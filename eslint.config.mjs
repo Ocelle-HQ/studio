@@ -71,6 +71,11 @@ const SHELL_BOUNDARY_PATTERNS = [
     { group: ['**/client/fixture', '**/fixture'], message: 'Shell sources must not import the fixture adapter: it is reached only through the ./testing entry.' },
     { group: ['**/harness/**'], message: 'Shell sources must not import the binding harness: it is for the shell tests only.' },
     { group: ['**/contracts/fixtures/*.json'], message: 'Shell sources must not import the fixture JSON: only the fixture adapter reads it.' },
+    // Mission 030 plan D12 (FR-007): the settings fixture host and the settings fixture JSON are reached only through ./testing.
+    { group: ['**/settings-fixture'], message: 'Shell sources must not import the settings fixture host: it is reached only through the ./testing entry.' },
+    { group: ['**/contracts/studio/**/*.json'], message: 'Shell sources must not import the settings fixture JSON: only the settings fixture host reads it.' },
+    // Mission 029 research R10 (FR-026): the controllable settings host is test and story support, reached only through ./testing.
+    { group: ['**/settings-controllable'], message: 'Shell sources must not import the controllable settings host: it is reached only through the ./testing entry.' },
 ];
 
 const SHELL_LAYERING_MESSAGE = 'shell-layering: core, controller and intents import neither svelte nor the mission-ui runtime';
@@ -97,6 +102,9 @@ export default tseslint.config(
       // The vendored @ocelle/* packages are upstream's built output, pinned byte for byte by vendor/ocelle/VENDOR.json
       // (#8). They are linted upstream; here they are checked by the hygiene gate's vendor-integrity rule instead.
       'vendor/**',
+      // The raw Spec Kit fixture trees are stock generated output, kept as evidence and read by nothing (research R13,
+      // R14); contracts/spec-kit/fixtures/PROVENANCE.md records them.
+      'contracts/spec-kit/fixtures/raw/**',
       // Exception E-05: openapi-typescript emits `unknown & unknown`, which the type rules reject; gate contract C2
       // regenerates and byte-compares this one file, so it is ignored by exact path and nothing else.
       'packages/mission-ui/src/contract/types.generated.ts',
@@ -456,11 +464,13 @@ export default tseslint.config(
   },
   {
     // The import boundary inside the shell (SO-BND-005, CODE-BOUNDARY-003): production sources never reach the fixture
-    // adapter, the binding harness or the fixture JSON of contracts/fixtures. Only the adapter itself, the ./testing entry
-    // and the harness may; the package's tests live outside src/. The `**/fixture` pattern catches the sibling import
-    // './fixture' from inside client/, which `**/client/fixture` does not match.
+    // adapter, the binding harness or the fixture JSON of contracts/fixtures, nor the settings fixture host and the settings
+    // fixture JSON of contracts/studio (mission 030). Only the adapters themselves, the ./testing entry and the harness may;
+    // the package's tests live outside src/. The `**/fixture` pattern catches the sibling import
+    // './fixture' from inside client/, which `**/client/fixture` does not match. The Spec Kit stub (018) is an adapter of
+    // the same kind: it reads the Spec Kit fixtures JSON and is reached only through ./testing.
     files: ['packages/mission-shell/src/**'],
-    ignores: ['**/testing.ts', '**/client/fixture.ts', '**/harness/**'],
+    ignores: ['**/testing.ts', '**/client/fixture.ts', '**/client/settings-fixture.ts', '**/client/spec-kit/stub.ts', '**/harness/**'],
     rules: {
       'no-restricted-imports': [
         'error',

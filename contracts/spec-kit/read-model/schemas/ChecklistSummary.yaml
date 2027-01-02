@@ -1,0 +1,19 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ChecklistSummary
+description: "One checklist of a feature (data-model.md: ChecklistSummary)."
+type: object
+additionalProperties: false
+required:
+  - path
+  - total
+  - checked
+properties:
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: "The checklist file (data-model.md: ChecklistSummary.path)."
+  total:
+    $ref: ./_defs.yaml#/Count
+    description: "All items (data-model.md: ChecklistSummary.total)."
+  checked:
+    $ref: ./_defs.yaml#/Count
+    description: "Checked items (data-model.md: ChecklistSummary.checked)."

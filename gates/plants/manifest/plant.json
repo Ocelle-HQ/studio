@@ -24,14 +24,14 @@
   {
     "gate": "manifest",
     "ciCommand": "pnpm manifest:check",
-    "expectFailPattern": "event 'studio-plant-in-mission-ui' must start with 'sk-'",
+    "expectFailPattern": "event 'rules-plant-in-mission-ui' must start with 'sk-' or 'studio-'",
     "overlays": [
       {
         "target": "packages/mission-ui/src/elements/sk-phase-bar/sk-phase-bar.ts",
         "edits": [
           {
             "find": " * @tagname sk-phase-bar\n",
-            "replace": " * @tagname sk-phase-bar\n *\n * @fires {CustomEvent<null>} studio-plant-in-mission-ui - planted\n"
+            "replace": " * @tagname sk-phase-bar\n *\n * @fires {CustomEvent<null>} rules-plant-in-mission-ui - planted\n"
           }
         ]
       }

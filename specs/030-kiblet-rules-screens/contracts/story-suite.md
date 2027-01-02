@@ -1,6 +1,6 @@
 # Contract: the story flow's suite `studio-rules`
 
-`tooling/speckit/bin/story-test.sh` and `story-suites.mjs` get a fifth suite. Exit codes stay as they are: 0 passed, 1
+`tooling/speckit/bin/story-test.sh` and `story-suites.mjs` get a suite of their own for this package. Exit codes stay as they are: 0 passed, 1
 an assertion failed, 2 no evidence.
 
 | Item | Value |
@@ -9,6 +9,7 @@ an assertion failed, 2 no evidence.
 | Run | as in `node`: each file on its own, with the hook for missing packages |
 | Selected by | `packages/studio-rules/**`, `vendor/ocelle/**`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.nvmrc` |
 | Not selected by | the other shared inputs: root `package.json`, `.npmrc`, `contracts/`, `tooling/speckit/`, `.specify/`, Cargo files |
+| Browser | the runner clears the Playwright variables (specs/032) and gives this suite its browser cache, `STORY_BROWSER_CACHE`, as `PLAYWRIGHT_BROWSERS_PATH` |
 | No browser | the tests fail and say why; they are not skipped |
 | Hand run without the package | left out and named, as for the other suites |
 | Missing relative module on base (FR-018 of specs/014) | the same rule as for `node` |

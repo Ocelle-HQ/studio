@@ -29,8 +29,8 @@ the shell's surface. The full contract is `kitty-specs/mission-shell-01M50D2J/co
 
 | Entry | Contents |
 |---|---|
-| `.` | The port only: `MissionStatusClient` and its types, `CLIENT_OPERATIONS`, `CONNECTION_STATES`, `CHANGE_KINDS`, `READ_OPS`, `toStreamCursorString`. Unchanged. |
-| `./testing` | The in-memory fixture adapter. Unchanged. |
+| `.` | The ports only. `MissionStatusClient` and its types, `CLIENT_OPERATIONS`, `CONNECTION_STATES`, `CHANGE_KINDS`, `READ_OPS`, `toStreamCursorString`; and the Spec Kit port of mission 018 (`src/client/spec-kit/`, its ADR 0001): `SpecKitClient` and its types, `checkEnvelope`, `createSeqTracker`, `specKitConnectionStateAfter`, and the port's lists `SPEC_KIT_CLIENT_OPERATIONS`, `SPEC_KIT_READ_OPS`, `SPEC_KIT_NOT_FOUND_OPS`, `SPEC_KIT_CHANGE_KINDS`, `SPEC_KIT_RESOURCE_TYPES` and `SPEC_KIT_FAILURE_KINDS`. |
+| `./testing` | The in-memory adapters, for tests and stories: `createControllableSettingsHost`, `createFixtureClient`, `createSettingsFixtureHost`, `createSpecKitStub` (the Spec Kit stub over `contracts/fixtures/spec-kit.fixtures.json`, with its change script, failures, held reads and a broken stream) and `settingsFixtures`. |
 | `./shell` | New. `mountShell`, `MissionShell`, `formatRoute`, `parseRoute` and the types `Destination`, `ShellMode`, `ShellHost`, `ShellScheduler`, `ShellCopyOverrides`, `ShellOptions` and `MountedShell` (the handle `mountShell` returns). |
 
 `test/package.test.ts` pins exactly these three entries.

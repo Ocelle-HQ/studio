@@ -1,0 +1,34 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: WorkflowRun
+description: "One recorded workflow run (data-model.md: WorkflowRun)."
+type: object
+additionalProperties: false
+required:
+  - id
+  - workflow
+  - state
+  - steps
+properties:
+  id:
+    $ref: ./_defs.yaml#/Name
+    description: "The run id (data-model.md: WorkflowRun.id)."
+  workflow:
+    $ref: ./_defs.yaml#/Name
+    description: "The workflow name (data-model.md: WorkflowRun.workflow)."
+  state:
+    $ref: ./_defs.yaml#/RunState
+    description: "The run state (data-model.md: WorkflowRun.state)."
+  featureId:
+    $ref: ./_defs.yaml#/FeatureId
+    description: "The feature the run names, if any (data-model.md: WorkflowRun.featureId)."
+  startedAt:
+    $ref: ./_defs.yaml#/DateTime
+    description: "When the run started, where known (data-model.md: WorkflowRun.startedAt)."
+  endedAt:
+    $ref: ./_defs.yaml#/DateTime
+    description: "When the run ended, where known (data-model.md: WorkflowRun.endedAt)."
+  steps:
+    type: array
+    items:
+      $ref: ./WorkflowStep.yaml
+    description: "The steps with their states (data-model.md: WorkflowRun.steps)."

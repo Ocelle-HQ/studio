@@ -1,0 +1,21 @@
+{
+  "name": "result-apply-ok",
+  "document": "result:applyPreferencesPatch",
+  "input": {
+    "issued": {
+      "requestId": "r1"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "outcome": {
+        "ok": true
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": true
+    }
+  }
+}

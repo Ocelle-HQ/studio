@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { findForbidden, QUICKSTART, scan, scannedFiles } from './terminology.mjs';
+import * as terminology from './terminology.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -113,6 +114,49 @@ test('a tree without crates/ scans its packages only (the crates walk is optiona
     writeFileSync(join(root, 'packages', 'p', 'src', 'A.svelte'), '<p>mission</p>\n');
     assert.equal(scannedFiles(root).length, 1);
     assert.deepEqual(scan(root), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// 018 research R18 (C-009 exception, operator-approved option A): Spec Kit's upstream term is allowed only in the exact paths
+// of SPEC_KIT_UPSTREAM_TERM_PATHS; an unlisted sibling or a path sharing only a prefix with an entry is still a finding. The
+// export is read through the namespace import so a missing export fails these cases on assertions, not the file on a link error.
+const R18_PATHS = [
+  'packages/mission-ui/src/contract/spec-kit.types.generated.ts',
+  'packages/mission-shell/src/contract/spec-kit.generated.ts',
+  'packages/mission-shell/src/contract/spec-kit-port.ts',
+  'packages/mission-shell/src/client/spec-kit/',
+  'crates/studio-core/src/spec_kit.rs',
+  'crates/studio-core/tests/spec_kit_wire.rs',
+];
+
+test('SPEC_KIT_UPSTREAM_TERM_PATHS lists exactly the six R18 entries, in order (widening it is a reviewed change)', () => {
+  assert.deepEqual(terminology.SPEC_KIT_UPSTREAM_TERM_PATHS, R18_PATHS);
+});
+
+test('R18: the word at each listed path gives no finding; unlisted siblings and prefix-only paths still do', () => {
+  const root = mkdtempSync(join(tmpdir(), 'sk-terminology-'));
+  const word = ['fea', 'ture'].join('');
+  const write = (rel) => {
+    mkdirSync(join(root, dirname(rel)), { recursive: true });
+    writeFileSync(join(root, rel), `// the ${word} directory\n`);
+  };
+  try {
+    const allowed = R18_PATHS.map((p) => (p.endsWith('/') ? `${p}index.ts` : p));
+    allowed.push('packages/mission-shell/src/client/spec-kit/nested/reader.ts');
+    const flagged = [
+      'packages/mission-shell/src/contract/other.ts',
+      'packages/mission-shell/src/client/other.ts',
+      'crates/studio-core/src/other.rs',
+      'packages/mission-shell/src/client/spec-kit-extra.ts',
+    ];
+    for (const rel of [...allowed, ...flagged]) write(rel);
+    // positive control: every planted file is scanned, so a missing finding is the exception and not a skipped file
+    const scanned = scannedFiles(root).map((f) => f.slice(root.length + 1).split(sep).join('/')).sort();
+    assert.deepEqual(scanned, [...allowed, ...flagged].sort());
+    const found = scan(root).map((f) => f.file.split(sep).join('/')).sort();
+    assert.deepEqual(found, [...flagged].sort());
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

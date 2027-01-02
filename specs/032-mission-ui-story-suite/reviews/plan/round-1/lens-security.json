@@ -1,0 +1,56 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:c177535430caf87653ee0178c84f06baa0d925a84cbac622b2070c91c1da10a5",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 2,
+      "title": "The variables cleared before browser runs leave out Playwright's PW_*/PWTEST_* family, DEBUG_FILE and the loader variables, so caller state still reaches the browser",
+      "evidence": [
+        "plan.md:147 D5: \"`story-test.sh` unsets `PLAYWRIGHT_*` (except as D1 sets them), `VITEST_*`, `VITE_*`, `BROWSER`, `DEBUG`, `CI`-style headed switches, and `PWDEBUG`\"; data-model.md:12-13 \"Cleared before any suite: `PLAYWRIGHT_*` ..., `VITEST_*`, `VITE_*`, `PWDEBUG`, `BROWSER`, `DEBUG`\" (the two lists also differ: data-model has no `CI`-style entry, and plan's \"`CI`-style headed switches\" names no variable)",
+        "spec.md FR-010: \"The flow MUST clear caller browser and vitest variables from worktree runs (spec 014 FR-009) except the one cache-location variable\"",
+        "probe: grep -rhoE \"\\bPW(TEST)?_[A-Z_]+\" in node_modules/.pnpm/playwright-core@1.62.1/node_modules/playwright-core/lib finds, among others, PW_CHROMIUM_ATTACH_TO_OTHER, PW_INSTRUMENT_MODULES, PW_TEST_SCREENSHOT_NO_FONTS_READY, PWTEST_CLI_EXECUTABLE_PATH, PWTEST_PROFILE_DIR; coreBundle.js:7917-7922 opens process.env.DEBUG_FILE for writing; coreBundle.js:31881-31893 passes the caller's LD_LIBRARY_PATH on to the browser process; @vitest/browser-playwright dist reads process.env.VITEST_PW_DEBUG (covered by VITEST_*) and process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS (not covered)",
+        "tooling/speckit/extensions/story/scripts/common.sh:286-291: the worktree run inherits the caller's whole environment except a deny-list (STORY_TEST_*, STORY_MISSING_LOG, STORY_MODULE_LOG, NODE_OPTIONS, NODE_PATH), so whatever story-test.sh leaves set reaches vitest and Chromium"
+      ],
+      "claim": "The flow uses a deny-list, so FR-010 holds only as far as the list goes. The planned list leaves out variables that playwright-core 1.62.1 and the vitest provider read and that change how the browser behaves or where it writes: PW_* and PWTEST_* (instrumentation, process attach, screenshot font wait, profile directory), DEBUG_FILE (writes a protocol log to any path the caller names, possibly inside the worktree or a committed directory), and LD_PRELOAD/LD_LIBRARY_PATH, which go on into the Chromium process. Evidence from a red commit or tdd-check then depends on the caller's shell. The plan and the data model also give different lists, and \"`CI`-style headed switches\" cannot be tested.",
+      "remedies": [
+        "In D5 and data-model.md \"Runner environment\", give one exact list: every variable whose name starts with PLAYWRIGHT_, PW_ or PWTEST_ (covers PWDEBUG and PWDEBUGIMPL), plus VITEST_*, VITE_*, BROWSER, DEBUG, DEBUG_FILE, LD_PRELOAD and LD_LIBRARY_PATH, all cleared by prefix with compgen -e as common.sh already does; drop the vague \"`CI`-style\" entry or name its variables. Extend SC-003's \"caller browser variables cleared\" test to set one variable of each prefix plus DEBUG_FILE and LD_PRELOAD and assert that none reaches the vitest or launch-check process."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 2,
+      "title": "The cache location stays out of committed logs only by convention: the flow's redactor does not cover the container's cache directory, and plan D1's \"paths redacted\" names no mechanism",
+      "evidence": [
+        "plan.md:79 \"The runner logs the variable it used, never the expanded path.\"; plan.md:92-93 launch check failure: \"2 with cause `launch-failed` and the first error line, paths redacted\"",
+        "spec.md FR-004 \"MUST NOT be written as an absolute path into any committed file\"; SC-005 \"`grep` of the committed tree finds no absolute browser-cache path\"",
+        "tooling/speckit/bin/redact-sandbox-paths.sh:29-38 rewrites only the repository root, a directory under the system temp root, and user home directories",
+        "probe: printf 'Executable doesn'\\''t exist at %s/chromium_headless_shell-1234/...' \"$PLAYWRIGHT_BROWSERS_PATH\" | tooling/speckit/bin/redact-sandbox-paths.sh prints the cache path unchanged (/opt/pw-browsers/...), and node -e \"fs.readdirSync('/opt/pw-browsers-missing')\" gives \"ENOENT: no such file or directory, scandir '/opt/pw-browsers-missing'\", which the redactor also leaves unchanged",
+        "plan.md:562 Measured: the no-browser vitest run prints \"browserType.launch: Executable doesn't exist at …/chromium_headless_shell-1234/…\", the PLAYWRIGHT_BROWSERS_PATH value; the plan removed it by hand",
+        "git ls-files 'specs/*/reviews/phase-*/check-*.log' lists committed run logs (for example specs/001-stack-specialist-implementers/reviews/phase-1/check-head.log); common.sh story_run_tests_at sends the whole run output only through that redactor"
+      ],
+      "claim": "STORY_BROWSER_CACHE may name any directory. In the cloud containers it is the default /opt/pw-browsers, which the redactor does not match. Several things the plan adds can print it: story-browser.mjs's cache scan (Node fs errors carry the path), Playwright launch errors and \"Browser logs\", and the measurement and base-run evidence written by hand under reviews/ (FR-006, FR-013). Only \"logs the variable it used\" and an unspecified \"paths redacted\" stand between those messages and committed check-*.log files. No planned test uses a cache outside /tmp and home, so SC-005 and FR-004 could be broken without any test failing.",
+      "remedies": [
+        "In D1, make story-browser.mjs and the runner's mapper replace every occurrence of the cache location's value and its realpath with the literal `$STORY_BROWSER_CACHE`, and the per-run directory with `<browser-dir>`, in every line they print or record (cause, first error line, unhandled messages in STORY_TEST_RESULT), before the flow's redactor runs. Add an SC-003 case with a cache under a directory that is neither /tmp nor a home (for example a fixture directory given by an absolute path outside both) for no-browser, an unreadable cache and launch-failed, asserting that neither the log nor the result file contains that path. Require the FR-006 and FR-013 evidence to pass through the same substitution before it is committed."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 2,
+      "title": "The new flow variables STORY_TEST_BROWSER and STORY_TEST_BROWSER_SKIPPED are never checked, though they decide which evidence-bearing tools run",
+      "evidence": [
+        "plan.md:126-128 D3: \"`tdd-check.sh` and `red.sh` pass `STORY_TEST_BROWSER` (comma-separated ... entries) and `STORY_TEST_BROWSER_SKIPPED` (newline `package<TAB>reason`)\"; contracts/story-suites.md:39-41 define only the format; plan.md:111 \"Hand runs (no `STORY_TEST_REQUIRED`) run every browser tool whose root is present.\"",
+        "tooling/speckit/bin/story-test.sh:96-102: every suite name in STORY_TEST_REQUIRED/SUITES/ONLY is checked against KNOWN and an unknown one is `unusable` (2); story-test.sh:103-107: STORY_TEST_NODE_FILES is refused together with any flow variable listed by name (STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY, STORY_TEST_OVERLAY)",
+        "spec.md SC-007: \"No path yields 0 or 1 for a browser project that did not run or a browser that did not start.\""
+      ],
+      "claim": "These variables decide whether mission-ui unit/perf and mission-shell unit run in a run that counts for merging, yet the design does not say what happens when they are malformed or contradict STORY_TEST_REQUIRED. Unchecked cases: an unknown `<suite>:<tool>`; `mission-ui` in STORY_TEST_REQUIRED with no or only some mission-ui entries in STORY_TEST_BROWSER (the suite would run zero tools, or `unit` without `perf`); a browser entry whose suite is not required; a mission-shell `unit` left out of both STORY_TEST_BROWSER and STORY_TEST_BROWSER_SKIPPED, which skips it without the FR-012 log line. The runner treats the existing flow variables strictly (KNOWN check, the test-only exclusion list), so leaving the new ones out lets a selection or wiring fault in red.sh or tdd-check.sh turn into a silent skip or a 0 with no tool run. That is the outcome SC-007 and constitution VIII forbid, and the planned tests do not cover it.",
+      "remedies": [
+        "In D3 and contracts/story-suites.md, specify runner checks, each `unusable` (2) with a named cause: every STORY_TEST_BROWSER entry is a known `<suite>:<tool>`; a required `mission-ui` needs both `mission-ui:unit` and `mission-ui:perf`; a browser entry needs its suite in STORY_TEST_REQUIRED; in a flow run (STORY_TEST_REQUIRED set), every browser package whose suite is required appears either in STORY_TEST_BROWSER or in STORY_TEST_BROWSER_SKIPPED with a known reason (`source-only` or `shared input only`). Add STORY_TEST_BROWSER and STORY_TEST_BROWSER_SKIPPED to story-test.sh's STORY_TEST_NODE_FILES exclusion list in place of the removed STORY_TEST_SVELTE_ONLY. Add an SC-003 case for each check."
+      ]
+    }
+  ]
+}

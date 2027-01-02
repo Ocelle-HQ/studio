@@ -1,0 +1,83 @@
+op: listFeatures
+params: {}
+document:
+  schemaVersion: "0.1"
+  features:
+    - id: 001-log-rotation
+      title:
+        state: known
+        value: "Feature Specification: Nightly Log Rotation"
+      path: specs/001-log-rotation
+      stage:
+        state: known
+        value: implementing
+        evidence:
+          - kind: document-present
+            document: spec
+            path: specs/001-log-rotation/spec.md
+          - kind: document-present
+            document: plan
+            path: specs/001-log-rotation/plan.md
+          - kind: document-present
+            document: tasks
+            path: specs/001-log-rotation/tasks.md
+          - kind: task-count
+            path: specs/001-log-rotation/tasks.md
+            total: 13
+            checked: 3
+            unknownLines: 0
+          - kind: checklist-state
+            path: specs/001-log-rotation/checklists/requirements.md
+            total: 16
+            checked: 16
+      documentCount: 7
+      taskCount:
+        total: 13
+        checked: 3
+    - id: 002-backup-report
+      title:
+        state: known
+        value: "Feature Specification: Weekly Backup Failure Report"
+      path: specs/002-backup-report
+      stage:
+        state: known
+        value: implementing
+        evidence:
+          - kind: document-present
+            document: spec
+            path: specs/002-backup-report/spec.md
+          - kind: document-present
+            document: plan
+            path: specs/002-backup-report/plan.md
+          - kind: document-present
+            document: tasks
+            path: specs/002-backup-report/tasks.md
+          - kind: task-count
+            path: specs/002-backup-report/tasks.md
+            total: 12
+            checked: 1
+            unknownLines: 0
+          - kind: checklist-state
+            path: specs/002-backup-report/checklists/requirements.md
+            total: 16
+            checked: 16
+      documentCount: 7
+      taskCount:
+        total: 12
+        checked: 1
+    - id: 003-pantry-stock
+      title:
+        state: known
+        value: "Feature Specification: [FEATURE NAME]"
+      path: specs/003-pantry-stock
+      stage:
+        state: known
+        value: specified
+        evidence:
+          - kind: document-present
+            document: spec
+            path: specs/003-pantry-stock/spec.md
+      documentCount: 1
+      taskCount:
+        total: 0
+        checked: 0

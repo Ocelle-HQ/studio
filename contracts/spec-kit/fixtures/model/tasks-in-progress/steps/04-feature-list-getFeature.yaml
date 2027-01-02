@@ -1,0 +1,27 @@
+op: getFeature
+params:
+  featureId: 003-pantry-stock
+document:
+  schemaVersion: "0.1"
+  id: 003-pantry-stock
+  title:
+    state: known
+    value: "Feature Specification: [FEATURE NAME]"
+  path: specs/003-pantry-stock
+  stage:
+    state: known
+    value: specified
+    evidence:
+      - kind: document-present
+        document: spec
+        path: specs/003-pantry-stock/spec.md
+  documentCount: 1
+  taskCount:
+    total: 0
+    checked: 0
+  documents:
+    - kind: spec
+      path: specs/003-pantry-stock/spec.md
+      size: 4556
+  unknown: []
+  checklists: []

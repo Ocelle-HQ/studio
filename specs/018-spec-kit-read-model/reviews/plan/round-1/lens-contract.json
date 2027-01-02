@@ -1,0 +1,159 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "contract",
+  "input_digest": "sha256:32801045cdf45301fbc56c9ced98e2095c75076b1845fde82f1622c9298ae3af",
+  "findings": [
+    {
+      "id": "PLAN-CONTRACT-1-001",
+      "severity": 4,
+      "title": "Project.constitution uses a boolean discriminator that serde, ajv and openapi-typescript all reject or mistype",
+      "evidence": [
+        "data-model.md:24 `constitution` | `{ present: true, path: RelPath }` | `{ present: false }` | discriminator `present` (boolean const)",
+        "research.md:153 'A discriminated union becomes an enum with `#[serde(tag = \"<prop>\")]`'; spec.md FR-005 'constructs that the Rust structs of FR-005a can express without custom code: every union has an explicit discriminator field'",
+        "Probe (scratch crate, serde 1.0.228, serde_json 1.0.149): `#[serde(tag = \"present\")] enum { #[serde(rename = \"true\")] Yes { path }, #[serde(rename = \"false\")] No {} }`; deserializing {\"present\":true,\"path\":\"x\"} gives Err(\"invalid type: boolean `true`, expected variant identifier\"), and serializing gives {\"present\":\"true\",\"path\":\"x\"}: a string, not the boolean the schema requires",
+        "Probe (repository openapi-typescript 7.13.0) on a 3.1 document with this oneOf plus `discriminator: { propertyName: present }`: the generated types are `present: \"true\"` and `present: \"false\"` (\"discriminator enum property added by openapi-typescript\", @enum {string}), so the generated TypeScript type disagrees with the schema's boolean const",
+        "Probe (repository ajv 8.20.0, Ajv2020 with `discriminator: true`): compile error 'discriminator: \"present\" values must be unique strings'",
+        "research.md:139-140 rust-safe only requires 'a discriminator whose property is required and const in each branch', so the check of FR-005 passes this construct"
+      ],
+      "claim": "OpenAPI discriminators, ajv's discriminator keyword, openapi-typescript and serde's internally tagged enums all take string tag values. A boolean-const discriminator makes the generated TS type wrong (`\"true\"` for `true`), so a consumer that narrows on `present === true` fails to type-check or narrows wrongly. On the Rust side it needs custom (de)serialization, which breaks FR-005. The rust-safe check that FR-005 says must catch this lets it through. Schema, TS types and Rust structs would disagree from the first commit.",
+      "remedies": [
+        "Change `constitution` to a string discriminator, for example `{ state: 'present', path: RelPath } | { state: 'absent' }`, in line with KnownString/UnknownValue, and extend the rust-safe rule in R9 so a discriminator's property must be `type: string` with a string `const` in every branch. Add a rust-safe test with a boolean-const discriminator that must fail."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-002",
+      "severity": 3,
+      "title": "Version policy calls additions non-breaking, but every consumer is closed and schemaVersion does not change for them",
+      "evidence": [
+        "research.md:33-34 'Non-breaking means adding an optional field, an operation, an enum value, or a change-event resource type. Consumers must treat an enum value they do not know as the unknown form where the schema offers one.'",
+        "research.md:146 'Every object has `additionalProperties: false`'; research.md:151 '`#[serde(deny_unknown_fields, rename_all = \"camelCase\")]`'; data-model.md:21 kind 'enum `spec-kit` ... Open for future values (non-breaking)'",
+        "research.md:28 and 35-37: schemaVersion is major.minor only, '0.1'. While the major is 0 only a breaking change raises the minor, so a non-breaking addition leaves schemaVersion unchanged.",
+        "Probe (scratch crate, serde 1.0.228): a `deny_unknown_fields` struct given {\"n\":1,\"extra\":2} returns Err(\"unknown field `extra`, expected `n`\")"
+      ],
+      "claim": "Suppose a provider built against 0.1 plus an added optional field, enum value or ResourceRef type sends a document that still says schemaVersion '0.1'. Every consumer built before the addition rejects it. ajv fails on additionalProperties:false or the closed enum. serde fails on deny_unknown_fields or the unknown tag. The port can only report this as `malformed`, never as `unsupported-version`. Nothing in the generated validator or the serde mapping implements 'treat an unknown enum value as the unknown form'. FR-006 requires the schema to state what is breaking and how a consumer reacts. As written, the stated rule is false for the contract's own consumers, and 019 and the screens would fail at run time on changes the CHANGELOG calls compatible.",
+      "remedies": [
+        "Declare every schema change in the 0.x series breaking: any change raises the minor in schemaVersion, so the consumer's major.minor comparison returns `unsupported-version`. Keep the strict closed schema, and state in R2 and the README that the additive rules apply only from 1.0, when additions also need open enums and tolerant objects.",
+        "Keep additions non-breaking, but make consumers tolerant to match: drop `additionalProperties: false` and `deny_unknown_fields` for response objects, give every open enum an explicit catch-all branch the generated types and serde (`#[serde(other)]` on a unit variant) can express, and add an example that carries an unknown field and value and must validate."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-003",
+      "severity": 3,
+      "title": "Hand-written FIELDS constants cannot catch a Rust-only optional field, so SC-007's 'one side only' is not enforced",
+      "evidence": [
+        "research.md:155-157 'Each struct exposes `const FIELDS: &[&str]`, and the Rust wire test compares it with the component schema's `properties` keys.'",
+        "research.md:153 'An optional field becomes `Option<T>` with `skip_serializing_if = \"Option::is_none\"`'",
+        "spec.md FR-005a 'MUST fail when either side has a field the other lacks'; SC-007 'a field added to one side only is caught'",
+        "Nothing in plan.md, research.md or quickstart.md ties FIELDS to the struct definition: plan.md phase 2 'the serialization-only structs and the `FIELDS` constants'"
+      ],
+      "claim": "Add an `Option<T>` field to a Rust struct and leave FIELDS alone. Round-trip still passes, because no fixture carries the field and skip_serializing_if leaves it out on the way back. The FIELDS comparison also passes, because FIELDS is a separate hand-maintained list. So the field exists on the Rust side only and nothing fails. The check proves that FIELDS agrees with the schema, not that the struct does.",
+      "remedies": [
+        "Derive the field list from the struct itself in the wire test, with no new crate: implement a small capturing `serde::Deserializer` whose `deserialize_struct` records the `fields: &'static [&'static str]` that serde-derive passes, and for tagged enums the per-variant fields through `deserialize_enum`/`deserialize_any`. Compare that with the schema `properties`. Add a test-only plant of an extra `Option` field that must fail."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-004",
+      "severity": 3,
+      "title": "The Rust wire test reads the multi-file YAML sources, not a generated JSON both sides share",
+      "evidence": [
+        "research.md:156-157 'It reads Studio's own `openapi.yaml` with the crate's existing `yaml_serde`'; plan.md:125 `schemas/*.yaml  # component schemas`, so `openapi.yaml` holds `$ref`s to other files, not the `properties` the FIELDS comparison needs",
+        "plan.md:126 and 133: examples and model fixtures are `*.yaml`; plan.md:134 generates only `contracts/fixtures/spec-kit.{examples,routes,changes}.json`, with no bundled `spec-kit.openapi.json` and no JSON form of the model fixtures",
+        "crates/kitty-core/src/contract.rs:10-11 'Known limit (R-04). A served YAML 1.1 document with quirks that `yaml_serde` reads differently from the bundle (for example `0o17` or `.inf`) surfaces as a mismatch.' The TS side parses with `yaml` 2.9.1 (plan.md Technical Context)",
+        "Existing practice: crates/kitty-core/tests/common/mod.rs:56-64 and src/contract.rs:37 read the committed `contracts/fixtures/mission-status.*.json` and the bundled `mission-status.openapi.json`, not YAML sources"
+      ],
+      "claim": "The contract lens requires both sides to be tested against the same fixtures. Under this plan, ajv validates whatever the JS `yaml` parser returns, while the Rust test round-trips whatever `yaml_serde` returns from the same file. The crate documents that these can differ. A YAML-level quirk could then pass on one side and mean something else on the other. The FIELDS comparison also needs cross-file `$ref` resolution in Rust (custom code) or it will see no properties. The precedent in this repository is a committed, byte-checked JSON bundle that both runtimes read.",
+      "remedies": [
+        "Have generate.mjs also emit a bundled, dereferenced `contracts/fixtures/spec-kit.openapi.json` and a `contracts/fixtures/spec-kit.fixtures.json` (model fixtures keyed by situation and file), both byte-checked by check.mjs. Make the Rust wire test and the FIELDS comparison read only these JSON files with serde_json, and record this in R8, R9 and plan.md's generated-files line."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-005",
+      "severity": 3,
+      "title": "The stub selects fixture situations, but no generated JSON carries the model fixtures, and the default situation is undefined",
+      "evidence": [
+        "contracts/client-port.md:59 'The stub reads `contracts/fixtures/spec-kit.examples.json` and `spec-kit.changes.json` by JSON import'; client-port.md:64 '`fixture`: a situation name; the default is `feature-mixed`'",
+        "client-port.md:97 test 'every read validates against its schema, over every fixture situation'; spec.md FR-012 'A stub adapter MUST serve every resource of the model from contract-shaped JSON fixtures'",
+        "plan.md:133-134: model fixtures are `fixtures/model/<situation>/*.yaml`, and the generated set is only `spec-kit.{examples,routes,changes}.json`. No artifact names the six situations, and `feature-mixed` appears nowhere else (grep over the feature directory)"
+      ],
+      "claim": "The stub cannot import YAML without I/O or a loader (constitution I, FR-013). The only JSON it is told to import holds the schema examples, not the six fixture situations. So the stub cannot serve the fixtures FR-012 names, and the 'over every fixture situation' test has no data source. The situation names, which form the stub's public option surface, are not part of any contract.",
+      "remedies": [
+        "Add the generated `contracts/fixtures/spec-kit.fixtures.json` (see PLAN-CONTRACT-1-004) and make it the stub's import. Name the six situations in data-model.md or client-port.md (one per US3 scenario 5 bullet) and derive the `fixture` option's type from that list. Pick the default from the list."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-006",
+      "severity": 2,
+      "title": "changes.yaml is to be validated as ChangeEvent yet also carry the replacement documents",
+      "evidence": [
+        "contracts/client-port.md:85 'The sequence is hand-authored and validated against `ChangeEvent`'",
+        "contracts/client-port.md:80-81 'After `advance()`, a read returns the state the change describes. The script lists, for each step, the fixture document that replaces the current one.'",
+        "data-model.md: ChangeEvent branches are `{ kind, seq, resource }` and `{ kind, seq, reason }`, and research.md:146 says 'Every object has `additionalProperties: false`'"
+      ],
+      "claim": "A ChangeEvent with additionalProperties:false cannot also name a replacement fixture document. The artifact is either not a sequence of ChangeEvents or it cannot drive US2 scenario 2's 'reads reflect each change'. The envelope that 019 and the stub share is unspecified. (Mission-status uses an `items[]` envelope with `event`, `data` and `delayMs`.)",
+      "remedies": [
+        "Define a `ChangeScript` envelope in data-model.md: items of `{ event: ChangeEvent, replaces?: [{ resource: ResourceRef, fixture: <situation>/<file> }] }`. Validate `event` against ChangeEvent and the fixture references against the fixtures JSON, and keep the envelope out of the OpenAPI components so it is not a wire type."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-007",
+      "severity": 2,
+      "title": "The ADR says Result is imported from port.ts, but SpecKitResult and SpecKitChange are hand-written copies",
+      "evidence": [
+        "adr/0001-spec-kit-client-port.md:66-67 'their shared conventions (`Result`, `ConnectionState`) are imported from the existing `port.ts`, not copied. So the conventions can't drift'",
+        "packages/mission-shell/src/client/port.ts:47-50 `export type Result<Op extends ReadOp>` is bound to the nine Mission Status ReadOps, with unavailable 'service-missing' | 'contract-mismatch' | 'transport'",
+        "contracts/client-port.md:12-21: a new `SpecKitResult` with unavailable 'service-missing' | 'transport' | 'malformed' | 'unsupported-version' (no 'contract-mismatch'), and `SpecKitChange` written out by hand as `{ kind: 'changed'; seq: number; resource: ResourceRef }` rather than taken from the generated ChangeEvent",
+        "port.ts:55-60 ConnectionState includes 'degraded: contract-mismatch', which SpecKitResult no longer has a matching read failure for"
+      ],
+      "claim": "Result cannot be imported for Spec Kit ops, so the ADR's 'can't drift' consequence is false. The port's change union duplicates the schema by hand. The coverage test compares only `kind` values (client-port.md:48), so a field added to a ChangeEvent branch drifts from SpecKitChange with nothing failing. How the 'degraded: contract-mismatch' connection state relates to the new 'unsupported-version' read failure is also unstated.",
+      "remedies": [
+        "Correct the ADR to say what is shared and what is new. Define SpecKitChange as `components['schemas']['ChangeEvent'] | { kind: 'failed'; reason: ... }` from the generated types, so field drift is a type error. State in client-port.md which ConnectionState an adapter enters on unsupported-version and on malformed data."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-008",
+      "severity": 2,
+      "title": "Rust range checking for integers is promised, but needs the custom code FR-005 excludes",
+      "evidence": [
+        "research.md:77-78 'In Rust it is a `u64` that is checked against that range'; research.md:154 'An integer becomes `u32` or `u64`, as its range needs'",
+        "spec.md FR-005 'constructs that the Rust structs of FR-005a can express without custom code ... every integer has a stated range'",
+        "Probe (scratch crate, serde 1.0.228): a `u32` field deserializes {\"n\":4000000} as Ok, although `Count` is 0..1000000 (data-model.md:9)"
+      ],
+      "claim": "Plain serde integer types do not enforce the schema's minimum and maximum. So the Rust structs accept, and the future reader built on them (019) can emit, documents that ajv rejects (`seq` 0, `seq` above 2^53−1, counts above 1000000). R5 claims a range check exists, but no mechanism is named. Any mechanism would be custom deserialization, which FR-005 rules out.",
+      "remedies": [
+        "State the boundary explicitly: the Rust structs check shape only, and ranges are enforced by schema validation of fixtures (gate) and, in 019, by a named validation step before serving. Remove 'checked against that range' from R5, or name the newtype with a validating `TryFrom` (via `#[serde(try_from)]`) and record it as an allowed construct in FR-005's list."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-009",
+      "severity": 2,
+      "title": "getTasks returns the same 404 body for an unknown feature and for a feature with no tasks document",
+      "evidence": [
+        "data-model.md:87-88 'getTasks(featureId) returns ... or 404 when the feature has no tasks document'; data-model.md:53 getFeature 'answers 404 `not-found` for an unknown id'",
+        "data-model.md:145-146 the only 404 body is `{ type: 'not-found', title: string, resource: ResourceRef }`, and for getTasks both cases naturally carry `{ type: 'tasks', featureId }`",
+        "spec.md Edge cases 'Provider failures ... so a screen can show its error state'; US3 scenario 5 'a feature with only a spec' is a normal fixture situation"
+      ],
+      "claim": "A consumer cannot tell 'this feature was deleted' (re-read the list, show an error) from 'this feature has not reached /speckit.tasks' (a normal, empty state) without a second request. A spec-only feature, one of the required situations, would surface as a refusal on the tasks screen. The contract leaves 019 to pick the ResourceRef, so two readers could answer the same request differently.",
+      "remedies": [
+        "Make 'no tasks document' a success, `{ schemaVersion, state: 'absent' }` against `{ state: 'present', path, groups, unknown }`, discriminated on a string, and keep 404 for an unknown feature only, with `resource: { type: 'feature', featureId }`.",
+        "Keep both as 404 but require the body's `resource` to name the missing thing (`{ type: 'feature' }` for an unknown feature, `{ type: 'tasks' }` for a missing document), and add an example of each that the gate validates."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-010",
+      "severity": 1,
+      "title": "No check ties the same feature's figures together across listFeatures, getFeature and getTasks",
+      "evidence": [
+        "data-model.md:42 FeatureSummary `taskCount: { total, checked }` and stage evidence `task-count` with `total`, `checked`, `unknownLines` (stage-derivation.md table row `task-count`)",
+        "stage-derivation.md:37 'The stage equals the first matching row, computed from the feature's own evidence list': the derivation check looks only within one evidence list",
+        "Precedent: scripts/contract/check.mjs:394-417 runs 'coherence' hooks across mission-status documents"
+      ],
+      "claim": "A fixture situation can carry a feature whose listFeatures summary says 3/10 tasks, whose task-count evidence says 5/10 and whose getTasks groups hold 7 checked lines, and every gate passes. The stub then serves screens contradictory data, and 019 has no normative statement that these must agree.",
+      "remedies": [
+        "Add a coherence rule to the derivation check, applied per situation: the summary's `taskCount` equals the `task-count` evidence and the checked/total counted over getTasks groups, the summary and detail stage are equal, and `documentCount` equals the length of `documents`. State it as an invariant in stage-derivation.md."
+      ]
+    }
+  ]
+}

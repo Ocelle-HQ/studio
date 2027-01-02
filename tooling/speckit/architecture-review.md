@@ -51,8 +51,8 @@ change the contract to make the finding go away.
 
 | Unit | Boundary rule | Governing source |
 |---|---|---|
-| `crates/` (`studio-core`, `studio-stub`) | The Rust core. Dependencies point from the hosts to the core, never from the core to a host. I/O lives only in adapters. | Constitution II, III |
-| `apps/desktop` (Tauri) and `apps/dashboard` (server) | The hosts: the only place for fetching, routing and refresh. Loopback binding, their own Host and Origin checks, no credentials in a webview, no network from the desktop webview. Read Spec Kitty only through published contracts and documented `--json` verbs. | Constitution II |
+| `crates/` (`studio-core`, `studio-stub`) | The Rust core. Dependencies point from the hosts to the core, never from the core to a host. I/O lives only in adapters. In the Studio app, only the Kiblet adapter in `studio-core` talks to Kiblet; the dashboard does not use it. | Constitution II, III; `specs/029-constitution-kiblet-boundary/spec.md` |
+| `apps/desktop` (Tauri) and `apps/dashboard` (server) | The hosts: the only place for fetching, routing and refresh. Loopback binding, their own Host and Origin checks, no credentials in a webview, no network from the desktop webview. Read Spec Kitty only through published contracts and documented `--json` verbs. The Kiblet password is typed only in a desktop-host window without a webview; the dashboard does not use the Kiblet adapter. | Constitution II; `specs/029-constitution-kiblet-boundary/spec.md` |
 | `apps/storybook` | Stories and visual baselines for the screens; no host logic. | Constitution I, IV |
 | `packages/mission-ui` | Lit screens and pattern elements: data in through properties, intents out as events, no I/O. | Constitution I |
 | `packages/studio-rules` | The Lit screens for Kiblet's rules, in a package of their own: data in through properties, intents out as `studio-*` events, no I/O. | Constitution I |

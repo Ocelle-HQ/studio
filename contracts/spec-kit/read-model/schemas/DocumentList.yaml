@@ -1,0 +1,17 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: DocumentList
+description: The answer of listDocuments, equal to the feature's FeatureDetail.documents (data-model.md § Documents).
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - documents
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  documents:
+    type: array
+    items:
+      $ref: ./DocumentRef.yaml
+    description: The documents.
