@@ -674,7 +674,7 @@ test('moduleRed (FR-017): a relative-module miss and a workspace-deep miss in th
 const WS_LIB = '{\n  "name": "@fx/lib",\n  "version": "0.0.0",\n  "type": "module"\n}\n';
 // pnpm-workspace.yaml is a shared input, so the phase selects every non-browser suite: the recorded runs give each of
 // the others 0.
-const wsWithOthers = (result) => ({ suites: { ...result.suites, contract: { exit: 0, files: {} }, cargo: { exit: 0 }, 'mission-shell': { exit: 0, tools: {} } } });
+const wsWithOthers = (result) => ({ suites: { ...result.suites, contract: { exit: 0, files: {} }, cargo: { exit: 0 }, 'mission-shell': { exit: 0, tools: {} }, 'studio-rules': { exit: 0, files: {} } } });
 const WS_PHASE = {
   test: WS.node.file,
   testText: "import { test } from 'node:test';\nimport { value } from '@fx/lib/src/value.mjs';\ntest('v', () => { value(); });\n",
