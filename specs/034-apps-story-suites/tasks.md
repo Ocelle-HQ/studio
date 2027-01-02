@@ -82,13 +82,22 @@ the mission-shell result entries for every existing fixture are byte-equal befor
 
 ### Precondition
 
-- [ ] T001 Before `base.sh 1`: confirm with the orchestrator that mission 032 (PR #208) is on `origin/main` and that
-  the orchestrator confirmed merging `origin/main` into this branch; merge it (`git merge --no-edit origin/main`,
-  never a rebase). Confirm `story-suites.mjs` `SUITES` lists `mission-ui` and `BROWSER_SUITES` exists, and record
-  032's selection keys and skip variable (`STORY_TEST_BROWSER_SKIPPED` or what landed) in
-  `specs/034-apps-story-suites/reviews/phase-1/notes.md`; T010, T012, T021 and T022 align `shared_only` with them (plan D2). If
-  032 landed a different shape than the plan assumes for `SUITES`, the runner's `KNOWN` list or the skip variable,
-  stop and report to the orchestrator.
+- [ ] T001 Before `base.sh 1`: the merge of `origin/main` with mission 032 (PR #208, 748b21d3) is done: merge commit
+  5d16b0ce (parents df527f9e and 191b6a26), covered by the `main-merge` accept row of `approvals.md` (HEAD 5d16b0ce,
+  note G3). Do not merge again; any further merge of `main` into this branch goes through its own gate row before it
+  is made. Check on the branch HEAD that `git merge-base --is-ancestor 191b6a26 HEAD` exits 0, that
+  `tooling/speckit/bin/story-suites.mjs` `SUITES` lists `mission-ui` and `BROWSER_SUITES` exists, and that the
+  runner's `KNOWN` list (`tooling/speckit/bin/story-test.sh`) lists `mission-ui`. Record in
+  `specs/034-apps-story-suites/reviews/phase-1/notes.md` 032's selection keys and its skip variable
+  `STORY_TEST_BROWSER_SKIPPED` (newline-separated `<package><TAB><reason>` lines, package `mission-ui` or
+  `mission-shell`, reason `source-only` or `shared input only`; for a required `mission-ui` it names, no tool runs
+  and the suite is 2: `story-test.sh` L155, L270-286 at 5d16b0ce), for the record only. Plan D2's one-mechanism
+  condition is not met on `main`: that variable differs from 034's `STORY_TEST_SHARED_ONLY` in unit (package and
+  reason lines versus suite names), in condition (always versus only when the package manifest is absent) and in
+  outcome (no tool and 2 versus a neutral `{"not_run":"package absent"}` record). So `STORY_TEST_SHARED_ONLY` stays as
+  data-model.md "Runner environment" defines it, and `STORY_TEST_BROWSER_SKIPPED` keeps its regex, line format and
+  meaning unchanged (T010, T012, T021 and T022 do not touch it). If any check above fails, stop and report to the
+  orchestrator.
 
 ### Tests (red commit)
 
@@ -149,7 +158,8 @@ output of any range equals today's plus `"shared_only":[]` and empty `leg_inputs
   mentions it (not an input). `leg_inputs` is the same whatever `legs.json` says.
 - [ ] T010 [P] [US1] Pin `shared_only` and `workspaceMember`: with `PACKAGE_SUITES` set to a test value, a shared
   input alone lists the package suite; an owned path removes it; `workspaceMember` against `pnpm-workspace.yaml`
-  globs with and without a `!` negation (plan D2).
+  globs with and without a `!` negation (plan D2). `shared_only` is its own key, separate from 032's browser skip
+  selection (T001): a browser-project skip never enters `shared_only`, and the browser keys' output is unchanged.
 - [ ] T011 [US4] Pin the invariants: `LEG_SUITES` never in `suites`; `shared_only ⊆ suites ∩ PACKAGE_SUITES`; on the
   repository's own history range `HEAD~1..HEAD` the output keys and today's keys agree. Commit T008–T011 alone;
   `red.sh 2 phase` must report `"red":true` and `"tests_only":true`.
@@ -159,7 +169,8 @@ output of any range equals today's plus `"shared_only":[]` and empty `leg_inputs
 - [ ] T012 [US4] Implement in `tooling/speckit/bin/story-suites.mjs`: `LEG_SUITES = ['studio-desktop',
   'e2e-faults']`, `PACKAGE_SUITES = []`, `legOnly`, `workspaceMember`, `e2eFaultsInputs`, `shared_only` and
   `leg_inputs` in `select()` and the CLI output (data-model.md "Selection output"); the CLI reads blobs of `--to` with
-  git for `legOnly` and D8.
+  git for `legOnly` and D8. `shared_only` is computed apart from 032's browser selection and skip keys, which stay
+  as they are (T001).
 - [ ] T013 [US4] Carry `shared_only` and `leg_inputs` through `story_use_selection` in
   `tooling/speckit/extensions/story/scripts/common.sh` (variables unset until phase 3/5 use them); update the
   contracts note in `specs/014-story-test-ts-suites/contracts/story-suites.md` (dated amendment); sync; timing note.
@@ -240,10 +251,14 @@ side, D3 (`tsc`, fixed command, variant, coverage, suppression), D4 desktop, D9 
   if written and different, stop and report to the orchestrator).
 - [ ] T021 [US1] `story-test.sh`: `desktop` in `KNOWN` and the hand-run root list; the suite (plan D3 fixed command,
   the re-pin record's two pairs, `tsc --showConfig -p <the variant's tsconfig>` coverage check, D4 desktop, D2
-  not-run, workspace membership); the result entry (data-model.md `suites.desktop`, `T.tool`, `T.variant`, and the suite-level `problems` for the script, coverage and workspace-membership causes); header
-  paragraphs.
+  not-run from `STORY_TEST_SHARED_ONLY` only, workspace membership); `STORY_TEST_BROWSER_SKIPPED`'s regex, line
+  format, allowed packages and reasons, and its exit for a required `mission-ui` stay unchanged (T001); the result
+  entry (data-model.md `suites.desktop`, `T.tool`, `T.variant`, and the suite-level `problems` for the script,
+  coverage and workspace-membership causes); header paragraphs.
 - [ ] T022 [US1] `common.sh`, `red.sh`, `tdd-check.sh` (sources under `tooling/speckit/extensions/story/scripts/`):
-  pass `STORY_TEST_SHARED_ONLY` (data-model.md "Runner environment" `STORY_TEST_SHARED_ONLY`, newline-separated) and
+  pass `STORY_TEST_SHARED_ONLY` (data-model.md "Runner environment" `STORY_TEST_SHARED_ONLY`, newline-separated suite
+  names, a variable of its own next to 032's `STORY_TEST_BROWSER_SKIPPED`, which is passed as today and not
+  changed; T001) and
   compute `STORY_TEST_DESKTOP_TYPECHECK` from the phase HEAD (red commit for
   `red.sh`); clear both from the caller (014 D1). Sync; `pnpm hygiene` and `pnpm lint` exit 0 with T014's fixture
   committed (ARCH-002); timing note.
@@ -403,7 +418,10 @@ cargo fixtures pass; on this branch's tree cargo runs every member and no leg ru
   matching `could not start: frontendDist refused: <cause>` string of T035 in the suite's `problems` and
   `build_minimal: "failed"` in `prerequisites`, the later keys `"skipped"`; the strings and log lines never carry the
   configured value or the resolved path (FR-017). Only then is the directory removed (`rm -rf` on the checked
-  relative path, from the worktree root).
+  relative path, from the worktree root). The runner header states the removal scope (tasks gate G2, receipt 2
+  ARCH-003): the clear removes whatever untracked directory strictly below `apps/desktop` `frontendDist` names once
+  it passes the four refusals, build output or not, for example `../node_modules` or a target under `src-tauri`; the
+  damage stays inside the judged worktree (or the checkout of a hand run) and is recovered by reinstall or rebuild.
 - [ ] T039 [US4] Add `tooling/speckit/extensions/story/scripts/legs.sh` and the `story-legs` command (both
   `extension.yml` copies, the registry), the `legs` step in both `workflow.yml` copies, `legs_record` in
   `tooling/speckit/bin/scope-check.sh`; `common.sh`, `red.sh`, `tdd-check.sh` pass `STORY_TEST_LEGS`,
@@ -448,9 +466,13 @@ FR-018 mapping.
 - [ ] T045 [US2] `story-suites.mjs`: `packageRed`; `moduleRed` and `compileRed` for the new suites and legs; `countBase`
   wiring; `tdd-check.sh` passes the leg entries to the judge.
 - [ ] T046 [P] Docs: `docs/development-workflow.md` "The red/green check: suites, selection and dependencies"
-  (rewrite "four suites", "runs all four", "`cargo test --workspace`"; add the suites, legs, opt-in wording, reverse
-  case, CI regression scope, FR-016 limits, the desktop typecheck pairs of the re-pin record with the two tsconfig
-  names; the dashboard's typecheck, unit and integration runs are "tools", "leg" only an opt-in cargo run);
+  (rewrite the strings as they read after the 032 merge: "It has five suites (specs 014 and 032)", "runs every
+  non-browser suite" for a changed shared input, and "`cargo test --workspace`"; add the suites, legs, opt-in
+  wording, reverse case, CI regression scope, FR-016 limits, the desktop typecheck pairs of the re-pin record with
+  the two tsconfig names; the dashboard's typecheck, unit and integration runs are "tools", "leg" only an opt-in
+  cargo run; the `frontendDist` clear's removal scope as in T038's header (tasks gate G2): it removes whatever
+  untracked directory strictly below `apps/desktop` `frontendDist` names once it passes the four refusals, for
+  example `../node_modules` or a target under `src-tauri`);
   `story-config.yml` prose; the runner header complete.
 - [ ] T047 [P] Amend `specs/014-story-test-ts-suites/spec.md` (FR-002, FR-005, FR-008, FR-018, US3-10) and its
   `data-model.md` and contracts with dated amendment notes citing 034.
