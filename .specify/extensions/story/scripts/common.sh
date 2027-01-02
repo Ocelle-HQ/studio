@@ -353,6 +353,10 @@ story_phase_table() {
 #   - round files are numbered 1..k with no gap;
 #   - no review file was ever deleted, and none was changed after its commit (except by the landing redaction);
 #   - no uncommitted change to a review file.
+# A review file is a review round, round-<digits>.md (the names story_latest_round counts). Fix notes and other
+# round-<digits>-* evidence beside them (round-1-fixes.md, round-1-equivalence.md) are not reviews and are not
+# checked (op 019, #241). Git globs cannot say "one or more digits", so the pathspecs select candidates and the
+# regex on each path's base name decides.
 # A failed review therefore cannot disappear: deleting or rewriting it is reported, and the verdict scripts fail.
 story_review_integrity() {
   local feature_rel="$1" phase="$2" dir latest k
@@ -361,16 +365,40 @@ story_review_integrity() {
   for ((k = 1; k <= latest; k++)); do
     [[ -f "$dir/round-$k.md" ]] || echo "review round $k of phase $phase is missing (rounds must be 1..$latest)"
   done
-  git log --format='%h' --diff-filter=D -- ":(glob)$dir/round-*.md" | while read -r c; do
-    [[ -n "$c" ]] && echo "commit $c deleted a review file of phase $phase"
+  story_review_rounds_touched D "$dir" | while read -r c s; do
+    echo "commit $c deleted a review file of phase $phase"
   done
-  git log --format='%h %s' --diff-filter=M -- ":(glob)$dir/round-[0-9]*.md" | while read -r c s; do
-    [[ -n "$c" && "$s" != "chore(landing): redact"* ]] && echo "commit $c changed a committed review file of phase $phase ($s)"
+  story_review_rounds_touched M "$dir" | while read -r c s; do
+    [[ "$s" != "chore(landing): redact"* ]] && echo "commit $c changed a committed review file of phase $phase ($s)"
   done
-  git status --porcelain -- ":(glob)$dir/round-*.md" | while read -r line; do
-    [[ -n "$line" ]] && echo "uncommitted change to a review file: $line"
+  # A porcelain line is "XY <path>", or "XY <source> -> <destination>" for a rename or copy: it is reported when any
+  # of its paths is a review round, so a staged rename of round-2.md to round-2-old.md is still reported. The message
+  # drops the leading space of an unstaged status, as before.
+  git status --porcelain -- ":(glob)$dir/round-*.md" | while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    local paths="${line:3}" src dst
+    src="${paths%% -> *}" dst="${paths##* -> }"
+    if [[ "${src##*/}" =~ ^round-[0-9]+\.md$ || "${dst##*/}" =~ ^round-[0-9]+\.md$ ]]; then
+      echo "uncommitted change to a review file: ${line# }"
+    fi
   done
   return 0
+}
+
+# Prints "<short sha> <subject>" once for each commit that made a change of kind $1 (a --diff-filter letter) to a
+# review round (round-<digits>.md) directly under $2, newest first. Other round-* files of the same commit are ignored.
+story_review_rounds_touched() {
+  local kind="$1" dir="$2"
+  git log --format='%x01%h %s' --name-only --diff-filter="$kind" -- ":(glob)$dir/round-*.md" | awk -v dir="$dir" '
+    /^\001/ { head = substr($0, 2); shown = 0; next }
+    shown || $0 == "" { next }
+    {
+      name = $0
+      if (substr(name, 1, length(dir) + 1) != dir "/") next
+      name = substr(name, length(dir) + 2)
+      if (name ~ /^round-[0-9]+\.md$/) { print head; shown = 1 }
+    }
+  '
 }
 
 # Architect Andy (plan D1, D6 and its amendment). The validator is tooling/speckit/bin/architecture-evidence.mjs, the
