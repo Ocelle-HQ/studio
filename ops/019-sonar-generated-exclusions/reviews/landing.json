@@ -1,7 +1,7 @@
 {
   "feature": "ops/019-sonar-generated-exclusions",
   "followed_up": [],
-  "head": null,
+  "head": "3c707ad4151eb3bbddf1b7511dcd7519927618ed",
   "landing": {
     "commits": [
       "69fca066bb3f596edcdce22e0c1826006cccba30"
@@ -35,5 +35,5 @@
     }
   },
   "pr": 239,
-  "squash": null
+  "squash": "999b549969f2bc2a4f95586a709af2c874ffb5a5"
 }
