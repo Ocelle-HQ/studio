@@ -67,18 +67,6 @@ the texts live here and T020/T029 encode them in the runner.
 
 ---
 
-## Phase 0: Prerequisite (no implementer)
-
-- [ ] T001 Before `base.sh 1`: confirm with the orchestrator that mission 032 (PR #208) is on `origin/main` and that
-  the orchestrator confirmed merging `origin/main` into this branch; merge it (`git merge --no-edit origin/main`,
-  never a rebase). Confirm `story-suites.mjs` `SUITES` lists `mission-ui` and `BROWSER_SUITES` exists, and record
-  032's selection keys and skip variable (`STORY_TEST_BROWSER_SKIPPED` or what landed) in
-  `specs/034-apps-story-suites/reviews/phase-1/notes.md`; T010, T012, T021 and T022 align `shared_only` with them (plan D2). If
-  032 landed a different shape than the plan assumes for `SUITES`, the runner's `KNOWN` list or the skip variable,
-  stop and report to the orchestrator.
-
----
-
 ## Phase 1: One TypeScript mapping and `problems[]` (US5, #152)
 
 **Goal**: mission-shell's mapping lives in `story-ts-map.mjs`; every vitest tool records tool-level causes as
@@ -91,6 +79,16 @@ the mission-shell result entries for every existing fixture are byte-equal befor
 **Test-first**: red commit T002–T004. Red evidence: `story-ts-map.mjs` does not exist; `logic` records no `problems`.
 
 **Covers**: US5 1–4, FR-013, SC-003 (mission-shell part); plan D3 (mission-shell only).
+
+### Precondition
+
+- [ ] T001 Before `base.sh 1`: confirm with the orchestrator that mission 032 (PR #208) is on `origin/main` and that
+  the orchestrator confirmed merging `origin/main` into this branch; merge it (`git merge --no-edit origin/main`,
+  never a rebase). Confirm `story-suites.mjs` `SUITES` lists `mission-ui` and `BROWSER_SUITES` exists, and record
+  032's selection keys and skip variable (`STORY_TEST_BROWSER_SKIPPED` or what landed) in
+  `specs/034-apps-story-suites/reviews/phase-1/notes.md`; T010, T012, T021 and T022 align `shared_only` with them (plan D2). If
+  032 landed a different shape than the plan assumes for `SUITES`, the runner's `KNOWN` list or the skip variable,
+  stop and report to the orchestrator.
 
 ### Tests (red commit)
 
@@ -475,7 +473,7 @@ FR-018 mapping.
 
 ## Dependencies
 
-Phase 0 → 1 → 2 → 3 → 4 → 5 → 6, strictly (each phase is judged by the previous phase's tooling; `base.sh N` refuses
+Phases 1 → 2 → 3 → 4 → 5 → 6, strictly (each phase is judged by the previous phase's tooling; `base.sh N` refuses
 an incomplete previous phase). Within a phase, [P] test tasks can be written in parallel; implementation tasks follow
 the red commit in order.
 
