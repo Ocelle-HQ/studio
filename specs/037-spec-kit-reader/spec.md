@@ -126,8 +126,10 @@ and the time from each file operation to its event.
    rename, **Then** exactly one `changed` event follows, for resource `document` F `tasks.md`. That resource covers
    the tasks, documents and feature reads the edit can alter.
 3. **Given** an open subscription, **When** a new feature folder is created, **Then** a `changed` event for
-   `feature-list` follows. **When** a document is added to or removed from a feature, **Then** a `changed` event for
-   `documents` F follows.
+   `feature-list` follows. **When** a document other than `tasks.md` is added to or removed from a feature, **Then**
+   a `changed` event for `documents` F follows. **When** `specs/<F>/tasks.md` is created or deleted, **Then** exactly
+   one `changed` event follows, for resource `document` F `tasks.md`, because only that resource covers both the
+   document list and the tasks read (`absent` to `present` or back) the change alters (FR-014).
 4. **Given** an open subscription, **When** a run's files under `.specify/workflows/runs/` change, **Then** a
    `changed` event for `workflow-runs` follows. **When** `.specify/memory/constitution.md` changes, **Then** a
    `changed` event for `project` follows.
@@ -137,7 +139,13 @@ and the time from each file operation to its event.
    **Then** the reader drops the queued events and delivers `reset` with reason `overflow`. **Given** the watcher
    reports lost or unreliable notifications, **Then** the reader delivers `reset` with reason `gap`. In both cases
    `seq` continues; it never restarts within a subscription.
-7. **Given** 100 or more scripted single-file edits on the CI runner, **When** the time from each file operation to
+7. **Given** an open subscription, **When** the project root is removed or becomes unreadable, **Then** the
+   subscription ends: the subscriber receives no further event, and the Rust API tells it that the subscription
+   ended and that the reason is the root being unavailable. The end is not a wire event. A later subscription to the
+   same root opens, once the root is readable again, with `reset` `opened` at `seq` 1.
+8. **Given** any subscription in this mission, **When** its events are recorded, **Then** none is `reset` with reason
+   `provider-restart` (FR-015).
+9. **Given** 100 or more scripted single-file edits on the CI runner, **When** the time from each file operation to
    its emitted event is measured at the crate boundary, **Then** the p95 is at most 250 ms.
 
 ---
@@ -174,7 +182,8 @@ Check what is read, what is opened, and that nothing is written.
 4. **Given** a feature directory with more features, documents per feature or workflow runs than the reader's caps,
    or a file larger than its read cap, **When** the reader reads, **Then** it stops at the cap and serves a
    deterministic, schema-valid partial answer (the first entries in the contract's order). The reader's diagnostics
-   record the cap that was hit. Its memory use stays bounded by the caps.
+   record the cap that was hit. It reads at most the per-file read cap from any file, and holds at most the capped
+   number of features, documents per feature and workflow runs.
 5. **Given** a symlink loop inside the root, **When** the reader walks the tree, **Then** it terminates and treats
    the loop as not present.
 
@@ -212,7 +221,8 @@ difference. On the unchanged contract the test passes.
 - **The feature directory itself disappears** while a subscription is open: a `changed` event for `feature-list`
   follows, and the reads then report zero features.
 - **The project root disappears or becomes unreadable**: the reads fail with the port's `unavailable` failure, not
-  with a wire document. An open subscription ends, and the reader reports it to the subscriber as ended.
+  with a wire document. An open subscription ends as US3 scenario 7 states: no further event, and the Rust API
+  reports the end and its reason to the subscriber.
 - **A run folder without `state.json`, with invalid JSON, or with a status Spec Kit 1.4.8 does not write**: the run
   is listed with state `unknown` where its id is known. A run folder that gives no id is skipped, and the reader's
   diagnostics record it.
@@ -231,12 +241,12 @@ difference. On the unchanged contract the test passes.
 
 **Crate and boundary**
 
-- **FR-001**: The reader MUST be a new crate under `crates/`, a default member of the Cargo workspace, with
-  `publish = false`. It is principle II's Spec Kit reader adapter: no other crate, app or package may read or watch a
-  Spec Kit project's `.specify/` directory or feature folders.
+- **FR-001**: The reader MUST be a new crate under `crates/`, named with the `studio-` prefix (constitution VI), a
+  default member of the Cargo workspace, with `publish = false`. It is principle II's Spec Kit reader adapter: no
+  other crate, app or package may read or watch a Spec Kit project's `.specify/` directory or feature folders.
 - **FR-002**: The reader MUST produce its documents with the `studio_core::spec_kit` structs. `studio-core` MUST NOT
-  depend on the reader crate. The plan records the crate name and any change to where the structs live, and
-  Architect Andy reviews the dependency edge.
+  depend on the reader crate. The plan records the crate name and any change to where the structs live. The new
+  dependency edge is reviewed as an architectural change.
 - **FR-003**: The reader MUST expose a Rust API with one call per read operation (`getProject`, `listFeatures`,
   `getFeature`, `listDocuments`, `getDocumentContent`, `getTasks`, `listWorkflowRuns`) and a subscription to the
   change stream (`streamChanges`). It takes the project root as input. The API returns the contract's documents,
@@ -270,13 +280,15 @@ difference. On the unchanged contract the test passes.
   start the `specify` CLI or any other process. (Constitution II allows the documented `--json` verbs. This mission
   does not use them: no evidence shows that `specify workflow status --json` is documented at 1.4.8, and resolving
   `specify` safely outside the repository is #76's concern. The CLI path is a follow-up.)
-- **FR-011**: The heading outline of a Markdown document #34 asks for: [NEEDS CLARIFICATION: Does the reader serve
-  a heading outline (level, text, line per heading) with a UTF-8 document's content, which needs contract 0.2 on both
-  sides, or does schema 0.1 stay unchanged, leaving screens to derive headings from the text they already receive?]
+- **FR-011**: The reader MUST NOT serve a heading outline of a Markdown document, and schema 0.1 stays unchanged
+  for it. Screen #37 derives headings from the text it already receives, with a pure function. The pull request's
+  "Refs #34" text notes that #37 covers #34's outline bullet. (Operator answer B to SPEC-1-01, relayed by
+  orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on 2027-01-02.)
 - **FR-012**: Every document the reader serves MUST satisfy its schema component before it is returned, including
   ranges, patterns, formats, the text cap and the coherence a single read can check. A document that fails is never
-  served: the read returns a `malformed` failure that names the operation and the field. Passing the schema check
-  never depends on the content of the repository.
+  served: the read returns a `malformed` failure that names the operation and the field. For any repository content
+  the reader serves a schema-valid document; `malformed` signals only a reader defect, and a test reaches it through
+  a test seam.
 
 **Watcher and change stream**
 
@@ -291,8 +303,10 @@ difference. On the unchanged contract the test passes.
   - `seq` increases by exactly 1 per event and never restarts within a subscription;
   - a full per-subscriber queue gives `reset` `overflow`;
   - lost or unreliable notifications from the watcher give `reset` `gap`;
-  - a subscription opened to replace one that ended because the reader's watcher was restarted opens with `reset`
-    `provider-restart`.
+  - the reader never emits `reset` `provider-restart` in this mission (US3 scenario 8); when a provider emits it is
+    left to #35;
+  - when the project root is removed or becomes unreadable, the subscription ends as US3 scenario 7 states; the end
+    and its reason are reported through the Rust API, not as a wire event.
   Every event carries `schemaVersion`.
 - **FR-016**: From a file operation to the emitted event, the p95 MUST be at most 250 ms, measured at the crate
   boundary over at least 100 single-file edits on the CI runner (ubuntu-24.04). The end-to-end latency to a screen is
@@ -324,7 +338,8 @@ difference. On the unchanged contract the test passes.
   the committed model fixture (US1 scenario 1). A difference is either a reader defect, or a fixture correction made
   as a contract change and recorded in `PROVENANCE.md`.
 - **FR-022**: Tests MUST cover the damaged, binary, truncated, oversized, symlink, loop, cap, atomic-save, burst,
-  overflow and gap cases of US2–US4. The tests build these trees in temporary directories and do not commit them,
+  overflow, gap, subscription-end (root removed or unreadable), `tasks.md` created or deleted, and
+  no-`provider-restart` cases of US2–US4. The tests build these trees in temporary directories and do not commit them,
   except for small, reviewed fixture files.
 - **FR-023**: `scripts/spec-kit-contract/no-parse.mjs` MUST admit exactly the reader crate's test paths to its
   allow-list, and nothing else. The `contract` lens checks that the addition is that narrow.

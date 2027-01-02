@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -35,5 +35,8 @@
   contract, and triage fixed Rust (#34) and constitution II's single-adapter rule. So the spec names the crate,
   `studio_core::spec_kit`, the contract paths and the CI runner, as the 018 spec does. It leaves these to the plan:
   the crate name, the watcher library, the cap values, the debounce window and the module layout.
-- One marker remains: FR-011, the heading outline, which needs contract 0.2 on both sides or leaves schema 0.1
-  unchanged. It is the operator's choice and goes to the operator through the spec check or the spec gate.
+- No marker remains. FR-011 (heading outline) carries the operator's answer B to SPEC-1-01 of 2027-01-02: schema
+  0.1 stays unchanged, the reader serves no outline, and screen #37 derives headings from the text.
+- Spec check 1 fixes: FR-015 and US3 scenarios 7 and 8 define the subscription end and state that this mission never
+  emits `provider-restart`; US3 scenario 3 gives `tasks.md` created or deleted its own resource; FR-022 lists the new
+  cases. See `reviews/spec/check-1-fixes.md`.
