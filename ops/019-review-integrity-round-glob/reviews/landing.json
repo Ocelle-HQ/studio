@@ -1,7 +1,7 @@
 {
   "feature": "ops/019-review-integrity-round-glob",
   "followed_up": [],
-  "head": null,
+  "head": "f67d042bc2696e8ee21978bc34a9c29d4c9e35a9",
   "landing": {
     "commits": [
       "4f13adf89ddf47739be7cc2a9d1ccf35bfa97de4",
@@ -33,5 +33,5 @@
     }
   },
   "pr": 248,
-  "squash": null
+  "squash": "5e21386d169cf24d198e0c205b5aabf0118b571d"
 }
