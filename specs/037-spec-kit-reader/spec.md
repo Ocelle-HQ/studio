@@ -1,0 +1,402 @@
+# Feature Specification: Spec Kit reader and file watcher (Rust)
+
+**Feature Branch**: `claude/037-spec-kit-reader`
+
+**Created**: 2027-01-02
+
+**Status**: Draft
+
+**Input**: Triage 037 (`triage/037-spec-kit-reader.md`, approved by the operator on 2027-01-02), issue #34 with #236,
+part of epic #32. The operator's answer, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck: mission, the
+crate and its tests only; host and dashboard wiring move to #35. The pull request says "Refs #34", not "Closes #34".
+
+## Context
+
+Mission 018 (#33, landed as `b6ac2c72`) defined what Studio can show about a GitHub Spec Kit project. That includes:
+
+- the read model in `contracts/spec-kit/read-model/` (schema 0.1, eight operations, a change stream with `seq` and
+  `reset` rules, the normative stage-derivation table);
+- the serialization-only structs in `studio_core::spec_kit` and the wire test `spec_kit_wire.rs`;
+- six fixture situations, each a raw Spec Kit 1.4.8 tree with the model documents it must produce;
+- the `SpecKitClient` port and its stub.
+
+Nothing in Studio reads a Spec Kit project yet. 018's FR-020 ruled out any reader, watcher or crate.
+
+Constitution principle II, as amended by 021, allows exactly one component to read and watch a project's `.specify/`
+directory and feature folders: the Spec Kit reader adapter. It reads only and never executes the project's content.
+This mission builds that adapter as a Rust crate. It turns a Spec Kit repository on disk into documents of the read
+model and emits the model's change events when the files change. It exposes a Rust API that the hosts will call
+later. No host, IPC channel, dashboard route, project-kind detection or screen is built here; those follow 016, 017
+and #35.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Read a Spec Kit repository into the read model (Priority: P1)
+
+A contributor who later wires a host (#35) points the reader at the root of a Spec Kit repository. They get, for each
+of the seven read operations, the document the contract defines:
+
+- the project;
+- the feature list;
+- each feature;
+- each feature's documents and their content;
+- each feature's tasks;
+- the workflow runs.
+
+Each document carries the contract's `schemaVersion` and satisfies its schema. Each feature's stage is derived only
+by the stage-derivation table.
+
+**Why this priority**: Every Spec Kit screen (#36–#39) and the host wiring (#35) depend on real documents. Without
+the reads, nothing can show a customer's repository.
+
+**Independent Test**: Run the reader over each of 018's six raw fixture trees. Compare each read with the committed
+model fixture of the same situation and operation. Also compare the stage of each feature with the derivation table's
+answer.
+
+**Acceptance Scenarios**:
+
+1. **Given** the raw tree of each of the six situations (`empty-project`, `spec-only`, `tasks-in-progress`,
+   `with-checklists`, `with-workflow-run`, `unknown-content`), **When** the reader answers every read the model
+   fixtures of that situation list, **Then** each answer equals the committed model document as a JSON value. The
+   only exceptions are differences recorded in the fixtures' mapping table (`PROVENANCE.md`) as not derivable from
+   the raw tree, each with its reason.
+2. **Given** a situation with no features (`empty-project`), **When** the reader lists the features, **Then** it
+   returns an empty list, and the project's `featureCount` is 0.
+3. **Given** a feature whose tasks document does not exist (`spec-only`), **When** the reader reads its tasks,
+   **Then** it returns `state: absent`, not an error, and `taskCount` is `{ total: 0, checked: 0 }`.
+4. **Given** a feature id or a document path the repository does not hold, **When** a read that declares a 404 is
+   asked for it, **Then** the reader returns the contract's `NotFound` with a `feature` or `document` resource. The
+   four reads that declare no refusal never return it.
+5. **Given** the reads of one situation, **When** they are checked against the contract's coherence rules 1 to 6 and
+   the derivation invariants, **Then** every rule holds.
+
+---
+
+### User Story 2 - Damaged or unexpected content gives partial results, never a failure (Priority: P1)
+
+A customer's repository is not always tidy. It can have a half-edited `tasks.md`, a checklist with lines the template
+never produces, a binary file in a feature folder, a document larger than the cap, or a file Spec Kit does not know.
+The reader still answers. It returns what it recognizes, and reports the rest as unknown entries, never as an error.
+
+**Why this priority**: A reader that fails on one bad line would blank a whole screen. Partial results are the
+contract's design (FR-004 of 018): "unknown" is an entry, never a missing field.
+
+**Independent Test**: Run the reader over damaged copies of the fixture trees, built by the tests. Cases: a tasks
+document with broken lines and headings, a truncated UTF-8 file, a binary file, a file over the cap, and
+unrecognized front matter. Check that every read succeeds and that its answer validates against the schema.
+
+**Acceptance Scenarios**:
+
+1. **Given** a `tasks.md` with lines that are not valid task lines, **When** the reader reads its tasks, **Then** the
+   valid tasks are returned in their groups. Each invalid line appears as an `UnknownEntry` with `rawKind` `task-line`
+   and its line number. The raw text is never copied.
+2. **Given** a feature document that is not valid UTF-8, **When** the reader reads its content, **Then** it returns
+   `encoding: binary` with the file's size.
+3. **Given** a UTF-8 document larger than `DOCUMENT_TEXT_CAP` (262144 bytes), **When** the reader reads its content,
+   **Then** it returns `truncated: true`, at most 262144 bytes of text cut at a code-point boundary, and the original
+   size.
+4. **Given** a file in a feature folder that matches no known document kind, **When** the reader lists the feature's
+   documents, **Then** the file is listed with kind `unknown` or `other`, as the contract's kind rules define. The
+   feature's evidence carries an `unknown-content` item where the derivation table requires one.
+5. **Given** a checklist with unrecognized lines, **When** the reader summarizes it, **Then** `total` and `checked`
+   count only the recognized items.
+6. **Given** any damaged case, **When** any read is asked, **Then** the reader returns a document that satisfies the
+   schema, and never panics.
+
+---
+
+### User Story 3 - Changes arrive as feature-scoped events within 250 ms (Priority: P2)
+
+A host subscribes to the reader's change stream. When a contributor saves `tasks.md` in a feature, the subscriber
+receives one `changed` event that covers the reads the edit altered, within 250 ms at p95. Editors that save
+atomically (write a temporary file, then rename it over the original) produce the same single event.
+
+**Why this priority**: Live screens need the stream, but the reads are useful on their own first, for example to
+render a snapshot.
+
+**Independent Test**: Subscribe to the stream over a temporary copy of a fixture tree. Make scripted edits: an
+in-place write, an atomic rename, a new feature folder, a deleted document, and a burst of writes. Record the events
+and the time from each file operation to its event.
+
+**Acceptance Scenarios**:
+
+1. **Given** a new subscription, **When** it opens, **Then** the first event is `reset` with reason `opened` at
+   `seq` 1. Each later event has `seq` equal to the previous plus 1.
+2. **Given** an open subscription, **When** `specs/<F>/tasks.md` is rewritten in place or replaced by an atomic
+   rename, **Then** exactly one `changed` event follows, for resource `document` F `tasks.md`. That resource covers
+   the tasks, documents and feature reads the edit can alter.
+3. **Given** an open subscription, **When** a new feature folder is created, **Then** a `changed` event for
+   `feature-list` follows. **When** a document is added to or removed from a feature, **Then** a `changed` event for
+   `documents` F follows.
+4. **Given** an open subscription, **When** a run's files under `.specify/workflows/runs/` change, **Then** a
+   `changed` event for `workflow-runs` follows. **When** `.specify/memory/constitution.md` changes, **Then** a
+   `changed` event for `project` follows.
+5. **Given** a burst of writes to one file within the debounce window, **When** the window closes, **Then** the
+   subscriber receives one event for that file, not one per write.
+6. **Given** a subscriber that does not take events fast enough, **When** the reader's bounded queue for it fills,
+   **Then** the reader drops the queued events and delivers `reset` with reason `overflow`. **Given** the watcher
+   reports lost or unreliable notifications, **Then** the reader delivers `reset` with reason `gap`. In both cases
+   `seq` continues; it never restarts within a subscription.
+7. **Given** 100 or more scripted single-file edits on the CI runner, **When** the time from each file operation to
+   its emitted event is measured at the crate boundary, **Then** the p95 is at most 250 ms.
+
+---
+
+### User Story 4 - The reader cannot be turned against the machine (Priority: P1)
+
+The reader opens repositories the user chose, and later the dashboard exposes them over the loopback network (#35). A
+repository is untrusted input. The reader must not follow a symlink out of it, execute anything in it, write to it, or
+be made to read or hold unbounded data.
+
+**Why this priority**: This is the trust boundary of principle II. A breach here is a security defect, whatever the
+screens do.
+
+**Independent Test**: Run the reader over trees the tests build with hostile content:
+
+- symlinked documents, feature folders, `.specify/` and `feature.json` pointing outside the root;
+- a `feature.json` naming a path outside the root or with `..`;
+- symlink loops;
+- files and folders beyond every cap;
+- an executable file where a script would be.
+
+Check what is read, what is opened, and that nothing is written.
+
+**Acceptance Scenarios**:
+
+1. **Given** a symlink anywhere under the project root whose target resolves outside the root, **When** any read or
+   the watcher reaches it, **Then** the reader does not read its target. The entry is treated as not present, and the
+   reader's diagnostics record it. The check applies to the file actually opened, not only to a path checked earlier.
+2. **Given** a `.specify/feature.json` whose `feature_directory` is absolute, contains a `..` segment, or resolves
+   outside the root, **When** the reader locates features, **Then** it ignores that value and falls back to `specs/`.
+   The project's `featureDirectory` reports the directory actually used.
+3. **Given** any repository, **When** the reader runs, **Then** it starts no process, loads no code from the
+   repository, and opens every file read-only. It creates, changes or deletes nothing under the root.
+4. **Given** a feature directory with more features, documents per feature or workflow runs than the reader's caps,
+   or a file larger than its read cap, **When** the reader reads, **Then** it stops at the cap and serves a
+   deterministic, schema-valid partial answer (the first entries in the contract's order). The reader's diagnostics
+   record the cap that was hit. Its memory use stays bounded by the caps.
+5. **Given** a symlink loop inside the root, **When** the reader walks the tree, **Then** it terminates and treats
+   the loop as not present.
+
+---
+
+### User Story 5 - The wire test catches enum and requiredness drift (Priority: P2)
+
+A contributor changes the read model (as this mission may) or the Rust structs. Today `spec_kit_wire.rs` compares
+only each schema's field set with its struct's. After this mission it also fails when an enum's value set differs
+between the schema and the Rust type, or when a field is required on one side and optional on the other (#236).
+
+**Why this priority**: The reader is the first producer of the 018 structs. A contract change is exactly where a
+dropped enum value or a loosened field would slip through. This must land before any contract change in this
+mission.
+
+**Independent Test**: Give the wire test a schema with an extra enum value, and separately a struct field made
+optional where the schema requires it. Each must fail with a message naming the component, the field and the
+difference. On the unchanged contract the test passes.
+
+**Acceptance Scenarios**:
+
+1. **Given** an enum value present in the schema but not in the Rust type, or the reverse, **When** the wire test
+   runs, **Then** it fails and names the schema component, the field and the missing value.
+2. **Given** a field required in the schema and optional (or defaulted) in the Rust struct, or the reverse, **When**
+   the wire test runs, **Then** it fails and names the component and the field.
+3. **Given** the contract and structs as they stand on main, **When** the wire test runs, **Then** it passes.
+
+### Edge Cases
+
+- **Timestamped, unnumbered or oddly named feature folders** (`20260319-143022-name`, `name`, `0001-name`): each
+  folder that the contract's feature id pattern admits is a feature. A folder it does not admit is not listed as a
+  feature, and the reader's diagnostics record it.
+- **`feature.json` present but unreadable, empty, invalid JSON or without `feature_directory`**: the reader falls
+  back to `specs/`. If `specs/` does not exist, the feature list is empty.
+- **The feature directory itself disappears** while a subscription is open: a `changed` event for `feature-list`
+  follows, and the reads then report zero features.
+- **The project root disappears or becomes unreadable**: the reads fail with the port's `unavailable` failure, not
+  with a wire document. An open subscription ends, and the reader reports it to the subscriber as ended.
+- **A run folder without `state.json`, with invalid JSON, or with a status Spec Kit 1.4.8 does not write**: the run
+  is listed with state `unknown` where its id is known. A run folder that gives no id is skipped, and the reader's
+  diagnostics record it.
+- **A file that changes while it is being read** (size differs between metadata and read): the reader serves the
+  bytes it read, with `size` consistent with them. The next event covers the change.
+- **Case-only renames and case-insensitive file systems** (macOS, Windows): document kinds are matched by the stock
+  file names as Spec Kit writes them, lower case. Another case is kind `other` or `unknown`, as the kind rules define.
+- **Editor temporary and swap files** (`.#tasks.md`, `tasks.md~`, `*.swp`, `4913`): they trigger no event of their
+  own. The atomic rename that follows does.
+- **Very many events for one feature in one window** (a `git checkout`): the reader coalesces them. If the queue
+  bound is hit, it emits `reset` `overflow` instead of dropping events silently.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Crate and boundary**
+
+- **FR-001**: The reader MUST be a new crate under `crates/`, a default member of the Cargo workspace, with
+  `publish = false`. It is principle II's Spec Kit reader adapter: no other crate, app or package may read or watch a
+  Spec Kit project's `.specify/` directory or feature folders.
+- **FR-002**: The reader MUST produce its documents with the `studio_core::spec_kit` structs. `studio-core` MUST NOT
+  depend on the reader crate. The plan records the crate name and any change to where the structs live, and
+  Architect Andy reviews the dependency edge.
+- **FR-003**: The reader MUST expose a Rust API with one call per read operation (`getProject`, `listFeatures`,
+  `getFeature`, `listDocuments`, `getDocumentContent`, `getTasks`, `listWorkflowRuns`) and a subscription to the
+  change stream (`streamChanges`). It takes the project root as input. The API returns the contract's documents,
+  `NotFound` where the contract declares it, or a failure the port (`SpecKitClient`) can map to `unavailable` or
+  `malformed`.
+
+**Locating features**
+
+- **FR-004**: The reader MUST take the feature directory from `.specify/feature.json` (`feature_directory`) when that
+  value is a relative path inside the root with no `..` segment, and otherwise from `specs/`. It reports the
+  directory it used as the project's `featureDirectory`.
+- **FR-005**: Every direct subfolder of the feature directory whose name matches the contract's feature id pattern is
+  a feature, whatever its numbering: sequential, timestamped or none. Features are listed in the order the contract
+  defines.
+
+**Reading and parsing**
+
+- **FR-006**: The reader MUST return document content under the contract's rules: UTF-8 text whole, or cut at
+  `DOCUMENT_TEXT_CAP` at a code-point boundary with the original size; anything not valid UTF-8 as `binary` with its
+  size.
+- **FR-007**: The reader MUST parse `tasks.md` structurally into groups (headings) and tasks (checkbox lines with the
+  stock template's optional `T###` id, `[P]` marker and `US#` story). It MUST parse each checklist into its total and
+  checked items. A line or section it does not recognize becomes an `UnknownEntry` (`task-line`, `section` or
+  `front-matter`, with its line number), never an error, and its raw text is never copied.
+- **FR-008**: The reader MUST derive every feature's stage and evidence only through the stage-derivation table
+  (`contracts/spec-kit/read-model/stage-derivation.md`). No other rule may decide a stage.
+- **FR-009**: The reader MUST read the project fields (`specKitVersion`, `integration`, `constitution`) from the files
+  Spec Kit 1.4.8 writes, as the fixtures' mapping table shows. A value it cannot read is `unknown` with a reason from
+  that field's reason set.
+- **FR-010**: The reader MUST read workflow runs from `.specify/workflows/runs/<run_id>/` files only. It MUST NOT
+  start the `specify` CLI or any other process. (Constitution II allows the documented `--json` verbs. This mission
+  does not use them: no evidence shows that `specify workflow status --json` is documented at 1.4.8, and resolving
+  `specify` safely outside the repository is #76's concern. The CLI path is a follow-up.)
+- **FR-011**: The heading outline of a Markdown document #34 asks for: [NEEDS CLARIFICATION: Does the reader serve
+  a heading outline (level, text, line per heading) with a UTF-8 document's content, which needs contract 0.2 on both
+  sides, or does schema 0.1 stay unchanged, leaving screens to derive headings from the text they already receive?]
+- **FR-012**: Every document the reader serves MUST satisfy its schema component before it is returned, including
+  ranges, patterns, formats, the text cap and the coherence a single read can check. A document that fails is never
+  served: the read returns a `malformed` failure that names the operation and the field. Passing the schema check
+  never depends on the content of the repository.
+
+**Watcher and change stream**
+
+- **FR-013**: The reader MUST watch the feature directory, `.specify/memory/` and `.specify/workflows/runs/`, with a
+  debounce window that fits the latency target of FR-016. It MUST survive atomic saves (a write to a temporary file
+  followed by a rename) and editor temporary files.
+- **FR-014**: The reader MUST map each settled file change to the narrowest `ResourceRef` whose covered reads include
+  every read the change alters (data-model "Reads a change covers"), and emit one `changed` event per resource per
+  settled window.
+- **FR-015**: The reader MUST follow the contract's `seq` and `reset` rules per subscription:
+  - every subscription opens with `reset` `opened` at `seq` 1;
+  - `seq` increases by exactly 1 per event and never restarts within a subscription;
+  - a full per-subscriber queue gives `reset` `overflow`;
+  - lost or unreliable notifications from the watcher give `reset` `gap`;
+  - a subscription opened to replace one that ended because the reader's watcher was restarted opens with `reset`
+    `provider-restart`.
+  Every event carries `schemaVersion`.
+- **FR-016**: From a file operation to the emitted event, the p95 MUST be at most 250 ms, measured at the crate
+  boundary over at least 100 single-file edits on the CI runner (ubuntu-24.04). The end-to-end latency to a screen is
+  #35's to measure.
+
+**Limits (trust boundary)**
+
+- **FR-017**: The reader MUST open every file read-only, write nothing under the project root, start no process, and
+  load or evaluate no content of the repository as code.
+- **FR-018**: The reader MUST NOT read through a symlink whose target resolves outside the project root. This covers
+  documents, feature folders, `.specify/` itself and `feature.json`. The check applies to the file actually opened. A
+  symlink loop is treated as not present.
+- **FR-019**: The reader MUST enforce caps. The plan fixes their values and tests each at its bound:
+  - a per-file read cap (at least `DOCUMENT_TEXT_CAP`);
+  - the number of features;
+  - documents per feature;
+  - workflow runs;
+  - the directory depth walked;
+  - the per-subscriber event queue.
+  Past a cap, it serves a deterministic, schema-valid partial answer and records the cap in its diagnostics.
+- **FR-020**: The reader's diagnostics record every skipped item (symlink out of the root, loop, cap hit, folder not
+  matching the feature id pattern, unreadable run) with its relative path and category. Diagnostics never contain
+  file content, absolute paths or the user's home directory. They are available to the caller through the Rust API
+  and are not part of the wire contract.
+
+**Tests and gates**
+
+- **FR-021**: Snapshot tests MUST run the reader over each of 018's six raw fixture trees and compare every read with
+  the committed model fixture (US1 scenario 1). A difference is either a reader defect, or a fixture correction made
+  as a contract change and recorded in `PROVENANCE.md`.
+- **FR-022**: Tests MUST cover the damaged, binary, truncated, oversized, symlink, loop, cap, atomic-save, burst,
+  overflow and gap cases of US2–US4. The tests build these trees in temporary directories and do not commit them,
+  except for small, reviewed fixture files.
+- **FR-023**: `scripts/spec-kit-contract/no-parse.mjs` MUST admit exactly the reader crate's test paths to its
+  allow-list, and nothing else. The `contract` lens checks that the addition is that narrow.
+- **FR-024**: The wire test `crates/studio-core/tests/spec_kit_wire.rs` MUST also compare each enum's value set and
+  each field's requiredness between the schema and the Rust structs (#236). It gets a red case for each, committed
+  before the change that makes them pass, and lands before any contract change of this mission.
+- **FR-025**: Every test of this mission MUST be committed red first, with red shown by `red.sh`, then green
+  (constitution VIII).
+- **FR-026**: Any change to the read model MUST update these together, in this pull request, with the version policy
+  applied (0.x: every change raises the minor) (constitution III):
+  - the schema, examples, fixtures, change script and CHANGELOG;
+  - the Rust structs;
+  - the generated TypeScript in `packages/mission-ui/src/contract/` and `packages/mission-shell/src/contract/`;
+  - the stub.
+- **FR-027**: Every new crate dependency (for example a file watcher and its platform back-ends) MUST be an exact pin
+  at least 14 days old, or carry a valid entry in `.github/security-age-exceptions.json`. It MUST pass the
+  supply-chain gate unchanged.
+
+**Out of scope**
+
+- **FR-028**: This mission MUST NOT add:
+  - a host adapter, IPC command or channel;
+  - a dashboard route;
+  - project-kind detection or client selection;
+  - a degraded banner or any screen change;
+  - a change to `contracts/spec-kitty/`.
+  It MUST NOT edit `apps/desktop/` or `apps/dashboard/`. Those belong to 016, 017 and #35. Generated contract files in
+  `packages/` change only under FR-026.
+
+### Key Entities
+
+- **Project root**: the directory the caller names. Everything the reader serves is relative to it, and nothing
+  outside it is read.
+- **Feature directory**: the folder that holds the features, from `feature.json` or `specs/`.
+- **Feature**: a subfolder of the feature directory whose name matches the feature id pattern. Its documents, tasks,
+  checklists, derived stage and evidence are the model's.
+- **Workflow run**: a folder under `.specify/workflows/runs/` with its recorded state and steps.
+- **Subscription**: one consumer of the change stream, with its own `seq` counter, starting at 1, and a bounded
+  queue.
+- **Diagnostics**: the reader's record of what it skipped or capped, by relative path and category. It is local to
+  the caller, not part of the contract.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: For all six fixture situations, 100% of the reads the model fixtures list are produced by the reader
+  from the raw trees and equal the committed documents, apart from listed, reasoned exceptions.
+- **SC-002**: 0 reads fail or panic across the damaged-input suite, and 100% of the answers validate against the
+  schema.
+- **SC-003**: The p95 from file operation to emitted event is at most 250 ms over at least 100 edits on the CI runner.
+  An atomic save yields exactly 1 event in 100% of runs of the test.
+- **SC-004**: 0 files are read through a symlink out of the root, 0 processes are started, and 0 files under the root
+  are created, changed or deleted, across the hostile-input suite.
+- **SC-005**: The wire test fails on each of the two seeded drifts (enum value, requiredness), and passes on the
+  contract as merged.
+- **SC-006**: The mission's CI cost stays within the budgets `docs/ci.md` sets relative to main at the phase-1 base.
+  The rust and contract legs' added time is measured and reported in the pull request (#233 tracks the existing
+  overrun).
+
+## Assumptions
+
+- Spec Kit 1.4.8, the version of 018's corpus, is the reference for file names and run state. The wider version
+  range and the larger corpus are #40's. This mission's snapshot tests are the ones #40 re-runs.
+- "Every fixture in #40" in #34's acceptance means every fixture on main at the phase-1 base.
+- CI runs on ubuntu-24.04 only, so the latency target is enforced there. macOS and Windows watcher behaviour is
+  covered by the watcher library's own guarantees and by the atomic-save tests wherever the suite runs. It is not a
+  CI gate in this mission.
+- The run source #34 mentions (files or CLI) needs no field, because this mission reads files only (FR-010).
+- A separate "unparsed" note needs no field: `UnknownEntry` in tasks and the `unknown-content` evidence carry it.
+- The hosts and the dashboard call this crate later, through the wiring mission (#35). Nothing in this mission
+  depends on 016 or 017 landing first. It merges against their `Cargo.toml` and `Cargo.lock` edits, and against
+  034-apps-story-suites' `default-members` rule if that lands first.
+- Spec Kit's workflow-run `state.json` may hold paths from the machine that ran it. The reader never copies
+  free-text fields of `state.json` into the model, beyond the fields `WorkflowRun` defines.
