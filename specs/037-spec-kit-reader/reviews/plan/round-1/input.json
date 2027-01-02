@@ -1,0 +1,1 @@
+{"round":1,"lenses":["correctness","testability","contract","rust-host","lit","svelte","security","ci-perf","docs-hygiene","architecture"],"input_digest":"sha256:84af2b376ed0183a22064af3dc9b3b9669f90193f74210e1b16ee2555e8171db","base":"840e514a19c5ed4a4c5924a4e02b22ffe2a2e6e9","architecture_review":true}
