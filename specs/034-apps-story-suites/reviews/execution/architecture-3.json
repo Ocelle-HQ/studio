@@ -1,0 +1,86 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 3,
+  "input_digest": "sha256:bd05cc534f57511d1bdce1df4694d228f06967ffdb06db627b6f1be9bf3932f3",
+  "head": "dc5818002ee97af695ef638fbe17e0cacd1a334b",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I to III: since receipt 2 (cb4a0b24) the feature changed only tasks.md (2fde0689, Phase 0 heading folded into a phase 1 Precondition, T001 text byte-identical; Dependencies line), approvals.md and analysis-report.md; spec, plan, data-model, research and contracts are unchanged since 7abb8e27. The merge 5d16b0ce brought origin/main 191b6a26 with 032 (748b21d3) into the branch. Ownership of the flow tooling is unchanged: selection in tooling/speckit/bin/story-suites.mjs, the flow-to-runner environment in tooling/speckit/extensions/story/scripts/common.sh story_use_selection (L321), the run in story-test.sh; no crates/, packages/, contracts/ or apps/ source enters scope. One seam between 032 and 034 in that flow-to-runner environment is ambiguous, see ARCH-001."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "finding": "ARCH-001",
+      "evidence": "After the merge the runner has 032's STORY_TEST_BROWSER_SKIPPED: newline-separated <package><TAB><reason> lines, regex limited to mission-ui|mission-shell and source-only|shared input only (story-test.sh L155, L270-276); for a required mission-ui it means no browser tool runs and the suite is 2 (L277-286), not a neutral record. 034's STORY_TEST_SHARED_ONLY (data-model.md L31, T021, T022) is a suite list of PACKAGE_SUITES whose not-run record is neutral ({\"not_run\":\"package absent\"}, no exit key) and only when the manifest is absent (plan D2). Plan D2 L118-119 still says the variable is aligned with 032's landed form if that is the shape on main (one mechanism, not two), and T001 says T010, T012, T021 and T022 align shared_only with it. The meanings and exit semantics differ, so merging them would change 032's shipped runner contract; the tasks do not say which wins (ARCH-001, analysis U11). Receipt 2 ARCH-001 is settled: the tasks gate note (approvals.md, HEAD cb4a0b24) approves the stricter frontendDist clear (G1)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "finding": "ARCH-003",
+      "evidence": "story_phase_table (common.sh L359-372) counts only ## Phase N: sections and story_require_phase accepts only ^[1-9][0-9]*$, so the old Phase 0 could not be based; under ### Precondition T001 counts as a task of phase 1, and phase 1 is complete only once T001 is ticked. T001 writes only reviews/phase-1/notes.md, so the red commit T004 stays tests-only. Receipt 2 ARCH-002 is settled by the main-merge accept row (approvals.md, HEAD 5d16b0ce, note ties it to T001 and G3). T001 precondition facts hold on HEAD: story-suites.mjs L34 SUITES lists mission-ui, L37 BROWSER_SUITES exists, story-test.sh L190 KNOWN lists mission-ui, skip variable STORY_TEST_BROWSER_SKIPPED. origin/main 191b6a26 is a parent of 5d16b0ce and an ancestor of HEAD. T001 still instructs a merge that has been done (ARCH-003). No reviews/phase-1 exists yet, so phase 1 has not started."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, export or generated artifact change in the tasks since receipt 2. After the merge, SUITES is node, contract, cargo, mission-shell, mission-ui (story-suites.mjs L34), SHARED_DIRS includes tooling/speckit/ (L62) and a shared input selects every non-browser suite (L173-174), so 034's desktop and dashboard-web will be selected by shared inputs as plan D2 expects. docs/development-workflow.md L297 now reads five suites (specs 014 and 032), which T046 still quotes as four suites and runs all four (ARCH-004; plan L365 already allows the post-032 count). sync-check.mjs exit 0 at HEAD."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "finding": "ARCH-002",
+      "evidence": "record-gate.sh L111-113 checks the post-task receipt only when the tasks gate is recorded; nothing later re-binds it, and ocelle-run SKILL.md Resume (L195-199) makes stale evidence a new review, not approval. execution-status exit 2 on receipt 2 (stale tasks digest), as expected before this receipt. The tasks approve row (HEAD cb4a0b24) is bound to tasks.md before 2fde0689 (ARCH-005). The operator answered receipt 2 ARCH-003 with G2 a document in T046, but T046 (tasks.md L450-454) and T038 name no removal scope for the frontendDist clear (ARCH-002). The T038 clear rule itself is unchanged since receipt 2, whose disposable probe covered it."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "node v22.24.0, pnpm 11.18.0. At dc581800: node --test of tooling/speckit/test story-suites, scope-check, studio-story-workflow, story-test-lists and tdd-check-counted-exit: 323 tests, 323 pass, 0 fail (the count rose from 194 with 032's tests); sync-check.mjs exit 0; architecture-check.sh execution-input applicable true, round 3, reused false, no decisions. Not run: pnpm hygiene, pnpm lint and the full test:scripts (no 034 tooling code exists yet; the merge was accepted by the operator and brought main's own green tree); webkit2gtk-4.1 absent here, so the real legs remain unrun as T041 records. No .github/workflows, CI job or vitest config change in the tasks."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "After the 032 merge the tasks leave the flow-to-runner contract for shared-input-only package suites undecided. Plan D2 says the variable aligns with 032's STORY_TEST_BROWSER_SKIPPED if that is the shape on main (one mechanism), and T001 tells T010, T012, T021 and T022 to align shared_only with it, while data-model.md and T022 pin a separate STORY_TEST_SHARED_ONLY. The two differ in unit (package and reason lines versus suites), in condition (always versus only when the manifest is absent) and in outcome (a required mission-ui named there runs no tool and is 2, versus a neutral not-run record), so aligning them would widen 032's regex and change its shipped exit semantics.",
+      "evidence": "story-test.sh L155, L270-286 on HEAD; common.sh L321; plan.md D2 L112-119; data-model.md L31; tasks.md T001 L85-91, T022 L245-249; analysis-report.md U11.",
+      "remedy": "Planner Pim amends T001 and T022 (and the T010, T012, T021 references) to state that STORY_TEST_SHARED_ONLY stays as data-model.md defines it, that STORY_TEST_BROWSER_SKIPPED keeps its regex, lines and meaning unchanged, and that plan D2's one-mechanism condition is not met on main because the meanings differ (cite story-test.sh L270-286); T001 records 032's form in the notes only. If one mechanism is preferred instead, that is an amendment of plan D2 and data-model.md for operator plan approval, not a task edit."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The operator answered receipt 2 ARCH-003 at the tasks gate with G2 a document in T046: the docs state that the frontendDist clear removes whatever untracked directory frontendDist names below apps/desktop. Neither T046 nor T038's runner header carries it, so the approved remedy would not be implemented.",
+      "evidence": "approvals.md tasks approve row (HEAD cb4a0b24, note G2); reviews/execution/architecture-2.json ARCH-003 remedy; tasks.md T046 L450-454 and T038 L390-407; analysis-report.md C1.",
+      "remedy": "Planner Pim adds to T046 (docs/development-workflow.md) and to T038's runner header that the clear removes any untracked directory strictly below apps/desktop that frontendDist names once it passes the four refusals, for example ../node_modules or a target under src-tauri, in the words of receipt 2 ARCH-003's second remedy."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "T001 still tells its executor to confirm with the orchestrator and run git merge --no-edit origin/main, although that merge is 5d16b0ce and the operator accepted it. If origin/main moves before T001 is worked, doing T001 as written merges commits the accepted row (191b6a26) does not cover.",
+      "evidence": "tasks.md T001 L85-91; approvals.md main-merge accept row (HEAD 5d16b0ce); git log -1 --format=%P 5d16b0ce gives df527f9e and 191b6a26.",
+      "remedy": "Reword T001 to cite the main-merge accept row and 5d16b0ce as the merge and keep only the shape checks and the notes record; any further merge of main goes through its own gate."
+    },
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "T046 quotes doc strings that no longer exist after the 032 merge (four suites, runs all four); the doc reads five suites (specs 014 and 032).",
+      "evidence": "tasks.md T046 L450-451; docs/development-workflow.md L297 on HEAD; plan.md L365.",
+      "remedy": "Update T046's quoted strings to the wording on HEAD."
+    },
+    {
+      "id": "ARCH-005",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The tasks approve row is bound to cb4a0b24, before 2fde0689 changed tasks.md; the gate record no longer describes the current tasks.md, and the fixes for ARCH-001 to ARCH-004 will change it again.",
+      "evidence": "approvals.md tasks row; commit 2fde0689; record-gate.sh L111-113; ocelle-run SKILL.md L195-199 (stale evidence means a new review, not approval).",
+      "remedy": "After the tasks fix, the analysis and a clean receipt at N+1, the orchestrator puts the tasks gate to the operator again on the current tasks.md."
+    }
+  ]
+}
