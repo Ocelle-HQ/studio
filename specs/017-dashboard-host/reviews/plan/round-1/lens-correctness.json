@@ -1,0 +1,142 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:7a133baea7a98c74ff489b51b0ff2de8928625186ed43f87e4df9bb485ddf157",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "The Node integration harness cannot pass start-up flags to, or find, the stub that the dashboard's core spawns",
+      "evidence": [
+        "research.md D-10 (lines 161-164): 'starts `studio-stub --send-log --time-scale 0` and `studio-dashboard` on port 0 ... reads the stub's log entry for that stream'",
+        "research.md D-16 (lines 257-259): integration tests cover the contract-mismatch row with 'a mismatching contract via the stub's `--openapi`'",
+        "crates/kitty-core/src/supervisor/process.rs:71-88: `launch_args(root, port) -> [OsString; 2]` ('The two launch arguments, exactly (A-06)'), and `build_command` runs `.env_clear()` and passes only `child_environment(&spec.env_passthrough)`; crates/kitty-core/src/facade.rs:42-43: `env_passthrough` is 'empty by default'",
+        "research.md D-09 (line 147): the dashboard prints only `studio-dashboard: http://127.0.0.1:<port>/`; contracts/proxy-adapter.md §1: every path outside `/api/v1/` and `/__studio/status` is a bundle path, so `/__stub/sent` and `/__stub/last-request` are not reachable through the dashboard",
+        "spec.md FR-017 (lines 333-334): 'Stub scenarios MUST be selected at stub start-up'"
+      ],
+      "claim": "With CoreSource::Real (the only source the binary uses, D-16), the core spawns the service from STUDIO_MISSION_STATUS_SERVICE with exactly two arguments and a cleared environment, on a port the core picks and never reports. A test that 'starts studio-stub --send-log' itself is not the process the dashboard talks to, and the spawned stub never receives `--send-log`, `--time-scale 0` or `--openapi`. SC-003 (latency), the contract-mismatch row of SC-006, and the integration tests that need to crash the stub once (US4-4) or read its state have no stated way to control or observe the stub. The plan's measurement for SC-003 cannot run as written.",
+      "remedies": [
+        "State the harness: a test launcher, set as STUDIO_MISSION_STATUS_SERVICE, that execs the built studio-stub with the test's start-up flags appended and writes its port and pid to a run-time temporary file the test reads; list it under test/integration in the plan's structure, and use it for SC-003, the contract-mismatch row and US4-4's crash-once.",
+        "Alternatively have studio-dashboard's host pass a named variable through CoreConfig::env_passthrough that studio-stub reads as extra start-up options and a port report file, and state that seam in D-16 (with the same 'main never selects it' rule as Scripted)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "The stub has no open-stream count and cannot answer 503 stream_capacity_reached, but the plan adds only a send log",
+      "evidence": [
+        "spec.md US3-6 (lines 126-127): 'the dashboard closes the upstream stream, and the stub's open-stream count drops within a bound the plan states'",
+        "spec.md US3-5 (line 124): 'Given the service answers `503 stream_capacity_reached` ... it backs off ... shows `reconnecting`'",
+        "plan.md Scale/Scope (line 467): 'one stub addition (a send log, D-10)'; plan.md line 573: 'crates/studio-stub/src/{lib.rs,main.rs}  # + send log of each stream's first frame (D-10)'",
+        "crates/kitty-stub/src/lib.rs:10,44: the only test route is `/__stub/last-request`; contracts/fixtures/mission-status.routes.json streamEvents: `\"refusals\": {\"Problem\": [404], \"StreamRefusal\": [400, 409]}` (no 503 scenario to select)"
+      ],
+      "claim": "US3-6's acceptance is stated as an observation of the stub's open-stream count and US3-5 needs the service to answer 503 stream_capacity_reached; the stub can do neither and the plan adds neither, so the 2 s close bound (D-05) and the capacity backoff have no test against the stub, contrary to FR-017 and the spec's acceptance.",
+      "remedies": [
+        "Add to the stub, under phase 3 and the plan's Scale/Scope: an open-stream count at a test route (e.g. `GET /__stub/streams` -> `{ \"open\": n }`) and a start-up option capping concurrent streams that answers `503` with a `stream_capacity_reached` problem body; plan the US3-5 and US3-6 tests on them.",
+        "If the stub is not to grow, amend the spec so US3-5 and US3-6 are proven another way (e.g. a TS unit test with a fake upstream for 503, and a Rust test observing the relay task's upstream drop), and say so in the plan."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 3,
+      "title": "SC-006's six degraded rows are not each tested with state and banner text as stated; D-16 counts five real conditions but lists four",
+      "evidence": [
+        "spec.md SC-006 (lines 373-376): 'Each of the six rows ... gives its `connection.state` and its own banner text with the server still running, in six tests; the macOS and panic rows inject the platform and the panic through test seams'",
+        "research.md D-16 (lines 253-259): seams are parameters of `studio_dashboard::serve(config, seams)`, `main always passes Real`; 'The integration tests in `test/integration` start the binary built with the feature off and cover the other five rows with real conditions (no binary, a non-executable file, a crashing binary, a mismatching contract ...)' -- four conditions, and no cargo feature is defined anywhere in the design (Scripted is a `#[doc(hidden)]` variant)",
+        "plan.md Testing (lines 449-451): `test:integration` is vitest in Node against the real binaries; research.md D-17 (lines 267-271): the entry that registers mission-ui (and calls setCopy) cannot build until #9-#14, and only 'SC-001's browser run is then recorded as not run'",
+        "research.md D-12 (line 198): 'SC-006 tests assert the banner text in the same frame the state appears'"
+      ],
+      "claim": "The macOS row has no real condition on Linux CI and its seam is reachable only from Rust, the panic row is only reachable through the Rust Scripted source, and neither Rust test can observe the adapter's connection.state or a banner. The banner text itself can only be shown by a shell, which needs the mission-ui bundle that D-17 makes dormant, so no SC-006 test can assert a banner while the fork holds; yet only SC-001 is recorded as not run. The 'feature off' and 'other five rows' wording also contradicts D-16's own list.",
+      "remedies": [
+        "Rewrite D-16 and the plan's SC-006 mapping row by row: which test (Rust with Scripted/Platform seams, the status-messages fixture, TS unit tests of copyFor and the onStatus-before-reducer order, Node integration with real conditions) proves the state and which proves the copy; fix 'five' and drop 'built with the feature off'; and record SC-006's banner-in-the-shell part as not run until dashboard-e2e is re-activated, alongside SC-001 in D-17."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 3,
+      "title": "The dormant 'part of Gate: dashboard' contradicts how gates/dormant.json and the gate-proof check work",
+      "evidence": [
+        "gates/dormant.json 'why': 'A dormant gate has no job in ci.yml ... To re-activate one ... add its gate job (job id = gate id, one `id: gate` step running the plant's ciCommand)'",
+        "scripts/gate-proof/lib.mjs:345-347: a dormant id without `gates/plants/<id>` is a problem, and so is a dormant id that 'still has a job' or is in a proof-leg matrix; lib.mjs:358-360: each gate's ciCommand must equal the `run:` of its one `id: gate` step",
+        "research.md D-14 (lines 225-227): the build step runs `pnpm --filter @ocelle/studio-dashboard-web build` and the single `id: gate` step runs `... test && ... test:integration && ... e2e`",
+        "research.md D-17 (lines 274-277): 'keep the bundle build and the Playwright test as a dormant part of `Gate: dashboard`: the `e2e` and `build` steps are written, listed in `gates/dormant.json` as `dashboard-e2e`'; plan.md line 575 lists only `gates/plants/dashboard/`; plan.md Summary (lines 429-431) says Gate: dashboard 'builds ... the bundle and runs ... one Playwright end-to-end test'"
+      ],
+      "claim": "A dormant entry is a whole gate id with its own plant directory and no job; it cannot be a step inside an active gate. As designed, either `dashboard-e2e` fails the gate-proof check (no plant directory), or the bundle build and e2e run inside Gate: dashboard's gate step and fail it until #9-#14. The plan contradicts both the repository's mechanism and its own fork F-1.",
+      "remedies": [
+        "Make `dashboard-e2e` a separate gate: plant at `gates/plants/dashboard-e2e/`, listed in gates/dormant.json with no job while dormant; Gate: dashboard's `id: gate` step runs only `test && test:integration` and builds no bundle; correct the plan Summary, D-14 and the structure tree to match."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "No test seam connects the server to the in-process stub that the Rust tests start",
+      "evidence": [
+        "plan.md Testing (lines 447-448): '`cargo test -p studio-dashboard` (integration tests ..., each starting `studio-stub` in-process as a library and the server on port 0)'",
+        "research.md D-16 (lines 253-257): `CoreSource::Real` starts a `studio_core::Core`; `CoreSource::Scripted(Vec<CoreStatus>)` is 'used for `Stopped` + `SupervisorPanicked`'",
+        "crates/kitty-core/src/supervisor/process.rs:80-85: a real Core spawns a binary (`Command::new(&spec.binary)`) found by discovery on a port it picks; an in-process library stub is not such a binary"
+      ],
+      "claim": "The security and forwarding tests (SC-002, FR-006's /__stub/last-request check) need the server to forward to the in-process stub, but Real spawns its own process and Scripted is described only for the panic row. The plan leaves the central Rust test fixture without a stated mechanism.",
+      "remedies": [
+        "State in D-16 that Rust tests use `CoreSource::Scripted` with a `Ready { endpoint }` status built from the in-process stub's port (noting 006 changes `ServiceEndpoint::loopback` to return a Result), or add a hidden `CoreSource::Endpoint(port)` variant with the same 'main never selects it' rule."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "A future DegradedReason variant yields hint None, which the status contract reads as 'host stopping', not the default degraded copy",
+      "evidence": [
+        "data-model.md StatusMessage mapping (lines 43-44): 'any future `#[non_exhaustive]` variant -> cause `null` with the hint's state (the shell's default degraded copy)'",
+        "crates/kitty-core/src/status.rs:50-74: `connection_state_hint` matches only `ServiceMissing` and `ContractMismatch` for `Stopped`; '// A host stop (no reason), and every combination that cannot occur. _ => None'",
+        "contracts/status-stream.md (lines 16-17): '`state: null` means the host is stopping; the stream then ends'; contracts/proxy-adapter.md §5 table has rows only for degraded, connecting and reconnecting"
+      ],
+      "claim": "For an unknown degraded reason the hint is None, so the server would send `state: null` and end the status stream, and the adapter would treat it as a host stop and loop on reconnect, never showing a degraded state. The local answer for reads in a `null` state is also unspecified.",
+      "remedies": [
+        "Specify the server's mapping independently of the hint for this case: `Stopped` with any non-`None` unknown reason -> `state: \"degraded: service-missing\"`, `cause: null`; reserve `state: null` for `Stopped` with `DegradedReason::None`; add a §5 row for `state: null` (local 503 `transport`) and a status-messages fixture case."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "lastCursor uses null for both 'no event yet' and 'dropped after log-truncated', breaking the join rule and resume",
+      "evidence": [
+        "data-model.md SharedStream (line 60): '`lastCursor` | cursor of the last delivered event, `null` after `log-truncated` (port rule)'",
+        "data-model.md (lines 65-66): reconnect opens 'with `streamCursor = lastCursor`'; (lines 69-70) join rule: '`c === (lastCursor ?? startCursor)` -> later events only'",
+        "research.md D-07 (line 117): 'the stream tracks `lastCursor` (or the start cursor before any event)'; packages/mission-shell/README.md:226: 'after `log-truncated` the adapter drops its cursor'"
+      ],
+      "claim": "After a log-truncated event lastCursor is null, so `lastCursor ?? startCursor` falls back to the start cursor: a listener joining with that stale cursor gets no resync although the log was truncated past it (FR-013 requires a resync for any cursor other than the one last delivered). Conversely, if lastCursor starts null as the join rule implies, a reconnect before the first event resumes with no streamCursor and drops the start cursor, contrary to SC-005. The two artifacts also disagree on lastCursor's initial value.",
+      "remedies": [
+        "Use one `resumeCursor` field: the start cursor initially, each event's cursor after, `null` after log-truncated; reconnect with it, and in the join rule let only an absent cursor or one equal to a non-null `resumeCursor` join silently; add join-rule.json cases for 'after truncation' and 'before the first event'."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 1,
+      "title": "The /events refusal rule in the contract does not exclude 503 stream_capacity_reached from becoming a 'refused' change",
+      "evidence": [
+        "contracts/proxy-adapter.md §4 (lines 55-56): 'A refusal (`400`, `409` `StreamRefusal`, `404` problem, `503` `stream_capacity_reached`) is relayed as a read response'; (lines 62-63): 'Refusal with a problem body -> one `refused` change per listener, no retry; `503 stream_capacity_reached` and refusals without a problem body -> backoff'",
+        "spec.md US3-4 (line 121) limits `refused` to 400, 409 StreamRefusal or 404; US3-5 (line 124): 503 backs off"
+      ],
+      "claim": "A 503 stream_capacity_reached answer with a problem body matches both clauses; read in order, an implementer ends the scope permanently, contrary to US3-5.",
+      "remedies": [
+        "Word §4 as: a status `streamEvents` declares (400, 409, 404) with a JSON problem body -> one `refused`; every other status, including `503 stream_capacity_reached` with any body -> backoff and `reconnecting`; add the 503-with-problem-body case to sse/read fixtures."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 1,
+      "title": "Plan names the wrong 006 API for the stream generation check and the wrong research range",
+      "evidence": [
+        "plan.md Names (line 411) and Dependencies (lines 495-496): '`ChangeStream::generation` (drop streams of an older core)'",
+        "research.md D-01/D-05: `/events` is relayed through `ContractClient::forward`, which returns `Response<Incoming>` (crates/kitty-core/src/forward.rs:48-52), not a `ChangeStream`; the generation there is `ServiceEndpoint::generation` (crates/kitty-core/src/endpoint.rs:57)",
+        "plan.md Project Structure (line 522): 'research.md # Phase 0: decisions D-01 to D-16' while research.md line 3 says 'Decisions D-01 to D-17'"
+      ],
+      "claim": "The dependency list ties this mission to an API its design never calls, while the generation it actually compares comes from the endpoint the forward was built on; the structure comment omits D-17 (the fork).",
+      "remedies": [
+        "Replace `ChangeStream::generation` with `ServiceEndpoint::generation` of the endpoint used for the forward (compared with `CoreStatus.generation`) in the plan's Names and Dependencies, and change line 522 to 'D-01 to D-17'."
+      ]
+    }
+  ]
+}

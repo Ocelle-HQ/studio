@@ -1,0 +1,82 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:7a133baea7a98c74ff489b51b0ff2de8928625186ed43f87e4df9bb485ddf157",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "Bundle file serving is a hand-rolled static server whose traversal rule is underspecified and has no security test",
+      "evidence": [
+        "research.md § D-08 (lines 131-133): 'serves files from --web-root <dir> ... no path above the root (the request path is normalised and checked component by component)'; nothing says whether percent-encoded segments (%2e%2e, %2f, %5c) are decoded before or after the check, nor how backslash, drive or UNC forms, NUL, or symlinks inside --web-root that point outside it are handled",
+        "plan.md § Technical Context (line 55): 'Linux, macOS and Windows hosts for the server', where '\\' and 'C:' are path syntax for std::path",
+        "plan.md § Technical Context (line 41): 'no new crate', so there is no tower-http ServeDir; the file resolver is new code",
+        "spec.md § US2 scenario 6 (lines 88-89) and SC-002 (lines 361-363) test 'unsafe target' only for forwarded API targets; crates/kitty-core/src/forward.rs:26 is_safe_target guards only /api/v1/ targets and never sees bundle paths. contracts/proxy-adapter.md:17 routes 'anything else' to a file under --web-root"
+      ],
+      "claim": "Every path outside /api/v1/ and /__studio/status goes to new file-serving code. The only rule for it is one vague sentence, and no planned test covers it. A traversal bug would let any client that passes the Host check, including a same-machine process or another local user (spec Assumptions), read arbitrary files of the developer's account through the dashboard. That breaks constitution II's rule that the host reads Spec Kitty state only through the contract. The spec's security tests (SC-002) would still pass.",
+      "remedies": [
+        "In research D-08 and contracts/proxy-adapter.md §1, specify the bundle resolver exactly: percent-decode the path once; refuse (local 404 not-found) any segment that is empty, '.', '..', or contains '\\\\', ':', NUL or a non-ASCII byte, and any encoded separator, using the same predicate shape as forward()'s is_safe_target; canonicalize the resolved file and require it to stay under the canonical --web-root, so a symlink cannot leave it; serve only regular files that have an extension in the content-type table. Add these cases (including '/..%2f', '/%2e%2e/', '/..\\\\', '/C:/', and a symlink planted under a temporary web root) to tests/security.rs and list 'bundle path traversal' among SC-002's security rules."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "The Gate: dashboard plant (proxy relays Origin upstream) cannot make that gate's command fail",
+      "evidence": [
+        "research.md § D-14 (lines 226-229): the gate step is 'pnpm --filter @ocelle/studio-dashboard-web test && ... test:integration && ... e2e' and the plant is 'an overlay that makes the proxy relay Origin upstream, so the header test fails'",
+        "plan.md line 170: test/integration covers '(latency, reconnect, degraded, shutdown)'; plan.md line 169: unit tests use a 'fake fetch'; the upstream-header test is the Rust tests/security.rs (plan.md line 192), which runs in Gate: rust (plan.md line 32), not in Gate: dashboard",
+        "docs/ci.md:52: 'The proof leg runs that same command on a clean tree, then once per plant'; .github/workflows/ci.yml:315-318: the proof leg installs the Rust toolchain and fetches crates only 'if: matrix.gate == 'rust''; the D-14 ciCommand contains no cargo build, so a Rust overlay is never compiled into the binaries the TS tests start"
+      ],
+      "claim": "The plant meant to prove that the gate catches a forwarded-header leak runs a command that builds no Rust and contains no test that reads /__stub/last-request. The proof leg would either fail on the clean tree, because the binaries are missing, or the plant would not fail as expected. Either way, a security regression in the proxy has no proven gate guarding it on the dashboard side. The Rust gate's plants do not cover it either: gates/plants/rust/plant.json plants only fmt, clippy and a failing kitty-core test.",
+      "remedies": [
+        "Make the Gate: dashboard ciCommand self-contained (build studio-dashboard and studio-stub inside the command, and give the proof leg the Rust toolchain for this gate). Choose a dashboard plant that the TS suites actually catch, such as an adapter that sends Last-Event-ID or maps the degraded marker wrongly. Add the 'proxy relays Origin upstream' overlay as a plant of Gate: rust instead, where tests/security.rs fails on it, and name its expectFailPattern."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 2,
+      "title": "Cross-site no-cors GETs carry no Origin, so a foreign page's requests pass the guard and reach forward(), including /events",
+      "evidence": [
+        "spec.md § FR-004 (lines 246-248): 'A GET without an Origin is allowed'; contracts/proxy-adapter.md:24 rule 2: 'no Origin, or exactly one equal ...'",
+        "Fetch Standard, 'append a request Origin header': the Origin header is added when response tainting is 'cors' or the method is neither GET nor HEAD, so a no-cors GET (<img>, <script>, <link>, <iframe> subresource) from a foreign site sends none, while its Host is the exact '127.0.0.1:<port>'",
+        "research.md § D-04 (lines 66-67): Cross-Origin-Resource-Policy: same-origin only stops the browser from exposing the response after the server has already forwarded the request; spec.md US3 'Why' (line 104): the service caps streams at 128 (503 stream_capacity_reached)"
+      ],
+      "claim": "Any web page the developer visits can make the dashboard forward contract reads and open upstream /events streams by embedding subresource URLs. The Host and Origin checks, which the spec presents as the defence against other sites (US2), do not stop this. Each such request makes the service do work and can hold one of its 128 stream slots, which can push the developer's own dashboard into 503 stream_capacity_reached and 'reconnecting'. Sec-Fetch-Site is sent by every evergreen browser the plan targets and closes this cheaply.",
+      "remedies": [
+        "Add a guard rule after the Origin check in FR-004, research D-03 and contracts/proxy-adapter.md §2: when Sec-Fetch-Site is present and is not 'same-origin' or 'none', answer 403 refused, except a top-level navigation (Sec-Fetch-Mode: navigate, Sec-Fetch-Dest: document) to a bundle path. Pin the rule in local-answers.json and test it in tests/security.rs with the stub recording zero forwarded requests (SC-002)."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "The fault-injection seam CoreSource::Scripted is said to be test-only, but as planned it ships in the public library, and the 'feature' that would gate it is never declared",
+      "evidence": [
+        "research.md § D-16 (lines 255-257): 'CoreSource::Scripted(Vec<CoreStatus>) (#[doc(hidden)], reachable only from Rust tests; main always passes Real ...)' and 'The integration tests in test/integration start the binary built with the feature off'",
+        "plan.md line 151 and § Phases (line 192): the red tests live in apps/dashboard/server/tests/*.rs, which Cargo compiles as separate crates that can reach only pub items, so Scripted must be a pub variant of the shipped lib; #[doc(hidden)] hides it from docs only",
+        "plan.md line 138: the planned Cargo.toml lists no [features] section; no feature is named anywhere in research, plan or data-model"
+      ],
+      "claim": "The plan claims a guarantee (reachable only from tests) that its design does not give, and it refers to a cargo feature that does not exist. An implementer will either ship a public switch that fakes core statuses in the release library, or invent a feature with no stated default or CI rule. Neither choice is reviewed. The spec's rationale for rejecting a production fault switch (D-16 Alternatives) applies here too.",
+      "remedies": [
+        "Declare a non-default cargo feature (e.g. 'test-seams') that alone compiles CoreSource::Scripted, enable it for the crate's own tests through a dev-dependency on itself with that feature, and state that Gate: dashboard builds the binary without it; add a CLI test that no option or variable selects a scripted core.",
+        "Keep Scripted as a pub #[doc(hidden)] item, but rewrite D-16 to say so plainly: it is public in the library, unreachable from main, the CLI or the environment. Delete the 'feature off' wording, and add the CLI test above."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-005",
+      "severity": 1,
+      "title": "The missing-bundle 404 'page' is outside the local-answer contract: it is not stated whether it names the web-root path or gets the CSP",
+      "evidence": [
+        "research.md § D-08 (lines 133-135): 'answers / with a local 404 page explaining how to build the bundle', with the default web root 'the directory web next to the executable', an absolute path under the user's home in a checkout",
+        "contracts/proxy-adapter.md:17 says the bundle row's miss is 'local 404 not-found' (a problem+json body), and :82 'No request value is echoed' covers problem bodies only; research.md § D-04 (line 67) gives the CSP to 'Bundle HTML' only",
+        "constitution VII: 'no absolute home, user or temporary paths ... appear in code, fixtures, logs, evidence or docs'"
+      ],
+      "claim": "The spec and plan disagree about whether this answer is a problem body or an HTML page. A helpful page that names the resolved web root would show the user's absolute home path to any client that passes the Host check, and in screenshots and e2e evidence. As an HTML page it would also lack the CSP, because it is not bundle HTML.",
+      "remedies": [
+        "In D-08 and contracts/proxy-adapter.md §1/§6, fix the missing-bundle answer: either the standard 404 not-found problem body with a fixed title, or a fixed HTML text that names no path (refer to '--web-root' and the README) and carries the baseline CSP and security headers. Add a fixture case to local-answers.json."
+      ]
+    }
+  ]
+}

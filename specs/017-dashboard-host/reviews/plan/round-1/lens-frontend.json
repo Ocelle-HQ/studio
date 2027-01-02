@@ -1,0 +1,97 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "frontend",
+  "input_digest": "sha256:7a133baea7a98c74ff489b51b0ff2de8928625186ed43f87e4df9bb485ddf157",
+  "findings": [
+    {
+      "id": "PLAN-FRONTEND-1-001",
+      "severity": 3,
+      "title": "The web entry gives the shell no ShellHost members besides routeChanged, so artifact links and copy buttons do nothing on the dashboard",
+      "evidence": [
+        "plan.md:157 `main.ts # entry: register elements, mount shell, routing, copy`; spec FR-015 and research D-15 name only routing and setCopy; no plan, research or contract text mentions openExternalLink, copyText or onWindowRefocus",
+        "packages/mission-shell/README.md:53-61, the dashboard mounting example, passes `openExternalLink`, `copyText`, `onWindowRefocus` and `routeChanged`",
+        "packages/mission-shell/src/intents/table.ts: `'sk-open-link': (c, d) => c.openLink(d)` on sk-artifact-screen is not wrapped in `desktopOnly`, and shell-controller.ts:737 then calls `safeOpenExternalLink(host, href)`; README 'Host interface' fallback: absent `openExternalLink` means 'Nothing opens', absent `copyText` means 'The copy reports manual', absent `onWindowRefocus` means 'No refresh on refocus'",
+        "packages/mission-shell/src/core/host.ts: openExternalLink 'MUST re-validate the scheme (case-insensitively) before acting, MUST NOT navigate its own window or webview to it, and SHOULD show the destination'"
+      ],
+      "claim": "The dashboard is the first browser host of the shell. Leaving the three members out is not a stated decision: on the dashboard, external links in artifacts do nothing, every copy action falls back to manual, and a tab that comes back to the foreground does not refresh. openExternalLink carries security obligations (re-validate the scheme, never navigate the dashboard's own window). If the plan does not state them, an implementer who adds the member later may write `location.href = href`, which turns untrusted artifact content into navigation of the dashboard origin.",
+      "remedies": [
+        "Add `apps/dashboard/web/src/host.ts` to the plan and FR-015: `openExternalLink` re-checks `^(https?|mailto):` case-insensitively and opens with `window.open(href, '_blank', 'noopener,noreferrer')`, never the dashboard's own window, and shows the destination as README 'Host interface' says; `copyText` uses `navigator.clipboard.writeText` and resolves 'copied', or 'manual' on rejection (127.0.0.1 and localhost are secure contexts); `onWindowRefocus` listens to `visibilitychange` (visible) and `focus` and returns the removal. Each member gets a Node unit test against an injected fake window.",
+        "Or record in spec Assumptions and the plan that the dashboard passes no openExternalLink, copyText or onWindowRefocus in this mission, state the user-visible result (links inert, copy manual, no refocus refresh), and open a follow-up issue for it."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-002",
+      "severity": 3,
+      "title": "FR-015 routing, the D-12 copy-before-state order and SC-006's banner text have no running test while the shell cannot load (D-17)",
+      "evidence": [
+        "research.md:274 (D-17): 'build and test everything that does not need the mission-ui bundle now (server, adapter, Node integration incl. SC-003, SC-004 to SC-007 against the real binaries)'",
+        "research.md:197-198 (D-12): 'SC-006 tests assert the banner text in the same frame the state appears (no settling wait)'; spec SC-006: each row 'gives its connection.state and its own banner text'",
+        "plan.md:50: unit tests are 'vitest, Node environment: adapter, parser, sharing, backoff, status client, copy, fixture tests'. Routing (FR-015 replace/push/skip) and the entry's status-to-setCopy wiring are not in the list",
+        "packages/mission-shell/src/ui/ConnectionBanner.svelte renders the banner as `<sk-notice ...>`; MissionShell.svelte:5 `import '@moes-media/mission-ui'`; gates/dormant.json 'unit-tests': mission-shell browser tests that mount mission-ui elements 'wait on #9-#14'"
+      ],
+      "claim": "The banner can only be rendered by mounting the shell, which loads mission-ui and its @spec-kitty imports. Only the dormant e2e does that. A Node integration test has no shell, so it cannot assert 'its own banner text in the same frame'. FR-015's history rules and D-12's ordering live in main.ts and routing.ts, and those import the shell entry. As planned, they are covered only by the dormant Playwright run. Plan, research and quickstart nevertheless count SC-006 as running now. Constitution VIII says a check that did not run is reported as not run, and the plan as written would report this one as covered.",
+      "remedies": [
+        "Split the entry's logic from the mount. routing.ts and a new status-wiring module receive a MountedShell-shaped handle and a history/location-shaped object by injection, and import only types from `@moes-media/mission-shell/shell` (`import type`, erased under `verbatimModuleSyntax`). Plan Node unit tests for: replace vs push vs skip, the re-entrancy flag during mount/setRoute/setClient, a back/forward that fires both popstate and hashchange, and setCopy(copyFor(msg)) recorded before the reducer's state change, with the exact contracts/degraded-copy.md strings for every status message. Restate SC-006 in the plan: the integration tests assert the state and the setCopy argument through this wiring, and the rendered-banner assertion lives in the dormant e2e and is recorded as not run until re-activation."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-003",
+      "severity": 2,
+      "title": "The web package's `typecheck` script runs in no gate, and the plan does not say which tool runs it",
+      "evidence": [
+        "plan.md:153 `package.json # scripts: build, typecheck, test, test:integration, e2e`; research D-14: Gate: dashboard runs `build`, then `test && test:integration && e2e`, with no typecheck",
+        "package.json root `\"typecheck\": \"pnpm -r typecheck\"` is dormant (gates/dormant.json 'typecheck'); the mission-shell gate runs `pnpm --filter @moes-media/mission-shell typecheck` (ci.yml:128), which is `svelte-check --tsconfig ./tsconfig.json --fail-on-warnings`",
+        "packages/mission-shell/src/shell.ts:5 `export { default as MissionShell } from './ui/MissionShell.svelte'`: plain `tsc --noEmit` on an importer of `./shell` cannot resolve a `.svelte` module without Svelte tooling"
+      ],
+      "claim": "Vite and vitest strip types without checking them. If no gate runs the web package's typecheck, a type error in the adapter goes unseen: for example a wrong `Result` or `Change` shape against the port, which is the cross-runtime surface constitution III protects. With `tsc` as the tool, the script fails on the shell's `.svelte` re-export, and an implementer would be tempted to drop it. svelte-check, as mission-shell uses it, reports only files of its own workspace. That is why it already passes while mission-ui is unbuildable.",
+      "remedies": [
+        "State in the plan: `typecheck` is `svelte-check --tsconfig ./tsconfig.json --fail-on-warnings`, with a package tsconfig extending tsconfig.base.json and including src and test. Run it in Gate: dashboard's `id: gate` step before the tests, and list it in quickstart's validation table."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-004",
+      "severity": 2,
+      "title": "The plan does not cover the shell's host prerequisites (theme attribute, token CSS, mount layout) or how they meet the baseline CSP",
+      "evidence": [
+        "packages/mission-shell/README.md:38-44 'Host prerequisites': 'Load the design tokens CSS, and make sure its fonts resolve' and 'Set `data-theme` on `document.documentElement`'",
+        "apps/storybook/.storybook/preview-head.html, the only existing host page, meets them with an inline `<script>` setting data-theme and an inline `<style>` for `sk-mission-shell { display: block; height: ... }`",
+        "research.md:67-69 (D-04): baseline CSP `default-src 'self'; ... style-src 'self'; ...` with no 'unsafe-inline' for script or style",
+        "plan.md:82 (V): 'No CSS beyond the mount container's layout; tokens and fonts are #15'; plan.md:157 main.ts duties do not include the theme or the layout stylesheet"
+      ],
+      "claim": "Token CSS and fonts are #15's by spec Assumptions. The theme attribute and the mount container's layout are entry duties, and the plan names neither. The obvious way to write them, copying the Storybook head's inline script and style, is blocked by the plan's own CSP. Because the only browser test is dormant, nothing would show a bundle with no theme and a zero-height shell. Without data-theme, tokens.css falls back to prefers-color-scheme, so the theme would differ between users once #15 adds tokens, with no decision recorded.",
+      "remedies": [
+        "Add to research D-08/D-15 and the main.ts duties: main.ts sets `document.documentElement.dataset.theme`, either to a named theme or deliberately left unset to use the prefers-color-scheme fallback, stated as a decision. The mount layout is a CSS file imported by main.ts (emitted by Vite as a linked asset) using layout properties only. index.html carries no inline `<script>`, `<style>` or `style=` attribute under the D-04 CSP. Record that #15 adds the token import (`@ocelle/tokens` once mission-ui has moved) to main.ts."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-005",
+      "severity": 2,
+      "title": "D-15's `shell.setRoute(parsed)` leaves the hash-to-route mapping undefined, so artifact routes can break",
+      "evidence": [
+        "research.md:247 (D-15): 'On `hashchange`/`popstate` the entry calls `shell.setRoute(parsed)` with the flag set'",
+        "packages/mission-shell/src/ui/mount.ts: `setRoute(route: string): void`; shell.ts also exports `parseRoute(route, mode): Destination`, so 'parsed' could be read as a Destination (a type error) or as a decoded hash",
+        "packages/mission-shell/README.md route table: 'Artifact | `/missions/{missionId}/artifacts/{encodeURIComponent(path)}`'"
+      ],
+      "claim": "The route string the shell expects already carries an encodeURIComponent'd artifact path. If the entry decodes `location.hash` before calling setRoute, any artifact path containing `/` (`%2F`) splits into extra segments and the route falls back to Missions. The plan does not define how the route is built from the hash, how an empty hash is handled, or how the route is written back when pushing. Those rules are FR-015's and US1-5's ('reloaded or shared ... same destination'). Back/forward fires both popstate and hashchange, so the equality skip also depends on `currentRoute` being updated first.",
+      "remedies": [
+        "Define in D-15 and data-model: route = `location.hash` without the leading `#`, never decoded. An empty hash passes no route, so the shell announces `/missions` synchronously and the entry replaces. Push and replace write `'#' + route`. On popstate or hashchange the entry compares the hash route with `currentRoute`, skips it if equal, and otherwise updates `currentRoute` and then calls `setRoute(route)` inside the re-entrancy flag. Add a unit test for an artifact path containing `/` and a space that survives a reload and a back/forward round trip."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-006",
+      "severity": 1,
+      "title": "The bundle output `apps/dashboard/web/dist` is in neither .gitignore nor the ESLint ignores",
+      "evidence": [
+        "research.md:130 (D-08): '`vite build` → `apps/dashboard/web/dist`, gitignored'; `.gitignore` has no `dist` entry (only `playwright-report/` at line 56), and the plan's source tree lists no .gitignore change",
+        "eslint.config.mjs:87-100: 'ESLint does not read .gitignore'; the ignores are plants, storybook-static, test-results, .worktrees, target, vendor and one generated file, with no `dist`; root `lint` is `eslint .`"
+      ],
+      "claim": "After a local `pnpm --filter @ocelle/studio-dashboard-web build`, the minified bundle can be committed, and `pnpm lint` lints it under js.configs.recommended. A developer who follows quickstart's Build step then gets a red lint run.",
+      "remedies": [
+        "Add `apps/dashboard/web/dist/` to .gitignore and `apps/dashboard/web/dist/**` to the eslint.config.mjs ignores (with the same comment style), and list both files in the plan's source tree."
+      ]
+    }
+  ]
+}

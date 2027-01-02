@@ -1,0 +1,149 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "testability",
+  "input_digest": "sha256:7a133baea7a98c74ff489b51b0ff2de8928625186ed43f87e4df9bb485ddf157",
+  "findings": [
+    {
+      "id": "PLAN-TESTABILITY-1-001",
+      "severity": 3,
+      "title": "The upstream-header test through /__stub/last-request passes vacuously for exactly the headers it must catch",
+      "evidence": [
+        "research.md D-01: 'One code path for reads and the stream keeps the upstream header set provable by one test against `/__stub/last-request`'; spec US2-5: 'the stub's last request shows `Host` exactly ... and none of the others' (Origin, Forwarded, X-Forwarded-*)",
+        "crates/kitty-stub/src/lib.rs:319-320: `.layer(record)` then `.layer(guard)`, so guard is the outer layer and runs first; lib.rs:649-677 guard answers 403 on a foreign Origin, any `forwarded` or `x-forwarded-*` header, before `record` runs",
+        "crates/kitty-stub/src/lib.rs:678: record 'remembers ... the most recent `/api/v1` request that passed the guard'; lib.rs:716-722 last-request is a single slot, 404 when empty; the stub has no request counter"
+      ],
+      "claim": "If the proxy leaks Origin (the dashboard's own origin, which is not the stub's port), Forwarded or X-Forwarded-*, the stub's guard refuses the request with 403 and never records it, so /__stub/last-request still shows the previous clean request (or 404). A test that only inspects last-request for the absence of those headers stays green when the bug is present. Likewise SC-002's 'the stub records zero forwarded requests' cannot be shown with a one-slot log that ignores guard-refused requests.",
+      "remedies": [
+        "In plan/research D-01 and contracts/proxy-adapter.md §7, state that every forwarding test asserts (a) the dashboard's response is the stub's 200 body, (b) last-request exists and its path/query equal this request's, then (c) the header set; and add to the stub (FR-017 allows a test-driven stub change) a request counter that counts every request reaching it, guard-refused ones included (e.g. `GET /__stub/requests` → `{ count }`), which the refusal tests assert unchanged."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-002",
+      "severity": 3,
+      "title": "The Gate: dashboard plant (relay Origin upstream) cannot make that gate fail",
+      "evidence": [
+        "research.md D-14: gate step runs only `pnpm ... test && ... test:integration && ... e2e`; 'It joins the proof matrix with a plant (`gates/plants/dashboard/plant.json`: an overlay that makes the proxy relay `Origin` upstream, so the header test fails)'",
+        "plan.md Phases 2: the header tests are Rust (`tests/security.rs`, `tests/forwarding.rs`), which run in Gate: rust, not in Gate: dashboard; e2e is dormant (D-17)",
+        "Probe: Node v22 `fetch('http://127.0.0.1:<port>/api/v1/events', { headers: { accept: 'text/event-stream' } })` against a header-echo server sent host, connection, accept, accept-language, sec-fetch-mode, user-agent, accept-encoding and no Origin"
+      ],
+      "claim": "The Node unit and integration tests that Gate: dashboard runs send no Origin (Node fetch adds none, and same-origin browser GETs send none either), and the Rust test that checks upstream headers is not in this gate. An overlay that relays Origin therefore changes nothing that Gate: dashboard observes, so the proof leg either fails to prove the gate can fail or is made to pass by accident. Also forward() builds the upstream request itself (D-01), so 'make the proxy relay Origin' has no single edit point in the dashboard crate.",
+      "remedies": [
+        "Choose a plant that breaks behaviour a Gate: dashboard test observes, e.g. an overlay in `apps/dashboard/web/src/adapter/streams.ts` that opens one upstream stream per listener (SC-004 integration test fails) or one in the server's events relay that adds a compression/buffer layer (SC-003 fails), and name the failing test and its `expectFailPattern` in D-14."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-003",
+      "severity": 3,
+      "title": "No way to count upstream streams at the stub, yet SC-004, US3-1, US3-6 and FR-008's 2 s bound depend on it",
+      "evidence": [
+        "spec.md US3-6: 'the stub's open-stream count drops within a bound the plan states'; SC-004: 'the dashboard holds exactly K upstream streams'; plan.md Performance Goals: 'upstream stream closed within 2 s of a browser disconnect'",
+        "plan.md Scale/Scope: 'one stub addition (a send log, D-10)'; research.md D-10 defines only `/__stub/sent` with first-frame times",
+        "crates/kitty-stub/src/lib.rs:1-17 and 301-323: the only test-support route is `/__stub/last-request`; the stream task (lib.rs:605-647) keeps no shared count of open streams"
+      ],
+      "claim": "Neither the stub nor the plan's stub addition exposes how many streams are open, so the K-streams assertion and the close-within-2-s assertion have no observable to fail on. A test that counts on the adapter side would mock the unit under test (it checks what the adapter thinks it opened, not what reached the service); the send log only lists streams ever opened, not closed ones.",
+      "remedies": [
+        "Extend D-10's stub addition with an open-stream gauge (e.g. `/__stub/sent` gains `open: n`, or a separate `GET /__stub/streams` returning `{ open, opened }`, decremented when the stream task's send fails), name it in plan Scale/Scope and Phase 3, and state that SC-004 and the 2 s close test poll it."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-004",
+      "severity": 3,
+      "title": "SC-003 runs the stub at --time-scale 0, which hides buffering released by the next frame",
+      "evidence": [
+        "research.md D-10: 'starts `studio-stub --send-log --time-scale 0`' and 'a real buffering bug (which delays by the upstream heartbeat, seconds)'",
+        "contracts/fixtures/mission-status.changes.json: 5 items, delays [0, 250, 250, 250, 250] ms, 3124 bytes in all; crates/kitty-stub/src/lib.rs:605-635 sleeps only when the scaled delay is non-zero, so at scale 0 all five frames are written back to back",
+        "research.md D-05: the relay itself writes `: keep-alive` every 1 s, so even a hold-until-next-write bug would be released within about 1 s"
+      ],
+      "claim": "At time scale 0 the first frame is immediately followed by the other four frames. A relay that holds a frame until the next write arrives (lag by one), or a small coalescing buffer under about 3 KB, flushes the first event at once, so SC-003 stays green while the product would delay a real first event until the next event or the next keep-alive. The test does not measure first-event buffering, which SC-003 says it must.",
+      "remedies": [
+        "Run the latency test with the stub at `--time-scale 1` (first frame at 0 ms, the next 250 ms later), or with a one-item changes fixture followed by silence, so that the first frame is alone on the wire for at least 250 ms; state this in D-10 and add a negative check (e.g. a plant or a unit test with a lag-by-one relay) showing a held frame fails the 500 ms per-sample bound."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-005",
+      "severity": 3,
+      "title": "The Rust tests cannot reach the in-process stub through the core as the plan describes",
+      "evidence": [
+        "plan.md Testing: 'integration tests in `apps/dashboard/server/tests/`, each starting `studio-stub` in-process as a library and the server on port 0'",
+        "research.md D-16: `CoreSource::Real` starts a `studio_core::Core`; `CoreSource::Scripted(Vec<CoreStatus>)` is 'used for `Stopped` + `SupervisorPanicked`'",
+        "crates/kitty-core/src/facade.rs:29-42 and 51-66: the Core discovers and spawns a service binary (discovery, port picker, timings); crates/kitty-core/tests/reads.rs reaches the in-process stub only through `ContractClient::new(ServiceEndpoint::loopback(port), ..)`, bypassing Core; endpoint.rs:47-48 `supervised(..)` is `pub(crate)`, so only generation-0 endpoints can be built outside the crate"
+      ],
+      "claim": "A Real core cannot supervise a stub that runs as a library inside the test process, and Cargo exposes `CARGO_BIN_EXE_*` only for binaries of the package under test, so studio-dashboard's tests have no stated path to a ready core whose endpoint is the in-process stub. Without one, the security and forwarding tests of SC-002 have nothing to forward to. A Scripted `Ready { endpoint: loopback(port) }` would work for forwarding, but its endpoint generation is always 0, so the generation-change rule of D-05 ('the relay ends the response') has no planned test.",
+      "remedies": [
+        "In D-16 and plan Testing, state that `CoreSource::Scripted` also publishes `Ready { endpoint: ServiceEndpoint::loopback(stub_port) }` with a chosen `CoreStatus.generation` and accepts later statuses pushed from the test (a sender rather than a fixed Vec), and that the relay keys generation on `CoreStatus.generation`; name the Rust test that moves the generation and asserts the open `/events` response ends."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-006",
+      "severity": 3,
+      "title": "The web entry's FR-015 rules have no runnable red test while the bundle is dormant",
+      "evidence": [
+        "plan.md Source: `main.ts # entry: register elements, mount shell, routing, copy`; research.md D-12: 'calls `shell.setCopy(copyFor(message))` synchronously before it forwards the message's state ... SC-006 tests assert the banner text in the same frame the state appears'",
+        "research.md D-17: the bundle that registers mission-ui elements 'cannot pass until those imports are gone'; gates/dormant.json: mission-ui 'still imports @spec-kitty/*'; packages/mission-ui/src element files import e.g. `@spec-kitty/styles/progress/sk-progress.css?inline`, and node_modules/@spec-kitty does not exist",
+        "plan.md Testing: unit tests run in vitest's Node environment with a fake fetch; integration tests drive the adapter in Node"
+      ],
+      "claim": "Any test that imports main.ts pulls in mission-ui and fails to resolve @spec-kitty/*, so register-then-mount, `mode: 'dashboard'`, setCopy on a cause change, and copy before state (D-12) are tested only by the dormant Playwright run, which means they are not tested now. D-12's 'banner text in the same frame' is a rendering claim that a Node test cannot observe. As planned, SC-006's banner half shrinks to a unit test of `copyFor`, and the ordering rule has no test that can fail.",
+      "remedies": [
+        "Split the entry: `src/entry.ts` exports `start({ registerElements, mountShell, client, history, location })` holding all wiring (register before mount, mode, routing, onStatus → setCopy before the reducer), and `main.ts` only passes the real imports. Plan a Node unit test that injects a recording fake shell and asserts the call order (register < mount; setCopy before the reducer's state change, same task) and the copy for each status-messages.json case. Restate D-12's SC-006 claim as 'setCopy is called before the connection state change', which that test can check."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-007",
+      "severity": 3,
+      "title": "The US2-7 read limits (16 MiB, 30 s) have no stub scenario and no test-sized setting",
+      "evidence": [
+        "spec.md US2-7: a forwarded read 'larger than the read body limit, or slower than the read time limit' ends and the adapter reports `unavailable: 'transport'`; research.md D-05 fixes 16 MiB and 30 s as constants, with 'if the body has started, it aborts the connection'",
+        "crates/kitty-stub/src/lib.rs:474-524: stub reads answer immediately with an in-memory fixture value; the only delays in the stub are stream frame delays (lib.rs:605-635); plan.md Scale/Scope lists no stub change for slow or large reads",
+        "plan.md Quality gates: the server's tests join Gate: rust 'within its 5-minute budget'"
+      ],
+      "claim": "The stub cannot serve a read slower than 30 s or dribble a body, and a 16 MiB fixture would have to fit a contract schema. With hard-coded limits a real-time deadline test costs at least 30 s of the Rust gate. Neither the 'no byte sent → 502/504 transport' branch nor the 'body started → abort' branch has a planned way to be driven red, so the most likely outcome is untested limits.",
+      "remedies": [
+        "Make the read cap and deadline fields of the server Config (production defaults 16 MiB and 30 s, not on the command line), and plan Rust tests in `tests/forwarding.rs` against a raw tokio fake upstream (reached through the Scripted Ready endpoint of finding 005) that (a) stalls before the head, (b) sends a head then dribbles, and (c) sends more than the cap, with small limits; state that each of the two D-05 branches is asserted."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-008",
+      "severity": 2,
+      "title": "The forced-reconnect, crash-once and no-process-left tests have no stated way to act on the service process or a stream",
+      "evidence": [
+        "spec.md SC-005 'Across a forced reconnect of a mission-scoped stream, zero events are lost or repeated'; US4-4 'the service crashes once and the core restarts it'; SC-007 'zero service processes remain'",
+        "research.md D-16: Node integration tests use 'a crashing binary' and real conditions, with no binary or mechanism named; quickstart.md: 'zero lost/repeated events ... no service process after SIGINT/SIGTERM'",
+        "crates/kitty-core/tests/common/mod.rs:637-694 (`live_fakes_of`/`kill_fakes_of`) find service pids by scanning /proc for the scratch root, a mechanism the plan neither reuses nor names; with the stub at --time-scale 0 (D-10) all five changes arrive before any reconnect can be forced"
+      ],
+      "claim": "Without a named way to find the service pid (to kill it once and to prove it is gone) and a reconnect forced mid-replay, these tests either cannot be written as planned or pass vacuously: a reconnect after the whole replay has been delivered resumes into an empty tail, so 'no event lost or repeated' holds with nothing at stake.",
+      "remedies": [
+        "In D-16 and quickstart, name the mechanism: identify service pids by the per-test temporary project root in /proc cmdline (as the core's tests do) or have the stub write its pid under the project root; kill it after the second of five events with the stub at --time-scale 1 (250 ms gaps); name the crashing binary (e.g. a script or a stub option that exits at once); and assert the received cursor sequence equals the fixture's exactly once each."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-009",
+      "severity": 2,
+      "title": "Backoff with full jitter has no injected clock or random source, which invites slow or vacuous tests",
+      "evidence": [
+        "research.md D-06: 'first retry after 250 ms, doubling to a cap of 10 s, with full jitter (uniform in `[0, delay]`), reset after a connection has stayed open 30 s'",
+        "plan.md Testing / Source: unit tests use 'vitest, Node environment, fake fetch'; `backoff.ts # bounded backoff with jitter (D-06)`, with no clock or random seam named"
+      ],
+      "claim": "With Math.random and real timers, the 10 s cap and 30 s reset cannot be asserted without sleeping, and a uniform in [0, delay] delay can only be checked loosely ('retried eventually'), which passes for an unbounded or non-doubling policy as well. US3-5's 'bounded policy' needs exact delays to fail on.",
+      "remedies": [
+        "State in D-06 that `backoff.ts` takes `random: () => number` and that streams/status use an injected scheduler (or vitest fake timers), and plan unit tests asserting the exact delay sequence for random = 1 (250, 500, ..., 10000, 10000), the 30 s reset and the reset after an event."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-010",
+      "severity": 2,
+      "title": "Phases 3 to 6 name no red tests, including the stub change, and the port-in-use and project-root exits have no test file",
+      "evidence": [
+        "plan.md Phases: only phase 2 lists red tests ('`tests/security.rs`, `tests/forwarding.rs`, `tests/fixtures.rs`, `tests/cli.rs`'); phase 3 changes `crates/studio-stub` (send log) and adds the /events relay, /__studio/status and seams with no test file named",
+        "quickstart.md: 'Port in use (US5-2) | start two dashboards on the same `--port`', a manual step; data-model.md Config: project root missing → exit 2, port in use → exit 1, neither assigned to a test",
+        ".specify/memory/constitution.md VIII: 'Behaviour changes start with a failing test committed on its own (red) ... red tests go in `tests/`'"
+      ],
+      "claim": "The stub's send log is a behaviour change in another crate and needs its own red test in `crates/studio-stub/tests/`; the relay, status stream and seams need named Rust test files; and FR-001's two exit rules are left to a manual check. Without names, tasks can end up with green-only commits or uncovered rules.",
+      "remedies": [
+        "List red tests per phase: phase 3 `apps/dashboard/server/tests/events.rs`, `tests/status.rs` and `crates/studio-stub/tests/send_log.rs` (plus the stream gauge of finding 003); phase 4 the named `test/unit/*.test.ts` files; and put the port-in-use (exit 1, message names the port) and the missing or non-directory project root (exit 2, names it) cases in `tests/cli.rs`."
+      ]
+    }
+  ]
+}
