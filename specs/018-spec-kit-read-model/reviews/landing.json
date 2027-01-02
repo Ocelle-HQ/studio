@@ -1,7 +1,7 @@
 {
   "feature": "specs/018-spec-kit-read-model",
   "followed_up": [],
-  "head": null,
+  "head": "7795275dedc41b944d49b792b203530e85cb981d",
   "landing": {
     "commits": [
       "01d2fd86acc0d77ee3f5d3010fc0d8339ed050eb",
@@ -106,5 +106,5 @@
     }
   },
   "pr": 126,
-  "squash": null
+  "squash": "b6ac2c724a07835665fe310dfb0ff690dc3fc3dd"
 }
