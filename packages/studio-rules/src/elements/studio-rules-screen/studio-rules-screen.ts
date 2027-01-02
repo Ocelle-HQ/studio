@@ -101,6 +101,11 @@ export class StudioRulesScreen extends LitElement {
       const { key, repeat } = event as KeyboardEvent;
       if (repeat && key === 'Enter' && event.composedPath()[0] instanceof HTMLButtonElement) event.preventDefault();
     });
+    // The browser scrolls only the button inside of a tile into view. With the keyboard the whole tile comes into view; the
+    // pointer is on it already, and nothing may move under it.
+    root.addEventListener('focusin', ({ target }) => {
+      if (target instanceof HTMLElement && target.localName === 'ocelle-action-row' && target.shadowRoot?.activeElement?.matches(':focus-visible')) target.scrollIntoView({ block: 'nearest' });
+    });
     return root;
   }
 

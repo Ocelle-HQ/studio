@@ -42,6 +42,14 @@ export const formStyles = css`
     flex-wrap: wrap;
     gap: var(--ocelle-space-2);
   }
+  [data-chosen]:not([data-long]) {
+    display: none;
+  }
+  @container (max-width: 14.5rem) {
+    [data-chosen]:not([data-long]) {
+      display: block;
+    }
+  }
 `;
 
 /** Everything that the parts of the form need. */
@@ -205,15 +213,23 @@ function textArea({ session, act, offer, draft }: Form, field: 'text' | 'reason'
   </div>`;
 }
 
+/** So many characters of the chosen option fit in the narrowest select that has no line below it (`formStyles`). */
+const FITS = 22;
+
+/** A select does not wrap: where it could cut off what is chosen, that is there once more below it. A screen reader has it already. */
 function select({ session, act, offer }: Form, field: 'project' | 'priority', label: string, value: string, options: readonly (readonly [string, string])[]): Part {
-  return html`<ocelle-form-select
-    data-field=${field}
-    label=${label}
-    error=${problemAt(session, field)}
-    ?disabled=${isLocked(offer)}
-    @ocelle-form-select-change=${(event: CustomEvent<{ value: string }>) => act({ is: 'edit', field, value: event.detail.value })}
-    >${repeat(options, ([id]) => id, ([id, name]) => html`<option value=${id} ?selected=${live(id === value)}>${name}</option>`)}</ocelle-form-select
-  >`;
+  const chosen = options.find(([id]) => id === value)?.[1] ?? '';
+  return html`<div data-field-group>
+    <ocelle-form-select
+      data-field=${field}
+      label=${label}
+      error=${problemAt(session, field)}
+      ?disabled=${isLocked(offer)}
+      @ocelle-form-select-change=${(event: CustomEvent<{ value: string }>) => act({ is: 'edit', field, value: event.detail.value })}
+      >${repeat(options, ([id]) => id, ([id, name]) => html`<option value=${id} ?selected=${live(id === value)}>${name}</option>`)}</ocelle-form-select
+    >
+    <div data-chosen ?data-long=${chosen.length > FITS} aria-hidden="true">${words.CHOSEN} ${exactText(chosen)}</div>
+  </div>`;
 }
 
 /** "One project" or "All projects", and which one. */

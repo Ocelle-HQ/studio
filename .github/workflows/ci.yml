@@ -4,7 +4,7 @@
 # @spec-kitty design library it builds against no longer exists. #8 vendored the built @ocelle/* packages and removed
 # @spec-kitty/*, so `pnpm install --frozen-lockfile` works with no credential. Active: hygiene, rust, vendor and
 # supply-chain (no install); contract, mission-shell, eslint, stylelint, no-io, data-driven and manifest (frozen
-# install). Every other gate is DORMANT: listed in gates/dormant.json with its reason, plant kept as reference, no job
+# install); studio-rules (frozen install and a Chromium; docs/ci.md, "The gate studio-rules"). Every other gate is DORMANT: listed in gates/dormant.json with its reason, plant kept as reference, no job
 # here, never counted as coverage. Re-activating one is one pull request: remove it from the dormant list, add its gate
 # job and its proof-leg matrix entry, and add it to `all`.
 #
@@ -267,6 +267,28 @@ jobs:
         id: gate
         run: node scripts/supply-chain/check.mjs --online
 
+  studio-rules:
+    name: "Gate: studio-rules"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    # Types, logic tests and browser tests of packages/studio-rules, with the accessibility check (specs/030). The pinned
+    # Playwright version fixes the revision of the browser; its bytes are not checked (docs/ci.md).
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+        with:
+          pnpm: 'true'
+          install: 'true'
+      - name: Install the browser of the pinned Playwright
+        run: pnpm exec playwright install --only-shell chromium
+      - name: studio-rules
+        id: gate
+        run: pnpm --filter @ocelle/studio-rules check
+
   proof-leg:
     name: 'Gate: proof (${{ matrix.gate }})'
     runs-on: ubuntu-24.04
@@ -278,7 +300,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gate: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, supply-chain]
+        gate: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, supply-chain, studio-rules]
         include:
           - gate: hygiene
             timeout: 10
@@ -357,6 +379,14 @@ jobs:
             install: 'false'
             jobs: 1
             deadline_ms: ''
+          - gate: studio-rules
+            timeout: 8
+            pnpm: 'true'
+            fetch: ''
+            install: 'true'
+            browser: 'true'
+            jobs: 1
+            deadline_ms: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -372,6 +402,9 @@ jobs:
       - name: Fetch locked crates
         if: matrix.gate == 'rust'
         run: cargo fetch --locked
+      - name: Install the browser of the pinned Playwright
+        if: matrix.browser == 'true'
+        run: pnpm exec playwright install --only-shell chromium
       - name: Run the gate proof leg
         # --jobs from the matrix (hygiene runs a worktree pool; every other gate 1). --deadline-ms only when the entry
         # sets deadline_ms (hygiene: its timeout minus 120 s for setup and upload, so a hung run fails with a message).
@@ -422,7 +455,7 @@ jobs:
 
   all:
     name: "Gate: all"
-    needs: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, supply-chain, proof-leg, proof]
+    needs: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, supply-chain, studio-rules, proof-leg, proof]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 1

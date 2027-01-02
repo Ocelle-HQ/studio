@@ -37,7 +37,8 @@ export const modalStyles = css`
     grid-template-columns: minmax(0, 1fr);
     gap: var(--ocelle-space-4);
   }
-  @container (min-width: 480px) {
+  /* In the size of the text: with large text two fields beside each other have no room. */
+  @container (min-width: 30rem) {
     [data-pair] {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }

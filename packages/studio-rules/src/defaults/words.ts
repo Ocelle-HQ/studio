@@ -136,6 +136,8 @@ export const NO_LINKS = 'No links';
 export const PRIVATE_PROJECT = 'a private project';
 export const PUBLIC_PROJECT = 'a public project';
 export const ALSO_PUBLIC = 'public ones too';
+/** Before what is chosen in a field that can cut it off. */
+export const CHOSEN = 'Chosen:';
 export const PRIORITY_HIGH = 'High (P0), given first';
 export const PRIORITY_NORMAL = 'Normal (P2)';
 export const EVERY_KIND = 'Every kind';

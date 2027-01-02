@@ -29,9 +29,11 @@ screens and is not part of Studio. Use the restart button to reset the example d
 
 - **The password field.** RUL-01 and RUL-05 draw it inside the page. Principle II of the
   [constitution](../../../.specify/memory/constitution.md) says credentials never reach a webview. The screens show
-  the moment and the words, not where the field lives. That is an open decision.
+  the moment and the words, not where the field lives. The password is typed in a window of the desktop host (#188),
+  never in a screen: the built screens have no field for it and only say that Studio asks for it.
 - **Tabs, facts, tiles and modal frame** are drawn by hand here. In Studio use `ocelle-tabs`, `ocelle-facts`,
-  `ocelle-action-row` with `layout="card"` and `ocelle-dialog`. The larger gold tile may be a gap in the library.
+  `ocelle-action-row` with `layout="card"` and `ocelle-dialog`. What the library cannot draw, such as the larger gold
+  tile, is in [component-gaps.md](component-gaps.md), with what the built screens take instead.
 - **Not drawn:** earlier versions of a rule, reports about changed decision records, managing projects and keys,
   search and filters, loading states and most errors.
 

@@ -26,6 +26,7 @@ credential, so every gate that only needed the install is active again:
 | `manifest` | `pnpm manifest:check` (the custom-elements manifests of mission-ui and studio-rules, each with its own event prefix, and the shell's element typings) | frozen install |
 | `vendor` | `pnpm vendor:check`: rebuilds `@ocelle/*` from the commit `VENDOR.json` records with upstream's toolchain and compares with `vendor/ocelle/` (below) | Node and pnpm; the script fetches and verifies Node 26.13.0 and pnpm 12.16.1 |
 | `supply-chain` | `node scripts/supply-chain/check.mjs --online`: lists every security age exception in the job summary and as a warning, re-checks each against api.osv.dev and its registry, and checks that every crate in `Cargo.lock` is at least 14 days old (index.crates.io) unless an entry covers it ("Supply chain", below) | Node only (built-ins); api.osv.dev, registry.npmjs.org and index.crates.io, no credential |
+| `studio-rules` | `pnpm --filter @ocelle/studio-rules check`: types, logic tests and browser tests of the Rules screens ("The gate `studio-rules`", below) | frozen install; a Chromium from Playwright's servers |
 
 `mission-shell` is a new gate id: the workspace-wide `typecheck` and `unit-tests` gates cannot pass while
 `packages/mission-ui` imports `@spec-kitty/*` (it stays as it is until #9 to #14), but mission-shell's own typecheck and
@@ -115,6 +116,42 @@ exits non-zero with its `expectFailPattern` (contract: `specs/027-hygiene-proof-
 - **No default shell under a gating step.** Coverage refuses a workflow or gate-job `defaults.run.shell` or
   `defaults.run.working-directory` and a gate-job `container:`, so every gating step runs under the runner's default
   `bash -e {0}`, which the traced runner mirrors.
+
+## The gate `studio-rules`
+
+It protects `packages/studio-rules` (specs/030, `contracts/ci-gate.md`). Its command is
+`pnpm --filter @ocelle/studio-rules check`, which stops at the first part that fails:
+
+1. `tsc --noEmit` over the package, its stories and its gallery;
+2. the logic tests, with Node alone;
+3. `layout.test.mjs`: the columns of the mosaic at three widths;
+4. the other browser tests, up to six files at a time: every story in light and dark at 1280, 900 and 390 pixels with axe's
+   default rules, the events, the focus, what is announced, 320 x 256 pixels, text at 200 %, forced colours, reduced motion
+   and very long data.
+
+A missing browser, or a list of tests that is empty, fails the gate. Nothing is skipped. It has three plants: a story with an
+argument of a wrong type, a comparison that sees no change, and a mosaic with three columns at every width.
+
+| | Goal in CI | Measured locally on 2027-01-02 | Limit |
+|---|---|---|---|
+| Gate step | 2.5 min | 122 to 130 s | job: 7 min |
+| Proof leg, without its setup | 6 min with its setup | 151 s and 165 s (of the longer one: clean run 128 s, plants 3, 8 and 26 s) | job: 8 min |
+
+The machine had 4 cores and Node 22.24.0 (CI has 22.22.2), and the packages and the browser were there already. No run in CI
+was measured yet: after the first one, put its times here and correct the limits, which are about twice the measured time.
+
+**The browser.** Only this gate and its proof leg run `pnpm exec playwright install --only-shell chromium`, before the gate
+step. The pinned Playwright version fixes the revision. **The bytes are not checked against a hash**: a file that was swapped
+at the source would run in the gate and in its proof. The operator accepted this on 2026-12-30, until Playwright offers a
+checksum or another way is chosen. The job has `contents: read` and no secret.
+
+**Not checked.** There is no pixel comparison of these screens: nothing here says that they look as they did. Only Chromium
+runs, no other engine and no screen reader. The gate is not a part of the dormant gates and does not replace one.
+
+**When `visual` comes back.** The shared Storybook loads only the two older packages, so the gate would be green without one
+Rules story. The pull request that takes `visual` out of `gates/dormant.json` therefore adds the stories of
+`packages/studio-rules` to Storybook, runs their steps there, and adds their width tags and their baselines from the pinned
+image.
 
 ## Dormant gates
 
