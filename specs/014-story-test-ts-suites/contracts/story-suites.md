@@ -1,5 +1,12 @@
 # Contract: story-suites.mjs
 
+> **Superseded in part by spec 032** (FR-008, FR-012; `specs/032-mission-ui-story-suite/contracts/story-suites.md`).
+> The selection now has five suites (`mission-ui` joins), prints `browser`, `browser_not_selected` and `gates`
+> beside the fields below, and a shared input selects every non-browser suite while a browser project is selected only
+> by its own package's tests (until the transition flag `BROWSER_SELECTS_SOURCE` is flipped). `svelte_only` is gone:
+> a mission-shell test file outside `test/logic/` selects the browser `unit` project. Where the two contracts differ,
+> 032's applies.
+
 `node tooling/speckit/bin/story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]`, run in the main checkout.
 Prints one JSON object; exit 0, or 2 on a git or usage error.
 

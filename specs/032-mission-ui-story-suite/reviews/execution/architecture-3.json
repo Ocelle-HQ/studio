@@ -1,0 +1,61 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 3,
+  "head": "1b29e5e162fb0f54a33650f046f81b67a9fe6e48",
+  "input_digest": "sha256:cedcf855d1e91891d2109c48d19a6243ef5bf060ad92a1d873ead065fac84c99",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan Structure Decision and D12. Since receipt 2 (head 6bc38840) the tasks gained the ARCH-001 fix round (reviews/phase-1/architecture-1.json ARCH-001; reviews/phase-1/architecture-1-decision.md, remediate). T017a-T017c touch only tooling/speckit/bin/story-bound.mjs (new), story-test.sh, story-bound.test.mjs, story-test-exit.test.mjs, package.json and phase-1 records; route-implementer.mjs 1 now derives story-bound.mjs and story-bound.test.mjs. No path under packages/, apps/, crates/, contracts/ or vendor/ocelle; the package vitest configs stay untouched (FR-004), and the vite warm-up that would have touched runner/package territory is out of scope by the decision. The bound lives in the runner layer only: story-bound.mjs is a runner helper like story-browser.mjs, called by story-test.sh around each browser tool's vitest call (today story-test.sh L1111-1114, the mu_tool vitest run per project). D12's statement that common.sh needs no change holds: story_run_tests_at unsets only STORY_TEST_* (except STORY_TEST_SUITES), STORY_MISSING_LOG, STORY_MODULE_LOG, NODE_OPTIONS and NODE_PATH (common.sh L305-310), and story-test.sh clears only the D5 prefixes (L136-139), so STORY_BROWSER_TOOL_TIMEOUT reaches flow runs."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III: no change to contracts/, Rust structs or generated frontend types. The internal runner contracts move together: contracts/exit-mapping.md gains the timeout row and the bound-value row, contracts/story-suites.md the runner check, data-model.md STORY_BROWSER_TOOL_TIMEOUT and the tool cause field; T017b implements all three in story-test.sh, T032/T036 make countBase and moduleRed refuse a timeout tool, T037 adds the rows to spec 014's supersession header. The timeout sentinel follows the existing no-browser sentinel path into MU_MAP (story-test.sh L1066, L1108), so the record shape {exit, unhandled, files, outside} gains only cause. Plan Interface for 031 lists the timeout outcome under Agreed outcomes."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Fix round inside phase 1: red.sh accepts the label fix-<round> (red.sh L20) and tdd-check parses fix-N lines of red-commits (tdd-check.sh L135), so T017a's 'red.sh 1 fix-1' is a supported path; its selection is base.sha..red commit, all tooling, so the node suite runs the new runner tests, and the hanging-stub tests carry their own spawnSync timeout and pid-file cleanup so the red run ends at exit 1. T006a's guarded import (story-browser.test.mjs L39-41) is the stated loading pattern for story-bound.mjs. Phase 2 applies the bound to mission-shell unit (T019, T029), phase 3 to moduleRed and the docs (T032, T036, T037, T038). ARCH-006 (receipt 2) folded into the phase 3 checkpoint (grep each variable only when set and non-empty, at least one set, names recorded). Open: the phase 3 checkpoint ends '031's needs are met' and plan Interface for 031 says the interface is stable once phases 1-3 land, while plan D12 'Not done here' says a flow worktree selecting mission-ui on the real tree gives mission-ui.unit 2 timeout and is not usable red or green evidence for 031; red.sh records only exit 1 and countBase/moduleRed refuse a timeout tool, so a 031 red commit that changes mission-ui tests while its source still has the @spec-kitty imports cannot be recorded (ARCH-007).",
+      "finding": "ARCH-007"
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "node tooling/speckit/bin/route-implementer.mjs N for N=1..4 each exit 0, rule unmatched (implementer-ivan); phase 1 now lists package.json, tooling/speckit/bin/story-bound.mjs and tooling/speckit/test/story-bound.test.mjs. story-bound.mjs sits in tooling/speckit/bin, which sync-check.mjs does not mirror (plan D3/D10), and story-bound.test.mjs joins test:scripts in T017b, guarded by story-test-lists' unlistedTests. node tooling/speckit/bin/sync-check.mjs exit 0 at the candidate. The muRepo/muStubs/muRun helpers T017a extends exist (story-test-exit.test.mjs L1396-1417). reviews/phase-1/route.json predates the fix round and names no story-bound path; review-plan.mjs phase unions the base..HEAD diff, so no lens or route depends on it."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. The bound is enforced by the runner and tested at two levels: story-bound.test.mjs on stub processes (a child ignoring SIGTERM, a grandchild in its own process group) and story-test-exit.test.mjs through the runner (a passing report left behind is not read, perf still runs, no stub left, each unusable value 2 before any suite, pass-through in a flow worktree). No retry and no lengthened bound (spec 014 FR-010, constitution IX); the 3600 s ceiling keeps every run bounded. The ps walk is justified by the provider: playwright-core 1.62.1 launches browsers with detached: process.platform !== 'win32' (node_modules playwright-core lib/coreBundle.js L8905) and kills them by group only from its own exit handlers, so a SIGKILLed vitest would orphan the browser; ps is procps-ng 4.0.4 here. Gap: D12 spawns vitest detached but says nothing about the helper itself being signalled; a disposable probe (scratch directory, node v22.24.0) of a Node parent spawning 'sleep 30' with detached: true, then SIGTERM to the parent, left the parent dead and the detached child alive. So an interrupted flow run, or a test harness's spawnSync timeout, now leaves vitest and its browser running where today they would share the runner's process group (ARCH-008, note).",
+      "finding": "ARCH-008"
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "At candidate 1b29e5e1 on Node v22.24.0: sync-check exit 0; route-implementer.mjs 1..4 exit 0. No code changed in this round (tasks, spec, plan, contracts, data-model and quickstart only since a7804fb0 for the design; phase 1 code is covered by reviews/phase-1/architecture-1.json). Cross-lane effect: every flow worktree selecting mission-ui on the real tree pays the 300 s default before mission-ui.unit gives 2, recorded in plan D9/D12 and T037's known-limitation bullet; analysis-report.md I5 (re-approval of the amended spec and plan) and I10 (US4/SC-002 vs FR-019, operator question SPEC-5-01) are open with the operator and not repeated here. Not run: pnpm test:scripts and test:story-flow in full, any real-browser or flow worktree run; the bound itself does not exist yet. Pins: no planned change to contracts/spec-kitty/PIN.json or vendor/ocelle/VENDOR.json."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-007",
+      "severity": "blocking",
+      "route": "operator",
+      "claim": "After the ARCH-001 decision the tasks and plan still promise 031 a usable mission-ui flow at the end of phase 3, while D12 says it is not usable on the real tree. Whether 032 may land with that promise withdrawn, and what path 031 then has for its mission-ui red and green evidence, is a cross-mission decision the plan does not record.",
+      "evidence": "tasks.md phase 3 Checkpoint ends '031's needs are met'; plan.md Interface for 031 (L508-511) says the interface is stable once phases 1-3 land; plan.md D12 'Not done here' and T017c say every flow worktree selecting mission-ui on the real tree gives mission-ui.unit 2 timeout and is not usable red or green evidence for 031. red.sh records a red commit only at exit 1 (red.sh L41-46), and T032/T036 make countBase and moduleRed refuse a timeout tool, so a 031 red commit changing mission-ui tests while its source still imports @spec-kitty/* cannot be recorded. Receipt reviews/phase-1/architecture-1.json noted that whether removing the imports clears the hang is unproven. reviews/phase-1/architecture-1-decision.md chose remediate (the bound) and does not mention 031.",
+      "remedy": "Operator decision, then a tasks/plan wording fix by Planner Pim: (a) accept that 032 delivers a fail-closed but unusable real-tree mission-ui flow, change the phase 3 checkpoint and Interface for 031 to say so, and record 031's route for its import-removal phase (for example a tdd-exempt record or a vite warm-up follow-up landing before 031's mission-ui phases); or (b) bring the runner-side vite warm-up (receipt ARCH-001 option b, no package config change, FR-004) into 032 so the phase 3 claim holds."
+    },
+    {
+      "id": "ARCH-008",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "story-bound.mjs starts vitest in its own process group but D12 does not have the helper forward its own termination, so stopping the runner or the helper leaves vitest and its browser running.",
+      "evidence": "plan.md D12 'How the process tree is ended' covers only the bound expiring. Probe in the scratch directory: Node parent with spawn('sleep', ['30'], {detached: true}); kill -TERM on the parent ended it, and the detached child was still alive. Before the fix, the browser tool ran in the runner's process group and shared its signals.",
+      "remedy": "Add to T017a/T017b: on SIGINT, SIGTERM or SIGHUP the helper runs the same snapshot, SIGTERM, grace and SIGKILL sequence on the tree, writes a status, and exits non-zero; one story-bound.test.mjs case sends SIGTERM to the helper and asserts no stub process is left."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "workspace-deep-fixture",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@fx/lib": "workspace:*"
+  }
+}

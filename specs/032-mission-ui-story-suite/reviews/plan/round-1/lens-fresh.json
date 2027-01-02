@@ -1,0 +1,121 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:c177535430caf87653ee0178c84f06baa0d925a84cbac622b2070c91c1da10a5",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "D1 reads the pinned builds and launches through playwright-core resolved from the package directory, which neither package can resolve",
+      "evidence": [
+        "plan.md:81 (D1 Pinned builds): \"reads the revisions ... from the `playwright-core/browsers.json` that the package under test resolves (`node -p` with `createRequire` from the package directory)\"; plan.md:91 (D1 Launch check): \"launches the headless shell with `playwright-core` from the package's resolution\"",
+        "Probe, from packages/mission-ui with NODE_PATH unset (the runner unsets it, story-test.sh:93): createRequire(packages/mission-ui/package.json).resolve('playwright-core') -> MODULE_NOT_FOUND; resolve('playwright') -> MODULE_NOT_FOUND. Same result from packages/mission-shell. Neither package lists playwright or playwright-core; pnpm does not hoist them (no node_modules/playwright-core at the root).",
+        "Probe: even where playwright-core is reachable (through @vitest/browser-playwright -> playwright 1.62.1 -> playwright-core), require('playwright-core/browsers.json') throws ERR_PACKAGE_PATH_NOT_EXPORTED; its exports are only '.', './package.json', './lib/bootstrap', './lib/coreBundle', './lib/utilsBundle', './lib/tools/cli-client/program'. Reading browsers.json next to the resolved './package.json' gives chromium:1234 chromium-headless-shell:1234.",
+        "Probe: with the caller's NODE_PATH still set, resolve('playwright') from packages/mission-ui finds a global playwright 1.63.0 outside the workspace, not the 1.62.1 the vitest provider imports."
+      ],
+      "claim": "As written, the pinned-build read and the launch check fail with a resolution error in every real run (so every browser suite is 2 with a misleading cause), or, if an implementer falls back to a looser resolution, they read a different Playwright than the one @vitest/browser-playwright imports (`import('playwright')` in its dist), so the symlink names and the launch check do not match what vitest will launch.",
+      "remedies": [
+        "In D1, resolve the chain the provider uses: @vitest/browser-playwright from the package directory, then `playwright` from that file, then `playwright-core/package.json` from that, and read `browsers.json` from that directory by path (not by a package subpath import); launch the check with that same playwright-core. Add a red test that fails when resolution goes through anything but this chain (for example a fixture with a decoy playwright on NODE_PATH)."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 3,
+      "title": "SC-002 and US4 scenario 1 require \"no file 0 or 1\" on the real base tree, but the plan's own probe shows 62 mission-ui files pass there",
+      "evidence": [
+        "spec.md:160 (US4 scenario 1): \"it exits 2, the log names `@spec-kitty/…` as the missing package, and no file is reported as 0 or 1\"; spec.md:468 (SC-002): \"exits 2 naming the missing `@spec-kitty/…` package with no file 0 or 1\"",
+        "plan.md:54 (Measured): \"183 files: 62 pass (919 tests), 121 fail to load on `@spec-kitty/*`. So not every file fails, contrary to 031 R4's reading\"; plan.md R-03 repeats it. spec.md:47 still states \"Every mission-ui test imports `src/index.ts` ... no mission-ui test file loads\"."
+      ],
+      "claim": "With D4 recording per-file exits (FR-011), the base-commit evidence run will record 62 files with exit 0, so SC-002 cannot pass as written, and the plan notes the contradiction without changing the spec or saying how the success criterion is to be judged. The phase-1 evidence step would then fail its own criterion, or someone will bend the per-file record to meet it.",
+      "remedies": [
+        "Amend spec Context (spec.md:47), US4 scenario 1 and SC-002 to the measured fact: the suite exits 2, every file that fails to load is 2 with signal `missing-package` naming `@spec-kitty/…`, and no such file is 0 or 1 (files that load and pass may be 0). Record the operator's agreement, since this changes an approved success criterion."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 2,
+      "title": "The plan puts the flow changes in files that do not exist and leaves out common.sh, where the selection and worktree environment are actually handled",
+      "evidence": [
+        "plan.md:236 (Source Code): \"tooling/speckit/bin/tdd-check.sh, red.sh # pass STORY_TEST_BROWSER*, STORY_BROWSER_CACHE\"; plan.md:148 (D5): \"`red.sh` and `tdd-check.sh` pass `STORY_BROWSER_CACHE`\". tooling/speckit/bin/ has no tdd-check.sh or red.sh; they are tooling/speckit/extensions/story/scripts/{tdd-check,red}.sh.",
+        "tooling/speckit/extensions/story/scripts/common.sh story_use_selection: `list(\"svelte_only\")` throws \"selection has no svelte_only[]\" and `(( ${#parts[@]} == 3 )) || return 1`, so removing `svelte_only` from story-suites.mjs output (contracts/story-suites.md: \"`svelte_only` is removed\") breaks every flow selection unless common.sh changes too.",
+        "common.sh story_run_tests_at: the subshell unsets only STORY_TEST_* (except SUITES), STORY_MISSING_LOG, STORY_MODULE_LOG, NODE_OPTIONS, NODE_PATH, then runs `bash -c \"$setup\"` before `bash -c \"$tests\"`. D5 clears PLAYWRIGHT_*/VITE_*/VITEST_* in story-test.sh only, so the setup step (story-setup.sh) still runs with the caller's browser and vite variables, while spec FR-010 says \"The flow MUST clear caller browser and vitest variables from worktree runs\"."
+      ],
+      "claim": "The plan's scope list and D5 point implementers and the scope check at the wrong files. The real integration point, common.sh (story_use_selection, story_run_tests_at), is not named, although it must carry STORY_TEST_BROWSER and STORY_TEST_BROWSER_SKIPPED, drop svelte_only, and clear the browser variables before setup to meet FR-010.",
+      "remedies": [
+        "Name tooling/speckit/extensions/story/scripts/common.sh (story_use_selection, story_run_tests_at), red.sh and tdd-check.sh at their real paths in Project Structure and D3/D5. Say that story_use_selection parses `browser` and `browser_not_selected` instead of `svelte_only`, and that the browser and vite variables are cleared in story_run_tests_at before setup (or say why clearing them in the runner alone meets FR-010)."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 2,
+      "title": "Logic-only and shared helpers are sent to browser projects that are 2 on main, so phases that pass today will fail until 031, and the plan does not record or raise this",
+      "evidence": [
+        "packages/mission-shell/vitest.config.ts: `test/setup/node.ts` is the setupFile of the `logic` project only; packages/mission-shell/test/logic/banner-latch.test.ts:9-12 imports ../support/* (test/support is shared by logic and unit).",
+        "plan.md D3: \"mission-shell `unit` is selected when a changed path is ... `packages/mission-shell/test/**` minus `test/logic/**`\"; so a change to test/setup/node.ts or test/support/** selects `unit`.",
+        "plan.md:56 and R-05: mission-shell `unit` \"cannot start on `main`\" (svelte 5.57.1 vs 5.60.2); spec.md:48-49: 12 of 17 unit files fail on `@spec-kitty/elements`. plan.md:54: 121 of 183 mission-ui unit files fail to load.",
+        "story-suites.mjs select() today: a non-*.test.ts helper under packages/mission-ui/test/ is not a test path (test_pathspec has no packages/mission-ui/test/**), so it only selects mission-shell (svelte-check, logic) and can pass; plan.md D3 adds packages/mission-ui/test/** to test_pathspec, so the same change will select mission-ui, which is 2 on main."
+      ],
+      "claim": "After this mission lands, and before 031 lands, any phase on another lane (029 and 030 are active) that touches a mission-shell logic helper (test/setup/node.ts, test/support/**) or a mission-ui test helper will get a browser project that is always 2 at HEAD, and tdd-check will fail although the phase's own evidence is sound. Today the same phase passes. The plan's Interface section tells only 031 about R-05; it does not record the effect on other lanes, and R-05 is left as \"to be raised\".",
+      "remedies": [
+        "Map logic-only helpers (test/setup/node.ts) to `logic` only, and keep the shared test/support/** selecting `unit`, with the regression for other lanes recorded in the plan and raised with the orchestrator before phase 2 lands.",
+        "Keep the FR-008 mapping as specified, but record the regression in the plan and raise it with the orchestrator for 029/030 now, along with R-05 (which needs an issue or a 031 task before phase 2 lands)."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 2,
+      "title": "Phasing says 031 needs only phases 1-2, but the spec gives US8 (FR-018 for browser tools, P1) as needed by 031 and the plan defers it to phase 3",
+      "evidence": [
+        "plan.md:260: \"Phases 1 and 2 are what 031 needs; 3 completes the base rule and the record\"; plan.md:202: \"FR-018 base rule for the browser tools from phase 3\".",
+        "spec.md:280 (US8, Priority P1): \"without it, a 031 phase whose final test imports a module its scaffold adds stays 2 on base and fails `tdd-check`\".",
+        "plan.md Phasing 3 also holds FR-014 (docs and spec-014 notes), although phases 1-2 already change behaviour that the story-test.sh header describes (the header text \"the browser-mode `unit` project stays dormant, #69\" and the STORY_TEST_SVELTE_ONLY description)."
+      ],
+      "claim": "If 031 starts on the pinned interface after phase 2, as plan.md:260 invites, its phases with scaffold-added modules fail tdd-check, which is the problem US8 exists to prevent. The story-test.sh header and docs also stay wrong across two landed phases.",
+      "remedies": [
+        "Move D7 (FR-018 for the browser tools) into phase 2, or state that 031 phase 1 must not start until phase 3 lands and correct plan.md:260 and the Interface section. Update the story-test.sh header in the phase that changes the behaviour it describes."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-006",
+      "severity": 2,
+      "title": "Disconnect mid-run (SC-003, US3 scenario 5) has no planned red test and no probe; the plan only asserts the outcome",
+      "evidence": [
+        "plan.md:99 (D1): \"Disconnect mid-run is seen by vitest as file errors or an unhandled error, which D4 maps to 2.\" No probe row in Measured backs it.",
+        "plan.md:248 (Phasing 1 red list): \"launch-check fixtures (no browser, not executable, launch failure, build mismatch that launches), recorded-JSON mapping tests (...)\". Disconnect is not listed. spec SC-003 lists \"disconnect mid-run\" as an exit mapping that needs a tooling test."
+      ],
+      "claim": "If the browser dies after some files have finished, vitest may report the files that already passed and fail to report the rest, so the run could show a partial set of passes with no failed file. Whether D4 then gives 2 depends on how vitest reports it, and nothing measures that or plans a test for it, so SC-003 could pass without this case being covered.",
+      "remedies": [
+        "Add to phase 1 a real-browser fixture that kills the browser process mid-run (for example a test that reads the browser PID through a runner-side hook, or a launch wrapper that exits after N seconds), record vitest's JSON for it as a probe, and assert suite 2 with the affected files as file-level errors."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-007",
+      "severity": 2,
+      "title": "SC-004's per-tdd-check budget is to be measured on a minimal Lit-free fixture, which does not represent a mission-ui phase",
+      "evidence": [
+        "spec SC-004: \"a full `tdd-check` of a mission-ui phase under 10 minutes\"; FR-013: \"per `tdd-check` of a fixture mission-ui phase\".",
+        "plan.md:192 (D10): real browser fixtures are \"a minimal Lit-free browser-mode fixture package under `tooling/speckit/test/fixtures/`\"; Phasing 3 says only \"measurements\", with no subject named. plan.md:54 shows the real `unit` project alone takes 25 s warm across 183 files."
+      ],
+      "claim": "A tdd-check of a minimal fixture runs a handful of files, plus browser start, in up to four worktrees. Its wall time says nothing about the 183-plus-9-file real suite, so the budget figure reported at the gate would be met trivially and give the operator the wrong picture.",
+      "remedies": [
+        "State in D10 or Phasing 3 that the per-tdd-check measurement runs on a throwaway phase range against the real packages/mission-ui (for example a commit adding one test file), records each worktree's suite time even though the run is 2 on main, and names that it is 2 for the @spec-kitty reason."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-008",
+      "severity": 1,
+      "title": "D7 takes the vite import-analysis importer as-is, but vite writes it relative to the vitest process's cwd (the package directory), not the worktree",
+      "evidence": [
+        "plan.md:164 (D7): \"The importer of a vite import-analysis error is the `from \\\"<file>\\\"` path.\"",
+        "vite 7.3.6 dist/node/chunks/config.js:27199: `Failed to resolve import \"${url}\" from \"${normalizePath(path.relative(process.cwd(), importerFile))}\"`; story-test.sh:842 runs vitest as `(cd \"$ms_dir\" && ... vitest run ...)`. spec FR-018 condition 1: importer \"made relative to the worktree\"."
+      ],
+      "claim": "Compared directly with the overlay list (worktree-relative, for example packages/mission-ui/test/x.test.ts), the importer `test/x.test.ts` never matches, so FR-018's accepted case would stay 2. This fails safe, but the design text is wrong.",
+      "remedies": [
+        "In D7, say that the `from` path is joined to the package directory the tool ran in, then normalised to a worktree-relative path, before it is compared with the overlay."
+      ]
+    }
+  ]
+}
