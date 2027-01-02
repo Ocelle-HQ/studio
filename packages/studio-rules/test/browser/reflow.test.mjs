@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test';
 /* global document, window, getComputedStyle, ShadowRoot */
 import { startGallery, supply, tooWide } from '../support/gallery.mjs';
 import { DOCS_SITE, detail, five, preview, projects, proposal, publicVersion, read, refused, result, view } from '../support/data.mjs';
-import { atRest, openScreen, openTile, playHere, press } from '../support/screen.mjs';
+import { atRest, modal, openScreen, openTile, playHere, press } from '../support/screen.mjs';
 
 let gallery;
 before(async () => {
@@ -130,5 +130,24 @@ test('the form, with everything that it can have', async () => {
     await press(page, 'Save and approve');
     await supply(page, { view: { ...data, results: [{ subject: { kind: 'form', rule: null }, action: 'save', order: 9, outcome: refused('separate-yes') }] } });
     await assertReached(page, 'after the refusal');
+  }, SMALL);
+});
+
+test('the mouse goes down on a tile that is half below the window: nothing moves, and the tile opens', async () => {
+  await openScreen(gallery, { view: view({ proposals: read(five()) }) }, async (page) => {
+    const tile = page.locator('studio-rules-screen ocelle-action-row').filter({ hasText: 'Ask before you add a dependency.' });
+    const topOf = () => tile.evaluate((each) => each.getBoundingClientRect().top);
+    const { height } = await tile.boundingBox();
+    await page.evaluate((by) => window.scrollBy(0, by), (await topOf()) + height / 2 - SMALL.height);
+    const top = await topOf();
+    assert.ok(top > 0 && top < SMALL.height - 10 && top + height > SMALL.height + 10, `half of the tile is below the window: ${top}, ${height}`);
+    await page.mouse.move(SMALL.width / 2, (top + SMALL.height) / 2);
+    await page.mouse.down();
+    await atRest(page);
+    assert.equal(await page.evaluate(() => document.querySelector('studio-rules-screen').shadowRoot.activeElement?.getAttribute('row-id')), 'v-dependency-1', 'the tile has the focus');
+    assert.equal(await topOf(), top, 'it is where it was');
+    await page.mouse.up();
+    await atRest(page);
+    assert.match((await modal(page))?.text ?? '', /Ask before you add a dependency\./);
   }, SMALL);
 });

@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 /* global document, window, getComputedStyle, ShadowRoot, NodeFilter */
 import { startGallery, tooWide } from '../support/gallery.mjs';
-import { WEBSHOP, approved, detail, projects, proposal, read, ruleDetail, version, view } from '../support/data.mjs';
-import { atRest, count, openScreen, openTile, press, showApproved } from '../support/screen.mjs';
+import { DOCS_SITE, STARTER_KIT, WEBSHOP, approved, detail, projects, proposal, read, ruleDetail, version, view } from '../support/data.mjs';
+import { atRest, count, openScreen, openTile, playHere, press, showApproved } from '../support/screen.mjs';
 
 let gallery;
 before(async () => {
@@ -339,3 +339,64 @@ for (const width of [1280, 390]) {
     }, { width });
   });
 }
+
+// ---- a chosen name that its field cuts off ----
+
+/** For the two selects of the form: what is chosen, whether the select cuts it off, and whether it is there once more below. */
+const chosenIn = (page) =>
+  page.evaluate(() =>
+    Object.fromEntries(
+      [...document.querySelector('studio-rules-screen').shadowRoot.querySelectorAll('ocelle-dialog ocelle-form-select')].map((field) => {
+        const select = field.shadowRoot.querySelector('select');
+        const words = select.selectedOptions[0].text;
+        const { font, paddingLeft, paddingRight } = getComputedStyle(select);
+        const pen = document.createElement('canvas').getContext('2d');
+        pen.font = font;
+        const below = [...field.parentElement.children].filter((each) => each !== field && each.checkVisibility() && each.textContent.includes(words));
+        return [field.dataset.field, { words, isCut: pen.measureText(words).width > select.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight), isBelow: below.length > 0 }];
+      }),
+    ),
+  );
+
+test('a chosen project is repeated below its field wherever the field cuts it off, also if it has few but wide letters', async () => {
+  const NAMES = [
+    'DOCUMENTATION', 'HOMEMADE-DOCS', 'n'.repeat(13), 'W'.repeat(13), 'mmmmwwwwmmmm', 'W'.repeat(12), '@%@%@%@%@%@%', '+=+=+=+=+=+', 'bookshop-demo', 'o'.repeat(11),
+    '\u65E5\u672C\u8A9E\u306E\u6587\u66F8\u30D7\u30ED\u30B8\u30A7\u30AF\u30C8', '\u6587\u66F8\u30D7\u30ED\u30B8\u30A7', '\u{1F600}'.repeat(6), 'webshop',
+  ];
+  const named = NAMES.flatMap((name, index) => [true, false].map((isPublic) => ({ ...WEBSHOP, id: `p-${index}-${isPublic}`, name, public: isPublic })));
+  const wrong = [];
+  const cut = {};
+  await openScreen(gallery, { view: view({ projects: named }) }, async (page) => {
+    await press(page, 'Add a rule');
+    // 320 and 578 are the narrowest windows for one and for two fields in a row; in the second one they are just there.
+    for (const width of [1280, 620, 592, 578, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      cut[width] = 0;
+      for (const { id } of named) {
+        await playHere(page, { field: 'project', value: id });
+        const { words, isCut, isBelow } = (await chosenIn(page)).project;
+        cut[width] += isCut ? 1 : 0;
+        if (isCut && !isBelow) wrong.push(`${width}: ${words}`);
+      }
+    }
+  });
+  assert.deepEqual(wrong, []);
+  assert.ok(cut[1280] > 0 && cut[320] > cut[1280], `some of them are cut off: ${JSON.stringify(cut)}`);
+});
+
+test('a usual name and the two priorities are not repeated where they fit', async () => {
+  await openScreen(gallery, { view: view() }, async (page) => {
+    await press(page, 'Add a rule');
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const { id, name } of [WEBSHOP, DOCS_SITE, STARTER_KIT]) {
+        for (const priority of ['P0', 'P2']) {
+          await playHere(page, { field: 'project', value: id }, { field: 'priority', value: priority });
+          const all = await chosenIn(page);
+          assert.ok(all.project.words.startsWith(name), all.project.words);
+          assert.deepEqual(Object.values(all).map(({ isCut, isBelow }) => [isCut, isBelow]), [[false, false], [false, false]], `${width}: ${all.project.words}, ${all.priority.words}`);
+        }
+      }
+    }
+  });
+});

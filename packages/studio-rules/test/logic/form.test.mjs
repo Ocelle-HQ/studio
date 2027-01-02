@@ -209,3 +209,10 @@ test('nothing is lost that public projects do not get today', () => {
   const never = [approved({ id: 'v-1' }), forDocs({ id: 'v-2' }), approved({ id: 'v-3', publicApproval: PUBLIC_YES })];
   assert.deepEqual(lost({ ...draftOf(publicVersion()), withoutStatement: true }, FOR.all, never.map(ending), docs), ['v-all']);
 });
+
+test('whether a select could cut off a name goes by its letters, not by their number: in doubt it could', () => {
+  const fits = ['', 'webshop', 'docs-site (public)', 'starter-kit (public)', 'Normal (P2)', 'High (P0), given first', 'o'.repeat(18), 'W'.repeat(11), '\u6587'.repeat(9)];
+  const not = ['o'.repeat(19), 'W'.repeat(12), 'm'.repeat(12), 'DOCUMENTATION (public)', 'HOMEMADE-DOCS (public)', '+'.repeat(15), '\u6587'.repeat(10), '\u{1F600}'.repeat(10)];
+  for (const name of fits) assert.equal(the('mayNotFit', name), false, name);
+  for (const name of not) assert.equal(the('mayNotFit', name), true, name);
+});
