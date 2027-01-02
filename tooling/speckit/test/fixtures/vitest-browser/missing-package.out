@@ -1,0 +1,8 @@
+10:30:13 PM [vite] Internal server error: Failed to resolve import "@story-absent/tokens" from "test/missing.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: @PKG@/test/missing.test.ts:2:7
+  1  |  import { expect, it } from "vitest";
+  2  |  import "@story-absent/tokens";
+     |          ^
+  3  |  it("never runs", () => {
+  4  |    expect(1).toBe(1);

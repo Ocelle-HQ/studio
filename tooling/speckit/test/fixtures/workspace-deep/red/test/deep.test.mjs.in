@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { value } from '@fx/lib/src/value.mjs';
+
+test('the workspace package deep module gives 7', () => {
+  assert.equal(value(), 7);
+});

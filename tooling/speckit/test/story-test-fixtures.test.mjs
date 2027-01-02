@@ -1,7 +1,11 @@
 // Fixtures with real tools (pnpm, node, git): the setup step (plan D2, FR-006), missing packages in the Node suite,
 // including in child processes (D6, FR-007), and the mission-shell suite with real svelte-check and vitest in a
-// mission-shell layout, alone and through red.sh and tdd-check (D5, US1, SC-001, SC-005). Needs the warm pnpm store,
-// so it is in test:story-flow (D13).
+// mission-shell layout, alone and through red.sh and tdd-check (D5, US1, SC-001, SC-005), and the node suite's gates
+// tool with real vitest on a red then green gate self-test (specs/032 plan D11, T024). Needs the warm pnpm store, so it
+// is in test:story-flow (D13). Since specs/032 a mission-shell test file or helper outside test/logic/ selects the
+// browser `unit` project, which this layout cannot start while #203 is open (mission-shell's svelte vs the root's
+// svelte plugin), so the flow cases whose red evidence is svelte-check alone keep their files under test/logic/ as
+// helpers (not *.test.ts), where svelte-check covers them and neither `logic` nor `unit` runs them.
 // Run: node --test tooling/speckit/test/story-test-fixtures.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -335,7 +339,7 @@ test("node suite: a library's caught optional import in a failing test is exit 2
 // and a small source tree with one passing logic test. Output and result text are matched after defanging, so a
 // failure here never prints a phrase the runner that runs this file reads as a missing package or a module error.
 const MS = 'packages/mission-shell';
-const SVELTE_ONLY_LINE = 'covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)';
+const HAND_RUN_NO_UNIT = 'story-test: hand run: mission-shell unit not run (name mission-shell in STORY_TEST_ONLY or STORY_TEST_SUITES to run it)';
 const defang = (text) => text.replace(/Cannot find|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|SyntaxError|SKIPPED/g, (m) => DEFANG[m]);
 const lockImporters = () => {
   const text = readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8');
@@ -477,14 +481,18 @@ test('mission-shell: a beforeAll importing a missing package, next to a real ass
   assert.deepEqual(msTools(result)?.logic?.unhandled, []);
 });
 
-test('mission-shell: a unit-project test file with a runtime-only failure is exit 0, and the log says it did not run (SC-005)', () => {
+// specs/032 fork 2-002 a, T021: a hand run that names mission-shell in neither STORY_TEST_ONLY nor STORY_TEST_SUITES
+// runs svelte-check and `logic` only, logs that it left `unit` out, and never logs a file as covered by svelte-check.
+test('mission-shell: a hand run not naming mission-shell runs no unit project: a unit test with a runtime-only failure is exit 0, and the log says unit did not run', () => {
   const file = `${MS}/test/unit.test.ts`;
   const { r, out, result } = msCase({
     [file]: "import { expect, it } from 'vitest';\nimport { add } from '../src/core/math';\n\nit('fails only at run time', () => {\n  expect(add(1, 2)).toBe(4);\n});\n",
-  }, { STORY_TEST_SVELTE_ONLY: file });
+  });
   assert.equal(r.status, 0, out.slice(-4000));
   assert.equal(msTools(result)?.svelte_check?.exit, 0);
-  assert.ok(r.stdout.split('\n').includes(`story-test: mission-shell: ${file}: ${SVELTE_ONLY_LINE}`), out.slice(-4000));
+  assert.deepEqual(Object.keys(msTools(result) ?? {}), ['svelte_check', 'logic'], JSON.stringify(result));
+  assert.ok(r.stdout.split('\n').includes(HAND_RUN_NO_UNIT), out.slice(-4000));
+  assert.doesNotMatch(out, /covered by svelte-check only/, out.slice(-4000));
 });
 
 test('mission-shell: an unchanged green layout is exit 0', () => {
@@ -492,6 +500,72 @@ test('mission-shell: an unchanged green layout is exit 0', () => {
   assert.equal(r.status, 0, out.slice(-4000));
   assert.equal(result?.suites?.['mission-shell']?.exit, 0);
   assert.match(out, /story-test: mission-shell: exit 0/);
+});
+
+// ---- the node suite's gates tool with real vitest (specs/032 plan D2, D11; US5-12; T024) ----
+// The mission-shell layout (so the frozen offline install links the workspace's vitest) with one passing node test and
+// tooling/speckit/test/fixtures/gates-selftest laid out as gates/: a gates/vitest.config.ts of the real one's shape and
+// a self-test of a rule that is not implemented yet. The node suite runs it through its gates tool, red then green.
+const GATES_FIXTURE = join(root, 'tooling/speckit/test/fixtures/gates-selftest');
+const GATE_PASSING = "import { test } from 'node:test';\ntest('passes', () => {});\n";
+const GATE_GREEN = { 'gates/rules/clamp.mjs': 'export function clamp(x, lo, hi) {\n  return Math.min(hi, Math.max(lo, x));\n}\n' };
+const GATES_FLOW = { STORY_TEST_REQUIRED: 'node', STORY_TEST_GATES: '1', STORY_TEST_BROWSER: '', STORY_TEST_BROWSER_SKIPPED: '' };
+function gatesLayout() {
+  const files = msLayout();
+  for (const p of readdirSync(GATES_FIXTURE, { recursive: true }).map(String).filter((x) => statSync(join(GATES_FIXTURE, x)).isFile())) {
+    files[`gates/${p}`] = readFileSync(join(GATES_FIXTURE, p), 'utf8');
+  }
+  return { ...files, 'a.test.mjs': GATE_PASSING };
+}
+let gatesInstalled = null;
+function gatesCase(files, env) {
+  if (!gatesInstalled) {
+    const d = repo(gatesLayout(), 'story-gates-');
+    const s = setup(d);
+    assert.equal(s.status, 0, defang(s.stdout + s.stderr).slice(-4000));
+    gatesInstalled = d;
+  }
+  const d = gatesInstalled;
+  for (const [p, text] of Object.entries(files)) writeFileSync(join(d, p), text);
+  const file = join(temp('story-result-'), 'result.json');
+  try {
+    const r = spawnSync('bash', [join(BIN, 'story-test.sh')], { cwd: d, encoding: 'utf8', env: storyEnv({ STORY_TEST_RESULT: file, ...env }) });
+    let result = null;
+    try {
+      result = JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+      result = null;
+    }
+    return { r, out: defang(r.stdout), result };
+  } finally {
+    git(d, 'checkout', '-q', '--', '.');
+  }
+}
+const gatesTool = (result) => result?.suites?.node?.tools?.gates;
+const SELFTEST = 'gates/clamp.selftest.ts';
+
+test('gates (real vitest): a failing gate self-test is exit 1 through the node suite\'s gates tool, and 0 once the rule is implemented', () => {
+  const red = gatesCase({}, GATES_FLOW);
+  assert.equal(red.r.status, 1, red.out.slice(-4000));
+  assert.equal(gatesTool(red.result)?.exit, 1, JSON.stringify(red.result?.suites?.node));
+  assert.deepEqual(gatesTool(red.result)?.files?.[SELFTEST], { exit: 1, signals: [] });
+  assert.deepEqual(gatesTool(red.result)?.unhandled, []);
+  assert.equal(red.result?.suites?.node?.files?.['a.test.mjs']?.exit, 0);
+  assert.match(red.out, /story-test: node: gates: gates\/clamp\.selftest\.ts exit 1/);
+  const green = gatesCase(GATE_GREEN, GATES_FLOW);
+  assert.equal(green.r.status, 0, green.out.slice(-4000));
+  assert.deepEqual(gatesTool(green.result)?.files?.[SELFTEST], { exit: 0, signals: [] });
+  assert.equal(green.result?.suites?.node?.exit, 0);
+});
+
+test('gates (real vitest): a hand run of the node suite runs the gate self-tests; a flow run without STORY_TEST_GATES does not, and says so', () => {
+  const hand = gatesCase(GATE_GREEN, { STORY_TEST_ONLY: 'node' });
+  assert.equal(hand.r.status, 0, hand.out.slice(-4000));
+  assert.equal(gatesTool(hand.result)?.exit, 0, JSON.stringify(hand.result?.suites?.node));
+  const flow = gatesCase({}, { ...GATES_FLOW, STORY_TEST_GATES: '' });
+  assert.equal(flow.r.status, 0, flow.out.slice(-4000));
+  assert.equal(gatesTool(flow.result), undefined, JSON.stringify(flow.result?.suites?.node));
+  assert.ok(flow.r.stdout.split('\n').includes('story-test: gate self-tests not selected (no change under gates/)'), flow.out.slice(-4000));
 });
 
 // ---- red.sh and tdd-check with the mission-shell suite (SC-001, US1-8) ----
@@ -542,9 +616,9 @@ for (const [name, red, evidence] of [
   ['a failing logic expectation', {
     [`${MS}/test/logic/clamp.test.ts`]: "import { expect, it } from 'vitest';\nimport { clamp } from '../../src/core/math';\n\nit('clamps', () => {\n  expect(clamp(5, 0, 3)).toBe(3);\n});\n",
   }, /logic: packages\/mission-shell\/test\/logic\/clamp\.test\.ts exit 1/],
-  ['a type test whose only red evidence is svelte-check (a missing export, 2305)', {
-    [`${MS}/test/sub.test.ts`]: "import { sub } from '../src/core/math';\n\nconst n: number = sub(3, 1);\nvoid n;\n",
-  }, /svelte-check: packages\/mission-shell\/test\/sub\.test\.ts exit 1/],
+  ['a type check whose only red evidence is svelte-check (a missing export, 2305)', {
+    [`${MS}/test/logic/support/sub.check.ts`]: "import { sub } from '../../../src/core/math';\n\nconst n: number = sub(3, 1);\nvoid n;\n",
+  }, /svelte-check: packages\/mission-shell\/test\/logic\/support\/sub\.check\.ts exit 1/],
 ]) {
   test(`flow (SC-001): red.sh records ${name} with exit 1, and tdd-check passes after the green commit`, () => {
     const d = msFlowRepo();
@@ -567,15 +641,15 @@ for (const [name, red, evidence] of [
 test('flow (US1-8): a red commit changing a helper under test/ with a non-unresolved diagnostic is tests-only and exit 1', () => {
   const d = msFlowRepo();
   commitFiles(d, {
-    [`${MS}/test/support/range.ts`]: "import type { Range } from '../../src/core/math';\n\nexport const unit: Range = { lo: 0, hi: 1 };\n",
-    [`${MS}/test/range.test.ts`]: "import { unit } from './support/range';\n\nconst width: number = unit.hi - unit.lo;\nvoid width;\n",
+    [`${MS}/test/logic/support/range.ts`]: "import type { Range } from '../../../src/core/math';\n\nexport const unit: Range = { lo: 0, hi: 1 };\n",
+    [`${MS}/test/logic/support/range.check.ts`]: "import { unit } from './range';\n\nconst width: number = unit.hi - unit.lo;\nvoid width;\n",
   }, 'test: red with a helper');
   const rr = redSh(d);
   const rec = lastJson(rr.stdout);
   assert.equal(rec.tests_only, true, JSON.stringify(rec));
   assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${phaseLog(d, 'red-phase.log').slice(-4000)}`);
   assert.equal(rec.recorded, true);
-  assert.match(phaseLog(d, 'red-phase.log'), /svelte-check: packages\/mission-shell\/test\/support\/range\.ts exit 1/);
+  assert.match(phaseLog(d, 'red-phase.log'), /svelte-check: packages\/mission-shell\/test\/logic\/support\/range\.ts exit 1/);
 });
 
 // ---- D3: base and scaffold runs install with HEAD's dependencies and test with the run commit's manifests ----
@@ -701,7 +775,7 @@ test('D3: a phase that changes an exports entry, with a type test of it, is red 
   });
   scaffoldCommit(d, { [`${MS}/package.json`]: msManifest('./src/v-a.ts', true), 'pnpm-lock.yaml': msLockWithYaml(layout['pnpm-lock.yaml']) });
   commitFiles(d, {
-    [`${MS}/test/v.test.ts`]: "import type { Scalar } from 'yaml';\nimport { v } from '@moes-media/mission-shell/v';\n\nconst n: number = v;\nconst s: Scalar | null = null;\nvoid n;\nvoid s;\n",
+    [`${MS}/test/logic/support/v.check.ts`]: "import type { Scalar } from 'yaml';\nimport { v } from '@moes-media/mission-shell/v';\n\nconst n: number = v;\nconst s: Scalar | null = null;\nvoid n;\nvoid s;\n",
   }, 'test: red');
   const rec = lastJson(redSh(d).stdout);
   assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${phaseLog(d, 'red-phase.log').slice(-3000)}`);
@@ -709,7 +783,7 @@ test('D3: a phase that changes an exports entry, with a type test of it, is red 
   const tc = tddCheck(d);
   const rep = lastJson(tc.stdout);
   assert.equal(rep.final_tests_on_base_exit, 1, d3Report(d, tc));
-  assert.match(phaseLog(d, 'check-final-tests-on-base.log'), /svelte-check: packages\/mission-shell\/test\/v\.test\.ts exit 1 \(ERROR TS2322/);
+  assert.match(phaseLog(d, 'check-final-tests-on-base.log'), /svelte-check: packages\/mission-shell\/test\/logic\/support\/v\.check\.ts exit 1 \(ERROR TS2322/);
   assert.equal(rep.head_exit, 0, `${JSON.stringify(rep)}\n${phaseLog(d, 'check-head.log').slice(-3000)}`);
   assert.equal(rep.status, 'pass', JSON.stringify(rep));
 });
@@ -1041,15 +1115,18 @@ test('D14 fixture: a logic test importing an extensionless module the scaffold a
   assert.match(scaffoldLog, /logic: packages\/mission-shell\/test\/logic\/new\.test\.ts exit 1/, r.why);
 });
 
-test('D14 fixture: a type test outside test/logic importing ./x.js counts 1 through svelte-check alone (the .js to .ts candidate, US6-9)', () => {
-  const TT = `${MS}/test/types/label.test.ts`;
+// The type-only file is a helper under test/logic/support/ (no vitest project includes it), so svelte-check is its only
+// evidence: at test/types/*.test.ts it would also select mission-shell `unit` (specs/032 plan D3 rule 2), which this
+// layout cannot start while #203 is open.
+test('D14 fixture: a type-only test helper importing ./x.js counts 1 through svelte-check alone (the .js to .ts candidate, US6-9)', () => {
+  const TT = `${MS}/test/logic/support/label.check.ts`;
   const label = (type, value) => ({ [`${MS}/src/core/label.ts`]: `export const label: ${type} = ${value};\n` });
   const r = d14Phase(msD14Repo(), {
     scaffold: label('number', '0'),
-    red: { [TT]: "import { label } from '../../src/core/label.js';\n\nconst text: string = label;\nvoid text;\n" },
+    red: { [TT]: "import { label } from '../../../src/core/label.js';\n\nconst text: string = label;\nvoid text;\n" },
     green: label('string', "'seven'"),
   });
-  counted1(r, /^missing relative module in overlaid tests/, [TT, '../../src/core/label.js']);
+  counted1(r, /^missing relative module in overlaid tests/, [TT, '../../../src/core/label.js']);
   assert.match(r.rep.final_tests_on_base_reason, /svelte_check/, r.why);
 });
 
@@ -1080,3 +1157,116 @@ for (const [name, opts, reason] of [
     counted2(r, reason);
   });
 }
+
+// ---- FR-018 on base for the gate self-tests through a whole tdd-check (specs/032 FR-018, plan D7, D11; T034) ----
+// The gates-selftest fixture as a phase: the base has gates/vitest.config.ts and no rule; the scaffold commit adds the
+// fixture's rule module with no behaviour (scaffold.sh records it), the red commit adds its self-test, the green commit
+// implements the rule. On base the overlaid self-test cannot load ./rules/clamp.mjs: raw exit 2 in the node suite's
+// gates tool, which FR-018 counts as 1 under node.gates, so tdd-check passes.
+function gatesFlowRepo() {
+  const layout = gatesLayout();
+  delete layout['gates/rules/clamp.mjs'];
+  delete layout[SELFTEST];
+  const d = repo(layout, 'story-gatesflow-');
+  for (const p of ['.specify/scripts', '.specify/extensions/story', 'tooling/speckit/bin']) cpSync(join(root, p), join(d, p), { recursive: true });
+  cpSync(join(root, 'tooling/speckit/extensions/story/story-config.yml'), join(d, '.specify/extensions/story/story-config.yml'));
+  mkdirSync(join(d, 'ops/001-a'), { recursive: true });
+  writeFileSync(join(d, '.specify/feature.json'), '{"feature_directory": "ops/001-a"}\n');
+  writeFileSync(join(d, 'ops/001-a/tasks.md'), '# Tasks\n');
+  writeFileSync(join(d, 'ops/001-a/plan.md'), '# Plan\n');
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'story extension');
+  const base = git(d, 'rev-parse', 'HEAD').trim();
+  mkdirSync(join(d, 'ops/001-a/reviews/phase-1'), { recursive: true });
+  writeFileSync(join(d, 'ops/001-a/reviews/phase-1/base.sha'), `${base}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: phase 1 base');
+  return d;
+}
+
+test('flow (FR-018, D7): node gates: a red self-test importing a rule module the scaffold adds counts as red on base, and tdd-check passes', () => {
+  const d = gatesFlowRepo();
+  commitFiles(d, { 'gates/rules/clamp.mjs': readFileSync(join(GATES_FIXTURE, 'rules/clamp.mjs'), 'utf8') }, 'chore: scaffold');
+  const sc = spawnSync('bash', ['.specify/extensions/story/scripts/scaffold.sh', '1'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+  assert.equal(lastJson(sc.stdout).recorded, true, defang(sc.stdout + sc.stderr).slice(-2000));
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: scaffold record');
+  commitFiles(d, { [SELFTEST]: readFileSync(join(GATES_FIXTURE, 'clamp.selftest.ts'), 'utf8') }, 'test: red');
+  const rr = redSh(d);
+  const rec = lastJson(rr.stdout);
+  assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${phaseLog(d, 'red-phase.log').slice(-4000)}`);
+  assert.equal(rec.recorded, true);
+  assert.match(phaseLog(d, 'red-phase.log'), /node: gates: gates\/clamp\.selftest\.ts exit 1/);
+  commitFiles(d, GATE_GREEN, 'feat: green');
+  const tc = tddCheck(d);
+  const rep = lastJson(tc.stdout);
+  const baseLog = phaseLog(d, 'check-final-tests-on-base.log');
+  assert.equal(rep.final_tests_on_base_exit, 2, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+  assert.equal(rep.final_tests_on_base_counted, 1, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+  assert.match(rep.final_tests_on_base_reason ?? '', /missing relative module in overlaid tests/);
+  assert.ok(String(rep.final_tests_on_base_reason).includes(`node gates: ${SELFTEST}`), rep.final_tests_on_base_reason);
+  assert.equal(rep.status, 'pass', `${JSON.stringify(rep)}\n${phaseLog(d, 'check-head.log').slice(-3000)}`);
+  assert.equal(rep.head_exit, 0);
+});
+
+// ---- FR-017 (#194): a workspace-package deep import on base, one whole tdd-check run (specs/032 plan D8, US7; T040) ----
+// tooling/speckit/test/fixtures/workspace-deep holds a pnpm workspace in stages, each file named as its path in the
+// fixture repository plus `.in` (so this repository's own tools never read it as a manifest, a lockfile or a test):
+// base/ (a root that depends on the workspace member @fx/lib, packages/lib with its manifest and no src/value.mjs),
+// scaffold/ (src/value.mjs whose value() gives 0), red/ (test/deep.test.mjs, which imports @fx/lib/src/value.mjs by
+// its deep path and expects 7) and green/ (value() gives 7). On base the package is installed and the deep target is
+// absent, so the test file's own import fails with ERR_MODULE_NOT_FOUND: FR-017 counts it as red.
+const WS_FIXTURE = join(root, 'tooling/speckit/test/fixtures/workspace-deep');
+function wsStage(stage) {
+  const dir = join(WS_FIXTURE, stage);
+  const files = {};
+  for (const p of readdirSync(dir, { recursive: true }).map(String).filter((x) => statSync(join(dir, x)).isFile())) {
+    assert.ok(p.endsWith('.in'), `fixture file without .in: ${stage}/${p}`);
+    files[p.slice(0, -'.in'.length)] = readFileSync(join(dir, p), 'utf8');
+  }
+  return files;
+}
+function wsFlowRepo() {
+  // The main checkout's pnpm, as the other fixture roots name it (story-setup.sh then installs with it).
+  const files = wsStage('base');
+  files['package.json'] = `${JSON.stringify({ ...JSON.parse(files['package.json']), packageManager: `pnpm@${PNPM}` }, null, 2)}\n`;
+  const d = repo({ ...files, '.gitignore': 'node_modules/\n' }, 'story-wsdeep-');
+  for (const p of ['.specify/scripts', '.specify/extensions/story', 'tooling/speckit/bin']) cpSync(join(root, p), join(d, p), { recursive: true });
+  cpSync(join(root, 'tooling/speckit/extensions/story/story-config.yml'), join(d, '.specify/extensions/story/story-config.yml'));
+  mkdirSync(join(d, 'ops/001-a'), { recursive: true });
+  writeFileSync(join(d, '.specify/feature.json'), '{"feature_directory": "ops/001-a"}\n');
+  writeFileSync(join(d, 'ops/001-a/tasks.md'), '# Tasks\n');
+  writeFileSync(join(d, 'ops/001-a/plan.md'), '# Plan\n');
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'story extension');
+  mkdirSync(join(d, 'ops/001-a/reviews/phase-1'), { recursive: true });
+  writeFileSync(join(d, 'ops/001-a/reviews/phase-1/base.sha'), `${git(d, 'rev-parse', 'HEAD').trim()}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: phase 1 base');
+  return d;
+}
+
+test('flow (FR-017, D8): node: a red test importing a workspace member by a deep path the scaffold adds counts as red on base (workspace-deep), and tdd-check passes', () => {
+  const d = wsFlowRepo();
+  commitFiles(d, wsStage('scaffold'), 'chore: scaffold');
+  const sc = spawnSync('bash', ['.specify/extensions/story/scripts/scaffold.sh', '1'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+  assert.equal(lastJson(sc.stdout).recorded, true, defang(sc.stdout + sc.stderr).slice(-2000));
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: scaffold record');
+  commitFiles(d, wsStage('red'), 'test: red');
+  const rec = lastJson(redSh(d).stdout);
+  assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${phaseLog(d, 'red-phase.log').slice(-4000)}`);
+  assert.equal(rec.recorded, true);
+  commitFiles(d, wsStage('green'), 'feat: green');
+  const tc = tddCheck(d);
+  const rep = lastJson(tc.stdout);
+  const baseLog = phaseLog(d, 'check-final-tests-on-base.log');
+  assert.equal(rep.final_tests_on_base_exit, 2, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+  assert.equal(rep.final_tests_on_base_counted, 1, `${JSON.stringify(rep)}\n${baseLog.slice(-4000)}`);
+  assert.match(rep.final_tests_on_base_reason ?? '', /workspace-deep/);
+  assert.ok(String(rep.final_tests_on_base_reason).includes('test/deep.test.mjs imports @fx/lib/src/value.mjs'), rep.final_tests_on_base_reason);
+  assert.equal(rep.final_tests_on_scaffold_exit, 1, JSON.stringify(rep));
+  assert.equal(rep.status, 'pass', `${JSON.stringify(rep)}\n${phaseLog(d, 'check-head.log').slice(-3000)}`);
+  assert.equal(rep.head_exit, 0);
+  assert.equal(readFileSync(join(d, 'ops/001-a/reviews/phase-1/tdd-check.json'), 'utf8').includes(d), false, 'tdd-check.json holds the fixture path');
+});

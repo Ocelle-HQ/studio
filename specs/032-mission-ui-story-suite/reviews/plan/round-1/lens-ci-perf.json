@@ -1,0 +1,81 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:c177535430caf87653ee0178c84f06baa0d925a84cbac622b2070c91c1da10a5",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 2,
+      "title": "The 'warm' cost of R-04 reuses the main checkout's vite dependency cache, which no flow worktree ever has",
+      "evidence": [
+        "plan.md:48 'Measured on 2026-12-30 (main checkout of this branch ...)' and plan.md:54 'mission-ui `unit`, all files, scratch browser directory, warm | 25.0 s'; plan.md:213 'R-04 Warm cost: `unit` 25 s, `perf` 10.5 s, browser start included; within SC-004's 120 s.'",
+        "Probe: `du -sh packages/mission-ui/node_modules/.vite` in the main checkout gives 97M (directory `node_modules/.vite/vitest/<hash>/deps` plus `results.json`): the measured runs reused vite's optimised-deps cache and vitest's file-duration cache.",
+        "tooling/speckit/bin/story-setup.sh:104-105 runs `pnpm install --frozen-lockfile --offline ...` in each fresh worktree, so `packages/mission-ui/node_modules` is new and has no `.vite` cache; plan.md:154 D6 'vite's cache stays in the worktree's `node_modules/.vite`' confirms it is per worktree.",
+        "packages/mission-ui/vitest.config.ts: `optimizeDeps: { include: ['typescript'] }` forces pre-bundling `typescript` (plus every discovered dependency) on each vite-cold start.",
+        "spec.md:229-230 (US6.1) asks for 'cold (first run in the container) and warm'; spec.md:486 SC-004 budgets 'a browser suite's run in one warm worktree'."
+      ],
+      "claim": "Every story-flow run (red.sh, and each tdd-check worktree) is vite-cold by construction, because setup installs a new node_modules per worktree. The only figure the plan has, and the one it uses to declare SC-004 met (R-04), is from the main checkout with a 97 MB warm vite cache, so it measures a state the flow never reaches. 'Warm worktree' is left undefined, so phase 3 can measure a second run in the same worktree (vite-warm) and report a figure no tdd-check sees. The operator then judges the cost of a 4+-worktree tdd-check on the wrong number.",
+      "remedies": [
+        "In plan § Measured and R-04, mark the 25 s / 10.5 s as main-checkout, vite-cache-warm figures and drop 'within SC-004's 120 s'. In D9/phase 3 define the FR-013 runs: 'cold' = first run in a fresh container (empty OS page cache and pnpm-store reads), 'warm' = later fresh worktree in the same container, with an empty `node_modules/.vite` in both (the state story_run_tests_at creates). Record the vite pre-bundle time as its own line, and judge SC-004 against the warm fresh-worktree figure."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 2,
+      "title": "Cost is measured on a tree where most test files fail at import, so the figures understate the cost once 031 makes them load",
+      "evidence": [
+        "plan.md:54 'mission-ui `unit`, all files ... 25.0 s; 183 files: 62 pass (919 tests), 121 fail to load on `@spec-kitty/*`'; plan.md:55 '`perf` ... 10.5 s; 9 files: 3 pass, 6 fail to load'; plan.md:56 'mission-shell `unit` ... 1.1 s; vitest exit 1, \"no tests\"' (the project does not start, R-05).",
+        "plan.md:58 'The cold cost ... and the per-`tdd-check` cost are measured in phase 3 (FR-013)'; spec.md:507-508 'mission-ui and mission-shell tests stay unloadable on `main` until 031's phases land', so phase 3 measures the same mostly-unloadable tree.",
+        "spec.md:223 US6 'Why': `tdd-check` runs the selection in several worktrees; the mission exists so that 031 (and later mission-ui work) runs these suites (spec.md:70-71)."
+      ],
+      "claim": "Two thirds of the mission-ui unit files and of the perf files fail at module resolution before they execute anything. In the 6 perf files that fail, the wall-clock-ceiling tests never run, and the mission-shell `unit` figure is a 1.1 s crash. The FR-013 record and the SC-004 report would describe a suite that does almost no work. The first phase that pays the real cost (031, which removes the imports) is the one the record was meant to inform. Without a stated caveat or a re-measurement point, the operator sees 'under budget' while the real per-worktree cost is unknown and probably several times higher.",
+      "remedies": [
+        "State in plan § Measured, R-04 and the phase-3 measurement task that the figures cover only the files that load (give the counts per project), and present them to the operator as lower bounds. Add an Interface-for-031 item: after 031 makes the mission-ui and mission-shell `unit` files load, 031's first phase re-measures FR-013's figures in a fresh worktree and reports them against SC-004 at its phase gate."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "The plan does not say which list the phase 3 and 4 'fixture tdd-check runs' join, and the CI hygiene gate is the default",
+      "evidence": [
+        "plan.md:31-33 'Pure tests (recorded vitest JSON, stub tools on `PATH`, selection) in `test:scripts` (CI's hygiene gate); real-browser fixture tests in `test:story-flow`'; plan.md:256-258 phase 3 'Red: `moduleRed` with recorded browser results, fixture `tdd-check` runs for accepted and refused cases'; phase 4 'one fixture per accepted source and per refused case'. That is spec SC-003 (3 accepted plus 8 refused FR-018 cases) and SC-006 (6 accepted plus 9 refused FR-017 cases).",
+        ".github/workflows/ci.yml:78 hygiene gate runs `pnpm test:scripts` with `timeout-minutes: 5` (ci.yml:58); ci.yml:283-289 the hygiene proof leg has `deadline_ms: 480000`. docs/ci.md:233-251 records the proof leg at 251-327 s, says growth of `test:scripts` once took it to a 10-minute cancel, and moves the goal to #180 ('a shorter `test:scripts` critical path').",
+        "Probe: `node --test tooling/speckit/test/tdd-check.test.mjs` exit 0, 37 tests, 61.6 s (about 1.7 s per stub fixture tdd-check run); `story-test-exit.test.mjs` 119 tests, 19.4 s. tdd-check.test.mjs is already the longest file in `test:scripts`, and that list is in the CI critical path."
+      ],
+      "claim": "About 26 new tdd-check fixture cases are planned with no placement or cost. A 'fixture tdd-check run' with stub tools counts as 'pure' under plan.md:31, so it lands in `test:scripts`, in tdd-check.test.mjs. That adds roughly 45 s to the longest file of the hygiene gate's critical path, and the hygiene proof leg repeats it in the clean run and the node-test plant, against a 480 s deadline already at 251-327 s and an open issue (#180) to shorten that path. FR-016 forbids changing ci.yml, so the only lever is where the tests go, and the plan leaves that open.",
+      "remedies": [
+        "In D10, test FR-017/FR-018 accept and refuse logic by calling `moduleRed`/`countBase` directly on recorded run-result JSON in `test:scripts` (no worktree, no git fixture). Keep whole tdd-check fixture runs to one accepted case per tool, in `test:story-flow`. Record `pnpm test:scripts` wall time and the longest file before and after each phase in `reviews/phase-N/measurements.md`, and report any growth of the hygiene critical path at the phase gate."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 2,
+      "title": "Real-browser tdd-check fixtures in test:story-flow have no cost bound, though each one installs and starts a browser in 3-4 worktrees",
+      "evidence": [
+        "specs/014-story-test-ts-suites/reviews/phase-3/measurements.md:57 '`test:story-flow` files ... 2 min 50 s ... the three D3 fixtures take 1 min 46 s together' (about 35 s per fixture tdd-check, without any browser).",
+        "plan.md:247-252 phase 1 adds 'the real-browser fixture runs (red and green for `unit` and `perf`, two concurrent runs)'; plan.md:254-255 phase 2 adds 'a mission-shell-like fixture with a browser `unit` test'; plan.md:256-257 phase 3 adds 'fixture `tdd-check` runs for accepted and refused cases'. Each tdd-check runs a worktree per red commit plus base, scaffold and HEAD (tooling/speckit/extensions/story/scripts/tdd-check.sh:131-169, 250), each with an offline install, a launch check and a vite-cold browser start.",
+        "docs/ci.md:132-134 'No CI job runs it: the story flow and the quickstart of specs/014 run it'; quickstart.md:46-47 asks the implementer to run `pnpm run test:story-flow`."
+      ],
+      "claim": "test:story-flow is the evidence suite that implementers and reviewers run by hand at every phase, outside CI's timeouts. If phase 3 and 4 refused cases become real-browser tdd-check fixtures, the list grows by tens of runs of about 35 s plus browser start each, likely past 15-20 minutes. Nothing in the plan bounds or measures it, so the cost shows up later as a slow verification step that people skip or truncate.",
+      "remedies": [
+        "Set a test:story-flow wall-time target in the plan (for example under 6 minutes, as measured at each phase). Limit real-browser tdd-check fixtures to SC-001's three red-then-green cases plus one FR-018 accepted case per browser tool. Cover the refused cases with recorded results (see PLAN-CI-PERF-1-003). Record the list's wall time per phase in measurements.md."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-005",
+      "severity": 1,
+      "title": "'Up to four worktrees' undercounts tdd-check: every fix-N red commit adds a full browser worktree, and the 10-minute budget and its fixture ignore it",
+      "evidence": [
+        "spec.md:223 US6 'Why this priority': '`tdd-check` runs the selection in up to four worktrees'; spec.md:487 SC-004 'a full `tdd-check` of a mission-ui phase under 10 minutes'.",
+        "tooling/speckit/extensions/story/scripts/tdd-check.sh:131-145 loops over every line of `red-commits` with label `phase` or `fix-[0-9]+` and calls `story_run_tests_at` for each, then base (:160), scaffold (:168) and HEAD (:250); red.sh:3 'label: \"phase\" ... \"fix-<round>\" for a review fix's tests'. The selection is made once for the range, so each red worktree runs mission-ui `unit` and `perf` in full."
+      ],
+      "claim": "A phase with review fixes runs 3 + (1 + number of fix rounds) worktrees, each paying install, vite-cold start and both browser projects. The budget is stated for an unspecified phase shape, and the phase-3 measurement fixture (one red commit) measures only the smallest case. A post-review tdd-check can exceed the budget with no recorded figure to compare against.",
+      "remedies": [
+        "Restate SC-004's tdd-check budget per worktree (or as 'N + 3 worktrees for N red commits'). Have FR-013's tdd-check measurement record the worktree count and the time per worktree, so the cost of a phase with fix rounds can be computed from the record."
+      ]
+    }
+  ]
+}

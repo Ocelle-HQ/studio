@@ -1,0 +1,179 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:c177535430caf87653ee0178c84f06baa0d925a84cbac622b2070c91c1da10a5",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "D1 reads the pinned build from a playwright-core that the package directory cannot resolve, and from a subpath playwright-core does not export",
+      "evidence": [
+        "plan.md:80-82 (D1 Pinned builds): \"reads the revisions ... from the `playwright-core/browsers.json` that the package under test resolves (`node -p` with `createRequire` from the package directory)\"; plan.md D1 Launch check: \"with `playwright-core` from the package's resolution\"",
+        "Probe (NODE_PATH unset, as story-test.sh:93 unsets it): createRequire(packages/mission-ui/x.js).resolve('playwright-core') -> MODULE_NOT_FOUND; the same from packages/mission-shell and the repository root. playwright-core is not a direct dependency of any of them (root package.json devDependencies list @playwright/test, @vitest/browser-playwright, vitest; no playwright-core), so pnpm does not link it where Node resolution looks.",
+        "Probe: resolving the chain @vitest/browser-playwright -> playwright -> playwright-core from packages/mission-ui works (node_modules/.pnpm/playwright-core@1.62.1/...), but require.resolve('playwright-core/browsers.json') then fails with ERR_PACKAGE_PATH_NOT_EXPORTED; playwright-core's exports are '.', './package.json', './lib/bootstrap', './lib/coreBundle', './lib/utilsBundle', './lib/tools/cli-client/program'.",
+        "Without NODE_PATH unset, `playwright` resolves to a global install outside the workspace (a global node_modules reached through the caller's NODE_PATH), i.e. a different Playwright than the one vitest's provider drives."
+      ],
+      "claim": "As designed, the pinned-revision lookup and the launch check fail in every worktree, so every browser tool would be 2 (no-browser or launch-failed) and the suites never produce evidence (US1, US3 scenario 1); or, if an implementer falls back to a global resolution, the launch check validates a different Playwright than the one vitest uses, so FR-005's launch check would not protect the real run.",
+      "remedies": [
+        "Amend D1 (and data-model/contract wording if needed): resolve the Playwright that vitest's provider uses by the chain createRequire(package dir) -> '@vitest/browser-playwright/package.json' -> 'playwright/package.json' -> 'playwright-core/package.json', read browsers.json from the directory of that package.json (not through the exports map), and launch with that same playwright-core; state that NODE_PATH stays unset for the lookup; add a red test that fails when the lookup resolves outside the worktree's node_modules."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "data-model records `unhandled` as a boolean; the existing vitest tool shape and moduleRed read it as an array, so FR-018's 'no unhandled error' condition would fail open",
+      "evidence": [
+        "data-model.md:24-25: \"unit\": { \"exit\": 2, \"unhandled\": false, ... }, \"perf\": { \"exit\": 0, \"unhandled\": false, ... }",
+        "spec.md FR-011: \"MUST record each browser tool like the existing vitest tool (exit, unhandled, files ...)\"; specs/014-story-test-ts-suites/data-model.md:36: `logic: {exit, unhandled[], ...}`; tooling/speckit/bin/story-test.sh:732: `const tool = { exit: 0, unhandled: [], files: {}, outside: [] };`",
+        "tooling/speckit/bin/story-suites.mjs:153 `const list = (x) => (Array.isArray(x) ? x : []);` and :366 `const unhandled = list(tools.logic.unhandled);` - a boolean `true` becomes [] and the unhandled-error refusal is skipped."
+      ],
+      "claim": "Implementing the data model as written gives the browser tools a different shape from `logic`, contradicting FR-011, and when D7 extends moduleRed to the browser tools with the same `list()` reading, an unhandled browser error (`true`) reads as none, so FR-018 condition 4 and US8 scenario 4's 'unhandled error in the same run stays 2' would count a run as red that must stay 2.",
+      "remedies": [
+        "Change data-model.md's example to `\"unhandled\": []` (an array of redacted messages, as 014's `logic.unhandled[]`), and state that D7's moduleRed refuses when the field is missing or not an array."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "Plan names tdd-check.sh and red.sh under tooling/speckit/bin, where they do not exist, and omits common.sh, where the selection and worktree environment are actually wired",
+      "evidence": [
+        "plan.md:236 (Source Code): `tooling/speckit/bin/tdd-check.sh, red.sh # pass STORY_TEST_BROWSER*, STORY_BROWSER_CACHE`; plan.md:126 and :148 (D3, D5): \"`tdd-check.sh` and `red.sh` pass ...\"",
+        "Repository: the scripts are tooling/speckit/extensions/story/scripts/tdd-check.sh and red.sh (synced to .specify/extensions/story/scripts/); tooling/speckit/bin has neither.",
+        "tooling/speckit/extensions/story/scripts/common.sh:130-151 parses story-suites.mjs's four outputs (`list(\"svelte_only\")`, story_sel_svelte_only) and :286-300 (story_run_tests_at) unsets every STORY_TEST_* except STORY_TEST_SUITES and re-exports STORY_TEST_REQUIRED/UNCOVERED/SVELTE_ONLY - the place STORY_TEST_BROWSER and STORY_TEST_BROWSER_SKIPPED must be added and STORY_TEST_SVELTE_ONLY removed."
+      ],
+      "claim": "The file list is the input to tasks and to scope-check; with wrong paths and common.sh missing, tasks would either touch nonexistent files or leave the selection plumbing unchanged, so STORY_TEST_BROWSER* would be stripped by story_run_tests_at before every worktree run and the browser projects would never be selected in the flow (US1, US2, FR-012).",
+      "remedies": [
+        "Correct the Source Code list and D3/D5 to tooling/speckit/extensions/story/scripts/{common.sh,red.sh,tdd-check.sh} (and their .specify copies), naming common.sh's story selection parser and story_run_tests_at as where STORY_TEST_BROWSER/STORY_TEST_BROWSER_SKIPPED are exported and STORY_TEST_SVELTE_ONLY removed; also name story-config.yml for the test_pathspec change of D3."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "Selection contract does not say that a mission-shell `unit` test or helper selects the mission-shell suite; read literally it excludes them",
+      "evidence": [
+        "contracts/story-suites.md:28-31: `browser[\"mission-shell\"]` is `[\"unit\"]` iff a changed path is under packages/mission-shell/test/** not under test/logic/**; \"A changed path under MISSION_SHELL_DIRS outside those sets selects `mission-shell` (svelte-check, `logic`)\". Contrast :26 for mission-ui: \"`mission-ui` is in `suites` and ...\".",
+        "plan.md:121-123 (D3): \"A changed mission-ui or mission-shell source path (anything under MISSION_SHELL_DIRS outside those test sets) still selects the `mission-shell` suite\" - the same gap.",
+        "spec.md US8 scenario 3 and FR-018: for a mission-shell `unit` file, svelte-check's TS2307 counts and \"the mission-shell suite counts as 1\", which needs svelte-check (and `logic`) to run when only a unit-set path changed; plan D2: mission-shell \"gains `unit` ... when selected\".",
+        "tooling/speckit/bin/story-suites.mjs:95 today owners() adds mission-shell for every path under packages/mission-shell and packages/mission-ui, including mission-ui test paths, which the contract now carves out for the mission-ui suite."
+      ],
+      "claim": "The contract is binding for the implementer; as written, a phase that changes only a mission-shell `unit` test or helper has `browser[\"mission-shell\"]=[\"unit\"]` but no rule putting `mission-shell` in `suites`, so either the unit project has no suite to run in or svelte-check is skipped, breaking US2 scenario 3 and FR-018's svelte-check condition.",
+      "remedies": [
+        "Add to contracts/story-suites.md and D3: a changed path in the mission-shell unit set puts `mission-shell` in `suites` and runs svelte-check, `logic` and `unit`; and state explicitly that a mission-ui test path selects only `mission-ui` (no longer the mission-shell suite), with the owners()/runnerOf change it implies and the drift test's expectation."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 1,
+      "title": "Source-only log entry: contract adds it for each browser package, plan D3 only for the package whose source changed",
+      "evidence": [
+        "contracts/story-suites.md:30-31: \"adds `{package, reason: \\\"source-only\\\"}` for each browser package not selected by its own tests\"",
+        "plan.md:122-123 (D3): \"adds a `source-only` entry for the package whose browser project is not selected\"",
+        "spec.md FR-012: \"A phase that changes that package's source ... the log MUST state 'browser projects not selected' for that package with the reason (source-only change)\""
+      ],
+      "claim": "Under the contract a mission-ui source-only phase also logs mission-shell as `source-only` although no mission-shell path changed, a wrong reason in the evidence; under the plan it does not. Tests written to one would fail against the other.",
+      "remedies": [
+        "Make contracts/story-suites.md match D3 and FR-012: a `source-only` entry for each package whose own non-test path changed (with vendor/ocelle defined explicitly, e.g. both packages), and no entry for a package none of whose paths changed."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "Spec says an unset cache location is 2; the plan defaults it twice, the second time to $HOME/.cache/ms-playwright, which the spec does not allow",
+      "evidence": [
+        "spec.md:130-132 (US3 scenario 2): \"Given no browser in the cache location, or a cache location that is not set, When a browser suite runs, Then the suite is 2\"",
+        "spec.md FR-004: \"a variable the plan names, with the container's standard variable as its default\" (one default)",
+        "plan.md:77-79 (D1): \"Unset, it defaults to the caller's `PLAYWRIGHT_BROWSERS_PATH` ..., else `$HOME/.cache/ms-playwright`\"; data-model.md:7 the same"
+      ],
+      "claim": "With the plan's second default an unset location never gives 2 when a home cache exists, so US3 scenario 2's 'not set' case cannot be met and its test cannot be written red against the plan; the runner may also pick up an arbitrary user cache the spec did not sanction.",
+      "remedies": [
+        "Drop the $HOME fallback: STORY_BROWSER_CACHE, else PLAYWRIGHT_BROWSERS_PATH, else 2 with cause `no-browser` naming both variables.",
+        "Keep the fallback and amend spec US3 scenario 2 and FR-004 to name it (operator decision), with a test for the fallback."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "FR-005 requires a log line naming a mid-run disconnect; the plan only maps it to a generic file-level or unhandled 2",
+      "evidence": [
+        "spec.md FR-005: \"A browser that cannot be found, is not executable, fails to launch, or disconnects MUST make the suite 2, with a log line naming the cause.\"; SC-003 lists \"disconnect mid-run\"",
+        "plan.md:99 (D1): \"**Disconnect mid-run** is seen by vitest as file errors or an unhandled error, which D4 maps to 2.\"; contracts/exit-mapping.md has no disconnect row and no cause value for it (only `no-browser`, `launch-failed`)"
+      ],
+      "claim": "The exit is right but the required cause is never logged or recorded in `browser.cause`, so FR-005 is not met and the SC-003 disconnect test has nothing specific to assert.",
+      "remedies": [
+        "Add to D1/D4 and contracts/exit-mapping.md a detection of Playwright's disconnect wording (e.g. 'Target page, context or browser has been closed' / 'browser has disconnected') in file errors or unhandled errors, logged and recorded as cause `disconnected`, with its own row in the exit mapping."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 2,
+      "title": "Plan says 031 needs only phases 1 and 2, but the spec's US8 (P1) says 031 needs the FR-018 browser base rule the plan puts in phase 3",
+      "evidence": [
+        "plan.md:260: \"Phases 1 and 2 are what 031 needs; 3 completes the base rule and the record; 4 is separable.\"; plan.md:200-202 (Interface for 031): \"FR-018 base rule for the browser tools from phase 3\"",
+        "spec.md:280-281 (US8, Priority P1): \"without it, a 031 phase whose final test imports a module its scaffold adds stays 2 on base and fails `tdd-check`\"; spec.md:278 \"This is not part of the separable #194 phase.\"; spec Context: F1 = a, \"this prerequisite governance change lands on `main` before 031 phase 1\""
+      ],
+      "claim": "The plan's statement invites landing or relying on phases 1-2 alone, which the spec says leaves 031 phases failing tdd-check; only #194 is separable.",
+      "remedies": [
+        "Amend plan.md's phasing note and Interface for 031: phases 1-3 are what 031 needs (or move D7 into phase 1/2); only phase 4 is separable."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 2,
+      "title": "Spec's fact base about why the browser tests fail on main is contradicted by the plan's measurements and was not reconciled",
+      "evidence": [
+        "spec.md:47-49: \"Until 031 removes those imports, no mission-ui test file loads. 12 of mission-shell's 17 `unit` files fail the same way\"; spec.md:145 (US4): \"mission-ui's tests and 12 mission-shell `unit` tests fail to load because a package is not installed\"; spec Assumptions: tests \"stay unloadable on `main` until 031's phases land; this mission does not change that and does not need it changed\"",
+        "plan.md measured table: mission-ui `unit` \"62 pass (919 tests), 121 fail to load ... contrary to 031 R4's reading\"; plan.md:56 mission-shell `unit`: \"The project cannot start on `main` for a reason unrelated to `@spec-kitty`\" (svelte 5.57.1 in packages/mission-shell/package.json:17 vs root svelte 5.60.2)",
+        "plan.md:202-203: \"031 must also fix the mission-shell svelte version mismatch (R-05)\"; plan.md R-05: \"To be raised with the orchestrator\" - no recorded decision in approvals.md"
+      ],
+      "claim": "The approved spec's reasoning (US4, the 031 runner-setup exemption) assumes the mission-shell `unit` failure is a missing package; in fact the whole project fails to start (unhandled, zero tests), so 031 would see 2 for an unrelated reason even after removing @spec-kitty imports. The plan shifts a package change onto 031 with no operator decision recorded.",
+      "remedies": [
+        "Update spec.md Context, US4 and Assumptions to the measured facts (62/183 mission-ui files load; mission-shell `unit` cannot start because of R-05), and record the operator's decision on who fixes R-05 (031, a separate issue, or this mission under an FR-016 exception) before the plan gate."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-010",
+      "severity": 2,
+      "title": "R-04 concludes the browser cost is within SC-004's budget from runs where most files did not load",
+      "evidence": [
+        "plan.md:213 (R-04): \"Warm cost: `unit` 25 s, `perf` 10.5 s, browser start included; within SC-004's 120 s.\"",
+        "plan.md measured table / R-03: in those runs 121 of 183 `unit` files and 6 of 9 `perf` files failed to load, so only 62 and 3 files executed tests; mission-shell `unit` ran 1.1 s with zero tests (R-05)",
+        "spec.md US6 scenario 2 / FR-013: the mission-shell suite with `unit` selected must be measured cold and warm; the plan's phase 3 does not say on which tree such a measurement can mean anything while the project cannot start"
+      ],
+      "claim": "The budget statement is unsupported (perf files with wall-clock ceilings, two thirds of which did not run, dominate the after-031 cost), and the FR-013 mission-shell measurement on the real tree would record a 1 s failed start as 'cost'.",
+      "remedies": [
+        "Drop 'within SC-004's 120 s' from R-04 or qualify it as a lower bound; in phase 3 name the tree each FR-013 measurement runs on (e.g. fixture packages plus a recorded note that real-tree figures await 031) and record the loaded-file counts beside each figure."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-011",
+      "severity": 1,
+      "title": "Spec counts 193 mission-ui test files; the repository and the plan have 192",
+      "evidence": [
+        "spec.md:50: \"mission-ui has 193 test files, 9 of them `*.perf.test.ts`\"",
+        "plan.md:45: \"183 `unit` files, 9 `perf` files\" (192)",
+        "Probe: `find packages/mission-ui/test -name '*.test.ts' | wc -l` -> 192; `-name '*.perf.test.ts'` -> 9; no other *.test.ts under packages/mission-ui outside node_modules"
+      ],
+      "claim": "A factual error in the spec's context; harmless unless a test or measurement record copies it.",
+      "remedies": [
+        "Change spec.md's figure to 192 (183 unit, 9 perf)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-012",
+      "severity": 1,
+      "title": "Tool keys are written `mission-ui/unit` while countBase's verdict keys are `<suite>.<tool>`; D4's tool list duplicates `unit`",
+      "evidence": [
+        "plan.md:162 (D7): \"the tools `mission-ui/unit`, `mission-ui/perf` and `mission-shell/unit`\"; contracts/exit-mapping.md tdd-check section uses the same slash form",
+        "tooling/speckit/bin/story-suites.mjs:229 \"each tool that gave 2 under `verdicts['<suite>.<tool>']`\" and :328 \"countBase's keys: `node`, `contract`, `mission-shell.logic`, `mission-shell.svelte_check`\"",
+        "plan.md:136 (D4): \"called per tool (`logic`, `unit`, `perf`, mission-ui `unit`)\""
+      ],
+      "claim": "Mixed key forms between the design and the existing verdict map invite a lookup mismatch in tdd-check.json and its tests.",
+      "remedies": [
+        "Use the existing form (`mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`) in D7 and contracts/exit-mapping.md, and fix D4's list to `logic`, mission-shell `unit`, mission-ui `unit`, mission-ui `perf`."
+      ]
+    }
+  ]
+}

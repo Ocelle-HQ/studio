@@ -1,5 +1,14 @@
 # Contract: runner exit mapping
 
+> **Superseded in part by spec 032** (FR-001 to FR-006, FR-018, FR-019; `specs/032-mission-ui-story-suite/contracts/exit-mapping.md`).
+> This table still holds for the node, contract, cargo and svelte-check rows and for the exit contract. 032 adds the
+> rows for the browser tools (mission-ui `unit` and `perf`, mission-shell `unit`) and the node suite's `gates` tool:
+> browser start (no cache, no complete build, the provider chain not resolving, a failed launch check), a browser
+> that disconnects mid-run, a browser tool run that reaches its wall-clock bound (cause `timeout`, FR-019) and an
+> unusable `STORY_BROWSER_TOOL_TIMEOUT` (the bound rows of FR-019), and a bound helper that is interrupted before the
+> tool exits (032 plan D12). The FR-018 base rule for relative modules covers those tools too, as 032's contract
+> states; where the two contracts differ, 032's applies.
+
 Run result = worst over suites (2 > 1 > 0). Before any suite: `UNCOVERED` non-empty → 2; empty run set → 2;
 `STORY_TEST_ONLY` dropping a required suite → 2; `STORY_TEST_NODE_FILES` together with any flow variable → 2. A
 suite in the run set whose root is absent (no `Cargo.toml`; no `packages/mission-shell`; no tracked `*.test.mjs`
