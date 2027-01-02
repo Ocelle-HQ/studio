@@ -38,6 +38,27 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 - Phase 4's R1-01 fix was first landed test-after and had to be re-landed red-first. Evidence:
   032-mission-ui-story-suite phase 4, 3413bfc9 (revert), 336a60f1 (red), a8b15d72 (restore). Candidate: none
   beyond the implementer profile's shared contract, which already requires red first.
+- The first narrowing of `story_review_integrity` filtered `git status --porcelain` lines on the destination path
+  only, so a staged `git mv round-2.md round-2-old.md` hid a `changes_requested` round (`verdict.sh` gave
+  `approved`); the implementer's own scenarios did not cover renames, and the reviewer's throwaway-repository probe
+  against base caught it. Evidence: ops/019-review-integrity-round-glob phase 1 round 1 (R1-01), fixed red-first in
+  f17030e and cc997e0, approved in round 2 (7d45086).
+- `tdd-check.sh` re-runs every suite, a cold cargo build included, for a phase that touches only a shell script and a
+  node test: each run took 15 to 45 minutes, a reviewer's re-run hit the 30-minute background limit and was stopped,
+  and the check ran four times for a 40-line change. Evidence: ops/019-review-integrity-round-glob phase 1
+  (`reviews/phase-1/tdd-check.json`, rounds 1 and 2). Candidate: `tdd-check.sh` selects suites by the phase's changed
+  paths, as `red.sh`'s selection could.
+- `red.sh` failed in setup (exit 2, `ERR_PNPM_NO_OFFLINE_TARBALL`) because the shared pnpm store was missing packages;
+  `pnpm fetch --ignore-scripts` filled it and the re-run passed. Evidence: ops/019-review-integrity-round-glob phase 1
+  red commit e4e8d2b. Candidate: the red/green worktree setup runs `pnpm fetch` when the offline install misses.
+- `base.sh` writes `reviews/phase-N/base.sha` but does not commit it, so the tree is dirty right before the implement
+  delegation that `/ocelle-run` requires to start clean; the file is in the implement role's scope and the implementer
+  committed it (b551285). Candidate: `base.sh` commits `base.sha` alone, as `route.sh` does with `route.json`.
+- Two lanes running in parallel each created an op numbered 019 (ops/019-review-integrity-round-glob,
+  ops/019-sonar-generated-exclusions); `op-new.sh` numbers from the branch's own `ops/` directory. No script keys a
+  feature by number alone (every `FEATURE_RE` and the scorecard sort use the full path), and `main` already holds two
+  `specs/029-*`, so nothing breaks. Candidate: none needed; `op-new.sh` could warn when `origin/main` or open branches
+  already use the number.
 
 ## 2027-01-01
 
