@@ -1,0 +1,100 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 5,
+  "base": "28738c46dbbca63f1e9252a42a5c761f7effbe99",
+  "head": "f49ba22e0902727b5e7d16d3f821529a96bab819",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. git diff --name-only base..head has only files in packages/studio-rules and the feature's folder: nothing in crates/, apps/, packages/mission-shell, packages/mission-ui, contracts/ or vendor/, and no Cargo file or lockfile. lint:no-io exit 0. A walk over the value imports of 42 source files finds no cycle, and src/logic imports nothing from src/elements. ARCH-021 is settled: the record of what was read is in known.ts, which imports only differences.ts and state.ts; tocome.ts imports it, never the other way; noteKnown() is still called once, in step(). The split of the form is right: form.ts reads and changes a draft and knows no step, formstep.ts has what a person does, saves.ts what a result does; formstep.ts imports saves.ts and results.ts, never the other way, and what a row offers stays in offers.ts for all modals. Intents leave only through the one switch in studio-rules-screen.ts."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md; contracts/story-catalogue.md; US5, US6, FR-013, FR-014, FR-020 to FR-023, FR-036 to FR-038. No view, event or intent type changed; types.ts gets only Message.yes, which is not in the entry. In Chromium the save, the check and both answers have the exact fields of the contract; the save carries the public statement only for a project that the form shows as public, without links, and with a version in force of the same project or none. The catalogue has 119 rows and as many stories (every-story passes). ARCH-022 is settled as a known limit that data-model.md names: no yes is offered there and the next read ends it, so it is acceptable. R6-01 is settled: a loss that ends without an answer becomes 'not-stored', is said and announced (data-model.md, plan D15, settle() and notStored() in results.ts, announce.test.mjs). Against the design: the first line of a changed proposal after its save (ARCH-023), and the focus after the check of a save (ARCH-024). Gaps for the hosts of #189 and #191: ARCH-025, ARCH-026."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md phases 5 and 6; git log base..head: design, scaffold, red, pictures, red, red record, code; all 13 commits are signed off. formstep.ts, saves.ts and known.ts are in the paths of T057. Phase 6 needs nothing hidden from this phase: the command of its gate exists and the operator's answer of phase 5 is in pictures.md (T071). It can start when ARCH-023 and ARCH-024 are fixed. R6-02 is settled as a task: T050 runs up to six test files side by side; the time was not judged here."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; packages/studio-rules/README.md. No workspace member, dependency, export, pin or installed Spec Kit copy changed; package.json changes only the number of test files side by side. manifest:check and hygiene (with sync-check) exit 0. The README names the new modules and their direction; plan.md does not (ARCH-029)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. No test file changed after the last red commit 7bbbfc6. Ten changes to the new lines of formstep.ts, saves.ts and offers.ts in a disposable clone, among them no awaited save, no return of a form that was left, the old seenVersion after going on, and no check for hidden characters: the logic tests caught each, with 2 to 20 failed tests. Two gaps: focus.test.mjs expects the false first line of ARCH-023, and only before a save; no test reads the focus after 'Check if it was saved', although plan D16 wants a test for each row."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone of the head, Node 22.24.0, pnpm 11.18.0, Chromium 159.0.8154.112: types of studio-rules pass; 823 logic and 792 browser tests pass (all files), 0 skipped; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check and hygiene exit 0. Own random host with its own truth (three rules and more, versions in force and waiting, Eve, flags of two projects, proof, refusals, losses that were stored or not, checks that fail, offline and an ended sign-in; after every 60 steps all is read again): 5,000 sequences of 480 steps, 31,300 saves, 3,563 losses, 4,360 checks: no second save while one has no known result, no new rule made twice, nothing written lost or out of reach, no form stuck, no statement for a project that was not shown as public, and the next save names the version in force. The same host finds faults in six of the ten changed versions. Limits: it does not read words, has no ending or clashing rules, no questions and no hidden characters, and it keeps the details that it supplied. Not run: test:scripts, test:terminology, test:story-flow, the Cargo suites, the gate-proof legs, the shared typecheck. The test-first check ran at the same time and its result is not judged here; the times of check were not measured because of it. CI pins Node 22.22.2; only Chromium ran; no screen reader."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-023",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "After the save of a changed proposal was sent, lost or refused, the first line of the form says 'Your version is saved and approved. The proposal goes away.' Studio does not know that, or knows that it is not so. The line also gets the focus at that moment, so it is the first thing that a screen reader says.",
+      "evidence": "Seen in Chromium. Open a waiting rule, 'Change the text', 'Save and approve'; the host reports 'lost'. The form then says: 'Your version is saved and approved. The proposal goes away. Studio does not know if the rule was saved. Check it before you go on.' The focus is on the first sentence. With a refusal ('something-else') or 'no-proof' it says the same beside 'The rule was not saved.', and while the save is out beside 'Your rule is on its way'. form-parts.ts, firstLine(): the line depends only on whether a save can still come, and rows 1 to 6 and 9 to 15 say yes. The sentence is that of the mockup, where it tells before the save what the button does; the mockup has no state after it. US5-12, US5-13 and FR-018 want the form to say what happened, and data-model.md lets no row say more than is known. Not rare: each lost or refused change of a proposal. A new rule and a changed approved rule have lines that stay true.",
+      "remedy": "Say this sentence only while no save is out and none has a result that stands; else a line that is true in each of these states, such as 'What you wrote is still here.', which the words already have. Tried in the clone with offer.row === 1 || standingOf(session) !== null: right in all seven states, and all logic tests and the tests of form, focus, announce and every-story pass. Red first: the first line of a changed proposal on its way, with proof, lost, being checked, not checked, refused, not stored and with a field problem."
+    },
+    {
+      "id": "ARCH-024",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "After 'Check if it was saved' the focus is lost: it is on the body of the page. Plan D16 says that a control that has the focus is never removed without a move to a target in the same update, and that no test may end with the focus on body.",
+      "evidence": "Seen in Chromium, with a click and with Enter on the focused button: save a new rule, the host reports 'lost', press 'Check if it was saved'. The button goes, document.activeElement is body, and it stays there when the result 'not checked' comes. The next Tab begins again at the close button. formstep.ts, pressForm(), case 'check-save' returns focus: null, while 'read-again', the same kind of press, returns START_LINE; updated() then tries the selected tab, which is behind the open dialog and cannot take the focus. FR-028 asks for a visible focus.",
+      "remedy": "Return START_LINE for 'check-save' and add the row to the table 'Where the focus goes when nothing closes' (beside 'Read it again'). Tried in the clone: the focus is on the first line, all tests pass. Red first in focus.test.mjs: after the press, and after each result of the check."
+    },
+    {
+      "id": "ARCH-025",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The modal and the tile of a waiting rule do not know of a save that changes this rule. While that save is out or lost, and after it was stored until the list is read again, the proposal can still be opened and approved, and nothing there says that a save is out.",
+      "evidence": "Seen in Chromium: 'Change the text', save, close; open the tile of the same proposal: 'Approve' is offered, and studio-rule-approve is sent after studio-rule-save. After 'stored' the focus is even on this tile, which still says 'New', with an old list. A note, not blocking: the person approves exactly the text that is shown; Kiblet takes only one of the two, because each names the version that it saw; opening the tile reads the item again, and the host reads the lists after 'stored' (duty 11); and the Edge Case of spec.md forbids only a second save there and expects that the rule can be open with its actions. But US3-2 and FR-018 can be read more strictly, and data-model.md says nothing of it. In the same way US3-8 wants the tag 'Not answered' on the tile after a save that came back while the form was closed; only the message is there.",
+      "remedy": "Decide it in data-model.md before #189: either name it as a known limit beside the one of the version that an approval replaces, or let the proposal that a form started from be in row 1 or 4 while its save has no known result, and in row 8 after 'stored'. The same sentence can say whether its tile gets the tag."
+    },
+    {
+      "id": "ARCH-026",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "A form that is opened again from its message, or that comes back, sends no intent and waits for details that the host may not supply any more. It then says 'The rule is being read again', which nobody does, and offers only 'Cancel'.",
+      "evidence": "Seen in Chromium: change a proposal, save, close; the host supplies details: [] and a refusal; 'Open this rule' gives row 9 without an action, and no event is sent. Closing drops what was written. No duty in contracts/intents.md says how long details must stay, and the host does not learn which form is kept. A host that keeps only the details of the item that was opened last would do this. That the form sends no intent is the approved design, so the contract has to carry it.",
+      "remedy": "Add a duty to contracts/intents.md, in phase 6 at the latest and before #189 starts: keep supplying the details of an item that was opened, and read them again with the lists, at least as long as a save for its rule was not stored. Or let a form whose details are missing offer 'Read it again'."
+    },
+    {
+      "id": "ARCH-027",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "If new data and a press on 'Change the text' come in the same moment, the form takes the new state as agreed and does not say that it changed, and the draft keeps the old seenVersion. The save then names the old version in force and the number of the new details.",
+      "evidence": "Tried with the step function: the proposal is open with v1 in force, the view changes to v3 in force and order 8 before the next render, then open-form 'change'. Row 15, seenVersion v1, shown.detail 8. Kiblet refuses it for a newer version, and the form then shows the change, so nothing wrong is stored. openForm() in formstep.ts takes seenVersion from session.shown, and showDraft() begins with agreed: null.",
+      "remedy": "Let a new form begin with the agreed details of the modal that it came from, so that row 11 shows the difference. One test beside 'a save in the same moment as a change names what was on the screen'."
+    },
+    {
+      "id": "ARCH-028",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Two loose sentences. After the refusal 'separate-yes' the form says 'Studio asks you about public projects next' and offers 'Save without the public project' also when the person has chosen a private project since. And when a newer version has other links or another source, the form says only that the change is in details that are not shown, and the save keeps the source and the links of the version before.",
+      "evidence": "Both seen in Chromium. The first promises a question that does not come; what is sent is right. In the second the form shows exactly the source and the links that the save sends, and the person has to go on with the new state first; contracts/intents.md says 'those of the version that is changed', which after the refusal is the newer one (US5-4).",
+      "remedy": "First: leave the promise out, and call the button 'Save and approve', while the chosen project is not public. Second: say in data-model.md which version's source and links count after a newer version, and if it stays as it is, name it as a known limit."
+    },
+    {
+      "id": "ARCH-029",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "plan.md does not know the modules of this phase: its structure names no known.ts, formstep.ts or saves.ts, and its scope still says 20 source modules.",
+      "evidence": "plan.md, Project Structure and Scale/Scope; src/logic has 17 modules, and there are 39 in src/logic and the folder of the element with fixtures and stories. The README of the package and tasks.md T057 are right.",
+      "remedy": "Correct both places with the docs of phase 6."
+    }
+  ]
+}

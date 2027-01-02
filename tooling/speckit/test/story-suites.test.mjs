@@ -37,7 +37,10 @@ const configValue = (key) => {
   return v.length >= 2 && v.startsWith('"') && v.endsWith('"') ? v.slice(1, -1) : v;
 };
 const PATHSPEC = configValue('test_pathspec').split(/\s+/).filter(Boolean);
+// The suites every shared input selects, and all suites: studio-rules needs a Chromium, so only the shared inputs its
+// package is built from select it (specs/030 plan D17, contracts/story-suite.md).
 const ALL = ['node', 'contract', 'cargo', 'mission-shell'];
+const ALL_AND_RULES = [...ALL, 'studio-rules'];
 // The whole selection (specs/032 contracts/story-suites.md): `browser` defaults to no browser project of either
 // package, `notSelected` to no entry, `gates` to false; `svelte_only` is gone.
 const NO_BROWSER = { 'mission-ui': [], 'mission-shell': [] };
@@ -54,13 +57,15 @@ const MU_BOTH = { 'mission-ui': ['unit', 'perf'] };
 const MS_UNIT = { 'mission-shell': ['unit'] };
 
 // ---- shared inputs select every suite (D4; one case per path, PLAN-CORRECTNESS-1-001) ----
+for (const path of ['pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc', 'tsconfig.base.json']) {
+  test(`shared input ${path} selects every non-browser suite, studio-rules included, and is listed in shared`, () => {
+    assert.deepEqual(select([path]), sel(ALL_AND_RULES, { shared: [path], notSelected: SHARED_ONLY }));
+  });
+}
+
 for (const path of [
-  'pnpm-lock.yaml',
-  'pnpm-workspace.yaml',
   'package.json',
   '.npmrc',
-  '.nvmrc',
-  'tsconfig.base.json',
   'contracts/fixtures/sessions.json',
   'contracts/openapi.yaml',
   'Cargo.toml',
@@ -70,7 +75,7 @@ for (const path of [
   'tooling/speckit/extensions/story/scripts/common.sh',
   '.specify/extensions/story/scripts/tdd-check.sh',
 ]) {
-  test(`shared input ${path} selects every non-browser suite, is listed in shared, and selects no browser project`, () => {
+  test(`shared input ${path} selects every non-browser suite but studio-rules, is listed in shared, and selects no browser project`, () => {
     assert.deepEqual(select([path]), sel(ALL, { shared: [path], notSelected: SHARED_ONLY }));
   });
 }
@@ -105,8 +110,15 @@ for (const [path, suites] of [
   ['packages/mission-shell/test/logic/math.test.ts', ['mission-shell']],
   ['packages/mission-shell/test/support/range.ts', ['mission-shell']],
   ['packages/mission-ui/src/elements/button.ts', ['mission-shell']],
-  ['vendor/ocelle/tokens/package.json', ['mission-shell']],
-  ['vendor/ocelle/VENDOR.json', ['mission-shell']],
+  ['vendor/ocelle/tokens/package.json', ['mission-shell', 'studio-rules']],
+  ['vendor/ocelle/VENDOR.json', ['mission-shell', 'studio-rules']],
+  ['packages/studio-rules/package.json', ['studio-rules']],
+  ['packages/studio-rules/src/logic/hidden.ts', ['studio-rules']],
+  ['packages/studio-rules/gallery/index.html', ['studio-rules']],
+  ['packages/studio-rules/test/support/gallery.mjs', ['studio-rules']],
+  ['packages/studio-rules/test/logic/hidden.test.mjs', ['studio-rules']],
+  ['packages/studio-rules/root.test.mjs', ['studio-rules']],
+  ['packages/studio-rules-other/a.test.mjs', ['node']],
   ['packages/mission-shell/scripts/gen.test.mjs', ['node', 'mission-shell']],
 ]) {
   test(`${path} selects ${suites.join(' and ')}, with nothing uncovered`, () => {
@@ -125,12 +137,17 @@ test('a phase changing only mission-ui sources selects mission-shell and not nod
   assert.deepEqual(select(['packages/mission-ui/src/elements/button.ts']), sel(['mission-shell'], { notSelected: SOURCE_ONLY }));
 });
 
+test('a phase changing the rules package and a Node script selects node and studio-rules only', () => {
+  assert.deepEqual(select(['packages/studio-rules/test/logic/hidden.test.mjs', 'scripts/hygiene/rules.mjs']), sel(['node', 'studio-rules']));
+});
+
 // ---- test files no selected suite runs are uncovered (FR-008, US3-4, US3-12; specs/032 contracts rule 7) ----
 for (const [path, suites, extra] of [
   ['apps/storybook/tests/visual/shell.spec.ts', [], {}],
   ['gates/plants/x.selftest.ts', ['node'], { gates: true }],
   ['gates/fixtures/no-io/x.selftest.ts', ['node'], { gates: true }],
   ['packages/mission-shell/src/core/math.test.ts', ['mission-shell'], {}],
+  ['packages/studio-rules/test/logic/hidden.test.ts', ['studio-rules'], {}],
 ]) {
   test(`${path} is uncovered`, () => {
     assert.deepEqual(select([path]), sel(suites, { uncovered: [path], ...extra }));
@@ -172,7 +189,7 @@ test('flag off: mission-shell source with only a logic test keeps the source-onl
 });
 
 test('a shared input with a mission-shell unit test selects unit and every non-browser suite, mission-ui logged as shared input only', () => {
-  assert.deepEqual(select(['pnpm-lock.yaml', 'packages/mission-shell/test/stream.test.ts']), sel(ALL, { shared: ['pnpm-lock.yaml'], browser: MS_UNIT, notSelected: [entry('mission-ui', 'shared input only')] }));
+  assert.deepEqual(select(['pnpm-lock.yaml', 'packages/mission-shell/test/stream.test.ts']), sel(ALL_AND_RULES, { shared: ['pnpm-lock.yaml'], browser: MS_UNIT, notSelected: [entry('mission-ui', 'shared input only')] }));
 });
 
 // ---- the mission-ui browser projects (specs/032 plan D3 rules 1, 2, 4, 5; contracts/story-suites.md; US5, T003) ----
@@ -197,12 +214,12 @@ test('a mission-ui source change alone selects mission-shell only and logs both 
   assert.deepEqual(select(['packages/mission-ui/src/elements/sk-phase-bar/sk-phase-bar.ts']), sel(['mission-shell'], { notSelected: SOURCE_ONLY }));
 });
 
-test('a vendor/ocelle source change alone selects mission-shell only and logs both packages as source-only (US5-5)', () => {
-  assert.deepEqual(select(['vendor/ocelle/elements/dist/index.js']), sel(['mission-shell'], { notSelected: SOURCE_ONLY }));
+test('a vendor/ocelle source change alone selects mission-shell and studio-rules and logs both packages as source-only (US5-5)', () => {
+  assert.deepEqual(select(['vendor/ocelle/elements/dist/index.js']), sel(['mission-shell', 'studio-rules'], { notSelected: SOURCE_ONLY }));
 });
 
 test('a shared input alone selects every non-browser suite and no browser project, logged as shared input only (US5-8)', () => {
-  assert.deepEqual(select(['tooling/speckit/bin/story-test.sh', 'pnpm-lock.yaml']), sel(ALL, { shared: ['tooling/speckit/bin/story-test.sh', 'pnpm-lock.yaml'], notSelected: SHARED_ONLY }));
+  assert.deepEqual(select(['tooling/speckit/bin/story-test.sh', 'pnpm-lock.yaml']), sel(ALL_AND_RULES, { shared: ['tooling/speckit/bin/story-test.sh', 'pnpm-lock.yaml'], notSelected: SHARED_ONLY }));
 });
 
 test('a shared input with a mission-ui test selects mission-ui with every non-browser suite, not mission-shell unit (US5-8)', () => {
@@ -246,8 +263,8 @@ test('flag on: a mission-ui source change selects mission-ui (unit, perf) and mi
   assert.deepEqual(got, sel(['mission-shell', 'mission-ui'], { browser: { ...MU_BOTH, ...MS_UNIT } }));
 });
 
-test('flag on: a vendor/ocelle change selects mission-ui and mission-shell with unit, and no source-only (US5-9)', () => {
-  assert.deepEqual(on(['vendor/ocelle/elements/dist/index.js']), sel(['mission-shell', 'mission-ui'], { browser: { ...MU_BOTH, ...MS_UNIT } }));
+test('flag on: a vendor/ocelle change selects mission-ui and mission-shell with unit and studio-rules, and no source-only (US5-9)', () => {
+  assert.deepEqual(on(['vendor/ocelle/elements/dist/index.js']), sel(['mission-shell', 'mission-ui', 'studio-rules'], { browser: { ...MU_BOTH, ...MS_UNIT } }));
 });
 
 test('flag on: a mission-shell source change selects mission-shell with unit and not mission-ui (US5-10)', () => {
@@ -263,8 +280,13 @@ test('flag on: a mission-ui test selects mission-ui and mission-shell with unit'
 });
 
 test('flag on: a shared input alone still selects every non-browser suite and no browser project, shared input only for both (US5-11)', () => {
-  assert.deepEqual(on(['pnpm-lock.yaml']), sel(ALL, { shared: ['pnpm-lock.yaml'], notSelected: SHARED_ONLY }));
+  assert.deepEqual(on(['pnpm-lock.yaml']), sel(ALL_AND_RULES, { shared: ['pnpm-lock.yaml'], notSelected: SHARED_ONLY }));
   assert.deepEqual(on(['tooling/speckit/bin/story-suites.mjs']), sel(ALL, { shared: ['tooling/speckit/bin/story-suites.mjs'], notSelected: SHARED_ONLY }));
+});
+
+test('a deleted test file of the rules package selects studio-rules and is not uncovered', () => {
+  const gone = 'packages/studio-rules/test/logic/hidden.test.mjs';
+  assert.deepEqual(select([gone], { deleted: [gone] }), sel(['studio-rules']));
 });
 
 test('flag on: a shared input with mission-shell source selects unit; mission-ui is logged as shared input only', () => {
@@ -323,9 +345,11 @@ test('a docs-only change and an empty change both give the empty selection', () 
   assert.deepEqual(select([]), sel([]));
 });
 
-test('every suite is listed once, in the order node, contract, cargo, mission-shell', () => {
-  const got = select(['packages/mission-shell/src/a.ts', 'crates/studio-core/src/lib.rs', 'scripts/contract/check.mjs', 'scripts/x.mjs', 'scripts/y.mjs']);
-  assert.deepEqual(got.suites, ALL);
+test('every suite is listed once, in the order node, contract, cargo, mission-shell, mission-ui, studio-rules', () => {
+  const got = select(['packages/mission-shell/src/a.ts', 'crates/studio-core/src/lib.rs', 'scripts/contract/check.mjs', 'scripts/x.mjs', 'scripts/y.mjs', 'packages/studio-rules/src/a.ts', 'packages/studio-rules/src/b.ts', 'packages/mission-ui/test/a.test.ts']);
+  const every = [...ALL, 'mission-ui', 'studio-rules'];
+  assert.deepEqual(got.suites, every);
+  assert.deepEqual(mod.SUITES, every);
 });
 
 // ---- the drift guard: mission-shell owns the directories of its transitive workspace: dependencies
@@ -361,7 +385,11 @@ test('drift guard: the mission-shell suite owns exactly the directories of its t
   const under = (d, o) => d === o || d.startsWith(`${o}/`);
   assert.deepEqual(closure.filter((d) => !owned.some((o) => under(d, o))), [], 'workspace dependencies of mission-shell the suite does not own');
   assert.deepEqual(owned.filter((o) => !closure.some((d) => under(d, o))), [], 'owned directories that are no workspace dependency of mission-shell');
-  for (const d of closure) assert.deepEqual(select([`${d}/src/x.ts`]).suites, ['mission-shell'], d);
+  // The vendored library is also what the rules package is built from (specs/030 plan D17).
+  for (const d of closure) {
+    const want = d.startsWith('vendor/ocelle/') ? ['mission-shell', 'studio-rules'] : ['mission-shell'];
+    assert.deepEqual(select([`${d}/src/x.ts`]).suites, want, d);
+  }
   // The browser mapping over the same directories: with the flag on, a source path of any of them selects mission-shell
   // `unit` (plan D3 rule 3); mission-ui's browser projects follow mission-ui's paths only.
   for (const d of closure) {
@@ -937,6 +965,40 @@ test('moduleRed: the contract suite is judged under its own key', () => {
   accepted(v?.contract, /^missing relative module in overlaid tests/);
   assert.equal(v.node, undefined, JSON.stringify(v));
 });
+
+// The rules package's suite is judged by the rule of `node`, under its own key (specs/030 contracts/story-suite.md).
+const RT = 'packages/studio-rules/test/logic/new.test.mjs';
+const RNEW = 'packages/studio-rules/src/logic/new.mjs';
+const rulesErr = (over = {}) => nodeErr({ specifier: '../../src/logic/new.mjs', importer: RT, resolved: RNEW, ...over });
+const rulesBase = (file) => nodeBase({ [RT]: file }, { id: 'studio-rules' });
+const RULES_BASE = rulesBase(nodeFile(2, ['module-not-found'], [rulesErr()]));
+const RULES_AT = at({ base: [], head: [RNEW], scaffold: [RNEW] });
+
+test('moduleRed: the studio-rules suite is judged under its own key by the rule of node, and countBase counts it 1', () => {
+  const scaffold = nodeScaffold(1, 'studio-rules', RT);
+  const v = moduleRed(RULES_BASE, scaffold, [RT], RULES_AT);
+  accepted(v?.['studio-rules'], /^missing relative module in overlaid tests/);
+  assert.ok(v['studio-rules'].reason.includes(RT), v['studio-rules'].reason);
+  assert.equal(v.node, undefined, JSON.stringify(v));
+  noAbs(v);
+  counted(countBase(RULES_BASE, scaffold, v), 1, ['missing relative module in overlaid tests']);
+});
+
+for (const [name, base, opts, re] of [
+  ['a missing package', rulesBase(nodeFile(2, ['missing-package'])), {}, /missing-package/],
+  ['an error in a child process', rulesBase(nodeFile(2, ['module-not-found'], [rulesErr({ own_process: false })])), {}, /child process/],
+  ['a module present at base already', RULES_BASE, { exists: at({ base: [RNEW], head: [RNEW], scaffold: [RNEW] }) }, /base/],
+  ['the file passing on the scaffold', RULES_BASE, { scaffold: nodeScaffold(0, 'studio-rules', RT) }, /scaffold/],
+  ['no scaffold', RULES_BASE, { scaffold: null }, /scaffold/],
+]) {
+  test(`moduleRed: studio-rules refuses ${name}, as node does`, () => {
+    const scaffold = 'scaffold' in opts ? opts.scaffold : nodeScaffold(1, 'studio-rules', RT);
+    const v = moduleRed(base, scaffold, [RT], opts.exists ?? RULES_AT);
+    refused(v?.['studio-rules'], re);
+    assert.match(v['studio-rules'].reason, /^studio-rules: /);
+    noAbs(v);
+  });
+}
 
 for (const [name, base, opts, re] of [
   ['a bare package (signal missing-package)', nodeBase({ [NT]: nodeFile(2, ['missing-package']) }), {}, /missing-package/],

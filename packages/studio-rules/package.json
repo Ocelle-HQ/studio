@@ -1,0 +1,22 @@
+{
+  "name": "@ocelle/studio-rules",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@ocelle/elements": "workspace:*",
+    "@ocelle/styles": "workspace:*",
+    "@ocelle/tokens": "workspace:*",
+    "lit": "3.3.3"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:logic": "set -- test/logic/*.test.mjs; test -e \"$1\" || { echo 'studio-rules: no test file in test/logic' >&2; exit 1; }; node --test \"$@\"",
+    "test:browser": "first=test/browser/layout.test.mjs; set --; for file in test/browser/*.test.mjs; do test \"$file\" = \"$first\" || set -- \"$@\" \"$file\"; done; test -e \"$1\" || { echo 'studio-rules: no test file in test/browser' >&2; exit 1; }; { test ! -e \"$first\" || node --test \"$first\"; } && node --test --test-concurrency=6 \"$@\"",
+    "check": "pnpm typecheck && pnpm test:logic && pnpm test:browser",
+    "gallery": "vite --config gallery/vite.config.ts",
+    "manifest:generate": "cem analyze --config custom-elements-manifest.config.mjs"
+  }
+}

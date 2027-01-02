@@ -1419,6 +1419,205 @@ test('node: a large file output read through a slow pipe keeps every verdict and
   assert.match(r.stdout, /story-test: node: exit 0/);
 });
 
+// ---- the suite studio-rules (specs/030 plan D17, contracts/story-suite.md "Tests") ----
+// Made-up packages stand in for Playwright and Vite, so no browser and no install is needed. Each bundle tries its
+// packages and goes on without them, as the real two do with bufferutil and fsevents.
+const RULES = 'packages/studio-rules';
+const RULES_TEST = `${RULES}/test/browser/a.test.mjs`;
+const HELPERS = ['bufferutil', 'fsevents'];
+const tries = (names) => `for (const name of ${JSON.stringify(names)}) {\n  try { require(name); } catch { /* optional */ }\n}\n`;
+const cjsLib = (name, file, names) => ({
+  [`node_modules/${name}/package.json`]: JSON.stringify({ name, version: '1.0.0', main: file }),
+  [`node_modules/${name}/${file}`]: `${tries(names)}module.exports = { ready: true };\n`,
+});
+const esmLib = (name, file, names, dir = `node_modules/${name}`) => ({
+  [`${dir}/package.json`]: JSON.stringify({ name, version: '1.0.0', type: 'module', main: 'main.js' }),
+  [`${dir}/main.js`]: `export { default } from './${file}';\n`,
+  [`${dir}/${file}`]: `import { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);\n${tries(names)}for (const name of ${JSON.stringify(names)}) await import(name).catch(() => null);\nexport default { ready: true };\n`,
+});
+// The two importers of the exception: [package, its files for the packages it tries].
+const BUNDLES = [
+  ['playwright-core', (names) => cjsLib('playwright-core', 'lib/utilsBundle.js', names)],
+  ['vite', (names) => esmLib('vite', 'dist/node/chunks/chunk.js', names)],
+];
+const libTest = (lib, { fails }) => `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport lib from '${lib}';\ntest('uses the library', () => { assert.equal(lib.ready, ${!fails}); });\n`;
+// Runs the runner (a flow run of the suite studio-rules unless `env` says otherwise); its log is defanged, and the
+// result file is parsed.
+function rulesRun(d, env = { STORY_TEST_REQUIRED: 'studio-rules' }) {
+  const file = join(temp('story-result-'), 'result.json');
+  const r = runner(d, { STORY_TEST_RESULT: file, ...env });
+  return { status: r.status, out: defang(r.stdout), suites: existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).suites : null };
+}
+const escaped = (text) => text.replace(/[.+^${}()|[\]\\/]/g, '\\$&');
+const fileExit = (out, suite, file, exit) => assert.match(out, new RegExp(`story-test: ${suite}: ${escaped(file)} exit ${exit}\\b`));
+// The file is 2 because of exactly these missing packages.
+const missingExit = (out, suite, file, names) => assert.match(out, new RegExp(`story-test: ${suite}: ${escaped(file)} exit 2 \\(missing packages[^:]*: ${names.join(' ')}\\)`));
+
+for (const [lib, files] of BUNDLES) {
+  test(`studio-rules: an assertion fails and ${lib} tried bufferutil and fsevents: exit 1`, () => {
+    const { status, out, suites } = rulesRun(repo({ ...files(HELPERS), [RULES_TEST]: libTest(lib, { fails: true }) }));
+    assert.equal(status, 1, out);
+    fileExit(out, 'studio-rules', RULES_TEST, 1);
+    assert.deepEqual(suites, { 'studio-rules': { exit: 1, files: { [RULES_TEST]: { exit: 1, signals: [], module_errors: [] } } } });
+  });
+
+  test(`studio-rules: the test passes and ${lib} tried bufferutil and fsevents: exit 0`, () => {
+    const { status, out } = rulesRun(repo({ ...files(HELPERS), [RULES_TEST]: libTest(lib, { fails: false }) }));
+    assert.equal(status, 0, out);
+    fileExit(out, 'studio-rules', RULES_TEST, 0);
+    assert.match(out, /story-test: studio-rules: ran 1 of 1 files/);
+  });
+
+  test(`studio-rules: an assertion fails and ${lib} tried another missing package too: exit 2, naming only that one`, () => {
+    const { status, out } = rulesRun(repo({ ...files([...HELPERS, 'story-fixture-other-absent']), [RULES_TEST]: libTest(lib, { fails: true }) }));
+    assert.equal(status, 2, out);
+    missingExit(out, 'studio-rules', RULES_TEST, ['story-fixture-other-absent']);
+  });
+
+  test(`node: an assertion fails and ${lib} tried bufferutil and fsevents: exit 2, as before`, () => {
+    const { status, out } = rulesRun(repo({ ...files(HELPERS), 'a.test.mjs': libTest(lib, { fails: true }) }), { STORY_TEST_REQUIRED: 'node' });
+    assert.equal(status, 2, out);
+    missingExit(out, 'node', 'a.test.mjs', HELPERS);
+  });
+}
+
+test('studio-rules: its tests get the browser cache as PLAYWRIGHT_BROWSERS_PATH; the tests of node do not', () => {
+  const source = (want) => `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('the cache', () => { assert.equal(process.env.PLAYWRIGHT_BROWSERS_PATH, ${want}); });\n`;
+  const d = repo({ [RULES_TEST]: source("'/made-up/cache'"), 'a.test.mjs': source('undefined') });
+  for (const cache of [{ STORY_BROWSER_CACHE: '/made-up/cache' }, { STORY_BROWSER_CACHE: '', PLAYWRIGHT_BROWSERS_PATH: '/made-up/cache' }]) {
+    const { status, out } = rulesRun(d, { STORY_TEST_REQUIRED: 'node,studio-rules', ...cache });
+    assert.equal(status, 0, out);
+  }
+});
+
+test('studio-rules: the importer counts by its real path: vite in a pnpm store, reached through a link, is exit 1', () => {
+  const store = 'node_modules/.pnpm/vite@1.0.0/node_modules/vite';
+  const d = repo({ ...esmLib('vite', 'dist/node/chunks/chunk.js', HELPERS, store), [RULES_TEST]: libTest('vite', { fails: true }) });
+  mkdirSync(join(d, RULES, 'node_modules'), { recursive: true });
+  symlinkSync(join(d, store), join(d, RULES, 'node_modules/vite'), 'dir');
+  const { status, out } = rulesRun(d);
+  assert.equal(status, 1, out);
+  fileExit(out, 'studio-rules', RULES_TEST, 1);
+});
+
+for (const [name, lib, files] of [
+  ['another package', 'story-fixture-ws', cjsLib('story-fixture-ws', 'index.js', HELPERS)],
+  ['a package whose name only ends in playwright-core', 'story-playwright-core', cjsLib('story-playwright-core', 'lib/utilsBundle.js', HELPERS)],
+  ['a directory playwright-core/lib inside another package', 'story-fixture-wrap', cjsLib('story-fixture-wrap', 'playwright-core/lib/utilsBundle.js', HELPERS)],
+  ['playwright-core outside its lib directory', 'playwright-core', cjsLib('playwright-core', 'index.js', HELPERS)],
+  ['vite outside its dist/node directory', 'vite', esmLib('vite', 'dist/client/chunk.js', HELPERS)],
+]) {
+  test(`studio-rules: an assertion fails and bufferutil and fsevents are tried by ${name}: exit 2`, () => {
+    const { status, out } = rulesRun(repo({ ...files, [RULES_TEST]: libTest(lib, { fails: true }) }));
+    assert.equal(status, 2, out);
+    missingExit(out, 'studio-rules', RULES_TEST, HELPERS);
+  });
+}
+
+// The package's own files never use the exception, also when the test passes because the import is caught.
+const OWN = `${RULES}/src/logic/own.mjs`;
+const OWN_USER = "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { load } from '../../src/logic/own.mjs';\ntest('own', async () => { assert.equal(await load(), 1); });\n";
+for (const helper of HELPERS) {
+  for (const [name, files] of [
+    ['a test, caught', { [RULES_TEST]: `import { test } from 'node:test';\ntest('own', async () => { await import('${helper}').catch(() => null); });\n` }],
+    ['a test, not caught', { [RULES_TEST]: `import { test } from 'node:test';\ntest('own', async () => { await import('${helper}'); });\n` }],
+    ['a source file, caught', { [OWN]: `export const load = () => import('${helper}').then(() => 0, () => 1);\n`, [RULES_TEST]: OWN_USER }],
+    ['a source file, not caught', { [OWN]: `export const load = () => import('${helper}');\n`, [RULES_TEST]: OWN_USER }],
+  ]) {
+    test(`studio-rules: ${helper} imported by ${name}: exit 2`, () => {
+      const { status, out } = rulesRun(repo(files));
+      assert.equal(status, 2, out);
+      missingExit(out, 'studio-rules', RULES_TEST, [helper]);
+    });
+  }
+}
+
+test('studio-rules: a source file of the package behind a link named playwright-core is no exception: exit 2', () => {
+  const d = repo({ [`${RULES}/src/fake/package.json`]: '{"name":"playwright-core","main":"lib/utilsBundle.js"}\n', [`${RULES}/src/fake/lib/utilsBundle.js`]: `${tries(HELPERS)}module.exports = { ready: true };\n`, [RULES_TEST]: libTest('playwright-core', { fails: true }) });
+  mkdirSync(join(d, 'node_modules'));
+  symlinkSync(join(d, RULES, 'src/fake'), join(d, 'node_modules/playwright-core'), 'dir');
+  const { status, out } = rulesRun(d);
+  assert.equal(status, 2, out);
+  missingExit(out, 'studio-rules', RULES_TEST, HELPERS);
+});
+
+// The runner tells the hook the suite in STORY_HOOK_SUITE, which it clears first and sets for each file.
+test('hook: STORY_HOOK_SUITE=studio-rules leaves out only the exception; any other value, or none, leaves out nothing', () => {
+  const d = repo({ ...cjsLib('playwright-core', 'lib/utilsBundle.js', [...HELPERS, 'story-fixture-other-absent']), 'main.cjs': "require('playwright-core');\n" });
+  const hook = pathToFileURL(join(BIN, 'story-missing-hook.mjs')).href;
+  const logged = (env) => {
+    const log = join(temp('story-hook-log-'), 'missing.log');
+    writeFileSync(log, '');
+    const r = spawnSync(process.execPath, ['main.cjs'], { cwd: d, encoding: 'utf8', env: storyEnv({ NODE_OPTIONS: `--import=${hook}`, STORY_MISSING_LOG: log, ...env }) });
+    assert.equal(r.status, 0, quote(r.stderr));
+    return [...new Set(readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l).package))];
+  };
+  const everything = [...HELPERS, 'story-fixture-other-absent'];
+  assert.deepEqual(logged({}), everything);
+  assert.deepEqual(logged({ STORY_HOOK_SUITE: 'node' }), everything);
+  assert.deepEqual(logged({ STORY_HOOK_SUITE: 'studio-rules' }), ['story-fixture-other-absent']);
+});
+
+test("a caller's STORY_HOOK_SUITE has no effect: node stays 2 and studio-rules stays 1", () => {
+  const [lib, files] = BUNDLES[0];
+  const d = repo({ ...files(HELPERS), 'a.test.mjs': libTest(lib, { fails: true }), 'scripts/contract/c.test.mjs': libTest(lib, { fails: true }), [RULES_TEST]: libTest(lib, { fails: true }) });
+  for (const [suite, file] of [['node', 'a.test.mjs'], ['contract', 'scripts/contract/c.test.mjs']]) {
+    const other = rulesRun(d, { STORY_TEST_REQUIRED: suite, STORY_HOOK_SUITE: 'studio-rules' });
+    assert.equal(other.status, 2, other.out);
+    missingExit(other.out, suite, file, HELPERS);
+  }
+  const rules = rulesRun(d, { STORY_TEST_REQUIRED: 'studio-rules', STORY_HOOK_SUITE: 'node' });
+  assert.equal(rules.status, 1, rules.out);
+});
+
+test('node, contract and studio-rules in one run: each file runs once in its own suite, and only studio-rules has the exception', () => {
+  const [lib, files] = BUNDLES[1];
+  const { status, out, suites } = rulesRun(repo({ ...files(HELPERS), 'a.test.mjs': libTest(lib, { fails: true }), 'scripts/contract/c.test.mjs': PASSING, 'packages/studio-rules-other/b.test.mjs': PASSING, [`${RULES}/root.test.mjs`]: PASSING, [RULES_TEST]: libTest(lib, { fails: true }) }), {});
+  assert.equal(status, 2, out);
+  const exits = Object.fromEntries(Object.entries(suites ?? {}).map(([id, s]) => [id, Object.fromEntries(Object.entries(s.files).map(([f, e]) => [f, e.exit]))]));
+  assert.deepEqual(exits, {
+    node: { 'a.test.mjs': 2, 'packages/studio-rules-other/b.test.mjs': 0 },
+    contract: { 'scripts/contract/c.test.mjs': 0 },
+    'studio-rules': { [`${RULES}/root.test.mjs`]: 0, [RULES_TEST]: 1 },
+  });
+});
+
+test('studio-rules: a missing relative module is exit 2 with the record node gets', () => {
+  const { status, out, suites } = rulesRun(repo({ [RULES_TEST]: "import { test } from 'node:test';\nimport { value } from '../../src/new.mjs';\ntest('new', () => { value(); });\n" }));
+  assert.equal(status, 2, out);
+  assert.deepEqual(suites?.['studio-rules']?.files, {
+    [RULES_TEST]: { exit: 2, signals: ['module-not-found'], module_errors: [{ specifier: '../../src/new.mjs', importer: RULES_TEST, resolved: `${RULES}/src/new.mjs`, own_process: true }] },
+  });
+});
+
+test('STORY_TEST_NODE_FILES picks files of studio-rules as it does for node', () => {
+  const d = repo({ [RULES_TEST]: PASSING, [`${RULES}/root.test.mjs`]: PASSING });
+  const { status, out } = rulesRun(d, { STORY_TEST_ONLY: 'studio-rules', STORY_TEST_NODE_FILES: RULES_TEST });
+  assert.equal(status, 0, out);
+  assert.match(out, /story-test: studio-rules: ran 1 of 1 files/);
+  fileExit(out, 'studio-rules', RULES_TEST, 0);
+});
+
+test('hand run: without packages/studio-rules the suite is left out and named', () => {
+  const { status, out } = rulesRun(repo({ 'a.test.mjs': PASSING }), {});
+  assert.equal(status, 0, out);
+  assert.match(out, /story-test: hand run: left out studio-rules \(no packages\/studio-rules\)/);
+  didNotRun(out, 'studio-rules');
+});
+
+for (const [name, files, env] of [
+  ['the package but no test file, in a hand run', { 'a.test.mjs': PASSING, [`${RULES}/package.json`]: '{"name":"fx-rules","private":true}\n' }, {}],
+  ['the package but no test file, in a flow run', { [`${RULES}/package.json`]: '{"name":"fx-rules","private":true}\n' }, { STORY_TEST_REQUIRED: 'studio-rules' }],
+  ['no package, in a flow run', { 'a.test.mjs': PASSING }, { STORY_TEST_REQUIRED: 'studio-rules' }],
+]) {
+  test(`studio-rules with ${name} is exit 2, naming the suite`, () => {
+    const { status, out } = rulesRun(repo(files), env);
+    assert.equal(status, 2, out);
+    assert.match(out, /story-test: studio-rules: .*(no files|absent|ran 0)/);
+    assert.match(out, /story-test: studio-rules: exit 2/);
+  });
+}
+
 // ---- the mission-ui suite (specs/032 plan D1, D2, D4, D5, D6; contracts/exit-mapping.md, data-model.md) ----
 // A fixture repository laid out as packages/mission-ui with a stand-in provider chain in its node_modules, a fixture
 // browser cache (STORY_BROWSER_CACHE) and a stub vitest that replays, per project, the recorded report, story-reporter

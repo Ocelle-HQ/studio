@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rules screens</title>
+    <link rel="icon" href="data:," />
+    <style>
+      [data-page],
+      [data-story] {
+        padding: var(--ocelle-space-4);
+      }
+      /* Only the page's own log: what the screen sent is wrapped here and never makes the page scroll. */
+      [data-log] li {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <main data-story></main>
+    <section data-page aria-label="Gallery"></section>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

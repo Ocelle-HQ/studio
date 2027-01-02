@@ -1,0 +1,60 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 3,
+  "phase": 3,
+  "base": "b72633df1c69dc535bcc0f7018bc15e4f8497fb7",
+  "head": "b6a7e69555ff1c09fd0067638d6bb1f3885d7997",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. git diff base..head changes only packages/studio-rules and the feature's own directory. The rule for a project that is no longer public is one pure function, asNow() in src/logic/publicreach.ts, and both the step function (what the yes carries) and proposal-parts.ts (what is shown) use it, so they cannot disagree. Which place announces a state is decided in studio-rules-screen.ts. No new dependency; no I/O (lint:no-io exit 0)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md, data-model.md; FR-009, FR-014. No event, field, type or package export changed. ARCH-005 of round 2 is fixed where a yes covers the names: hiddenInPreview() counts the names and the links that are left out, and the warning stands before them; seen in the browser with a public and a private project. One case without an answer remains (ARCH-008). ARCH-006 is fixed: a project that is private or not listed gives publicStatement false and shown.preview null, which intents.md asks for when the yes needs no preview; a private project never becomes public by it. For a project that is not listed the modal says nothing about what is lost (ARCH-009)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md phases 3 and 4; round-2-fixes.md. Red commit 66ee1c3 has tests only, its run is recorded with 26 failed tests, all ERR_ASSERTION, then df8e8e6; that commit removes no test line. hiddenInPreview() and asNow() can serve the public-projects modal of phase 4, the first one after an export. ARCH-007 is answered by the orchestrator: R1-11 and the first cut of plan D10 open phase 4, ARCH-004 of round 1 is for phase 5; the fix note lists them. That they are in the briefs cannot be checked yet."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; contracts/story-catalogue.md. The fix round adds no file to the package, and no story, dependency, lockfile entry, workspace member or pin. equal(), flagNow() and asNow() are exported only between modules of the package. manifest:check exit 0; hygiene, which runs sync-check.mjs, exit 0."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. Eight changes in a disposable clone, each with its test file, were all caught: names not counted (3 tests fail), left-out links not counted (2), warning after the names (3), project not listed taken as public (4), own flag ignored (9 logic, 3 browser), flag read only from what is shown (3), every message replaced (5), a state that the modal said announced again (2). The new test for each text from Kiblet puts a hidden character in one text at a time, but only with projects whose flags do not change, so it does not reach ARCH-008. tdd-check.json: pass for 553f780, three red commits, no problems."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone of 553f780, Node 22.24.0, pnpm 11.18.0: pnpm --filter @ocelle/studio-rules check exit 0 with 321 logic and 307 browser tests (12 for the layout, 295 others), none skipped, 217 s; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check, test:terminology and hygiene exit 0. The head adds only the files of the tdd-check. Limits: the tdd-check ran at the same time, so the time is not a measure for D10; CI pins Node 22.22.2; only Chromium ran; test:story-flow, test:scripts, the Cargo suites and the gate-proof legs were not run."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-008",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "A rest of ARCH-005: the sentence that a project is public or private now can show a name with a hidden character without a warning, if the rule's own project is not public any more. The warning of the preview is then not shown, because the yes does not carry the statement. FR-009 asks for a warning for every name from Kiblet. It is a note because the modal offers only 'Go on with the new state' there, and after that the name is gone and no yes covers that project.",
+      "evidence": "proposal-parts.ts: says() shows the names in row 11; reach() shows warning(hiddenInPreview()) only if the statement is carried. Browser probe: a preview for docs-site and a second project with U+202E in its name. Both flags change, or docs-site is private, the person goes on, and then the second one becomes public: the mark is there, the warning is not. If only the second one changes, the warning is there.",
+      "remedy": "Let the warning also count the names that row 11 shows, when the preview is not shown. Phase 4 uses the same sentence in the public-projects modal, so do it at its start, with a case for changed flags in covered.test.mjs."
+    },
+    {
+      "id": "ARCH-009",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "New with the fix of ARCH-006: a project that is not in the list is treated as private also for what is lost. If the version in force is approved for it as a public project, a yes ends that version and the modal does not say so. If it is not listed from the start, the modal does not say that either; only the words 'a public project' are missing. data-model.md says that the screen does not know such a project to be private, and FR-040 asks to say what public projects lose. It is a note because nothing more is published, and it needs a project that Kiblet's details name and its list does not.",
+      "evidence": "publicreach.ts: asNow() also sets appliesToPublicProject to false for a flag of null, and publicLoss() then leaves the version out. Browser probe: docs-site not listed from the start, a version in force with an approval for public projects: Approve is offered, no word about a loss, publicStatement false. The test 'the project of the rule is not in the list any more' expects this and gives as its reason that no public project loses it, which is certain only for a private project.",
+      "remedy": "Keep the statement off for null, but keep what the details say for the loss, and say that the project is not in the list. Decide it together with R1-11 at the start of phase 4, which changes the same sentences and data-model.md."
+    }
+  ]
+}

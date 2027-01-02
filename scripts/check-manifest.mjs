@@ -1,5 +1,5 @@
-// manifest gate (FR-011): regenerate the custom-elements manifest to a temp dir, require byte
-// equality with the committed file, then assert the screen contract on the manifest and on the
+// manifest gate (FR-011): for each package of scripts/manifest-packages.mjs, regenerate the custom-elements manifest to a
+// temp dir, require byte equality with the committed file, then assert the screen contract on the manifest and on the
 // element source (every dispatchEvent is `new CustomEvent('<string literal>', ...)`).
 // Known limitations (a source scan cannot be complete; recorded after the final fix round):
 //  - Events dispatched by code outside packages/*/src, or from .d.ts files, are not seen.
@@ -11,43 +11,32 @@
 // The required `status` property applies to SCREENS only: a module under packages/*/src/screens/ (the analyzer globs cover it), or one whose source
 // carries a `@screen` JSDoc line (scripts/manifest-screen.mjs). sk-mission-sample is marked `@screen`, so the sample
 // template stays covered; reusable widgets under src/elements/ are not forced to carry a view state.
-// The event rules (prefix, literal dispatch) live in scripts/manifest-rules.mjs, side-effect free, so a test imports them.
+// The packages and the rules on their manifests are in scripts/manifest-packages.mjs, the literal-dispatch rule is in
+// scripts/manifest-rules.mjs; both are side-effect free, so a test imports them.
 // Sees untracked files: sources are listed with `git ls-files --cached --others --exclude-standard`.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isScreen } from './manifest-screen.mjs';
-import { eventPrefixProblem, scanDispatches } from './manifest-rules.mjs';
+import { PACKAGES, dispatchProblems, driftProblems, eventNames, manifestProblems } from './manifest-packages.mjs';
+import { scanDispatches } from './manifest-rules.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const pkg = 'packages/mission-ui';
-const committedPath = join(root, pkg, 'custom-elements.json');
 const failures = [];
 
-function regenerate() {
+function regenerate(pkg) {
   const dir = mkdtempSync(join(tmpdir(), 'cem-'));
   try {
     execFileSync(
       'pnpm',
-      ['--filter', '@moes-media/mission-ui', 'exec', 'cem', 'analyze', '--config', 'custom-elements-manifest.config.mjs', '--outdir', relative(join(root, pkg), dir)],
+      ['--filter', pkg.name, 'exec', 'cem', 'analyze', '--config', 'custom-elements-manifest.config.mjs', '--outdir', relative(join(root, pkg.dir), dir)],
       { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] },
     );
     return readFileSync(join(dir, 'custom-elements.json'), 'utf8');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-}
-
-function eventNames(manifestText) {
-  const names = new Set();
-  for (const mod of JSON.parse(manifestText).modules ?? []) {
-    for (const decl of mod.declarations ?? []) {
-      for (const ev of decl.events ?? []) names.add(ev.name);
-    }
-  }
-  return names;
 }
 
 function listedFiles() {
@@ -60,33 +49,16 @@ function listedFiles() {
 
 const SOURCE_EXT = /\.(ts|mts|cts|tsx|js|mjs|cjs|jsx)$/;
 
-const committed = readFileSync(committedPath, 'utf8');
-const fresh = regenerate();
-
-if (fresh !== committed) {
-  const before = eventNames(committed);
-  const after = eventNames(fresh);
-  for (const n of after) if (!before.has(n)) failures.push(`manifest drift: event '${n}' is in source but not in the committed manifest`);
-  for (const n of before) if (!after.has(n)) failures.push(`manifest drift: event '${n}' is in the committed manifest but not in source`);
-  failures.push('manifest drift: committed custom-elements.json differs from regenerated output (run pnpm manifest:generate)');
+const declared = new Map();
+for (const pkg of PACKAGES) {
+  const committed = readFileSync(join(root, pkg.dir, 'custom-elements.json'), 'utf8');
+  const fresh = regenerate(pkg);
+  const manifest = JSON.parse(fresh);
+  failures.push(...driftProblems(pkg, committed, fresh));
+  failures.push(...manifestProblems(pkg, manifest, (path) => readFileSync(join(root, pkg.dir, path), 'utf8')));
+  declared.set(pkg.dir, eventNames(manifest));
 }
 
-const manifest = JSON.parse(fresh);
-for (const mod of manifest.modules ?? []) {
-  for (const decl of mod.declarations ?? []) {
-    if (decl.customElement !== true) continue;
-    const source = readFileSync(join(root, pkg, mod.path), 'utf8');
-    if (isScreen(mod.path, source) && !(decl.members ?? []).some((m) => m.kind === 'field' && m.name === 'status')) {
-      failures.push(`${decl.name}: screen-contract element must declare a 'status' property`);
-    }
-    for (const ev of decl.events ?? []) {
-      const problem = eventPrefixProblem(decl.name, ev.name);
-      if (problem !== null) failures.push(problem);
-    }
-  }
-}
-
-const declared = eventNames(fresh);
 for (const file of listedFiles()) {
   if (!SOURCE_EXT.test(file)) continue;
   if (!file.endsWith('.ts')) {
@@ -94,10 +66,7 @@ for (const file of listedFiles()) {
     continue;
   }
   const { names, problems } = scanDispatches(file, readFileSync(join(root, file), 'utf8'));
-  failures.push(...problems);
-  for (const { name, at } of names) {
-    if (!declared.has(name)) failures.push(`${at}: event '${name}' is dispatched in source but not declared in the manifest`);
-  }
+  failures.push(...problems, ...dispatchProblems(names.map((sent) => ({ file, ...sent })), declared));
 }
 
 if (failures.length > 0) {

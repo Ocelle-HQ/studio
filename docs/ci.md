@@ -23,9 +23,10 @@ credential, so every gate that only needed the install is active again:
 | `stylelint` | `pnpm lint:styles` | frozen install |
 | `no-io` | `pnpm lint:no-io && pnpm test:no-io` | frozen install |
 | `data-driven` | `pnpm lint:data-driven && pnpm test:data-driven` | frozen install |
-| `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest, the shell's element typings and the manifest rules tests, which need `typescript`) | frozen install |
+| `manifest` | `pnpm manifest:check` (the custom-elements manifests of mission-ui and studio-rules, each with its own event prefixes, the shell's element typings and the manifest rules tests, which need `typescript`) | frozen install |
 | `vendor` | `pnpm vendor:check`: rebuilds `@ocelle/*` from the commit `VENDOR.json` records with upstream's toolchain and compares with `vendor/ocelle/` (below) | Node and pnpm; the script fetches and verifies Node 26.13.0 and pnpm 12.16.1 |
 | `supply-chain` | `node scripts/supply-chain/check.mjs --online`: lists every security age exception in the job summary and as a warning, re-checks each against api.osv.dev and its registry, and checks that every crate in `Cargo.lock` is at least 14 days old (index.crates.io) unless an entry covers it ("Supply chain", below) | Node only (built-ins); api.osv.dev, registry.npmjs.org and index.crates.io, no credential |
+| `studio-rules` | `pnpm --filter @ocelle/studio-rules check`: types, logic tests and browser tests of the Rules screens ("The gate `studio-rules`", below) | frozen install; a Chromium from Playwright's servers |
 
 `mission-shell` is a new gate id: the workspace-wide `typecheck` and `unit-tests` gates cannot pass while
 `packages/mission-ui` imports `@spec-kitty/*` (it stays as it is until #9 to #14), but mission-shell's own typecheck and
@@ -116,6 +117,42 @@ exits non-zero with its `expectFailPattern` (contract: `specs/027-hygiene-proof-
   `defaults.run.working-directory` and a gate-job `container:`, so every gating step runs under the runner's default
   `bash -e {0}`, which the traced runner mirrors.
 
+## The gate `studio-rules`
+
+It protects `packages/studio-rules` (specs/030, `contracts/ci-gate.md`). Its command is
+`pnpm --filter @ocelle/studio-rules check`, which stops at the first part that fails:
+
+1. `tsc --noEmit` over the package, its stories and its gallery;
+2. the logic tests, with Node alone;
+3. `layout.test.mjs`: the columns of the mosaic at three widths;
+4. the other browser tests, up to six files at a time: every story in light and dark at 1280, 900 and 390 pixels with axe's
+   default rules, the events, the focus, what is announced, 320 x 256 pixels, text at 200 %, forced colours, reduced motion
+   and very long data.
+
+A missing browser, or a list of tests that is empty, fails the gate. Nothing is skipped. It has three plants: a story with an
+argument of a wrong type, a comparison that sees no change, and a mosaic with three columns at every width.
+
+| | Goal in CI | Measured locally on 2027-01-02 | Limit |
+|---|---|---|---|
+| Gate step | 2.5 min | 122 to 130 s | job: 7 min |
+| Proof leg, without its setup | 6 min with its setup | 151 s and 165 s (of the longer one: clean run 128 s, plants 3, 8 and 26 s) | job: 8 min |
+
+The machine had 4 cores and Node 22.24.0 (CI has 22.22.2), and the packages and the browser were there already. No run in CI
+was measured yet: after the first one, put its times here and correct the limits, which are about twice the measured time.
+
+**The browser.** Only this gate and its proof leg run `pnpm exec playwright install --only-shell chromium`, before the gate
+step. The pinned Playwright version fixes the revision. **The bytes are not checked against a hash**: a file that was swapped
+at the source would run in the gate and in its proof. The operator accepted this on 2026-12-30, until Playwright offers a
+checksum or another way is chosen. The job has `contents: read` and no secret.
+
+**Not checked.** There is no pixel comparison of these screens: nothing here says that they look as they did. Only Chromium
+runs, no other engine and no screen reader. The gate is not a part of the dormant gates and does not replace one.
+
+**When `visual` comes back.** The shared Storybook loads only the two older packages, so the gate would be green without one
+Rules story. The pull request that takes `visual` out of `gates/dormant.json` therefore adds the stories of
+`packages/studio-rules` to Storybook, runs their steps there, and adds their width tags and their baselines from the pinned
+image.
+
 ## Dormant gates
 
 `gates/dormant.json` lists the gates whose plants are kept as reference but which have no job: `typecheck`,
@@ -161,8 +198,8 @@ tag). Operator decision 2026-12-21 (#8): vendor their **built** output, exactly 
 them for the npm packages.
 
 - **Where.** `vendor/ocelle/{tokens,styles,elements}/`, each the unpacked `pnpm pack` tarball with the published
-  layout, and workspace packages (`pnpm-workspace.yaml`). `packages/mission-ui` and `apps/storybook` depend on them as
-  `workspace:*`; the lockfile links them, and the hygiene lockfile rule refuses `@ocelle/*` from any registry.
+  layout, and workspace packages (`pnpm-workspace.yaml`). `packages/mission-ui`, `packages/studio-rules` and
+  `apps/storybook` depend on them as `workspace:*`; the lockfile links them, and the hygiene lockfile rule refuses `@ocelle/*` from any registry.
 - **Provenance.** `vendor/ocelle/VENDOR.json`: the upstream repository and commit (`ca11119`), the build toolchain
   (upstream's own `engines`: Node 26.13.0 from nodejs.org, checked against `SHASUMS256.txt`; pnpm 12.16.1 and its
   `@pnpm/exe.<platform>` binary, checked against the registry's sha512; both at least 14 days old), the commands, each
@@ -186,10 +223,11 @@ them for the npm packages.
   cold check takes about 15 s locally (fresh home, empty pnpm store). Its plant edits a vendored file and its hash in
   `VENDOR.json` together, which the offline integrity check accepts by construction; the rebuild rejects it.
 - **Licences.** Apache-2.0 (ocelle-components, with its NOTICE), OFL-1.1 (Schibsted Grotesk) and BSD-3-Clause (Lit, in
-  the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements` and mission-ui.
-- **lit moves only with the vendored copy.** `@ocelle/elements` pins lit exactly. mission-ui and storybook pin the same
-  version, and Dependabot ignores lit (see "Supply chain"). A lit bump happens only through `pnpm vendor:ocelle`
-  (when upstream's pin moves), or with #50, and the same pull request moves mission-ui's and storybook's pins, so the
+  the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements`, mission-ui and
+  studio-rules.
+- **lit moves only with the vendored copy.** `@ocelle/elements` pins lit exactly. mission-ui, studio-rules and storybook pin
+  the same version, and Dependabot ignores lit (see "Supply chain"). A lit bump happens only through `pnpm vendor:ocelle`
+  (when upstream's pin moves), or with #50, and the same pull request moves the pins of mission-ui, studio-rules and storybook, so the
   bundle never holds two copies.
 - **Hygiene allow-list.** The vendored `elements/README.md` documents an `ocelle-listbox` with folders of a fictional
   user, `ana`, under a home directory. The bytes cannot change, so one allow-list entry exempts exactly those lines of that file
@@ -202,9 +240,9 @@ them for the npm packages.
 | Workflows on a pull request | 1 (`CI`) | 1 + 4 shadow workflows (869 runs in the week) |
 | Runs per push to a PR | 1. A newer push cancels the superseded run (`concurrency`, PRs only) | several |
 | Runs per merged change | the pushes to the PR, + 1 push run on `main` | |
-| Jobs per run | 24: 11 gates, 11 proof legs, `proof`, `all` | |
+| Jobs per run | 26: 12 gates, 12 proof legs, `proof`, `all` | |
 | Skipped jobs | none (no path filters, no shadow workflows, no credential-gated jobs) | 973 of 1,697 runs skipped |
-| Installs per run | 12 frozen installs from the public registry (6 gates, 6 legs), no cache | |
+| Installs per run | 16 frozen installs from the public registry (8 gates, 8 legs), no cache. One gate and one leg also fetch a browser | |
 | Scheduled | `Contract drift`: 7 runs a week, 1 job, no install | |
 | Dependabot | at most 3 grouped PRs a week (+ majors), 14-day cooldown | |
 
@@ -232,6 +270,9 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 | `data-driven` | 33 s | 55 s (5 plants) | 3 min |
 | `manifest` | 24 s | 31 s (2 plants) | 3 min |
 | `vendor` | 33 s | 52 s (1 plant) | 5 min |
+
+Since specs/030 the `stylelint` leg has 17 plants and the `manifest` leg 7 (the rules of `packages/studio-rules`). Measured
+locally on 2026-12-30, while another suite ran: 127 s and 30 s.
 
 **Hygiene proof leg, before and after specs/027 (FR-011).**
 

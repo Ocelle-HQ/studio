@@ -1,0 +1,68 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 5,
+  "phase": 4,
+  "base": "b517e365c93232743d1d8e522bb38eca1c073f94",
+  "head": "44f78a8b80989dc6ce4200fb8f773da39cbc89a3",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. git diff base..head shows no file in crates/, apps/, packages/mission-shell, packages/mission-ui, contracts/ or vendor/. lint:no-io exit 0. A walk over the value imports of src/logic finds no cycle. noteKnown() is called in one place, step() in session.ts, and only tocome.ts reads the record; offers.ts does not, so what is known changes words only and can neither offer nor take away an answer. The rows that ask it are the right ones: P and R in rows 1 to 5, 9 and 10, U in rows 9 and 10, the tile and saysYet() always; in rows 11 and 13 to 15 the details decide for the modal, as data-model.md says. tocome.ts has 169 lines and two tasks, the record and the words (ARCH-021)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md; US4-1, US4-2, FR-037. No view or intent type changed since receipt 4; the fields known, readRules, next and noted are internal. ARCH-016 is settled: its sequence in Chromium, for one project and for all, leaves no 'yet' on the tile. ARCH-017 is settled: the same rule, then 'gone', has no 'yet'. ARCH-018 is settled: isOver() cuts the message when the list has a greater number of the same rule, and without that line two tests fail. Own random run against a host with its own state, versions that follow each other, late, failed and missing reads, old lists, losses and refusals: 2,500 sequences of 120 steps without a change of a project's flag had no 'yet' after Studio was told otherwise, no ended version that counted as open, and nothing stuck after all was read again. The same run with changes of the flag had 21 tiles that stay silent although all was read again (ARCH-019). The comparisons by number are right for facts that are final; 'needs no yes' is not final, and there they fail."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md; git log c725ad9..head: design, model, red tests, red record, code, fix note; all ten commits are signed off. noteKnown() skips forms and questions, and isOver() returns early for them; that is the work of phase 5, which can start from here after ARCH-019. If ARCH-019 stays, phase 5 builds its question after a save on a record that has the wrong rule, its model and its tests."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; packages/studio-rules/README.md. No workspace member, dependency, lockfile entry, pin or installed Spec Kit copy changed. manifest:check and hygiene (with sync-check) exit 0. The README names noteKnown() and what it keeps."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. No test file changed after the red commit 4d94161; red-fix-4.log has 32 failed tests. Twelve changes to noteKnown(), versionsIn() and isOver() in a disposable clone, one for each source of the record, for equal numbers and for ARCH-018, were all caught by the session tests, by 2 to 9 tests each. The tests cannot find ARCH-019, because they ask for it: session-rule.test.mjs has 'a list in which it applies to no public project' among the ways that no later list takes back, and answers-model.mjs notes 'none' from a list like a given yes."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone of the head, Node 22.24.0, pnpm 11.18.0, Chromium 159.0.8154.112: typecheck exit 0; 605 logic tests pass; the browser files to-come, announce, rule and says-public pass; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check and hygiene exit 0. The record grows with the versions that were read, for as long as the element lives. A new list costs a comparison of each rule with each: about 1 ms for 100 rules, 40 ms for 1,000, 220 ms for 3,000, measured once while other tests ran; no finding. Known limits: those in data-model.md and in round-4-fixes.md, and H, are acceptable, because they leave words that are true or an offer that Kiblet refuses, and duty 11 ends them. Duties 10 and 11 are acceptable; ARCH-019 appears although the host keeps duty 10. Limits: the test-first check ran at the same time, so its result is not judged here; the tree of the repository was not clean because of its logs, so base and head are those that were given to me, and head is the commit that was checked out. Not run: the other browser files, every-story among them, test:scripts, test:terminology, test:story-flow, the Cargo suites and the gate-proof legs. The random run covers approved rules without waiting versions, and few answers (about 400). CI pins Node 22.22.2; only Chromium ran; no screen reader."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-019",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "A rule that a list once showed as needing no yes for public projects never says 'yet' again when its project becomes public, although the newest list says that it needs one. Sequence: the list has an approved rule for a private project (appliesToPublicProject false), and nobody opens it; the project becomes public; the host supplies projects and a new list, as duty 10 asks. The tile has 'Public project' but not 'No project gets it yet'. It stays so, with every further list, until the rule is opened and read. If its details are in the view it can outlast that too: the host supplies 'reading' under 20 with a new object of the old list, then the new list and the details under 20. All is read, and the tile and R in row 15 are still silent. For all projects 'Private projects only' is missing, and R says 'All projects, public ones too' and nothing about the missing yes. So the person believes that public projects have a rule that they do not get.",
+      "evidence": "packages/studio-rules/src/logic/tocome.ts noteKnown(): 'if (!isYetToCome(each)) note(public:..., top, false)' also notes a listed version that applies to no public project, and saysYet() then asks canGetPublicYes() before the list. Nothing but details with a greater number takes it back, and top contains the number of a read that is still under way, so the content of that read is not greater. Seen in Chromium on this head for one project and for all, both sequences; the same data supplied from the start show both tags. At c725ad9 the logic probe is right, so this is new. It breaks US4-1 and US4-2. data-model.md, 'What was read about public projects stays known', names for a list only 'that yes or the version is not in force'; 'needs none' stands there for details only, so the code goes beyond the design. No failure and no old list is needed, only a project that becomes public while the screen is open. A wrong yes is not possible: R still offers the question.",
+      "remedy": "Do not note 'needs none' from a list: the list that is there can be asked itself. A yes and an end are final; that a rule needs no yes is a state of its project. In a disposable clone this one condition (publicApproval is there, or the version is not in force) ends both sequences; two tests in session-rule.test.mjs and the random comparison then fail, because they ask for the present behaviour, so correct the model and those tests first. The same remains for 'needs none' from details that the host no longer supplies: 2 of 6,000 short sequences. Decide it in data-model.md too, for example that a later list which shows that the yes is needed takes back 'needs none', and only that, while the own flag in view.projects is true. Failing tests first, for the tile and R, for one project and for all: never opened; opened before; 'reading' and a new object of the old list before the content; details that were taken away."
+    },
+    {
+      "id": "ARCH-020",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "After the approval of a new version is stored, the version that it replaces still counts as open: until the list is read again its tile says 'No project gets it yet', and R offers 'Stop this rule' and 'Give it to public projects' for it.",
+      "evidence": "noteKnown() notes a stored approval only for the waiting version, not for inForce and ends of its details. Logic probe: version 1 is in force without the yes, version 3 of the same rule is approved with the public statement, stored; isStillOpen('rule', version 1) is true, row 15. Host duty 11 reads the list again, and Kiblet refuses such an answer, so it is short and no wrong yes counts. It is not among the known limits.",
+      "remedy": "Name it as a known limit in data-model.md, or note the replaced version with the stored approval."
+    },
+    {
+      "id": "ARCH-021",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "tocome.ts now holds two things: the record of what was read, which writes the session, and the decisions about words, which only read it. Phase 5 adds questions and forms to both.",
+      "evidence": "packages/studio-rules/src/logic/tocome.ts, 169 lines: noteKnown() with versionsIn(), isReplaced() and four fields of the session; beside it canCome(), saysYet(), isOver() and cutMessages(). The boundary to the rest is sound: one writer, called once, and no cycle.",
+      "remedy": "Nothing for this phase. If phase 5 adds questions to the record, move the record into a module of its own first; the words import it, never the other way."
+    }
+  ]
+}

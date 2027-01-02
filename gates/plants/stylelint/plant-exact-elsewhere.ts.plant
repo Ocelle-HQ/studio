@@ -1,0 +1,10 @@
+import { css } from 'lit';
+
+// Exception E-47 allows exactly these two declarations in exact-text.ts only: in any other file of the folder they must
+// still fail (no leak).
+export const plantExactElsewhere = css`
+  [data-plant-exact-elsewhere] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+`;

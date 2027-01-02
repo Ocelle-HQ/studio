@@ -1,0 +1,43 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 1,
+  "base": "88b47c57b86030a90bc164a3a67b5845af03d413",
+  "head": "33e4aca75ec796139aa92787ba86a9ef068b92e1",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D17, D18. git diff base..head over crates, apps, packages, contracts, vendor, .github, package.json and pnpm-lock.yaml is empty: the phase changes only the story flow, the review lenses and their texts. The path-to-suite mapping stays in story-suites.mjs alone. architecture-review.md gains packages/studio-rules as a unit of its own with the no-I/O rule of constitution I; triage-tara.md names it among the units, and ocelle-land refers to the units table."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "contracts/story-suite.md; plan D17. Exit codes 0, 1 and 2 and the run result shape are unchanged; studio-rules is one more key with the per-file entries of node. SUITES gains the id at the end, so the order of the four others stays. moduleRed judges the new suite under its own key by the rule of node. No wire contract, Rust struct or generated type is touched (constitution III has no subject in this phase)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md phases 1 and 2. The exception and the suite are committed before the first browser test, which the flow needs because it judges a red commit with committed tooling. select() on the lockfile, the root package.json and the package together gives all five suites with nothing uncovered, so the phase 2 scaffold and red commits are covered. Until phase 2 adds the package, a flow run that changes the lockfile would give 2 for studio-rules; no phase does so before then, and the package reaches main with the suite. tasks.md changes only by the ticks of T001 to T009."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, table of changed files; docs/development-workflow.md. Every canonical file of the table changed, and each installed copy with it: sync-check.mjs exit 0 in a clean clone of the head, and tdd-check.sh and story-config.yml are byte-equal to their copies. The two agent files edited by hand are changed too. KNOWN in story-test.sh and SUITES in story-suites.mjs hold the same five ids. A search for the old counts and package lists found no text about suites or the lit lens that still leaves the package out. classes.json: lit has the package, frontend excludes it."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII; contracts/story-suite.md. Read the hook: suite, package name and real importer path must all match, and the runner unsets STORY_HOOK_SUITE and sets it per file. Probe in a disposable repository with the installed playwright-core 1.62.1, Vite 7.3.6 and a Chromium that loaded a page, with the caller setting STORY_HOOK_SUITE=studio-rules: the same failing test gave exit 1 in studio-rules (allowed) and exit 2 in node, naming bufferutil and fsevents (prohibited). In a clean clone 35 of 35 selected cases of story-test-exit.test.mjs passed, among them another package, look-alike names, a linked source file and the package's own imports, each 2."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D10, D17. In a clean clone, Node 22.24.0: story-suites.test.mjs and review-plan-phase.test.mjs 195 of 195 passed. Both and story-test-exit.test.mjs are in test:scripts, which CI runs; the real-Vite cases are in test:story-flow, which CI does not run, as the contract says. Other missions need a Chromium only for the six inputs of the contract. No pin changed. Limits: CI pins Node 22.22.2; phase-input ran in the clone, because the running tdd-check left its log untracked in the main tree; the tdd-check result was not available; the slow fixture tests, the hygiene gate (no install in the clone) and the full suites were not run by this review."
+    }
+  ],
+  "findings": []
+}

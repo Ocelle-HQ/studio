@@ -2,16 +2,19 @@
 #
 # test_command   Runs the tests from the repository root of a worktree. Exit 0 means pass, 1 means an assertion failed;
 #                anything else (2: a compile, load or tool error, a missing package, zero tests, an uncovered test
-#                file, an empty selection) is unusable evidence. story-test.sh normalises five suites to that contract:
-#                node (every *.test.mjs outside scripts/contract/, and the gate self-tests gates/vitest.config.ts
+#                file, an empty selection) is unusable evidence. story-test.sh normalises six suites to that contract:
+#                node (every *.test.mjs outside scripts/contract/ and packages/studio-rules/, and the gate self-tests gates/vitest.config.ts
 #                includes when the phase changes gates/**), contract (scripts/contract/*.test.mjs), cargo (cargo test
 #                --workspace), mission-shell (svelte-check and the vitest `logic` project, as CI's "Gate:
-#                mission-shell", and its browser `unit` project when selected) and mission-ui (the browser vitest
-#                projects `unit` then `perf`); the browser projects run in headless Chromium started offline from the
+#                mission-shell", and its browser `unit` project when selected), mission-ui (the browser vitest
+#                projects `unit` then `perf`) and studio-rules (packages/studio-rules/**/*.test.mjs; needs a
+#                Chromium); the browser projects run in headless Chromium started offline from the
 #                browser cache that STORY_BROWSER_CACHE or, as its only default, PLAYWRIGHT_BROWSERS_PATH names
 #                (specs/032). red.sh and tdd-check.sh select the suites from the paths the phase changed
 #                (story-suites.mjs) and run only those; a changed shared input (lockfile, root manifest, toolchain,
-#                tsconfig.base.json, contracts/**, the story tooling) runs every suite except the browser projects. A
+#                tsconfig.base.json, contracts/**, the story tooling) runs every suite except the browser projects;
+#                studio-rules only when its package is built from that input (pnpm-lock.yaml, pnpm-workspace.yaml,
+#                tsconfig.base.json, .nvmrc). A
 #                browser project runs only when the phase changes its own package's tests or helpers
 #                (packages/mission-ui/test/**; packages/mission-shell/test/** outside test/logic/ for mission-shell
 #                `unit`), never for package source or a shared input alone, until the transition flag

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Suite selection for the story flow (specs/014 plan D4, contracts/story-suites.md, data-model.md "Selection"; FR-008).
 // The one place the path-to-suite mapping lives. A suite is selected when it owns a changed path; a changed shared
-// input selects every non-browser suite. The browser projects (specs/032 plan D3: the mission-ui suite's `unit` and
+// input selects every non-browser suite, except studio-rules, which only the shared inputs its package is built from
+// select (specs/030 plan D17). The browser projects (specs/032 plan D3: the mission-ui suite's `unit` and
 // `perf`, mission-shell's `unit`) are selected only by their own package's test files and helpers while the transition
 // flag BROWSER_SELECTS_SOURCE is false, and by any path of the package once it is true, never by a shared input alone
 // (`browser`); for an unselected one `browser_not_selected` says why (source-only, or shared input only). A change
@@ -9,7 +10,7 @@
 // merely read a changed path it does not own is not selected: the selection covers the phase's own tests, and CI is
 // the regression gate for the rest (PLAN-FRESH-1-004 b).
 // It also holds FR-016's rule for Rust compile-red on base (compileRed), FR-018's rule for a missing relative module on
-// base (moduleRed: Node, vitest `logic`, svelte-check TS2307 and, since specs/032 FR-018 and plan D7, the browser tools
+// base (moduleRed: Node (node, contract, studio-rules), vitest `logic`, svelte-check TS2307 and, since specs/032 FR-018 and plan D7, the browser tools
 // mission-ui `unit` and `perf`, mission-shell `unit` and the node suite's `gates` tool; since specs/032 FR-017 and plan
 // D8 also a workspace-package deep import whose target the phase adds, the `workspace-deep` kind, with the workspace
 // members at HEAD that workspaceAt reads) and the combination of the per-suite rules (countBase), which tdd-check.sh
@@ -31,7 +32,7 @@ import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GIT_LOCATIONS } from './route-implementer.mjs';
 
-export const SUITES = ['node', 'contract', 'cargo', 'mission-shell', 'mission-ui'];
+export const SUITES = ['node', 'contract', 'cargo', 'mission-shell', 'mission-ui', 'studio-rules'];
 // Suites whose tools are browser projects (specs/032 plan D3): selected only by their own package's test files, never
 // by a shared input alone; `owners()` never yields them.
 export const BROWSER_SUITES = ['mission-ui'];
@@ -64,6 +65,13 @@ const SHARED_DIRS = ['contracts/', 'tooling/speckit/', '.specify/extensions/stor
 // The mission-shell suite owns packages/mission-shell and the directories of its transitive `workspace:` dependencies
 // (a drift test in tooling/speckit/test/story-suites.test.mjs holds this list to the manifests).
 export const MISSION_SHELL_DIRS = ['packages/mission-shell', 'packages/mission-ui', 'vendor/ocelle'];
+
+// The studio-rules suite owns packages/studio-rules and the vendored library it is built from. Its tests need a
+// Chromium, so of the shared inputs only those its package is built from select it (specs/030 plan D17,
+// contracts/story-suite.md).
+const STUDIO_RULES = 'packages/studio-rules';
+const STUDIO_RULES_DIRS = [STUDIO_RULES, 'vendor/ocelle'];
+const STUDIO_RULES_SHARED = new Set(['pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json', '.nvmrc']);
 
 const IGNORED_DIRS = ['knowledge/speckit-flows/runs/'];
 const CARGO_DIRS = [/^crates\//, /^apps\/[^/]+\/src-tauri\//, /^apps\/dashboard\/server\//];
@@ -117,22 +125,25 @@ function pathspecRegExp(spec) {
   return new RegExp(magic && star !== '.*' ? `^${re}$` : `^${re}(?:/.*)?$`);
 }
 
-// The suites that own a path (a set; a *.test.mjs file inside mission-shell's directories is owned by both).
+// The suites that own a path (a set; a *.test.mjs file inside mission-shell's directories is owned by both, one inside
+// packages/studio-rules by studio-rules and never by node).
 function owners(path) {
   const out = new Set();
   if (path.startsWith('scripts/contract/')) {
     out.add(/^scripts\/contract\/[^/]+\.test\.mjs$/.test(path) || !path.endsWith('.test.mjs') ? 'contract' : 'node');
-  } else if (path.endsWith('.test.mjs') || path.startsWith('scripts/') || path.startsWith('tooling/speckit/test/') || path.startsWith('gates/')) {
+  } else if (!under(path, STUDIO_RULES) && (path.endsWith('.test.mjs') || path.startsWith('scripts/') || path.startsWith('tooling/speckit/test/') || path.startsWith('gates/'))) {
     out.add('node');
   }
   if (CARGO_DIRS.some((re) => re.test(path))) out.add('cargo');
   if (MISSION_SHELL_DIRS.some((d) => under(path, d))) out.add('mission-shell');
+  if (STUDIO_RULES_DIRS.some((d) => under(path, d))) out.add('studio-rules');
   return out;
 }
 
 // The suite that runs a test file, or null when no suite runs it (it is then uncovered when changed).
 function runnerOf(path) {
   if (/^scripts\/contract\/[^/]+\.test\.mjs$/.test(path)) return 'contract';
+  if (under(path, STUDIO_RULES)) return path.endsWith('.test.mjs') ? 'studio-rules' : null;
   if (path.endsWith('.test.mjs') || path.startsWith('tooling/speckit/test/')) return 'node';
   if (path.startsWith('gates/plants/') && !path.endsWith('.selftest.ts')) return 'node';
   if (isGateSelftest(path)) return 'node';
@@ -170,8 +181,11 @@ export function select(paths, { testPathspec = [], deleted = [], browserSelectsS
     if (IGNORED_DIRS.some((d) => under(path, d))) continue;
     if (SHARED_FILES.has(path) || SHARED_DIRS.some((d) => under(path, d))) {
       shared.push(path);
-      // A shared input selects every non-browser suite, never a browser project (plan D3 rule 4).
-      for (const s of SUITES) if (!BROWSER_SUITES.includes(s)) chosen.add(s);
+      // A shared input selects every non-browser suite, never a browser project (plan D3 rule 4); studio-rules only when
+      // its package is built from it (specs/030 plan D17).
+      for (const s of SUITES) {
+        if (!BROWSER_SUITES.includes(s) && (s !== 'studio-rules' || STUDIO_RULES_SHARED.has(path))) chosen.add(s);
+      }
     }
     for (const s of owners(path)) chosen.add(s);
     // The gate self-tests (plan D11): any path under gates/ (owned by node above) sets gates.
@@ -532,7 +546,8 @@ function candidatesWhy(f, m, exists) {
 /**
  * FR-018's rule for the final-tests-on-base run (plan D14): a missing relative module the phase adds, imported by an
  * overlaid test, counts as red when the scaffold run gives the same file an assertion red.
- * @param {object|null} base the base run's result file (per-file `node`/`contract` entries, mission-shell `tools`)
+ * @param {object|null} base the base run's result file (per-file `node`/`contract`/`studio-rules` entries,
+ *   mission-shell `tools`)
  * @param {object|null} scaffold the scaffold run's result file, or null when the phase has no scaffold.sha
  * @param {string[]} overlaid the overlaid paths (STORY_TEST_OVERLAY)
  * @param {(commit: 'base'|'head'|'scaffold', path: string) => boolean} existsAt whether a worktree-relative file exists
@@ -542,8 +557,8 @@ function candidatesWhy(f, m, exists) {
  *   overlaid test file whose target the phase adds, from node/contract, the vitest projects of the test command and
  *   svelte-check TS2307; without it every bare specifier stays 2
  * @returns {Record<string, {accepted: boolean, reason: string}>} one verdict per suite or tool that gave 2, under
- *   countBase's keys: `node`, `contract`, `mission-shell.logic`, `mission-shell.svelte_check` and (specs/032 FR-018,
- *   plan D7) `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`, `node.gates`
+ *   countBase's keys: `node`, `contract`, `studio-rules`, `mission-shell.logic`, `mission-shell.svelte_check` and
+ *   (specs/032 FR-018, plan D7) `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`, `node.gates`
  */
 export function moduleRed(base, scaffold, overlaid, existsAt, workspace = null) {
   const over = new Set(list(overlaid));
@@ -553,10 +568,10 @@ export function moduleRed(base, scaffold, overlaid, existsAt, workspace = null) 
   // FR-017 (workspace-deep) for a bare specifier: `check(f, m, dir)` is the tool's own rule with the deep target kept
   // inside the package directory `dir`.
   const deep = (check) => (f, m) => deepWhy(f, m, workspace, exists, (dir) => check(f, m, dir));
-  // Node (`node`, `contract`): the error in the test file's own process, for an import in an overlaid test file;
+  // Node (`node`, `contract`, `studio-rules`): the error in the test file's own process, for an import in an overlaid test file;
   // the resolved file absent at base and present at HEAD (for workspace-deep, inside the package directory, as Node
   // resolved it through the member's `exports` or its path); that file exit 1 on the scaffold.
-  for (const id of ['node', 'contract']) {
+  for (const id of ['node', 'contract', 'studio-rules']) {
     const s = suites[id];
     if (s?.exit !== 2) continue;
     const sc = scaffold?.suites?.[id];

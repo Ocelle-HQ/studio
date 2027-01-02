@@ -1,0 +1,100 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:739de8840b285a2350f1dac2cd1ebcaf3911e224122a63a30e0efd393948fc1c",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 2,
+      "title": "README.md is not among the planned doc changes, so its gate, manifest and screen-contract text becomes false",
+      "evidence": [
+        "plan.md § Source Code: the only existing document listed is 'docs/ci.md' ('docs/ci.md, docs/design/rules/component-gaps.md'); README.md is not named anywhere in plan.md",
+        "README.md:485-498 § Gates: 'Today the active gates are `hygiene`, `rust`, `contract`, ... `vendor` and `supply-chain`', and the table 'describes every gate the code base defines'. The plan adds the active gate `studio-rules` (D10)",
+        "README.md § The screen contract: 'User intents out as `sk-*` CustomEvents' and 'Every public property and event is declared in `packages/mission-ui/custom-elements.json`'. D8 and contracts/manifest-check.md make both untrue for packages/studio-rules",
+        "README.md § Add an element, steps 1, 3 and 6: copy `sk-mission-sample`, register in `packages/mission-ui/src/index.ts`; no word on the second package or prefix",
+        "docs/development-workflow.md:359-361 lists the units as 'the Lit screens in `packages/mission-ui`, the Svelte shell in `packages/mission-shell`'; also not in the plan's list"
+      ],
+      "claim": "The README is where a contributor learns which gates run, which event prefix to use and where an event is declared. After this feature it would list one gate too few and tell people to use the prefix that the changed manifest check refuses in the new package. No gate catches this, and because the plan gives the file list that phase 5 'docs' works from, the omission would carry into the tasks.",
+      "remedies": [
+        "Add README.md (active gate list and gate table, screen contract, 'Add an element', manifest row) and docs/development-workflow.md § units to the plan's list of changed files and to phase 5, stating the prefix and manifest per package."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "Exception number E-46 is already taken by a withdrawn exception",
+      "evidence": [
+        "plan.md D5: 'A new exception, `E-46`, allows exactly these two with exactly these values'; also in § Source Code ('exception E-46') and § Complexity Tracking ('Style exception E-46 (V)')",
+        "eslint.config.mjs:64: 'Exception E-46 (the generated element typings of the shell, ignored by exact path) was withdrawn on 2026-10-15'",
+        "packages/mission-shell/README.md:297-298, eslint.data-driven.config.mjs:54, gates/data-driven.selftest.ts:211 and :1201, gates/markdown-lint.selftest.ts:482 and gates/no-io.selftest.ts:160 also say that E-46 is withdrawn",
+        "stylelint.config.mjs:1015: 'E-41 ... was DELETED at CP-1 and its number stays unused'",
+        "Probe: git grep for E-46 to E-59 outside specs/030 and vendor finds only E-46, each time as the withdrawn exception"
+      ],
+      "claim": "The plan asks the operator to approve an exception under a number that seven places in the repository describe as withdrawn. A reader who looks up E-46 finds that it no longer exists, or takes the old rationale and sunset for the new one. The repository leaves retired numbers unused.",
+      "remedies": [
+        "Use E-47, which is unused, in D5, the file list and the Complexity Tracking table."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "The source of all meanings, Kiblet's owner interface, cannot be found from the spec",
+      "evidence": [
+        "spec.md § Context: 'The meanings come from Kiblet's owner interface (`openapi/owner.yaml`, branch `feat/kiblet-approval`, commit `72fabc3`).' No repository, no link, a short hash and a working branch",
+        "docs/design/rules/README.md calls Kiblet 'a separate open-source server' and gives no link either; no design artifact of the feature names its repository",
+        "Issue #190, 'Prerequisites and references', links the same file in the Ocelle-HQ/kiblet repository pinned to the full commit e4949f5d9fc6153c9847801448657c1e60c3171f, a different commit from the spec's",
+        "data-model.md: 'Field names follow Kiblet's owner interface where the meaning is the same.'",
+        "Not checked: whether 72fabc3 is publicly reachable; this session has no access to that repository"
+      ],
+      "claim": "A public reader cannot check the refusals, fields and states against their source. The branch can be deleted or rebased after a merge, and then the short hash may resolve to nothing. The spec also uses another version of the interface than the issue it implements and does not say so.",
+      "remedies": [
+        "Replace the reference with a link to openapi/owner.yaml in the Ocelle-HQ/kiblet repository at the full commit hash, after checking that it is publicly reachable, and add one sentence on why it differs from the commit in issue #190."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "The design README will still call the password field an open decision and will not lead to the gap record",
+      "evidence": [
+        "docs/design/rules/README.md § Where the prototype is not the design: 'The screens show the moment and the words, not where the field lives. That is an open decision.' and 'The larger gold tile may be a gap in the library.'",
+        "spec.md § Assumptions: 'The password is asked by the desktop host in its own window (#188).' Issue #188 records this as decided by the operator on 30 December 2026",
+        "plan.md D12 and § Source Code add docs/design/rules/component-gaps.md beside that README, but do not list the README as changed"
+      ],
+      "claim": "The spec links this README as the authority for layout and wording. After the feature, the same folder would say that a settled question is open and that a recorded gap 'may be' one, and nothing in its index would point to the gap record.",
+      "remedies": [
+        "Add docs/design/rules/README.md to the plan's file list: state the #188 decision, link component-gaps.md and refer to it for the tile."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "FR-028 and FR-032 say the opposite of what they mean when MUST is read as defined",
+      "evidence": [
+        "spec.md FR-028: 'nothing MUST scroll sideways'",
+        "spec.md FR-032: 'No file under `crates/`, ... or any Cargo file MUST change'",
+        "RFC 2119 § 1 and § 2: MUST marks an absolute requirement, MUST NOT an absolute prohibition. The spec uses 'MUST NOT' correctly in FR-026 and FR-027"
+      ],
+      "claim": "Read literally, FR-032 says that no file is required to change, which would permit changes, and FR-028 says that nothing is required to scroll. FR-032 is the operator's hard boundary, so its wording should not depend on goodwill. The intent is clear from SC-006 and SC-009, so the risk is small.",
+      "remedies": [
+        "FR-028: 'the page MUST NOT scroll sideways'. FR-032: 'Files under ... and Cargo files MUST NOT change, generated files included.'"
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-006",
+      "severity": 1,
+      "title": "Issue #69 is cited for the dormant visual gate, but it is about another suite",
+      "evidence": [
+        "plan.md D11: 'the `visual` gate is dormant (#69)'",
+        "Issue #69 is titled 'Story test suites: turn on mission-shell's browser-mode vitest `unit` project with #9-#14'; its text does not mention the visual gate",
+        "gates/dormant.json, `visual`: 'Needs a Storybook build of mission-ui, which imports @spec-kitty/* until #9-#14.'"
+      ],
+      "claim": "The operator is asked to accept missing pixel baselines (plan gate decision 2) partly on this reference. Whoever follows it does not find why the gate is dormant or when it returns.",
+      "remedies": [
+        "Cite gates/dormant.json and #9 to #14 in D11 instead of #69."
+      ]
+    }
+  ]
+}

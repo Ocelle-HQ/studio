@@ -1,0 +1,138 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:739de8840b285a2350f1dac2cd1ebcaf3911e224122a63a30e0efd393948fc1c",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "A signed-out or \"changed\" result never expires, so the modal or form stays locked for good",
+      "evidence": [
+        "data-model.md § \"Which answers a modal offers\": \"The rows are read from top to bottom; the first that is true decides.\"",
+        "data-model.md row 2: \"`status` is `signed-out`, or the result is `signed-out`\" offers only \"Sign in again\", closing. `results` is \"the newest result for each subject\", and only a new intent for the subject brings a newer one.",
+        "data-model.md row 10: \"The last answer was refused\" offers \"the actions of FR-020's table\"; spec.md FR-020: \"a newer version exists, the record changed | go on with the new state (US3-1)\" is the only action.",
+        "contracts/intents.md \"What the host must do\" (1 to 4) never asks the host to remove or replace a settled result."
+      ],
+      "claim": "After an answer ended with `signed-out` and the person signs in again, `status` is `ready` but row 2 is still true, so no answer is ever offered for that item and a form with a saved draft can never be saved. Likewise after `record-changed`: row 9 shows the new state, the person presses \"Go on with the new state\", row 9 becomes false, and row 10 then offers only \"go on with the new state\" again. No row leads back to the answers, against US3-1, US6-4 and US7-6 (what was written stays, to be saved).",
+      "remedies": [
+        "State in data-model.md when a settled result stops deciding: `signed-out` when `status` is `ready` again after it; `newer-version` and `record-changed` once the person has gone on with a state supplied after the refusal. Add a transition for each to the session table, with a logic test that reaches row 14."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 3,
+      "title": "After a lost answer, an item that is gone never shows \"it no longer waits\"",
+      "evidence": [
+        "data-model.md § \"Which answers a modal offers\": \"The rows are read from top to bottom; the first that is true decides.\"",
+        "data-model.md row 4: \"The last answer was lost and no newer detail is there\" stands above row 6: \"The item is in no list and has no newer detail\".",
+        "spec.md US3-4: \"If a question is gone, the modal says that it no longer waits and that Studio cannot tell how it was answered.\"",
+        "data-model.md `List<T>` has no `order`, so the screen cannot tell that a list without the item was read after the loss."
+      ],
+      "claim": "Whenever row 6 is true after a loss, row 4 is true too and wins. If the host sends `unread` for the item that is gone, row 8 applies instead. The sentence US3-4 requires is unreachable, and the person can only press \"Read it again\" without end. Moving row 6 up alone would be wrong as well, because an old list without the item could settle the loss.",
+      "remedies": [
+        "Add a detail content for \"gone\" (for example `content: 'gone'`) that carries `order`, let row 4 end with it, and give it its own row with the sentence of US3-4; add the matching duty to contracts/intents.md."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 3,
+      "title": "`order` counts when data is supplied, not when it was read, so data from before the loss can bring the answers back",
+      "evidence": [
+        "contracts/intents.md \"What the host must do\" 1: \"Count `order` up for each detail, preview and result it supplies\".",
+        "plan.md D3: `order` is needed for \"was this data read after the loss (US3-4)\"; data-model.md § Order: \"After `lost`, a detail counts only if its `order` is greater than that of the loss.\"",
+        "spec.md US3-4: \"The other actions come back only with data that was read after the loss.\""
+      ],
+      "claim": "A read that started before or during the answer and finishes after the loss gets a greater `order` than the loss, although it holds the state from before the answer. The screen accepts it as proof that nothing was stored and offers Approve or Reject again. A host that follows the contract exactly therefore breaks the main safety rule of US3-4 (never say yes twice), and no screen test can notice it.",
+      "remedies": [
+        "Define the `order` of a detail and a preview as the number taken when its read starts, and that of a result when it is supplied. State this in data-model.md and in host duty 1, and add a logic test with a detail whose number is lower than the loss but which arrives after it."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 3,
+      "title": "The refusals \"newer version\" and \"rule stopped or replaced\" cannot show what the spec requires",
+      "evidence": [
+        "contracts/intents.md: \"`kind: 'rule'` is an approved rule; `id` is then its version in force. For a proposal it is the waiting version.\" data-model.md: the modal is `{ is: 'item'; kind; id; ... }`, and `{ why: 'newer-version' }` carries no identifier.",
+        "data-model.md § \"Which answers a modal offers\": \"The rows are read from top to bottom; the first that is true decides.\" Row 6 (in no list, no newer detail: \"it no longer waits\", closing) stands above row 9 and row 10.",
+        "spec.md US3-5: \"For a refusal that a newer version caused, the newer version is shown\"; FR-020: \"the rule was stopped or replaced | write it as a new rule\"."
+      ],
+      "claim": "A newer version has another `id`. The open modal is tied to the old one, which leaves the list, so row 6 says \"it no longer waits\" and offers only closing. No artifact says that the modal moves to the version with the same `rule`, or who asks for its details (an open intent is sent only by a press). A stopped or replaced rule leaves its list in the same way, so row 6, or row 5 if its details arrive, hides the action \"write it as a new rule\".",
+      "remedies": [
+        "Describe in data-model.md how an open item follows its `rule` to a new version `id` (modal, `agreed`, results, and how its details are asked for), and put the refusal rows for `newer-version` and `rule-ended` above rows 5 and 6. Test both refusals with the old item missing from the list."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 2,
+      "title": "Row 5 is true for every approved rule, so stop, change and \"give to public\" are never offered",
+      "evidence": [
+        "data-model.md § \"Which answers a modal offers\": \"The rows are read from top to bottom; the first that is true decides.\"",
+        "data-model.md row 5: \"The details show an answer, or a refusal says \\\"answered\\\"\" offers only closing.",
+        "data-model.md `RuleVersion.answer: { approved; by; at } | null`; spec.md US4-2: an open approved rule shows \"who approved it and when\", so `answer` is set for it.",
+        "spec.md US4-6 and US4-7 need actions in this modal; plan.md Risks: \"each row has a test\"."
+      ],
+      "claim": "The table has no limit to waiting items. Read as written, and tested row by row as the plan says, it stops every approved rule at row 5 and blocks User Story 4.",
+      "remedies": [
+        "Limit row 5 to `kind: 'proposal'` and questions, and say which rows apply to an approved rule, the public-projects modal and the form."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-006",
+      "severity": 2,
+      "title": "The result `no-proof` has no row in the state table",
+      "evidence": [
+        "data-model.md § \"Which answers a modal offers\": \"The rows are read from top to bottom; the first that is true decides.\" No row names `no-proof`; the item falls to row 14, whose \"Shown\" cell is empty.",
+        "data-model.md `Result.outcome`: \"{ is: 'no-proof' } // nothing was sent to the agents\".",
+        "spec.md US3-3: \"the same rule is shown with its actions again and a sentence says that nothing was sent to the agents\"; FR-018 lists \"proof not given\" as a state that MUST be shown."
+      ],
+      "claim": "The table is the specification of the session logic and the source of its tests. One of the six states of FR-018 is missing from it, so its sentence can be left out while every table test passes.",
+      "remedies": [
+        "Add a row for `no-proof` with its sentence and all actions, below row 9."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-007",
+      "severity": 2,
+      "title": "The words of a mark decide the direction of a right-to-left text",
+      "evidence": [
+        "plan.md D5: pieces are rendered \"inside `<span class=\\\"exact\\\" dir=\\\"auto\\\">`\" and \"Marks are ordinary text\"; the mark is an `ocelle-pill-tag` with an English name.",
+        "Probe (Chromium 159.0.8154.112, computed `direction` of a `dir=\"auto\"` span, an unknown element standing in for the pill tag): tab + mark \"tab\" + Arabic text gives `ltr`; zero-width space + mark + Arabic gives `ltr`; tab + Arabic without a mark gives `rtl`; tab + mark with `dir=\"ltr\"` + Arabic gives `rtl`.",
+        "spec.md US2-11: \"the text has its own direction and does not reorder anything around it\"."
+      ],
+      "claim": "`dir=\"auto\"` takes the first strong character of the content, the mark's light text included. An Arabic, Hebrew or Persian rule that starts with a tab, a row of spaces or a hidden character is laid out left to right because of Studio's own English word, so its order on the screen is wrong exactly where the person must check it.",
+      "remedies": [
+        "Give each mark its own `dir=\"ltr\"`, which takes it out of the direction search, and add a browser test for a right-to-left text that starts with a marked character."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-008",
+      "severity": 2,
+      "title": "A long tile text cannot be cut \"at a piece boundary\"",
+      "evidence": [
+        "plan.md D5: \"A long text is cut after 280 characters at a piece boundary, with an ellipsis\".",
+        "data-model.md § Hidden characters: `plain` is \"everything else, one or two spaces, line feeds, ordinary emoji sequences\", so an ordinary text of any length is one piece.",
+        "spec.md Edge Cases: \"A text of 10,000 characters, or one word of 10,000 characters\"; \"A tile shortens a long text visually and says that it is shortened.\""
+      ],
+      "claim": "For ordinary long text the only boundaries are the start and the end. The rule either shows all 10,000 characters in the tile or none, so the required shortening does not happen for the most common case.",
+      "remedies": [
+        "Cut inside a `plain` piece at the last grapheme boundary at or before 280 characters, and keep `hidden`, `spaces` and `tabs` pieces whole. Test it with plain text, one long word and an emoji sequence across the limit."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-009",
+      "severity": 1,
+      "title": "The new style exception takes an identifier that is already used",
+      "evidence": [
+        "plan.md D5: \"A new exception, `E-46`\".",
+        "eslint.config.mjs:64 \"Exception E-46 (the generated element typings of the shell, ignored by exact path) was withdrawn on 2026-10-15\"; also eslint.data-driven.config.mjs:54 and packages/mission-shell/README.md:297."
+      ],
+      "claim": "Three files say that E-46 was withdrawn. An active E-46 in stylelint.config.mjs would contradict them and make the record of operator-approved exceptions ambiguous.",
+      "remedies": [
+        "Use the next unused number, E-47, in plan.md."
+      ]
+    }
+  ]
+}

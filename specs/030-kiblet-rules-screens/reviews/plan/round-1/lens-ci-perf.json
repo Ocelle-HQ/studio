@@ -1,0 +1,95 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:739de8840b285a2350f1dac2cd1ebcaf3911e224122a63a30e0efd393948fc1c",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 3,
+      "title": "Two of the three plant tokens are test names, which a passing run also prints, so the proof leg can never pass",
+      "evidence": [
+        "contracts/ci-gate.md, Plants: tokens are \"the name of the test 'a changed text withholds every answer'\" and \"the name of the test 'no story is wider than its window'\"",
+        "scripts/gate-proof/lib.mjs:581: the leg fails with 'a plant token appears in the clean output' when the clean run's output includes any plant's expectFailPattern; docs/ci.md, 'The proof leg': the clean run must exit 0 'without any plant's token'",
+        "Probe (Node 22.24.0, output piped): a file with one passing test named 'a changed text withholds every answer'. `node --test a.test.mjs` prints the name on 2 lines, `--test-reporter=spec` on 1, `--test-reporter=tap` on 2, `--test-reporter=dot` on 0. Neither plan nor contract names a reporter."
+      ],
+      "claim": "The gate command runs `node --test`, which lists passing tests by name. The clean run therefore contains both tokens, `Gate: proof (studio-rules)` fails, and `all` is red. The token is also weak evidence: it would match a planted run that failed for another reason, because the named test is printed when it passes too.",
+      "remedies": [
+        "In contracts/ci-gate.md make each token a text that only the failing assertion prints (for example a distinctive assertion message carrying the wrong value), not the test's name, and state that the token must be absent from the clean output."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 3,
+      "title": "A phase 5 test of the changed-file list cannot work in CI and would break or mean nothing after the merge",
+      "evidence": [
+        "plan.md, Structure Decision: \"A test in phase 5 and `quickstart.md` check the list of changed files (SC-009)\"; quickstart.md uses `git diff --name-only origin/main...HEAD -- crates apps/desktop ...`",
+        ".github/workflows/ci.yml: every actions/checkout step sets only `persist-credentials: false`, no `fetch-depth`, so checkouts have depth 1",
+        "Probe: in a depth-1 clone without the ref, `git diff --name-only origin/main...HEAD -- crates` ends with \"fatal: bad revision 'origin/main...HEAD'\", exit 128"
+      ],
+      "claim": "SC-009 is a fact about this branch, not a lasting property of the code. As a committed test under the gate's `check` it fails in the shallow pull request checkout. If it is made to tolerate a missing base it passes without checking anything. With a base available, it fails for every later pull request that rightly changes crates/ or packages/mission-shell. The plan does not say where the test runs or what its base is.",
+      "remedies": [
+        "Drop the committed test. Make SC-009 a recorded one-time check: the quickstart command run at the final commit, with its output and SHA in the phase 5 evidence."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "The proof leg's goal equals its timeout and exceeds the documented 8-minute budget for a whole run",
+      "evidence": [
+        "plan.md, Performance Goals: \"the new gate stays under 3 minutes and its proof leg under 8\"; contracts/ci-gate.md, Limits: \"job 6 minutes, proof leg 8 minutes, `jobs: 1`, no deadline\"",
+        "docs/ci.md, Performance budgets: 'Normal PR completion (`all`) | < 8 min', measured 404 s; 'Re-size each to about twice its measured p95'; `proof` (20 s) and `all` (2 s) follow the slowest leg, today `proof (contract)` at 374 s",
+        "contracts/ci-gate.md: `check` runs types, logic, then browser and stops at the first failure, so with `jobs: 1` the leg holds two full browser passes (clean and the width plant) plus two shorter runs and the setup",
+        "research.md R5: \"The cost in CI is not measured yet\"; no local time for about 60 stories in two themes with axe and three widths is given"
+      ],
+      "claim": "A gate at its 3-minute goal gives a leg of over 6 minutes before setup, so the leg becomes the critical path and leaves little room before the 8-minute timeout. A leg that just meets its goal puts `all` above 8 minutes, against the documented budget, and a slow runner turns it red. The plan accepts this without saying so and has no step for when the first measurement is too high.",
+      "remedies": [
+        "Set the leg goal so that `all` stays under 8 minutes (at most about 6 minutes with setup), record a local timing of `check` at the end of phase 2 and of phase 4, and set the timeout to about twice the measured leg. State what is cut if the goal is missed, for example running the planted width check first or testing several stories per page load."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 2,
+      "title": "Rule 4 of the manifest check is promised a test without an install, but it needs TypeScript, which the hygiene gate does not have",
+      "evidence": [
+        "contracts/manifest-check.md: \"`scripts/manifest-rules.test.mjs` tests rules 2 to 4 without an install and is in `test:scripts`, so the hygiene gate runs it\"; rule 4 is \"Every dispatch in its `src/` has a literal name that its own manifest declares\"",
+        "plan.md D8: only \"The rules that need no TypeScript are moved to `scripts/manifest-rules.mjs`\"",
+        "scripts/check-manifest.mjs:20 `import ts from 'typescript'`; the dispatch scan (`scanSource`) is built on it",
+        ".github/workflows/ci.yml, job `hygiene`: `fetch: yaml ajv`, no install; its proof leg is the same (`install: 'false'`)"
+      ],
+      "claim": "Plan and contract disagree. If the implementer follows the contract and tests the source scan in that file, the import of `typescript` fails in the hygiene gate and in all its proof runs, while it passes locally where everything is installed. If only the comparison of names is meant, the literal-name part of rule 4 has no fast test although the contract says it has.",
+      "remedies": [
+        "In contracts/manifest-check.md say that the fast tests cover rules 2 and 3 and, for rule 4, only the comparison of given dispatch names with the declared names; the source scan stays in check-manifest.mjs and is proven by the undeclared-event plant."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-005",
+      "severity": 2,
+      "title": "The story-count check does not fail on an empty list, contrary to what the plan says",
+      "evidence": [
+        "plan.md D7: every-story.test.mjs \"compares the number of stories it visited with the number of exported stories, so an empty list fails\"",
+        "contracts/ci-gate.md: \"A test run that finds no test fails: `node --test` is given the files by the package script, which refuses an empty list\", which covers test files, not stories",
+        "Probe: a test file that loops over an empty story array and then asserts visited.length === stories.length exits 0 under `node --test`"
+      ],
+      "claim": "When the story list is empty both numbers are 0 and equal, so the check passes. A broken story glob in the gallery then makes the accessibility and width checks (SC-005, SC-006) green without opening one story, which is the skipped-check-as-success that the gate rules exclude.",
+      "remedies": [
+        "Require a non-empty list, and take the expected number from a source independent of the gallery's list: the `*.stories.ts` files read from disk, each with at least one export."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-006",
+      "severity": 1,
+      "title": "The plan's file list omits the hygiene-gate test that pins the active gate set",
+      "evidence": [
+        "scripts/gate-proof/gate-proof.test.mjs:267: `assert.deepEqual(activePlantDirs(ROOT), ['contract', 'data-driven', ..., 'supply-chain', 'vendor'])`, an exact list without `studio-rules`; package.json `test:scripts` runs scripts/gate-proof, and the hygiene gate runs `test:scripts`",
+        "plan.md, Source Code: lists ci.yml, the proof-record schema, plants, package.json and docs/ci.md, but not scripts/gate-proof/gate-proof.test.mjs"
+      ],
+      "claim": "Adding gates/plants/studio-rules makes this test, and so the hygiene gate, fail until the list is updated. The scope check then sees a file that the plan did not name.",
+      "remedies": [
+        "Add scripts/gate-proof/gate-proof.test.mjs to the plan's file list and to phase 5; changing its expected list first is the natural red test for the new gate."
+      ]
+    }
+  ]
+}

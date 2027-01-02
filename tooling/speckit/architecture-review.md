@@ -55,6 +55,7 @@ change the contract to make the finding go away.
 | `apps/desktop` (Tauri) and `apps/dashboard` (server) | The hosts: the only place for fetching, routing and refresh. Loopback binding, their own Host and Origin checks, no credentials in a webview, no network from the desktop webview. Read Spec Kitty only through published contracts and documented `--json` verbs. The Kiblet password is typed only in a desktop-host window without a webview; the dashboard does not use the Kiblet adapter. | Constitution II; `specs/029-constitution-kiblet-boundary/spec.md` |
 | `apps/storybook` | Stories and visual baselines for the screens; no host logic. | Constitution I, IV |
 | `packages/mission-ui` | Lit screens and pattern elements: data in through properties, intents out as events, no I/O. | Constitution I |
+| `packages/studio-rules` | The Lit screens for Kiblet's rules, in a package of their own: data in through properties, intents out as `studio-*` events, no I/O. | Constitution I |
 | `packages/mission-shell` | The Svelte shell: no I/O, depends only on a client port. | Constitution I, II |
 | `contracts/` | The vendored contract with its fixtures and the generated types on both sides (Rust structs, `packages/*/src/contract`). A change updates both sides, the fixtures and the wire-format tests together. | Constitution III, `contracts/` |
 | `vendor/ocelle` | Vendored Ocelle elements, styles and tokens (`vendor/ocelle/VENDOR.json`). Never edited in place; updated only by re-vendoring. | `docs/`, constitution V |

@@ -1,18 +1,13 @@
 // The manifest gate's two event rules (029 research R12), as pure functions with no top-level side effects (no file or
 // process access, no module-level state), so `scripts/check-manifest.test.mjs` can import them; `check-manifest.mjs`
 // runs the gate itself and calls these.
-//  - eventPrefixProblem: the prefix rule for a declared element event (`sk-` or `studio-`).
+//  - eventPrefixProblem: the prefix rule for a declared element event (`sk-` or `studio-`; each package may allow fewer).
+//    It is in scripts/manifest-packages.mjs, with the packages and the rules that need no TypeScript.
 //  - scanDispatches: the literal-dispatch rule. Every dispatchEvent reference (property, string element access, bare
 //    identifier, bind/call alias) must be the direct callee of X.dispatchEvent(new CustomEvent('<literal>', ...)).
 import ts from 'typescript';
 
-/**
- * The problem of an element event's name, or `null` when the name is allowed: it starts with `sk-` or, for the Studio
- * elements and their 030 intents, `studio-` (constitution VI; 029 research R12).
- */
-export function eventPrefixProblem(elementName, eventName) {
-  return /^(sk|studio)-/.test(eventName) ? null : `${elementName}: event '${eventName}' must start with 'sk-' or 'studio-'`;
-}
+export { eventPrefixProblem } from './manifest-packages.mjs';
 
 const isDispatchName = (n) => ts.isIdentifier(n) && n.text === 'dispatchEvent';
 const isStringLit = (n) => n !== undefined && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n));

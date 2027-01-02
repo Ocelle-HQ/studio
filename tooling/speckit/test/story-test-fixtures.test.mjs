@@ -9,7 +9,7 @@
 // Run: node --test tooling/speckit/test/story-test-fixtures.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -332,12 +332,47 @@ test("node suite: a library's caught optional import in a failing test is exit 2
   assert.match(r.stdout, /story-test: node: lib-failing\.test\.mjs exit 2 .*story-fixture-lib-optional-absent/);
 });
 
+// ---- the suite studio-rules with the real Vite (specs/030 plan D17, contracts/story-suite.md) ----
+// The repository's installed Vite, linked into the fixture, tries bufferutil and fsevents from its own bundle. The same
+// failing test is usable red in the suite studio-rules only.
+const VITE_TEST = `import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createServer } from 'vite';
+test('a real server starts, then an assertion fails', async () => {
+  const server = await createServer({ configFile: false, logLevel: 'silent', server: { middlewareMode: true, ws: false } });
+  await server.close();
+  assert.equal(typeof server.close, 'story-fixture-red');
+});
+`;
+function viteRun(file, suite) {
+  const d = repo({ '.gitignore': 'node_modules\n', [file]: VITE_TEST });
+  mkdirSync(join(d, 'node_modules'));
+  symlinkSync(realpathSync(join(root, 'node_modules/vite')), join(d, 'node_modules/vite'), 'dir');
+  return spawnSync('bash', [join(BIN, 'story-test.sh')], { cwd: d, encoding: 'utf8', env: storyEnv({ STORY_TEST_REQUIRED: suite }) });
+}
+
+test('studio-rules suite: a failing assertion in a test that uses the real Vite is exit 1', () => {
+  const r = viteRun('packages/studio-rules/test/browser/vite.test.mjs', 'studio-rules');
+  assert.equal(r.status, 1, quote(r.stdout));
+  assert.match(quote(r.stdout), /story-fixture-red/, 'the test failed on its own assertion');
+  assert.match(quote(r.stdout), /story-test: studio-rules: packages\/studio-rules\/test\/browser\/vite\.test\.mjs exit 1 \(assertion failures\)/);
+});
+
+test('node suite: the same test with the real Vite is still exit 2, naming the optional package', () => {
+  const r = viteRun('vite.test.mjs', 'node');
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(quote(r.stdout), /story-fixture-red/, 'the test failed on its own assertion');
+  assert.match(quote(r.stdout), /story-test: node: vite\.test\.mjs exit 2 \(missing packages, imported inside node_modules, in a failing file: .*bufferutil/);
+});
+
 // ---- the mission-shell suite with real tools (plan D5, US1, SC-005) ----
 // A scratch repository with the mission-shell layout: the repository's root manifests, lockfile and workspace file,
 // every lockfile importer's package.json (so the frozen offline install of story-setup.sh links the real
 // svelte-check and vitest from the store), mission-shell's own tsconfig, svelte and vitest configs and setup files,
-// and a small source tree with one passing logic test. Output and result text are matched after defanging, so a
-// failure here never prints a phrase the runner that runs this file reads as a missing package or a module error.
+// and a small source tree with one passing logic test. packages/studio-rules has one passing test: its package.json
+// alone would make a hand run select that suite without a file to run, which is exit 2. Output and result text are
+// matched after defanging, so a failure here never prints a phrase the runner that runs this file reads as a missing
+// package or a module error.
 const MS = 'packages/mission-shell';
 const HAND_RUN_NO_UNIT = 'story-test: hand run: mission-shell unit not run (name mission-shell in STORY_TEST_ONLY or STORY_TEST_SUITES to run it)';
 const defang = (text) => text.replace(/Cannot find|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|SyntaxError|SKIPPED/g, (m) => DEFANG[m]);
@@ -355,6 +390,7 @@ function msLayout() {
   return {
     ...files,
     '.gitignore': 'node_modules/\n',
+    'packages/studio-rules/fx.test.mjs': "import { test } from 'node:test';\ntest('passes', () => {});\n",
     [`${MS}/src/core/math.ts`]: 'export function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport function clamp(x: number, lo: number, hi: number): number {\n  void lo;\n  void hi;\n  return x;\n}\n',
     [`${MS}/src/Hello.svelte`]: '<script lang="ts">\n  let { name }: { name: string } = $props();\n</script>\n\n<p>{name}</p>\n',
     [`${MS}/test/logic/add.test.ts`]: "import { expect, it } from 'vitest';\nimport { add } from '../../src/core/math';\n\nit('adds', () => {\n  expect(add(1, 2)).toBe(3);\n});\n",
@@ -653,7 +689,7 @@ test('flow (US1-8): a red commit changing a helper under test/ with a non-unreso
 });
 
 // ---- D3: base and scaffold runs install with HEAD's dependencies and test with the run commit's manifests ----
-// A fixture main checkout with every suite's root (a shared input such as pnpm-lock.yaml selects all four suites,
+// A fixture main checkout with every suite's root (a shared input such as pnpm-lock.yaml selects all five suites,
 // and a selected suite whose root is absent is exit 2): the mission-shell layout, passing node and contract tests, a
 // one-crate cargo workspace, and src/conf.mjs, whose parse() returns null until the phase implements it with `yaml`.
 // At the base commit `yaml` is no root dependency; the phase adds it (root package.json and lockfile importer).

@@ -1,0 +1,140 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:739de8840b285a2350f1dac2cd1ebcaf3911e224122a63a30e0efd393948fc1c",
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 4,
+      "title": "A failing browser test is never usable red in the story flow: it always gives exit 2",
+      "evidence": [
+        "research.md § R2: \"`*.test.mjs` files with `node --test`\" give usable red and green, \"So nothing in `tooling/speckit` changes\"; plan.md § Constitution Check, row VIII: \"Each phase starts with a red commit in the `node` suite, which already covers `*.test.mjs` everywhere (R2)\"; plan.md § D7: the browser tests start Vite and Playwright from the test file.",
+        "tooling/speckit/bin/story-test.sh, NODE_MAP: a missing package imported inside node_modules makes a file exit 2 when the file exits non-zero (operator decision R1-02). tooling/speckit/bin/story-missing-hook.mjs logs every failed bare import, optional ones included.",
+        "Probe in a throwaway clone at 8506cad, Node 22.24.0: importing `@playwright/test` 1.62.1 fails to resolve `bufferutil` and `fsevents` from playwright-core/lib/utilsBundle.js; importing `vite` 7.3.6 fails to resolve the same two from its bundled chunk. Both libraries tolerate it.",
+        "Probe: a test that starts the installed Chromium and fails on `assert.equal` (expected 'y', actual 'x'), and one that starts Vite and fails on `assert.equal(1, 2)`, run through story-test.sh (STORY_TEST_ONLY=node, STORY_TEST_NODE_FILES): both print \"exit 2 (missing packages, imported inside node_modules, in a failing file: bufferutil fsevents)\", then \"story-test: node: exit 2\".",
+        "tooling/speckit/extensions/story/scripts/red.sh records a red commit only for exit code 1. tdd-check.sh reports exit 2 on base as unusable. The worst file decides, so one failing browser test also spoils the red of the logic tests beside it."
+      ],
+      "claim": "Every phase plans browser tests that start red. None of those red runs can be recorded, and FR-018's missing-module rule does not help, because the signal is missing-package. US8 scenario 4 and constitution VIII fail for everything that only a browser can show: focus, copying, layout, axe, the events the element really sends. The research probed that the browser works, but not a failing browser test through the flow's runner. A child process does not avoid it, since children inherit the hook.",
+      "remedies": [
+        "Correct R2, D7 and the constitution row, and add a first step to phase 1 (test-first, in tooling/speckit, with the installed copies kept in sync if any): the story runner does not count the named optional imports `bufferutil` and `fsevents` when the importer is Playwright's or Vite's own bundle. Any other missing package, and the same names imported from the worktree, stay exit 2. Tests show that a failing assertion in a Playwright test and in a Vite test gives 1, and that a really missing package still gives 2. Triage 030 puts \"what the story flow needs to record red and green from it\" in scope. List the files in Project Structure and record the change for the operator, because it narrows decision R1-02."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 3,
+      "title": "The browser tests join the shared `node` suite, so every other mission and op needs Chromium to get a green run",
+      "evidence": [
+        "plan.md § D7: \"If none starts, the test fails and says why. It never skips\"; research.md § R2: the `node` suite \"runs every `*.test.mjs` outside `scripts/contract/`, wherever it is\".",
+        "tooling/speckit/bin/story-test.sh: the node suite takes all files of `git ls-files -- '*.test.mjs'`, not only the changed ones. tooling/speckit/bin/story-suites.mjs selects `node` for any change under scripts/, gates/plants/, tooling/speckit/test/ or any *.test.mjs, and all suites for a change to the lockfile, root package.json, contracts/ or tooling/speckit/.",
+        "Probe: with no Playwright browser available, a passing logic test plus one browser test gives \"node: exit 2\" for the suite. tdd-check.sh then adds \"tests fail at HEAD\".",
+        "research.md § R3: this machine has revision 1243, Playwright 1.62.1 expects 1234 and it cannot be downloaded here. Triage 030, Risks: no browser was found in the default Playwright cache."
+      ],
+      "claim": "After the merge, an unrelated change to a script, a contract or the flow runs the whole Rules browser suite (about 60 stories, two themes, three widths, with axe) in each red, base, scaffold and head run. Without Chromium such a phase cannot pass at all. The plan names no effect on other missions. Failing instead of skipping is right for this package; making it a condition for all others is not.",
+      "remedies": [
+        "Give the package its own story-flow suite, `studio-rules`, that owns `packages/studio-rules/**` and runs its tests, and take that directory out of the `node` suite. The suite is selected when the package or a shared input it uses changes. Add it test-first in phase 1 to story-suites.mjs, story-test.sh, their tests and docs/development-workflow.md, together with the fix of PLAN-ARCHITECTURE-1-001. State in the plan which shared inputs select it."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 3,
+      "title": "Two of the three plants of the new gate use a test name as token, which the clean run prints too, so the proof leg always fails",
+      "evidence": [
+        "contracts/ci-gate.md § Plants: tokens are \"the name of the test \\\"a changed text withholds every answer\\\"\" and \"the name of the test \\\"no story is wider than its window\\\"\".",
+        "scripts/gate-proof/lib.mjs:581: `if (!plants.every((p) => !clean.output.includes(p.expectFailPattern))) problems.push('a plant token appears in the clean output')`; docs/ci.md § The proof leg: the clean run must exit 0 \"without any plant's token\".",
+        "Probe: a gate whose command is `node --test`, with the first test name as expectFailPattern. `node scripts/gate-proof.mjs leg` proves both runs (clean exit 0, planted exit 1) and then fails with \"a plant token appears in the clean output\", exit 1."
+      ],
+      "claim": "`node --test` prints the names of passing tests, so the token is in the clean output. The leg fails, and with it `proof` and `all`, on every pull request. The gate as specified cannot be merged. The proof rule itself is right and must not be loosened.",
+      "remedies": [
+        "Choose tokens that only a failure prints: a message in the assertion, for example \"plant: an answer was offered for a changed state\" and \"plant: story wider than its window\", as the mission-shell gate does with \"refresh-policy mismatch on missions\". Write them in contracts/ci-gate.md and say that a local `gate-proof.mjs leg --gate studio-rules` must pass before phase 5 ends."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-004",
+      "severity": 2,
+      "title": "The approved `lit` review lens is dropped for the new Lit package, because the area paths know only packages/mission-ui",
+      "evidence": [
+        "triage/030-kiblet-rules-screens.md: `areas: [lit, frontend, a11y, visual, ...]`; plan.md § D1 moves the Lit screen to `packages/studio-rules` and research.md § R2 says nothing in `tooling/speckit` changes.",
+        "tooling/speckit/governance/classes.json, `area_paths`: `lit` is `packages/mission-ui/**`; `frontend` is `packages/**` without mission-ui and mission-shell.",
+        "docs/development-workflow.md § Lenses and areas: \"An approved area lens whose patterns match none of them is not applied to that phase\".",
+        "Probe: `review-plan.mjs areas <sha>` on a commit range that changes only packages/studio-rules printed `\"areas\":[\"frontend\",\"a11y\"]`."
+      ],
+      "claim": "All five phases that build the Lit screen would be reviewed without the lens the operator approved for it. The `frontend` lens that replaces it lacks the Lit demands: every event and payload asserted by a test, the accessibility basics and a story per view state. The new package is a package-structure decision, so its place in this inventory belongs to the plan.",
+      "remedies": [
+        "Add to phase 1: `packages/studio-rules/**` joins the `lit` patterns and is excluded from `frontend` in classes.json, with a test in tooling/speckit/test/review-plan*.test.mjs that a change in the package selects `lit`, and update the lens text and docs that name only packages/mission-ui. List the files in Project Structure."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-005",
+      "severity": 2,
+      "title": "The literal-text markup of D5 is refused by the active eslint gate",
+      "evidence": [
+        "plan.md § D5: \"inside `<span class=\\\"exact\\\" dir=\\\"auto\\\">`\" and the style `.exact`; § Project Structure lists no change to eslint.config.mjs, and research.md § R6 does not name the eslint gate.",
+        "eslint-rules/index.mjs:33: \"class= is forbidden in element templates: style through sk-* elements, part and element selectors\"; eslint.config.mjs applies it to `packages/*/src/**/*.ts`.",
+        "Probe: `eslint packages/studio-rules/src` on that template in a throwaway clone reports `no-restricted-syntax` \"class= is forbidden in element templates\". With `<span data-exact dir=\"auto\">` and `[data-exact]` the message is gone."
+      ],
+      "claim": "The design would either fail a required gate or need a second exception that the plan gate does not ask the operator for. The plan says there is one styling exception.",
+      "remedies": [
+        "Use an attribute hook in D5 (`<span data-exact dir=\"auto\">`, styled with `[data-exact]`) and add the eslint template rules to R6, so no eslint exception is needed."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-006",
+      "severity": 2,
+      "title": "The new stylelint exception has no plant, so its narrow scope is not proven in CI",
+      "evidence": [
+        "plan.md § D5: the exception allows \"exactly these two with exactly these values in `studio-rules-screen/exact-text.ts` and nowhere else\"; § Project Structure lists plants only under gates/plants/manifest/ and gates/plants/studio-rules/.",
+        "gates/plants/stylelint/plant.json: exceptions are proven by leak plants, for example plant-stylelint-exception-leak, plant-stylelint-inspector-leak and plant-stylelint-ops-wrap-leak.",
+        "docs/ci.md § Dormant gates: scripts/stylelint-exceptions.test.mjs, which tests exceptions, is in `test:scripts:dormant` and no gate runs it."
+      ],
+      "claim": "The operator is asked to approve a deviation from constitution V because it is narrow. As planned, no active check fails if it is widened to other files or values. A test added only to the dormant suite would count as nothing.",
+      "remedies": [
+        "Add a stylelint plant in phase 1: `white-space: pre-wrap` in another file of studio-rules-screen must fail, and another value (for example `white-space: nowrap`) in exact-text.ts must fail. Pin both values in the exception entry, list the plants in Project Structure and give their cost in the stylelint leg, whose limit is 4 minutes."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-007",
+      "severity": 1,
+      "title": "Exception number E-46 is already used by a withdrawn exception",
+      "evidence": [
+        "plan.md § D5, § Project Structure and § Complexity Tracking: \"A new exception, `E-46`\".",
+        "eslint.config.mjs:64 \"Exception E-46 (the generated element typings of the shell, ignored by exact path) was withdrawn on 2026-10-15\"; the same in eslint.data-driven.config.mjs:54, packages/mission-shell/README.md:297 and the names of three gate self-tests.",
+        "stylelint.config.mjs:1015: \"E-41 ... was DELETED at CP-1 and its number stays unused\"."
+      ],
+      "claim": "Exception numbers are shared by the eslint and stylelint configurations and are not reused. Two meanings of E-46 would make \"E-46 withdrawn\" read as if this exception had ended.",
+      "remedies": [
+        "Use the next free number, E-47 (no match in the repository at 8506cad), in all three places."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-008",
+      "severity": 1,
+      "title": "The shared test helper does not count as a test file, so a red commit that changes it is refused",
+      "evidence": [
+        "plan.md § D7 puts the helper in `test/support/gallery.mjs`; § Phases: \"Each phase is one red commit (tests), then green\". Only research.md § R2 mentions a scaffold commit, and only for package.json, the lockfile and stubs.",
+        "tooling/speckit/extensions/story/story-config.yml, `test_pathspec`: `**/*.test.mjs` and others, but nothing that matches packages/studio-rules/test/support/gallery.mjs; \"A red commit may change only these\".",
+        "tooling/speckit/extensions/story/scripts/red.sh: a commit with other changes has `tests_only` false and is not recorded."
+      ],
+      "claim": "The first browser test needs the helper and the gallery page before it can fail on an assertion. The order of the commits is not in the plan, so the tasks could put them in the red commit, where the flow refuses them.",
+      "remedies": [
+        "Say in § Phases that `test/support/`, the gallery page and stubs go into the scaffold commit of phase 1, and that a later change to the helper goes into that phase's scaffold commit, never into the red commit."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-009",
+      "severity": 1,
+      "title": "A third exact lit pin is added, but the rule that keeps one lit copy still names two packages",
+      "evidence": [
+        "plan.md § Technical Context: `lit` 3.3.3 \"as mission-ui has them\", in a new package.json.",
+        "docs/ci.md § Vendored packages: \"mission-ui and storybook pin the same version\" and \"the same pull request moves mission-ui's and storybook's pins, so the bundle never holds two copies\". Dependabot ignores lit, so this text is the procedure."
+      ],
+      "claim": "The next re-vendoring that follows the documented steps would leave the new package on the old lit. Two copies of lit in one page break custom elements.",
+      "remedies": [
+        "Name `packages/studio-rules` in that rule of docs/ci.md, as part of the phase that adds the package."
+      ]
+    }
+  ]
+}

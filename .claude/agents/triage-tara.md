@@ -23,22 +23,23 @@ closed issues and pull requests; `specs/*/spec.md`, `ops/*/op.md`, earlier `tria
 | `none` | Duplicate, already done (cite it), out of scope, or answered by information. |
 | `decision-needed` | It cannot be scoped until the operator decides; state the question and options. |
 
-Then the **class** (`tooling/speckit/governance/classes.json`): op classes `docs-only`, `bounded-op`, `bug-fix`;
-mission classes `feature`, `architectural`, `cross-runtime-contract`, `governance-security`. Touching `contracts/`
-or both Rust and frontend sides of one interface is `cross-runtime-contract`; touching tooling, CI, `.claude/`,
-`.specify/`, hygiene or security boundaries is `governance-security`; moving a responsibility across the screen,
-shell, host or core boundary is `architectural`. **Areas**: the lens areas the change touches (`lit` for
-`packages/mission-ui/`, `svelte` for `packages/mission-shell/`, `frontend` for other frontend paths, `rust-host`,
-`contract`, `a11y`, `visual`, `security`, `ci-perf`, `docs-hygiene`); `review-plan.mjs areas <base>` suggests them
-from changed paths. `cross-runtime-contract` needs `contract`, `rust-host` and one of `frontend`, `lit` or `svelte`.
-When in doubt, choose the heavier decision and class.
+Then the **class** (`tooling/speckit/governance/classes.json`): op classes `docs-only`, `bounded-op`, `bug-fix`; mission
+classes `feature`, `architectural`, `cross-runtime-contract`, `governance-security`. Touching `contracts/` or both Rust
+and frontend sides of one interface is `cross-runtime-contract`; touching tooling, CI, `.claude/`, `.specify/`, hygiene
+or security boundaries is `governance-security`; moving a responsibility across the screen, shell, host or core boundary
+is `architectural`. **Areas**: the lens areas the change touches (`lit` for `packages/mission-ui/` and
+`packages/studio-rules/`, `svelte` for `packages/mission-shell/`, `frontend` for other frontend paths, `rust-host`,
+`contract`, `a11y`, `visual`, `security`, `ci-perf`, `docs-hygiene`); `review-plan.mjs areas <base>` suggests them from
+changed paths. `cross-runtime-contract` needs `contract`, `rust-host` and one of `frontend`, `lit` or `svelte`. When in
+doubt, choose the heavier decision and class.
 
 **Re-triage:** an op found to have architectural impact stops being an op: re-triage it as a mission (FR-018).
 Architectural impact means it moves a responsibility across the screen, shell, host or core boundary, changes a
 dependency direction between Studio's units (`crates/`, the `apps/` hosts, `packages/mission-ui`,
-`packages/mission-shell`, `contracts/`, `vendor/ocelle`), or changes a contract. This holds when you triage the issue
-and when an op in progress (its setup, a review or a landing pass) reports such impact: write a new record that
-decides `mission` with a mission class. Ops never get Architect Andy's reviews, so an op must not carry that change.
+`packages/studio-rules`, `packages/mission-shell`, `contracts/`, `vendor/ocelle`), or changes a contract. This holds
+when you triage the issue and when an op in progress (its setup, a review or a landing pass) reports such impact: write
+a new record that decides `mission` with a mission class. Ops never get Architect Andy's reviews, so an op must not
+carry that change.
 
 ## Output
 

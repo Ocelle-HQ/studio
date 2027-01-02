@@ -42,10 +42,10 @@
 # exit as final_tests_on_base_exit and adds final_tests_on_base_counted and final_tests_on_base_reason
 # (worktree-relative paths only; a path outside the worktree is shown as null). The scaffold runs before the base
 # run is judged. Red commits, the scaffold and HEAD are judged by their raw exit.
-# Missing relative module on base (FR-018, plan D14): moduleRed accepts a node or contract suite whose every file that
-# gave 2 has only Node's ESM ERR_MODULE_NOT_FOUND, raised in the test file's own process (the runner's per-file
-# module_errors, own_process true) for an import in an overlaid test file, of a relative or path specifier whose
-# resolved file is not in the base commit and is in HEAD, with that file exit 1 on the scaffold; and, per
+# Missing relative module on base (FR-018, plan D14): moduleRed accepts a node, contract or studio-rules suite whose
+# every file that gave 2 has only Node's ESM ERR_MODULE_NOT_FOUND, raised in the test file's own process (the runner's
+# per-file module_errors, own_process true) for an import in an overlaid test file, of a relative or path specifier
+# whose resolved file is not in the base commit and is in HEAD, with that file exit 1 on the scaffold; and, per
 # mission-shell tool, the vitest logic import error of an overlaid test/logic/**/*.test.ts (importer the file
 # itself, no unhandled error in the run, the file a failed assertion on the scaffold) and svelte-check's TS2307 in an
 # overlaid file under packages/mission-shell/test/ (no tool-level problem, the mission-shell suite 1 on the scaffold
@@ -185,7 +185,7 @@ else
 fi
 
 # The counted exit of the final tests on base (FR-016 and FR-018, plan D12 and D14; specs/032 FR-017): a raw 2 is judged
-# by story-suites.mjs's compileRed (the cargo suite), moduleRed (node, contract, the vitest tools and svelte-check, with
+# by story-suites.mjs's compileRed (the cargo suite), moduleRed (node, contract, studio-rules, the vitest tools and svelte-check, with
 # the workspace members at HEAD from workspaceAt) and
 # countBase (every suite; O5 a) over the base and scaffold result files, the overlaid paths, the bin targets and member
 # packages cargo metadata shows at HEAD and not at base, and which files exist in the base, HEAD and scaffold commits

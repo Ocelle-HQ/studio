@@ -80,7 +80,8 @@
               "rust",
               "mission-shell",
               "vendor",
-              "supply-chain"
+              "supply-chain",
+              "studio-rules"
             ]
           },
           "plantedExit": {

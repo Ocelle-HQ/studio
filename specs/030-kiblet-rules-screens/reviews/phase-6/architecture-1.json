@@ -1,0 +1,76 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 6,
+  "base": "eb57b1e7b0b75a4129479a8d452c3d3c255fd416",
+  "head": "b84e63d0b637e302709eb88d1b822936c4e8f3e0",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan, Structure Decision. git diff --name-only base..head over crates, apps, packages/mission-shell, packages/mission-ui, gates/dormant.json, Cargo.toml and Cargo.lock prints nothing. The changes in the screen fit the modules of the plan: the words in defaults/words.ts, the line 'Chosen: ...' and its layout in form-parts.ts (accepted by the operator, reviews/pictures.md), the width of the pair in content-parts.ts, and the scrolling in the element, which already owns focus and events. scrollIntoView runs only for ocelle-action-row with a visible keyboard focus; it does no I/O and sends no event."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md, contracts/ci-gate.md. No view, event or intent type changed and nothing under contracts/ or vendor/. The name studio-rules is added to the enum of gate-proof-record.schema.json together with the job, the matrix and the plants. component-gaps.md was compared by sample with vendor/ocelle/elements/dist and holds: ocelle-action-row has the strong weight only for the current record and its ground names only what it lies on; ocelle-dialog has only the default slot and footer, which is at the end; ocelle-fact, ocelle-facts and ocelle-section-header set font-variant-numeric; ocelle-code-block sets direction ltr; ocelle-button has no variant for an action that cannot be taken back; icons.d.ts has folder, file, inbox and history and none of the named missing ones. Not compared: the rows about inks, paddings and notices in forced colours. One row says a little too much, ARCH-036."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md phase 6; plan D10. git log base..head: support change 479e992, red tests b08d9fd, log, code 9294461; all signed off. No test file changes after the red commit. red-phase.log fails by assertion on the list of active gates and also on tiles, large text and long data. ARCH-029 is settled: plan.md names known, formstep, saves and change-parts and says 33 modules, and the route has the paths. ARCH-035 is settled as a known limit in data-model.md. Open by design: T070, at the real last commit. Landing: ARCH-037 and ARCH-039."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; contracts/ci-gate.md. studio-rules is in the jobs, the proof matrix and its include entry, all.needs, the schema, gates/plants and the exact list of gate-proof.test.mjs; gates/dormant.json is unchanged. README.md and docs/ci.md list it. No workspace member, dependency, lockfile entry, export, pin or installed Spec Kit copy changes in this phase."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII; contracts/ci-gate.md. Read in ci.yml: the job has contents: read, no secret, persist-credentials false, pinned actions, and the browser step before the gate step without a condition; the step in the shared proof job has if matrix.browser == 'true', which only this entry sets. The other jobs, entries and limits are untouched, so no gate got weaker. A new test in gate-proof.test.mjs holds all of this. Run here in a clone of the head: gate-proof.mjs leg --gate studio-rules, exit 0, clean run exit 0, the three plants fail with exit 2, 1 and 1, each with its token. startGallery() tries its candidates and then throws, it never skips; test:logic and test:browser exit 1 when they have no file. If layout.test.mjs alone were missing, check would not say so, but the third plant would then not fail and the proof would. The sentence of docs/ci.md that the bytes of the browser are not checked is true and accepted by the operator."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. The leg took 165 s here (clean run 131 s, plants 3, 7 and 24 s; 4 cores, Chromium 159.0.8154.112), which agrees with the table of docs/ci.md. Limits of 7 and 8 minutes: about twice that with room for the setup; plan D10 sets them so and has them corrected after the first run in CI, and docs/ci.md says that none was measured. Acceptable. tdd-check.json passes for 9294461, head_exit 0; b84e63d adds only evidence. Own probe of the form in Chromium: five names at eight widths and text sizes, see ARCH-036. git merge-tree with origin/main at bcfcbd2 was read for structural risk only, ARCH-037. Not run: the install of the browser and its start on the CI runner, other proof legs, lint, hygiene, test:scripts, Cargo suites, vendor:check, visual comparison; the implementer's report of them is a claim and was not used. One browser engine, no screen reader."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-036",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The line 'Chosen: ...' is missing for some names that the field does cut off.",
+      "evidence": "form-parts.ts, FITS = 22: the number of characters decides, not their width. Seen in Chromium: 'WWWWWWWWWWWWW (public)' (22) needs 258 px and has 246 at 1280, 207 at 620, 184 at 320; a Japanese name of 12 characters with '(public)' (21) needs 252 px and is cut off at 1280, 620 and 320; also at 1280 with text at 200 %. No line is there. The comment on FITS and component-gaps.md ('The screens repeat it below the field then') say that it always is. A note: usual Latin names fit, and the whole name is in the list of the field when it is opened.",
+      "remedy": "Count wide characters as more than one or lower FITS, or write the limit down beside FITS and in component-gaps.md."
+    },
+    {
+      "id": "ARCH-037",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The manifest rule of this mission and the one that is on main now exclude each other; a merge of the text alone cannot solve it.",
+      "evidence": "contracts/manifest-check.md lines 8 and 28 and PACKAGES in scripts/manifest-rules.mjs: mission-ui has the prefix 'sk-' only, and a plant proves that 'studio-' is refused there. origin/main (b94215e) has studio-external-tools-screen in mission-ui with studio-tool-test, studio-settings-patch and others, and its own scripts/manifest-rules.mjs, same name, other exports, which allows both prefixes everywhere and imports typescript. With this mission's table manifest:check refuses main's screen; with main's rule the plants of this mission do not fail. The rules module here must also stay free of typescript, because test:scripts runs in the hygiene gate without an install.",
+      "remedy": "No change in this phase. In the landing pass, before the merge is resolved, take the changed rule for mission-ui to the operator, because it changes an approved contract: for example 'sk-' and 'studio-' for mission-ui, only 'studio-' for studio-rules. Keep main's typescript scan in a module of another name, and adapt contract, plants and both test files together. Run the proof leg of manifest after it."
+    },
+    {
+      "id": "ARCH-038",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The test accepts a tile that is higher than the window, which T063 and plan D7 do not say.",
+      "evidence": "reflow.test.mjs, look(): tooHigh is taken off for a tile; T063 and D7 ask for the whole box in view. A box higher than 256 px cannot be wholly in a window of 256 px; the test still demands that the tile fills the window, and every other control is held to its whole box. The behaviour is right; only the plan is silent. component-gaps.md does not name this case either.",
+      "remedy": "Add half a sentence to plan D7: a tile higher than the window fills it."
+    },
+    {
+      "id": "ARCH-039",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Two records of the end of the mission are open.",
+      "evidence": "handover.md line 3 says 'Remove this file in phase 6'; it was updated instead. T070 is open, and the results of its checks, the output for SC-009 and the four exceptions are only in a report outside of the repository, while plan.md asks for them in the evidence of phase 6.",
+      "remedy": "Remove handover.md in the landing pass, when it is not needed any more. Run T070 at the last commit and record its results, commit and the SC-009 output in the repository."
+    }
+  ]
+}

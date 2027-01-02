@@ -1,0 +1,60 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 6,
+  "phase": 4,
+  "base": "b517e365c93232743d1d8e522bb38eca1c073f94",
+  "head": "e9240c5b4c010852d9630d8e7a8859acdfdcb0a0",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. git diff --name-only base..head has no file in crates/, apps/, packages/mission-shell, packages/mission-ui, contracts/ or vendor/, and no Cargo file, package.json or lockfile. lint:no-io exit 0. A walk over the value imports of the 34 source files finds no cycle; src/logic imports nothing from src/elements. The new functions only read the view: isPublicNow() is private, hasPublicProject() is asked by isOver() and by three part files (answer, rule, public), and saysYet() asks isPublicNow() itself. noteKnown() is still the one writer of the record, called once, in step(). offers.ts did not change and does not read the record, so the fix changes words only and can neither offer nor take away an answer."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md, duties 1, 10 and 11; US4-1, US4-2, FR-037. No view, event or intent type changed since a7f6b24; duty 10 now also asks for lists in the order in which they were read. ARCH-019 is settled: noteKnown() keeps only a yes and an end, from a list and from details, and saysYet() asks view.projects each time. Its sequences, run on this head for one project and for all, leave the tile with 'yet': never opened; 'reading' with a new object of the old list, then the new list and content (R too); details taken away; details that could not be read; a read of before the change that ends after the new list. ARCH-020 is settled as a known limit that data-model.md now names: after the stored approval the replaced version still counts, and the next list, which duty 11 asks for, ends it; both tried. That limit and the others named there are acceptable: each ends with a duty of the host or needs a restored backup, and Kiblet refuses an answer to what is over. In Chromium, for one project and for all, with a flag that goes private, public, private, public: the tile, R, U and the messages follow; 'yet' is there only while the list or the details say that the yes is needed and a public project is there; a yes that was seen stays known through these changes. After an approval that was sent while the project was private and stored when it was public, U asks as FR-037 wants, also while the rule is being read. One state of U is left with a false sentence (ARCH-022, not new)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md; git log a7f6b24..head: design, model, red tests, red record, code, fix note; all eight commits are signed off. Phase 5 can start from here: noteKnown() and isOver() still skip forms and questions, the record has no rule in it that phase 5 would have to undo, and a save that is stored can use hasPublicProject() and the rule for messages as an approval does. ARCH-021 is still open and belongs to its start."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; packages/studio-rules/README.md. No workspace member, dependency, export, pin or installed Spec Kit copy changed. flagIn() and awaitsPublicYes() are gone, and nothing names them any more (types and lint pass). manifest:check and hygiene (with sync-check) exit 0. The README says that 'needs no yes' is never kept."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. No test file changed after the red commit 88c60c9; red-fix-5.log has 12 failed tests. The model of the random sequences does not keep 'needs none' any more, and its host follows duty 10. Nineteen changes to the new lines in a disposable clone: 18 were caught, by 1 to 19 tests each; the last one is no change in behaviour (inside its condition isYetToCome() and !isFinal are the same). Changed expectations: only the ways that asked for the old rule were taken out, as round-5-fixes.md says."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone of the head, Node 22.24.0, pnpm 11.18.0, Chromium 159.0.8154.112: types of studio-rules and mission-shell pass; 615 logic tests pass; the browser files to-come, announce, says-public, rule and answers pass (161 tests); lint, lint:styles, lint:no-io, lint:data-driven, manifest:check and hygiene exit 0. The typecheck of the whole workspace exits 2 at two tests of mission-ui that import @spec-kitty/elements; docs/ci.md names this and the gate is dormant. Own random host with its own state (flags of two projects that change, versions that follow each other, Eve, slow, failed and crossed reads, old lists, losses, refusals; after every 50 steps all is read again): 6,000 sequences, 533,085 looks, 21,592 changes of a flag, no 'yet' without a public project or against the list, no silent tile where the yes is needed, no message against the list or the flag, nothing stuck, no wrong yes. The same host on a7f6b24, 1,500 sequences, finds 4,105 silent tiles, 1,519 tiles with 'yet' and no public project, and 1,126 messages 'agents get it' against the list, so it can see these faults. Limits: this host does not check the sentences of rows 10a to 12, and it answers few yes for public projects (532); the test-first check ran at the same time and its result is not judged here; the tree of the repository was not clean because of its logs, so base and head are those that were given to me, and head is the commit that was checked out. Not run: the other browser files, every-story among them, and the time of the whole check; test:scripts, test:terminology, test:story-flow, the Cargo suites and the gate-proof legs. CI pins Node 22.22.2; only Chromium ran; no screen reader."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-021",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "tocome.ts still holds two things: the record of what was read, which writes the session, and the decisions about words, which only read it. Moving the record out is deferred to phase 5, but only round-5-fixes.md says so; the tasks of phase 5 do not.",
+      "evidence": "packages/studio-rules/src/logic/tocome.ts, 179 lines: noteKnown() with versionsIn() and isReplaced(); beside it canCome(), saysYet(), isOver() and cutMessages(). The deferral is acceptable: one writer, called once, no cycle, and this fix made the record smaller. tasks.md T057 and T058 both change tocome.ts, and their paths have no new module for the record.",
+      "remedy": "Nothing for this phase. Before the red tests of phase 5, add the move and the path of the new module to the tasks of phase 5. The words import the record, never the other way; what both need, isYesOrEnd() and isReplaced(), goes with the record."
+    },
+    {
+      "id": "ARCH-022",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The open question about public projects can say 'The project gets it already. The project is private' while Studio knows that the project is public again. For all projects it says 'No public project needs this yes'.",
+      "evidence": "Seen in Chromium for one project and for all. U is open; the project becomes private, and the list, the preview and the details (order 8, needs none) say so; it becomes public again, and projects, the list and a preview (order 9) are supplied, but the details are still those of order 8. U stays in row 10a with the sentence above. It ends with the next 'reading', which duties 1 and 10 ask for, and comes back for a moment if a read that began before the change ends with content. A failed read gives row 10, which says nothing false. No yes is offered in this state, and nothing gets stuck. a7f6b24 does the same, so it is not new, and row 10a (b) in data-model.md asks for it: the version applies to no public project. But it is the same kind of old fact for which R now leaves out 'Public projects: None', and it is not among the known limits. A note, because it needs an open question, a flag that goes there and back, and details of the time between.",
+      "remedy": "Name it as a known limit in data-model.md, or let row 10a (b) say only which rule it is while hasPublicProject() is true. Keep offering nothing there until the details are new."
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 3,
+  "phase": 4,
+  "base": "b517e365c93232743d1d8e522bb38eca1c073f94",
+  "head": "003d0517bee1fa245a6fc6f63fc3d3141825e0e1",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. The diff base..head changes only packages/studio-rules and the feature's own directory: nothing in crates/, apps/, packages/mission-shell, contracts/ or vendor/. tocome.ts is pure: it imports only types, differences.ts, publicreach.ts and state.ts, and the type Row from offers.ts; offers.ts does not import it, so no message or sentence can change what may be pressed. The element parts import logic, never the other way. Message.known and Message.isOld are state of the session; the package does not export Message, so no host sees them. lint:no-io exit 0. Second places: what may be pressed stays in offers.ts, by design. The parts ask canCome() or awaitsPublicYes(). mosaic-parts.ts tagsOf() and rule-parts.ts put needsPublicYes() and canCome() together without the flag of the list of projects, which intents.md, host duty 10, covers. The one real gap is in tocome.ts itself: it does not read the results (ARCH-012)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md; US1-15, US3-7, US4-3 to US4-5, FR-037. No view or intent type changed since receipt 2. ARCH-007 is settled: session.ts readingAgain() leaves a preview that is 'reading' alone, so it ends under its own number; taking the condition out fails 4 logic tests. ARCH-008 is settled: results.ts settle() asks publicYesInForce(); weakening it fails 2 logic tests. Own random run: 6,000 sequences with a host that keeps its duties, joins a running read or starts another, and reports 'reading' at once or late: 8,530 yeses, each with the numbers of content that was supplied and on the screen, none wrong; no question about public projects got stuck. The same run found an approved rule that stays at 'being read' (ARCH-013). Not kept: US3-7 after a refusal or a loss in the question (ARCH-012), US1-15 (ARCH-013)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md. Order of the fix commits: design, model, red tests, red record, code; one later design point (row 11 says the state) has its own red test and record. ARCH-009 and ARCH-010 are settled in the design. Phase 5 can start from here, but its tasks do not name tocome.ts, which leaves out forms and questions (ARCH-015)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; contracts/story-catalogue.md. No workspace member, dependency, lockfile entry, pin or installed Spec Kit copy changed. manifest:check exit 0. The catalogue, plan.md and T056 say 81 stories after this phase and 119 after phase 5. The README names the new module; the list of modules in plan.md does not (ARCH-015)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII. to-come.test.mjs finds a new sentence by its words and fails until it is listed; it compares each modal and message by words. Its table of how the question ends has rows 8, 10a, 11a and 12, but not 4, 6 and 7, so it cannot find ARCH-012. The model of the random sequences has row 9 for details that could not be read after a stored yes, as data-model.md says, so it cannot find ARCH-013. Three changes to the fixed code in a disposable clone, run with the four session test files (370 tests), were all caught: the condition of ARCH-007 (4 failures), the preview with 'Read it again' (3), the condition of ARCH-008 (2). spec.md has no change since the base."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone of the head, Node 22, pnpm 11.18.0, Chromium 159.0.8154.112, 4 cores: typecheck exit 0; 559 logic tests pass; the browser files to-come 28, says-public 18, covered 26, says 58, answers 32 and announce 41 tests pass, none skipped; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check, hygiene and test:terminology exit 0. Limits: the test-first check ran at the same time, so its result is not judged here, the time of check was not measured, and the tree of the repository was not clean because of its logs; base and head are those that were given to me, and head is the commit that was checked out. Not run: the other browser files, every-story among them, test:scripts, test:story-flow, the Cargo suites and the gate-proof legs. CI pins Node 22.22.2; only Chromium ran; no screen reader."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-012",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The short message after an approval still contradicts the question that was on the screen just before, when that question ended with a refusal or a loss. tocome.ts looks at details, lists and a stored yes, but not at any other result. Sequence: approve a rule; stored; the question opens; 'Give it to public projects'; the host answers 'rule-ended'; the question says 'This rule was stopped or replaced'; close it. Now the message appears: 'Approved. Public projects do not get it yet. It can be given to them in the tab \"Approved\".' With 'answered' the question says 'Approved by Eve', and the message is the same. With 'lost' Studio does not know if the yes arrived, and the message says that they do not get it.",
+      "evidence": "packages/studio-rules/src/logic/tocome.ts newestOf(): canCome(kind, version, null) gets no row, and noteNewest() takes only stored results of give-to-public into 'given'. Seen in Chromium for one project and for all, after rule-ended, answered and lost. A stop that was stored is not looked at either: if the approval and the stop are heard in one update, both messages stand, until the list is read. data-model.md, 'What the newest data allow': it cannot come in rows 6 and 7 of U; 'Messages': it must be true when the message appears and as long as it stands; US3-7: only if public projects still need a yes. For rule-ended a new list ends it, but no host duty asks for one with the refusal; for answered and lost the list helps only with ARCH-014. This is R2-01 for the rows that its list left out. No wrong yes is possible.",
+      "remedy": "Let tocome.ts read what stands or is on its way for this version, and note it in Message.known while the question is open, because closing it drops or ends some of these results; newer details end it. Decide in data-model.md what the message says after rows 1, 4, 5, 6 and 7 of U. Start with failing tests: the table of ends in to-come.test.mjs gets these rows, for one project and for all, and a stop beside the approval."
+    },
+    {
+      "id": "ARCH-013",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "An approved rule can stay at 'The details are being read' although reading them failed. Sequence: 'Give it to public projects'; stored; the modal closes; open the rule from its tile; the host supplies 'reading' 10 and then 'unread' 10. The modal stays in row 9, without 'Read it again', until the person closes it and opens it again.",
+      "evidence": "packages/studio-rules/src/logic/offers.ts commonRow(): isOld is true for every stored yes for public projects, whatever the details are, and comes before the row for details that could not be read. Logic probe on this head; the same on 5c05066, so it is as old as the phase and not from this fix round; receipts 1 and 2 missed it. US1-15, which also applies to approved rules: the modal says that they could not be read and offers to read them again. data-model.md, 'When a settled result stops deciding', says row 9 until details with content are there, and the model follows it: the design does not keep the spec here. It also happens if the host answers the opening with a read that began before the result: its content does not end row 9.",
+      "remedy": "Give 'unread' with a greater number than the result row 10; row 9 stays for everything older. In a disposable copy this one condition gave row 10 with 'Read it again', and of 370 tests only the random comparison with the model failed, on exactly this row. Correct the table in data-model.md and the model first, with a failing test. For the second case, say in intents.md that a read for an opened item begins after the last result of that item."
+    },
+    {
+      "id": "ARCH-014",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "What a message knows can be older than what the list says. (a) Once details were read, they win over the list for as long as the message stands. (b) If a list cannot be read any more, the version of the stored result wins over what the list said last.",
+      "evidence": "packages/studio-rules/src/logic/tocome.ts newestOf(), the order detail, listed, stored, known. (a) Seen in Chromium: a lost approval, settled by details; then the list has the approval for public projects: the message still says that they do not get it yet, and the tile beside it does not. (b) Logic probe: the list says 'ended', then the list is 'unread': the sentence is back, against 'what was read once stays known'; a host that keeps the states of List says 'out-of-date' instead, so this is unlikely. Also, without a list and details, a yes for public projects without proof loses 'You can answer again.' while the message about the approval says that it can be given.",
+      "remedy": "A list has no number, so nobody can tell which is newer: say such a sentence only if the details and the list both allow it, and put what is known before the stored version. Do it together with ARCH-012, which changes the same function."
+    },
+    {
+      "id": "ARCH-015",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Phase 5 has to change tocome.ts, but no task names it. A message about a form is left out there today, so a save that was stored and still needs a yes for public projects would say 'Approved. Your agents get it from now on.'",
+      "evidence": "packages/studio-rules/src/logic/tocome.ts newestOf(): it returns the message as it is for 'form' and 'question', and canCome() knows only 'proposal' and 'rule'; mosaic-parts.ts doneSays() then has no 'can'. tasks.md T057 and T058 list the logic modules without it, and so does the project structure in plan.md. US3-7 and FR-037 hold for saving too.",
+      "remedy": "Add the module to T057, T058 and plan.md, and the message after a save to the red tests of phase 5."
+    }
+  ]
+}
