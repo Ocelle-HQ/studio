@@ -101,8 +101,8 @@ the mission-shell result entries for every existing fixture are byte-equal befor
 
 ### Tests (red commit)
 
-- [ ] T002 [P] [US5] Add `tooling/speckit/test/story-ts-map.test.mjs`, which loads `../bin/story-ts-map.mjs` with a
-  dynamic `import()` inside each test (an absent module is an assertion failure, exit 1, not a module-not-found 2 on
+- [ ] T002 [P] [US5] Add `tooling/speckit/test/story-ts-map.test.mjs`, which loads `tooling/speckit/bin/story-ts-map.mjs`
+  (imported by its path relative to the test file) with a dynamic `import()` inside each test (an absent module is an assertion failure, exit 1, not a module-not-found 2 on
   the red run; the repository's pattern for a module a phase adds): `mapVitest(report, code, unhandled, {pkgDir,
   testRoots, rule: "014"})` and `mapTypecheck("svelte-check", …)` on recorded output copied from the existing
   mission-shell fixtures, asserting the same `{exit, files, outside, unhandled}` and svelte-check entries as today;
