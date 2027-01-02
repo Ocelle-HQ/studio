@@ -1,0 +1,59 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 4,
+  "input_digest": "sha256:7e1dbab3e24e1526572f5d63e28f6d6c618c2c9f95dee76e407d08dc8d1b2397",
+  "head": "53671968a0c5c7f666e3ed2fe38f45f1db75e3b6",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I to III: since receipt 3 (fae63bf3) only tasks.md (7ac7fdd4) and analysis-report.md (53671968) changed; spec, plan, data-model, research, contracts and all of tooling/ and docs/ are byte-identical to 5d16b0ce (git diff --quiet 5d16b0ce HEAD -- tooling/ docs/ exit 0). Ownership is unchanged: selection in story-suites.mjs, flow-to-runner environment in common.sh story_use_selection (L321), the run in story-test.sh. T010, T012, T021 and T022 now keep shared_only and STORY_TEST_SHARED_ONLY apart from 032's browser selection and STORY_TEST_BROWSER_SKIPPED, so no responsibility moves across the selection/runner seam. No crates/, packages/, contracts/ or apps/ source enters scope."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Receipt 3 ARCH-001 is settled: T001 (tasks.md L85-100) records that plan D2's one-mechanism condition is not met on main and why (unit, condition, outcome), T021 keeps STORY_TEST_BROWSER_SKIPPED's regex, line format, packages, reasons and the required mission-ui exit unchanged, T022 passes STORY_TEST_SHARED_ONLY as newline-separated suite names as data-model.md L31 defines it. Checked on HEAD: story-test.sh L155 (header), L270 (skip_re limited to mission-ui|mission-shell and source-only|shared input only), L278-286 (no tool and 2 for a required mission-ui), matching T001's citation; story-suites.mjs L201 output key browser_not_selected does not collide with the new shared_only key. Plan D2 L117-119 makes alignment conditional on the shape on main, so deciding against it at tasks follows the plan; D2's descriptive sentence remains loosely worded (ARCH-002, analysis I8)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Receipt 3 ARCH-003 is settled: T001 now cites merge 5d16b0ce (parents df527f9e and 191b6a26) and the main-merge accept row (approvals.md, HEAD 5d16b0ce), keeps only ancestry and shape checks plus the notes record, and requires its own gate row for any further merge of main. T001 still writes only reviews/phase-1/notes.md under ### Precondition, so the phase 1 red commit stays tests-only; no reviews/phase-1 exists yet. The tasks gate row (approvals.md L18, HEAD cb4a0b24) predates 2fde0689 and 7ac7fdd4 (ARCH-001)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "Receipt 3 ARCH-004 is settled: T046 quotes 'It has five suites (specs 014 and 032)' and 'runs every non-browser suite', which are docs/development-workflow.md L297 and L320 on HEAD, and 'cargo test --workspace' (L303). No workspace member, export or generated artifact change in the tasks since receipt 3. sync-check.mjs exit 0 at HEAD."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Receipt 3 ARCH-002 is settled: T038's runner header and T046's docs both state the frontendDist clear's removal scope (any untracked directory strictly below apps/desktop that frontendDist names once it passes the four refusals, e.g. ../node_modules or a target under src-tauri), the tasks gate G2 answer to receipt 2 ARCH-003. The T038 clear rule itself is unchanged since receipt 2, whose disposable probe covered it. architecture-check.sh execution-status exit 2 on receipt 3 (stale tasks digest), as expected before this receipt; record-gate.sh checks the post-task receipt only when the tasks gate is recorded (receipt 3 evidence), so the existing tasks row does not cover the current tasks.md (ARCH-001)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "node v22.24.0, pnpm 11.18.0. At this head: node --test of tooling/speckit/test story-suites, scope-check, studio-story-workflow, story-test-lists and tdd-check-counted-exit: 323 tests, 323 pass, 0 fail; sync-check.mjs exit 0; architecture-check.sh execution-input applicable true, round 4, reused false, no decisions. Not run: pnpm hygiene, pnpm lint and the full test:scripts (no 034 tooling code exists yet and tooling/ is unchanged since the accepted merge); webkit2gtk-4.1 absent here, so the real legs remain unrun as T041 records. No .github/workflows, CI job or vitest config change in the tasks."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The tasks approve row is bound to cb4a0b24, before 2fde0689 and 7ac7fdd4 changed tasks.md. 7ac7fdd4 implements the gate's G2 and G3 answers but also adds content the operator has not approved: keeping STORY_TEST_SHARED_ONLY and STORY_TEST_BROWSER_SKIPPED as two variables (plan D2's condition judged not met) and the rule that any further merge of main needs its own gate row.",
+      "evidence": "approvals.md L18 (tasks approve, HEAD cb4a0b24); commits 2fde0689 and 7ac7fdd4; analysis-report.md I9; receipt 3 ARCH-005.",
+      "remedy": "With this clean receipt and execution-status exit 0, the orchestrator puts the tasks gate to the operator again on the current tasks.md, naming the two-variable decision and the further-merge rule."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Plan D2 still calls 034's not-run record 032's shared input only skip applied to two more suites, while T001 shows the two differ in unit, condition and outcome; a reader of the plan alone would expect one mechanism. Execution is unaffected because tasks.md and data-model.md agree.",
+      "evidence": "plan.md D2 L117-119; tasks.md T001 L85-100; data-model.md L31; analysis-report.md I8.",
+      "remedy": "At the next plan amendment, reword the D2 sentence to say the record borrows 032's wording, not its mechanism, citing T001."
+    }
+  ]
+}

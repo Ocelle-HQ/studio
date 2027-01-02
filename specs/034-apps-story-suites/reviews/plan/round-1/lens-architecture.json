@@ -1,0 +1,147 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:e35771247706c6fe838201b62f2461b951e1f700b1bb187c6dcf6e636285b095",
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 4,
+      "title": "The desktop typecheck adapter is incompatible with 016's pinned typecheck, so the desktop suite is 2 in every 016 phase",
+      "evidence": [
+        "plan.md D3: the runner 'accepts exactly one invocation of `tsc` or `svelte-check` with its arguments (no `&&`, pipes or other tools)'; 'Any other script shape is 2 with the problem `could not start: unsupported typecheck script`'; it reads `typecheck:full` when the package defines it, else `typecheck`",
+        "research.md R3: \"016's desktop typecheck is `tsc --noEmit` (plan line 59)\"",
+        "016 at ddae5e08, specs/016-desktop-host/contracts/ci.md lines 112-120 and tasks.md T044: `typecheck` and `typecheck:full` run `apps/desktop/scripts/typecheck.mjs`, a wrapper that 'fails on every diagnostic in an `apps/desktop` file and on every diagnostic elsewhere except an unresolved `@spec-kitty/*` module inside `packages/mission-ui`'",
+        "016 contracts/ci.md lines 97-99: phases 3 and 4 run `typecheck`, phase 5 switches to `typecheck:full`; T044 adds both scripts in phase 3, so D3's 'typecheck:full when defined' runs a different check than 016's gate in phases 3 and 4",
+        "exit-mapping.md typecheck row: 'an unresolved-set code; a diagnostic outside `test/**`' is 2, so even a raw `tsc` over 016's tsconfig gives 2 on the mission-ui `@spec-kitty/*` TS2307 diagnostics the wrapper exists to filter"
+      ],
+      "claim": "The design pins the desktop suite to a script shape 016 does not have. With 016's wrapper the suite is 2 ('unsupported typecheck script'); bypassing the wrapper runs tsc over mission-ui's unresolved @spec-kitty/* imports, which D3 maps to 2 (unresolved set, outside the test tree). Either way the desktop suite can never give 0 or 1 for 016 phases 3 to 7, which is the purpose of User Story 1 and 016 T031. The two missions need an agreed typecheck contract, and the exception scope (which diagnostics outside the package are ignored) is a suppression the runner would carry.",
+      "remedies": [
+        "Agree a machine-output contract with 016 and record it at T031: the package's typecheck wrapper offers a machine mode (for example `typecheck.mjs --machine`, printing `tsc --pretty false` lines after its own filter) and the runner runs that mode; D3 and research R3 state it, and the script choice follows 016's per-phase rule (`typecheck` in phases 3-4, `typecheck:full` from 5) rather than 'typecheck:full when defined'",
+        "Keep the runner on raw `tsc --pretty false` over the package tsconfig and add 016's exception as a named, tested suppression in story-ts-map.mjs (unresolved `@spec-kitty/*` inside `packages/mission-ui` only, recorded in the result file), approved by the operator as a suppression scope, with the same per-phase script rule"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 3,
+      "title": "Phase 2 adds suites to SUITES that the runner does not know until phases 3 and 4: this mission's own phase 2 and 3 runs are 2",
+      "evidence": [
+        "plan.md Phasing: phase 2 'Selection' adds D1 (`desktop`, `dashboard-web` in `SUITES`) and D2 selection side; the runner side of D2 and the `STORY_TEST_SHARED_ONLY` wiring are phase 3; the `dashboard-web` runner is phase 4",
+        "tooling/speckit/bin/story-test.sh lines 99-105: `KNOWN=(node contract cargo mission-shell)`; any other id in STORY_TEST_REQUIRED is `unusable` (exit 2). Probe: `STORY_TEST_REQUIRED=cargo,desktop bash tooling/speckit/bin/story-test.sh` printed `unusable: STORY_TEST_REQUIRED names unknown suite 'desktop'`",
+        "story-suites.mjs lines 38 and 127-130: `tooling/speckit/` is a shared input that selects every suite in SUITES; every phase of this mission changes `tooling/speckit/`",
+        ".specify/extensions/story/scripts/common.sh lines 262-280: red.sh and tdd-check.sh run the main checkout's (the phase HEAD's) story-suites.mjs and story-test.sh in every worktree"
+      ],
+      "claim": "From phase 2's first commit that extends SUITES, the HEAD selection requires `desktop` and `dashboard-web` in every run of the phase while the HEAD runner rejects them, so red.sh, the final tests and HEAD are all 2 and tdd-check cannot pass phase 2; `dashboard-web` stays unknown through phase 3. The plan does not describe the intermediate states, and the next phase cannot start from this one without hidden work.",
+      "remedies": [
+        "Re-sequence: in the phase that adds an id to SUITES, also add it to the runner's KNOWN with the FR-019 not-run path (D2 runner side and the STORY_TEST_SHARED_ONLY wiring of D9 move into phase 2, or each suite enters SUITES only in the phase that adds its runner), and state for each phase which suites its own runs select and what they give"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 3,
+      "title": "countBase treats the new not-run and skipped records as unusable, so the counting rules stay 2 when either record is present",
+      "evidence": [
+        "data-model.md Run result file: a not-run suite is `{\"not_run\": \"package absent\"}` with no `exit`; the integration tool may be `{\"skipped\": \"no integration test file\"}` with no `exit`",
+        "tooling/speckit/bin/story-suites.mjs lines 249-258 (countBase): a suite whose exit is not 0, 1 or 2 is refused 'no usable exit in the result file', and so is a tool of a suite that gave 2 whose exit is not 0, 1 or 2",
+        "Probe: `countBase({suites:{cargo:{exit:2},'dashboard-web':{not_run:'package absent'}}}, {suites:{}}, {cargo:{accepted:true}})` gave `{\"exit\":2,\"reasons\":[\"dashboard-web: no usable exit in the result file\"]}`; with `dashboard-web.unit` accepted and `integration: {skipped: ...}` it gave `{\"exit\":2,\"reasons\":[\"dashboard-web integration: no usable exit in the result file\"]}`",
+        "plan.md D10 names `packageRed`, `moduleRed` and `compileRed` changes but not countBase's handling of records without `exit`; spec FR-004 says the skipped integration leg 'is no unusable signal for FR-012'"
+      ],
+      "claim": "The result-file shape changes on the producer side only. On a base where the other package is absent and the phase changes a shared input (016 phase 3 with no dashboard web package, 017 phases while the desktop package is absent, both changing Cargo.lock or pnpm-lock.yaml), the not-run record alone keeps the counted exit at 2, so FR-016, FR-018, FR-011 and FR-012 can never count. The same holds for a dashboard-web base run with the integration leg skipped. This is a consumer of the run result that the plan does not update.",
+      "remedies": [
+        "State in plan D10 and the 014 exit-mapping amendment that countBase skips a suite record with `not_run` and a tool record with `skipped` (neutral: neither accepted nor refused), and that a run whose only suites are not-run records stays 2; pin it with tdd-check-counted-exit fixtures for both records in phase 6 (or earlier, in the phase that introduces the records)"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-004",
+      "severity": 3,
+      "title": "Adding legs.json to scope-check's anchors does not stop the implement role from writing it",
+      "evidence": [
+        "plan.md D6: '`scope-check.sh` adds it to the anchors only the orchestrator's script writes, so the implement role cannot change it'; contracts/legs-record.md Scope: '`*/reviews/phase-*/legs.json` as an anchor no delegated role writes'",
+        "tooling/speckit/bin/scope-check.sh lines 15-16 and 60-62: `anchors` is in the review role's denied list only; the implement role denies `$route_record` (route.json) explicitly, not `$anchors`",
+        "Probe in a disposable repository outside the mission tree, with scope-check.sh changed only by adding `*/reviews/phase-*/legs.json` to `anchors`: a commit adding `specs/099-x/reviews/phase-1/legs.json` gave `{\"role\":\"implement\",\"ok\":true,\"outside\":[]}` (exit 0) and `{\"role\":\"review\",\"ok\":false,...}` (exit 1)"
+      ],
+      "claim": "As designed, the implementer can write or change the record that chooses which legs judge its own phase, the exact hole D6 and constitution IX say it closes. Opting out of a leg fails closed (cargo 2), but narrowing or widening the record and re-running red.sh is not prevented by the scope gate the plan cites.",
+      "remedies": [
+        "Add a `legs_record` glob beside `route_record` in the implement role's denied list (and keep it in `anchors` for review), correct D6 and contracts/legs-record.md to say so, and pin in scope-check.test.mjs that the implement role is refused for `reviews/phase-N/legs.json`"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-005",
+      "severity": 3,
+      "title": "legs.sh is not wired into the extension, the studio-story workflow or the ocelle-run skill",
+      "evidence": [
+        "plan.md Project Structure lists `.specify/extensions/story/scripts/legs.sh (new)` and its source copy only",
+        "route.sh, the analogue D6 names, is registered in tooling/speckit/extensions/story/extension.yml lines 44-46 (`story-route`), run by tooling/speckit/workflows/studio-story/workflow.yml lines 31-35 (step `route`), described in .claude/skills/ocelle-run/SKILL.md lines 47 and 137-140, and pinned by tooling/speckit/test/studio-story-workflow.test.mjs",
+        "tooling/speckit/bin/sync-check.mjs lines 18-19: the extension registry records the sha256 of extension.yml, so registering the command changes the installed registry too"
+      ],
+      "claim": "An engine run of studio-story goes from `route` straight to `implement`, so no step ever writes legs.json; 016 phases 3 to 6 would then always run without legs and their cargo suite would be 2 (D7), or rely on an undocumented manual step. The inventory of files the change touches is incomplete in both directions (new script, its registration, its caller).",
+      "remedies": [
+        "Add to the plan's Project Structure and phase 5: the `story-legs` command in both extension.yml copies and the registry, a `legs` step (with its input) between `route` and `implement` in both studio-story workflow.yml copies, the ocelle-run SKILL step after route.sh, docs/development-workflow.md's phase sequence, and studio-story-workflow.test.mjs coverage"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-006",
+      "severity": 3,
+      "title": "The build:minimal command form fails on the repository's pnpm 11.18.0",
+      "evidence": [
+        "plan.md D7: '`pnpm --offline --filter ./apps/desktop run build:minimal` (failure: 2 with its tail)'",
+        "package.json line 5: `packageManager` pnpm@11.18.0",
+        "Probe in a scratch workspace with pnpm 11.18.0 and a package defining `build:minimal`: `pnpm --offline --filter ./apps/desktop run build:minimal` gave `ERROR Unknown option: 'offline'`, exit 1; `pnpm --filter ./apps/desktop run build:minimal` ran the script but first printed 'Scope: all 2 workspace projects / Already up to date' (pnpm 11 verifies dependencies before `run`); `--config.offline=true` ran it",
+        "tooling/speckit/bin/story-setup.sh line 61 already runs pnpm `run` with `--config.verify-deps-before-run=false`"
+      ],
+      "claim": "As written, the studio-desktop and e2e-faults legs are 2 on every machine ('build:minimal failed'), with webkit2gtk present or not, so 016 phases 3 to 6 get no Rust evidence; dropping `--offline` lets pnpm's pre-run dependency check reach for an install inside a story worktree.",
+      "remedies": [
+        "Pin the form verified on pnpm 11.18.0 in D7 and research R7 (for example `pnpm --config.verify-deps-before-run=false --config.offline=true --filter ./apps/desktop run build:minimal`, run with the main checkout's resolved pnpm as story-setup.sh does), record the probe, and add a runner test whose stub pnpm rejects unknown options"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-007",
+      "severity": 3,
+      "title": "The studio-desktop leg omits what 016's gate runs before cargo test: the studio-stub build and a display",
+      "evidence": [
+        "plan.md D7 studio-desktop leg: webkit2gtk check, build:minimal, bundle check, then the cargo pair for `-p studio-desktop`; no studio-stub build and no xvfb-run",
+        "016 at ddae5e08, contracts/ci.md lines 86-87: `cargo build -p studio-stub --frozen && xvfb-run -a cargo test -p studio-desktop --frozen`; research.md lines 200-201: `src-tauri/tests/session.rs` runs 'over the real core and the stub'",
+        "tooling/speckit/bin/story-test.sh line 523: CARGO_TARGET_DIR is shared with the main checkout, so a stub binary there may come from another worktree or be absent",
+        "spec.md FR-009 lists xvfb-run only for the e2e-faults leg; plan D4 builds both binaries first for the dashboard integration leg (FR-004) but has no equivalent for this leg"
+      ],
+      "claim": "A missing or stale stub binary, or a test that needs a display, surfaces as a failing test binary, which the cargo mapping reads as 1 (assertion red) rather than 2. That would turn an unusable run into red evidence for 016 phases 3 to 6, against constitution VIII, and the leg would run a different command from the gate 016 measures.",
+      "remedies": [
+        "Plan: the leg builds `studio-stub` with the cargo suite's locked, offline, shared-target settings before the cargo pair (a build failure is 2), and research records from 016 whether its non-e2e-faults tests need a display, confirmed at T031; if they do not, the leg stays without xvfb-run",
+        "Spec amendment through the operator: the studio-desktop leg also requires `xvfb-run` (2 when absent) and runs its tests under it, matching 016's gate, together with the stub build"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-008",
+      "severity": 2,
+      "title": "apps/dashboard/web is not a pnpm workspace package under the current pnpm-workspace.yaml",
+      "evidence": [
+        "plan.md D9: '`story-setup.sh` is unchanged: the apps' packages install with the workspace'",
+        "pnpm-workspace.yaml: `packages: [packages/*, apps/*, vendor/ocelle/*]`; `apps/*` matches one level only",
+        "Probe in a scratch workspace with `apps/*`, `apps/desktop/package.json` and `apps/dashboard/web/package.json`: `pnpm ls -r --depth -1 --json` listed the root and `apps/desktop` only",
+        "017 at 9ce6ee97, plan.md lines 245-252 and tasks.md (package task): `apps/dashboard/web/package.json` with `workspace:*` dependencies and `pnpm install --lockfile-only`; no change to pnpm-workspace.yaml is listed (016 tasks.md line 325 notes `apps/*` covers `apps/desktop`)"
+      ],
+      "claim": "The dashboard-web suite depends on its package being installed by story-setup.sh; with the workspace as it is, it would not be, and its tools would resolve to the root's binaries without the package's dependencies, giving resolution-error 2s that look like test failures of the phase. The plan states a premise about the workspace inventory that holds for desktop only, and the FR-018 mapping does not list the prerequisite for 017.",
+      "remedies": [
+        "Record in research R11 that 017 must add `apps/dashboard/web` to pnpm-workspace.yaml (sent to the hosts lane, checked at T001), correct D9, and make the dashboard-web suite fail closed with the problem `could not start: not a pnpm workspace package` when its manifest is present but not a workspace member, pinned by a fixture"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-009",
+      "severity": 2,
+      "title": "A root manifest or lockfile change to studio-desktop's dependencies is silent while the crate is leg-only",
+      "evidence": [
+        "plan.md D7 Never silent: `leg_inputs['studio-desktop']` lists changed paths under `apps/desktop/src-tauri/**` and `apps/desktop/ipc-fixtures/**` only",
+        "spec.md FR-008: the cargo suite is 2 when the range changes 'any input of a workspace member outside the scope (... its `Cargo.toml` ... or a file outside its directory that its tests read)'; 'The inputs outside a member's directory are named here: in this mission `apps/desktop/ipc-fixtures/**`'",
+        "story-suites.mjs lines 27-37: root `Cargo.toml` and `Cargo.lock` are shared inputs; with `--exclude studio-desktop` (D5) a `tauri` bump in `[workspace.dependencies]` or Cargo.lock builds and tests every member except the one that uses it"
+      ],
+      "claim": "A phase that only bumps `tauri` (root Cargo.toml or Cargo.lock) without an opt-in gets cargo 0 although the one crate the change affects was neither built nor tested. The spec scoped the named outside inputs to ipc-fixtures, so closing the gap changes FR-008; leaving it open should at least be stated, since 014 hands regressions of dependents to CI (014 PLAN-FRESH-1-004 b) but here the dependency change is the phase's own change.",
+      "remedies": [
+        "Operator decision to amend FR-008: when the crate is leg-only, changed root `Cargo.toml` and `Cargo.lock` are inputs of `studio-desktop` (in `leg_inputs`), so without the leg the cargo suite is 2",
+        "Keep FR-008 as is and state the gap in plan D7, the runner header and docs/development-workflow.md as CI's regression scope (016's active desktop gate), with the operator recording that choice"
+      ]
+    }
+  ]
+}

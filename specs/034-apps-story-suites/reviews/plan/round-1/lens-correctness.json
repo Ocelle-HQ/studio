@@ -1,0 +1,155 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:e35771247706c6fe838201b62f2461b951e1f700b1bb187c6dcf6e636285b095",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 4,
+      "title": "D3 refuses 016's real desktop typecheck script, so the desktop suite is 2 in every 016 phase",
+      "evidence": [
+        "plan.md:124-128 (D3): \"accepts exactly one invocation of `tsc` or `svelte-check` with its arguments (no `&&`, pipes or other tools) ... Any other script shape is 2 with the problem `could not start: unsupported typecheck script`\"",
+        "016 pin ddae5e08 specs/016-desktop-host/tasks.md T044: \"Add `apps/desktop/scripts/typecheck.mjs` per contracts/ci.md: `tsc --noEmit` over `src`, `test` and `e2e` except `src/main.ts` (`typecheck`), and including it (`typecheck:full`); fail on every diagnostic in an `apps/desktop` file and on every diagnostic elsewhere except an unresolved `@spec-kitty/*` module inside `packages/mission-ui`\"",
+        "016 pin ddae5e08 specs/016-desktop-host/contracts/ci.md (typecheck bullet): \"the script (`apps/desktop/scripts/typecheck.mjs`) therefore fails on every diagnostic in an `apps/desktop` file and on every diagnostic elsewhere except an unresolved `@spec-kitty/*` module inside `packages/mission-ui`\"",
+        "research.md:28-30 (R3): \"016's desktop typecheck is `tsc --noEmit` (plan line 59)\" reads 016's plan prose, not the script T044 defines"
+      ],
+      "claim": "016's `typecheck` and `typecheck:full` scripts run a Node wrapper (`scripts/typecheck.mjs`), not a single `tsc` invocation, so D3's shape check makes the desktop typecheck 2 (`unsupported typecheck script`) in every run of 016 phases 3 to 6, red commits included. FR-002 then cannot give 1 for an assertion-red phase and 016 T031 fails. Running `tsc` directly over the package's tsconfig would not help either. The wrapper exists because type-only imports reach `mission-ui`, whose files import `@spec-kitty/*`, which does not resolve. Those TS2307 diagnostics sit outside `apps/desktop/test/**` and are in the unresolved set, so D3's mapping would make every desktop run 2.",
+      "remedies": [
+        "Make D3 state how the desktop typecheck is invoked for 016's package: either the runner calls `tsc --noEmit --pretty false -p <the tsconfig typecheck.mjs uses>` and applies the same `@spec-kitty/*`-inside-`packages/mission-ui` exclusion as a recorded, tested rule (with FR-002's 'diagnostic outside the test tree' amended for it), or 016 changes T044 so the script is a single `tsc` invocation and the exclusion moves elsewhere. Record the choice in research R3 and the FR-018 mapping, and pin it on a fixture package whose script is `node scripts/typecheck.mjs`.",
+        "Ask the hosts lane to change 016 T044 so `typecheck` is a single `tsc` invocation whose tsconfig resolves `@spec-kitty/*` (or excludes `mission-ui` element files), and record that dependency in D13 and research R11 as a precondition of 016 T031."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "D3 picks `typecheck:full` whenever it is defined, but 016 defines it from phase 3 and uses it only from phase 5",
+      "evidence": [
+        "plan.md:124-125 (D3): \"the runner reads `typecheck:full` when the package defines it, else `typecheck` (016 switches to `typecheck:full` in phase 5)\"",
+        "016 pin ddae5e08 specs/016-desktop-host/tasks.md T035 (phase 3): \"`apps/desktop/package.json`, private, with the scripts `build`, `build:minimal`, `typecheck`, `typecheck:full`, `test`\"",
+        "016 pin ddae5e08 specs/016-desktop-host/plan.md:60: \"`typecheck` in phases 3 and 4, `typecheck:full`, which adds `src/main.ts`, from phase 5\""
+      ],
+      "claim": "In 016 the package defines `typecheck:full` from phase 3, but `src/main.ts`, the file it adds, arrives only in phase 5. Under D3's rule the runner runs `typecheck:full` in phases 3 and 4, against 016's design. A typecheck that names a missing `src/main.ts` gives an unresolved-set or tool-level 2 (for example TS6053 'File not found') in every run of those phases. The plan's own note (\"016 switches ... in phase 5\") says the switch is a phase decision, but the rule keys on the script existing.",
+      "remedies": [
+        "Choose the script by a fact that changes in phase 5. One option: prefer `typecheck:full` only when the files it adds exist, read from the phase HEAD like the leg-only fact. Another: always run `typecheck` and let 016 rename its scripts at phase 5. State the rule in D3 and pin it on a fixture package that defines both scripts.",
+        "Agree with the hosts lane that 016 adds `typecheck:full` to the package only in phase 5, and record that as a precondition in D13 and research R11."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 3,
+      "title": "The closed problem-string list is applied to every problems[] entry, but svelte-check's existing entries use other strings that FR-013 says do not change",
+      "evidence": [
+        "plan.md:120-122 (D3): \"`problems[]` (#152, FR-013): one string per tool-level cause, beginning with `no tests ran`, `no report`, `could not start`, `tool exit <code>` or `report could not be parsed`; only those. svelte-check's existing entries are produced by the same code and do not change\"",
+        "data-model.md \"Problem entry\": \"A string beginning with one of `no tests ran`, `no report`, `could not start`, `tool exit <code>`, `report could not be parsed`\"; contracts/exit-mapping.md:16: \"Problem strings (only these, FR-013)\"",
+        "tooling/speckit/bin/story-test.sh:617-620: svelte-check pushes 'no COMPLETED line in its output', '<n> diagnostic lines could not be parsed', 'COMPLETED counts <n> diagnostics, <m> parsed', 'tool exit 1 with no diagnostic'",
+        "spec.md FR-013 (line 471): \"svelte-check's entries do not change\"; US5-4 (lines 300-301): \"its `problems` entries are the same strings as before the mission\""
+      ],
+      "claim": "Four of svelte-check's current problem strings begin with none of the five fixed prefixes. The data model's Problem entry and the exit-mapping contract say \"only these\" with no exception for svelte-check, and D3 says one shared code path produces them. A test written to the contract either fails on svelte-check's existing strings or forces them to change, which breaks FR-013 and US5-4. A dashboard-web typecheck run by svelte-check would show the same conflict.",
+      "remedies": [
+        "Limit the closed list in data-model.md \"Problem entry\", contracts/exit-mapping.md and D3 to vitest tools (as FR-013 does). State that typecheck tools (svelte-check today, and `tsc`) keep their own problem strings, listing svelte-check's four current strings and the `tsc` strings the plan adds (`could not start: unsupported typecheck script`)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 3,
+      "title": "The exit-mapping contract makes a vitest tool exit other than 0/1 a 2 only when no test failed, contradicting FR-002 and US5-2",
+      "evidence": [
+        "contracts/exit-mapping.md:10 (vitest tools, column 2): \"tool exit not 0/1 with no failed test\"",
+        "spec.md FR-002 (lines 360-362): 2 for \"... a tool exit code other than 0 or 1 ...\" with no condition on failed tests; FR-013 (lines 467-468): \"it exited with a code other than 0 or 1 (`tool exit <code>`...)\"",
+        "spec.md US5-2 (lines 294-296): \"given instead it exits with code 3, a string beginning with `tool exit 3`\" (and exit 2)"
+      ],
+      "claim": "Under the contract, a vitest run that records a failed test and then exits 3, or is killed (for example 134 or 137 after a worker crash), maps to 1. FR-002 makes it 2. The plan also records a `tool exit <code>` problem entry for that run while its exit is 1, so the result file says the tool failed and the exit counts it as assertion-red. That reports red evidence from a run that did not finish. 014's rule for `logic` (non-zero exit with `numFailedTests` 0) is narrower than FR-002, and the plan does not say which rule the new suites follow or whether `logic` changes (FR-013: exits do not change).",
+      "remedies": [
+        "Make the contract row for `desktop.vitest` and `dashboard-web.unit`/`.integration` read \"tool exit not 0/1\" (any), as FR-002 says, and keep 014's narrower rule for mission-shell `logic` only, stated as such. The `tool exit <code>` problem entry then always comes with exit 2.",
+        "If the narrower 014 rule is meant for every vitest tool, raise it as a spec change: FR-002 and US5-2 would need amending through the operator."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 3,
+      "title": "Adding legs.json to scope-check's anchors does not stop the implement role from writing it",
+      "evidence": [
+        "plan.md:170-171 (D6): \"`scope-check.sh` adds it to the anchors only the orchestrator's script writes, so the implement role cannot change it\"; contracts/legs-record.md:25: \"`scope-check.sh` treats `*/reviews/phase-*/legs.json` as an anchor no delegated role writes\"",
+        "tooling/speckit/bin/scope-check.sh:15: `anchors=\"... */reviews/phase-*/route.json\"` is used only in the `review` role's denied list (line 49); the implement role's denied list (line 59) names `$route_record` separately and does not include `$anchors` (the implementer writes base/scaffold/red anchors itself)",
+        "plan.md:70 (Constitution IX): \"the opt-in record is written by the orchestrator's script, not the implementer (D6), and scope-check enforces it\""
+      ],
+      "claim": "In scope-check.sh, `anchors` is the set that only the review role may not write. The implement role is kept off `route.json` by its own `route_record` entry, not by `anchors`. Implementing D6 as written leaves `legs.json` writable by the implementer. The implementer could then narrow the legs that judge its own phase, which the Constitution IX row says is prevented.",
+      "remedies": [
+        "Change D6 and contracts/legs-record.md: add `*/reviews/phase-*/legs.json` to the implement role's denied list (beside `$route_record`), and to `anchors` for review. Plan a scope-check test in which an implement step that writes `legs.json` is rejected."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 3,
+      "title": "legs.sh is never wired into the orchestrator's procedure or the studio-story workflow, so no phase can opt in",
+      "evidence": [
+        "plan.md:169-170 (D6): \"Written by `.specify/extensions/story/scripts/legs.sh N <leg>...` (orchestrator, after `route.sh`, before the red commit)\"; contracts/legs-record.md:13",
+        "plan.md:283-299 (Source Code): lists `scripts/{common.sh, red.sh, tdd-check.sh, legs.sh (new)}` but not `.claude/skills/ocelle-run/SKILL.md`, `tooling/speckit/extensions/story/extension.yml` or `tooling/speckit/workflows/studio-story/workflow.yml`",
+        ".claude/skills/ocelle-run/SKILL.md:137-140: the per-phase procedure runs `base.sh` then `route.sh` and delegates; there is no step for any other record",
+        "tooling/speckit/extensions/story/extension.yml:44-46 registers `story-route` (`scripts/route.sh`); tooling/speckit/test/studio-story-workflow.test.mjs:41 pins \"a route step runs route.sh after base and before implement\""
+      ],
+      "claim": "FR-010 requires a record committed in the phase. The plan has the orchestrator write it, but changes neither the orchestrator's procedure (ocelle-run), the extension's command registry, nor the studio-story workflow, which has its own route step. It also does not say where the orchestrator learns which legs a phase needs (for example from tasks.md). As planned, `legs.sh` exists but nothing runs it, so 016 phases 3 to 6 get no `legs.json`, and their cargo suite is 2 on every changed `src-tauri` input (D7).",
+      "remedies": [
+        "Add to the plan's structure and phasing: a `story-legs` entry in extension.yml; a `legs.sh` step in ocelle-run's per-phase procedure (after `route.sh`, before delegating) and in the studio-story workflow (after the route step), with a test like studio-story-workflow.test.mjs's route-step test. State the source of the legs list, for example a line in the phase's tasks.md that legs.sh reads, or the operator's per-phase input."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "D7 does not define the opted-in leg when the crate is leg-only neither at the phase HEAD nor in the worktree, which the spec's edge case requires",
+      "evidence": [
+        "plan.md:184-190 (D7): prerequisites run \"when the crate is leg-only in this worktree's own tree\"; the skip runs \"When it is leg-only at the phase HEAD but not in this tree\"; no branch for neither",
+        "spec.md edge case (lines 325-327): \"A phase that opts in to the `studio-desktop` leg while the crate is not leg-only at its HEAD still runs the leg (FR-010), which is 2 when `build:minimal` cannot run (FR-009)\"",
+        "plan.md:199-202 (D7, SPEC-3-02): the `e2e-faults` leg is required for a feature-only file \"leg-only or not\", so this case is reachable"
+      ],
+      "claim": "Consider a phase opted in to `studio-desktop` or `e2e-faults` whose HEAD and worktree are both not leg-only. D7 does not say whether the leg runs `build:minimal` and the webkit2gtk check (the spec says it does, and is 2 when they cannot run), skips them, or runs cargo alone. SPEC-3-02 makes `e2e-faults` mandatory before leg-only for feature-only files, so the case is reachable, and the implementer has to guess. One wrong guess turns a spec-required 2 into a 0.",
+      "remedies": [
+        "Add the neither case to D7 and the exit-mapping contract: the leg runs its full prerequisites (webkit2gtk, `build:minimal`, bundle, and `xvfb-run` for `e2e-faults`) and is 2 when any is missing. Pin it on a fixture."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 2,
+      "title": "D7 requires the studio-desktop leg for studio-desktop inputs even when the e2e-faults leg built and tested the crate, which is stricter than FR-008",
+      "evidence": [
+        "plan.md:198-200 (D7): \"The cargo suite is 2 with `cargo: <path>: input of studio-desktop; the studio-desktop leg did not run` when the crate is leg-only and the leg did not run and the list is non-empty\"",
+        "spec.md FR-008 (lines 418-421): 2 when the range changes an input of a member outside the scope \"and no leg that ran in this run built and tested that member\"",
+        "plan.md:192-193 (D7): the `e2e-faults` leg runs `xvfb-run -a cargo test -p studio-desktop --features e2e-faults`, which builds and tests every test target of the crate"
+      ],
+      "claim": "A phase opted in to `e2e-faults` alone, with a leg-only crate, runs `cargo test -p studio-desktop --features e2e-faults`. That builds and tests the member, so under FR-008 its `src-tauri` changes are covered. D7 still makes the cargo suite 2 because the `studio-desktop` leg did not run. Either the plan implements a rule the spec does not state, or the spec's \"no leg that ran\" is meant and D7 is wrong; the tests will pin one or the other.",
+      "remedies": [
+        "Make D7 read \"... when the crate is leg-only and neither the `studio-desktop` nor the `e2e-faults` leg ran\", as FR-008 says, and pin the e2e-faults-only case on a fixture.",
+        "If both legs are intended, have the operator amend FR-008 to require the `studio-desktop` leg specifically, and make `legs.sh` refuse `e2e-faults` without `studio-desktop`."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 2,
+      "title": "The spec's log for an opt-in that no changed path needs has no counterpart in the plan or the fixed log lines",
+      "evidence": [
+        "spec.md edge case (lines 341-342): an opt-in \"that is present for a phase that changes no desktop path, is reported: ... the second runs the leg and logs that no changed path required it\"",
+        "contracts/exit-mapping.md:18-23 \"Log lines (fixed text, pinned by tests)\" lists no such line; grep of plan.md, research.md, data-model.md and contracts/ for 'required it' or 'no changed path' finds nothing"
+      ],
+      "claim": "The plan meets the first half of the edge case (an unknown leg is 2, D6) but not the second. No design element computes 'no changed path required this leg', which would be an empty `leg_inputs` for `studio-desktop` together with no other changed desktop path, and no fixed log line exists for it. The tests derived from the contract therefore cannot pin it, and the requirement can silently go unimplemented.",
+      "remedies": [
+        "Add to D7 and the exit-mapping contract's fixed log lines: `<leg>: opted in, but no changed path required it`, logged when the leg is in `STORY_TEST_LEGS` and its `leg_inputs` list (and, for `studio-desktop`, the desktop paths) is empty; the leg still runs and its result counts."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-010",
+      "severity": 1,
+      "title": "Plan D6's legs.json example is not sorted, but the contract refuses an unsorted record",
+      "evidence": [
+        "plan.md:168 (D6): \"`reviews/phase-N/legs.json` = `{\\\"legs\\\": [\\\"studio-desktop\\\", \\\"e2e-faults\\\"]}` (a subset, sorted; contracts/legs-record.md)\"",
+        "contracts/legs-record.md:6-10: example `{\"legs\": [\"e2e-faults\", \"studio-desktop\"]}`; \"`legs`: a sorted, duplicate-free subset ... Any other key or value: the record is invalid; `legs.sh`, `red.sh` and `tdd-check.sh` refuse it\""
+      ],
+      "claim": "The plan's example record is exactly a record the contract calls invalid. An implementer or test author who copies D6's example gets a refusal (exit 2 or `unavailable`) from `red.sh` and `tdd-check`.",
+      "remedies": [
+        "Change plan.md D6's example to `{\"legs\": [\"e2e-faults\", \"studio-desktop\"]}`."
+      ]
+    }
+  ]
+}

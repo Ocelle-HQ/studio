@@ -1,0 +1,67 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 5,
+  "input_digest": "sha256:c159e1eedbd3009970e5657ea0bd653370e46e2c8a248eaf2bb52d43beeaac24",
+  "head": "9d18999c8e78be89370d4e64b0d5641bf84c4d59",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I to III: since receipt 4 (head 53671968) only receipt 4 itself (3f0faf4f), the tasks approve row (bb9de5a2, approvals.md, HEAD 3f0faf4f), T002 in tasks.md (98c8b69c, L104-105) and analysis-report.md (9d18999c) changed; git diff --quiet 53671968 HEAD -- tooling/ docs/ contracts/ crates/ packages/ apps/ .specify exit 0. T002 still adds only tooling/speckit/test/story-ts-map.test.mjs and loads the module T005 creates (tooling/speckit/bin/story-ts-map.mjs); ownership of the TypeScript mapping is unchanged. No screen, shell, host or core source enters scope."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "not-applicable",
+      "evidence": "The only tasks change is how T002 names the module path; no contract, Rust struct, generated type, event, CLI verb, runner variable or problem string changes. Receipt 4's compatibility evidence (STORY_TEST_SHARED_ONLY kept apart from STORY_TEST_BROWSER_SKIPPED) now stands on the operator's re-approval (approvals.md row 2027-01-02T12:56:17Z, HEAD 3f0faf4f)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Receipt 4 ARCH-001 is settled by the tasks approve row at HEAD 3f0faf4f naming both 7ac7fdd4 decisions. 98c8b69c fixes a real blocker for phase 1: lib/phase-paths.mjs normalisePath (L53-57) refuses a token with a '..' segment, and both route-implementer.mjs (L207) and review-plan.mjs phasePathSet (L242) read phase paths through it. Probe: phasePaths on the 53671968 tasks.md for phase 1 throws 'phase path \"../bin/story-ts-map.mjs\" has a \"..\" segment'; on HEAD it returns seven paths, and route-implementer.mjs 1 (no --record) exits 0 with profile implementer-ivan, rule unmatched. Phases 2 to 6 also route (exit 0). The red commit stays tests-only: T004 still limits it to tooling/speckit/test/ files, and story-ts-map.mjs was already a phase 1 path through T005, so the phase's path set gains nothing new."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, package export or generated artifact change since receipt 4. T002 still adds its test through T005 to test:scripts under the story-test-lists guard. The repository's pattern for a module a phase adds exists: tooling/speckit/test/phase-paths.test.mjs L12-13 builds the URL from the repository root derived from import.meta.url and L18-22 turns an absent module into an assertion failure. sync-check.mjs exit 0 at HEAD."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "The '..' refusal is enforced in lib/phase-paths.mjs, not by prose: checked by reading normalisePath and by the probe in sequencing. architecture-check.sh execution-status exit 2 on receipt 4 (stale tasks digest) before this receipt, as expected. Unchanged enforcement since receipt 4: T038 clear rule and its G2 scope text (receipt 2 probe)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "node v22.24.0. At this head: node --test of tooling/speckit/test phase-paths, route-implementer, story-suites and story-test-lists: 306 tests, 306 pass, 0 fail; sync-check.mjs exit 0; architecture-check.sh execution-input applicable true, round 5, reused false, no decisions. Not run: pnpm hygiene, pnpm lint and the full test:scripts (tooling/ unchanged since receipt 4); webkit2gtk-4.1 absent here, so the real legs remain unrun as T041 records. No CI or workflow change."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The latest tasks approve row is bound to HEAD 3f0faf4f, before 98c8b69c changed T002. The edit names the module by repository path so the phase path reader accepts phase 1; it changes no behaviour, test case or requirement mapping.",
+      "evidence": "approvals.md row 2027-01-02T12:56:17Z (HEAD 3f0faf4f); commit 98c8b69c (tasks.md L104-105); analysis-report.md I10.",
+      "remedy": "The orchestrator tells the operator about the path-only T002 edit; whether it needs a new tasks gate row is the operator's call, not a blocker for this receipt."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipt 4 ARCH-002: plan D2 still calls the not-run record 032's skip applied to two more suites, while T001 shows the two differ in unit, condition and outcome.",
+      "evidence": "plan.md D2 L117-119 unchanged; tasks.md T001 L85-100; analysis-report.md I8.",
+      "remedy": "At the next plan amendment, reword the D2 sentence to say the record borrows 032's wording, not its mechanism, citing T001."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Task prose tokens are read as phase paths: T001's `origin/main` enters phase 1's path set, and T009's example `apps/desktop/src-tauri/src/x.rs` matches rust-randy's pattern, so phase 2 routes with rule mixed (default implementer-ivan) and may pull a Rust stack lens into its review although the phase touches only tooling. Routing still lands on the right implementer.",
+      "evidence": "route-implementer.mjs 1 and 2 output at HEAD; tasks.md L85 and L153; governance/routing.json; review-plan.mjs phasePathSet L242.",
+      "remedy": "None needed before implementation; if the extra lens is unwanted, the planner can write example paths in T009 so they are not backticked repository paths, at a later tasks edit."
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 2,
+  "input_digest": "sha256:7ecc33f22bca0fa8eb39ef39324882ee914d7135ac134d73089f7e88fbb430f2",
+  "head": "920819f19d5af008b98530a6b89ce1f3b0f23ae4",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I to III: since receipt 1 (4c0921fd) only tasks.md and analysis-report.md changed (git diff 4c0921fd 920819f1 --stat); no crates/, packages/, contracts/ or apps/ source enters scope. Receipt 1 ARCH-001 is resolved: T038 now fixes the frontendDist clear (lexical resolve against apps/desktop/src-tauri, strictly below apps/desktop and not apps/desktop itself, lstat of every existing component from the worktree root down refusing any symbolic link, realpath of the deepest existing component equal to the root's realpath plus its relative path, git ls-files in the judged worktree empty, rm -rf only of the checked relative path from the root), all before pnpm runs; T035 pins outside, symlinked component, frontendDist itself a link, apps/desktop itself, a tracked ../src, and a green case run plain and under a symlinked parent. 016 at origin/claude/w2-design-hosts-016 sets frontendDist ../dist (its tasks.md L366, L394), the green case. A residual ignored-content case is ARCH-003."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "finding": "ARCH-001",
+      "evidence": "The four new refusal strings (could not start: frontendDist refused: <cause>) fit data-model.md's closed form could not start: <detail> and map to build_minimal failed with later keys skipped, matching the existing prerequisites value set (T035, T038); exit 2 is unchanged. The feature's own design does not carry them: contracts/exit-mapping.md L17 and plan D7 and Constitution Check row VII (plan.md L78) still say only outside apps/desktop, and the last plan approve row is bound to b936d230 (approvals.md); see ARCH-001 (analysis I4). Receipt 1 ARCH-003 is resolved in the tasks: T049 lists each cross-lane item for 016 T031 and 017 T001 and records its state on the other lane's latest commit."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "finding": "ARCH-002",
+      "evidence": "Phase order unchanged from receipt 1. T001 still guards the start: origin/main 9013b30b (fetched) is an ancestor of HEAD and tooling/speckit/bin/story-suites.mjs:24 SUITES lacks mission-ui on both, so 032 has not landed and T001 stops until it does. The fixture gate fit lands with each fixture's own phase (T014 and T022 phase 3, T023 and T030 phase 4, T031 and T041 phase 5), so no phase depends on a later one. The merge-in direction is still prose only (ARCH-002, analysis U2)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, export or generated artifact change since receipt 1. Fixture manifests stay outside pnpm-workspace.yaml (packages/*, apps/*, vendor/ocelle/*) and the root Cargo.toml members; scripts/hygiene/rules.mjs checkTypecheckScripts applies only to workspace packages, so the stand-ins need no typecheck script. sync-check.mjs exit 0 at 920819f1."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "finding": "ARCH-003",
+      "evidence": "Receipt 1 ARCH-002 is resolved: T014, T023 and T031 now state the gate fit, checked against the rules themselves: scripts/hygiene/licence.mjs (license.workspace resolves against the root [workspace.package], hence T031's direct Apache-2.0), rules.mjs CHANGED_ONLY L857-861 (--changed, git diff, lint-staged, the same three T014 and T031 name), scripts/check-hygiene.mjs symlinkFindings L77-87 (mode 120000, hence links made at test time), eslint.config.mjs L110 untyped lint for **/*.ts outside packages/*/src; T022, T030 and T041 run pnpm hygiene and pnpm lint. Probe of the T038 clear as specified, a node re-implementation in a disposable git repo under <tmp>: ../../dist outside 2, ../lnk and ../lnk/x symlink 2, .. refused 2, ../src tracked 2, ../dist accepted, ../dist with the worktree under a symlinked parent accepted; the rule is sound for those cases. It accepts an untracked ignored directory such as ../node_modules or target (ARCH-003)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "node v22.24.0, pnpm 11.18.0. At 920819f1: node --test of story-suites, scope-check, studio-story-workflow, story-test-lists and tdd-check-counted-exit 194 pass, 0 fail; sync-check.mjs exit 0; architecture-check.sh required applicable true; execution-status exit 2 on receipt 1 (stale tasks digest), as expected before this receipt. Not run: pnpm hygiene, pnpm lint and the full test:scripts (no tooling code changed since receipt 1; the fixtures they will check do not exist yet); webkit2gtk-4.1 absent here, so the real legs remain unrun as T041 records. No .github/workflows, CI job or vitest config change in the tasks."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The frontendDist safety rule (four refusal causes and their strings) is defined only in tasks.md T035 and T038; plan D7, plan row VII and the studio-desktop leg row of contracts/exit-mapping.md still name only a path outside apps/desktop, and no plan approval covers the stricter rule. Exit 2 and the string form agree with data-model.md, so nothing conflicts at run time, but a reader of the contract (016 T031 quotes the runner's wording) does not see the new causes.",
+      "evidence": "contracts/exit-mapping.md L17; plan.md L78 and D7; tasks.md T035, T038 (7abb8e27, ec79abe8, e6bc4120); approvals.md last plan row bound to b936d230; analysis-report.md I4.",
+      "remedy": "Planner Pim amends plan D7, row VII and the exit-mapping leg row to state the four causes and strings as T038 does, followed by an operator plan approval; or the orchestrator names the 7abb8e27 design change in the tasks-gate note so the operator approves it there."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipt 1 ARCH-004: the operator's direction to merge origin/main for 032 before T001 exists only as spec prose relayed by the orchestrator, with no gate row.",
+      "evidence": "spec.md L63-66; tasks.md T001; approvals.md has no merge-in row; analysis-report.md U2.",
+      "remedy": "The orchestrator records the merge-in decision with record-gate.sh before T001, or names the row T001 relies on in the tasks-gate note."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The clear accepts any untracked directory strictly below apps/desktop, including ignored content that is not build output, such as ../node_modules or a target under src-tauri. A judged tree naming one makes the leg delete it in the worktree, or in the checkout of a hand run, before pnpm runs. The damage stays inside the worktree and is recoverable by reinstall or rebuild, so this is not blocking.",
+      "evidence": "T038 refusal list (outside, symlinked component, apps/desktop itself, tracked files); disposable probe of the specified rule accepts an untracked directory; plan D7 removes the directory before build:minimal.",
+      "remedy": "In T035 and T038 also refuse a path with a node_modules component or a path at or below apps/desktop/src-tauri (cause strings in the same closed form), and pin both as 2 with the directory still present; or record in the T046 docs that the clear removes whatever untracked directory frontendDist names."
+    }
+  ]
+}

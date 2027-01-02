@@ -1,0 +1,56 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:e35771247706c6fe838201b62f2461b951e1f700b1bb187c6dcf6e636285b095",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 2,
+      "title": "The integration leg's `cargo build -p studio-dashboard -p studio-stub` resolves features differently from the cargo suite and rebuilds the shared dependency stack in the shared target dir",
+      "evidence": [
+        "plan.md:144-145 (D4 Integration leg): \"Otherwise `cargo build --locked --offline -p studio-dashboard -p studio-stub --message-format=json` with the cargo suite's `CARGO_TARGET_DIR`\"; spec.md FR-004 and the edge case \"built with the same offline, locked, shared-target settings as the cargo suite so a worktree does not build cold\"",
+        "Cargo.toml:2 `resolver = \"2\"`; crates/studio-core/Cargo.toml:12 adds tokio features `process`, `io-util`, `sync` and :9 hyper `client`, which `-p studio-dashboard -p studio-stub` leaves out of the unified feature set while `cargo test --workspace` (tooling/speckit/bin/story-test.sh:525) includes them",
+        "Probe on this branch (4 cores, empty scratch CARGO_TARGET_DIR, crates fetched): `cargo test --workspace --locked --offline --no-run --message-format=json` 47 s, rc 0; then `cargo build --locked --offline -p studio-dashboard -p studio-stub --message-format=json` 13 s, rc 0, 14 units recompiled (not fresh): studio-dashboard:bin, build-script, indexmap, serde, serde_json, http_body_util, tower, hyper_util, hyper, tokio, axum_core, axum, studio_stub:lib, studio-stub:bin; a repeat of the same build 0 s; `cargo build --locked --offline --workspace --bins` after the two recompiled only studio-desktop",
+        "quickstart.md:18 step 5: \"time `cargo build --locked --offline -p studio-dashboard -p studio-stub` warm on `main`\" — measured alone and warm, this is ~0 s (probe: repeat build 0 s), so the planned measurement hides the cost the leg pays after the cargo suite"
+      ],
+      "claim": "The plan says the leg reuses the cargo suite's settings so it does not build cold, but its `-p` package set gives a different resolver-2 feature set for tokio, hyper, axum and serde than the cargo suite's `--workspace`, so the first leg run in a shared target dir recompiles the whole async/HTTP stack (13 s here on top of the cargo suite's build) and every worktree relinks binaries that differ from the ones the cargo suite built. The D12/quickstart measurement (a warm isolated build) cannot see this, so the ≤ 30 s target is checked against the wrong number.",
+      "remedies": [
+        "In D4, build the two binaries with the cargo suite's package set so feature resolution matches (for example `cargo build --locked --offline --workspace --bins`, with `--exclude studio-desktop` whenever the cargo suite excludes it), and change quickstart step 5 / D12 to measure the leg's build right after the cargo suite's `cargo test --workspace --no-run` in the same target dir, recording how many units were not fresh (target: none beyond the two binaries' link)."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 2,
+      "title": "SC-004's per-suite cost measurement is handed to 016 T031 and 017 T001, which neither measure it nor run where the packages exist",
+      "evidence": [
+        "spec.md:527 SC-004: \"The per-worktree cost of each new suite and leg is measured and recorded (the plan sets the target)\"",
+        "plan.md:250-256 D12: \"the measured budgets above are recorded by the first 016/017 phase that runs them (016 T031, 017 T001 records), since the packages do not exist here\"; plan.md:47-50 sets `desktop` ≤ 20 s, `dashboard-web` ≤ 25 s, integration build ≤ 30 s",
+        "016 at ddae5e08, specs/016-desktop-host/tasks.md:287-296 (T031): runs `units.sh`, confirms op 034 is on origin/main and records \"op 034's commit on origin/main and how a phase opts in to each leg\" in reviews/phase-3/story-runner.md, then `base.sh 3` — no timing of any suite; it runs before phase 3 adds `apps/desktop`",
+        "017 at 9ce6ee97, specs/017-dashboard-host/tasks.md:81-100 (T001): merge main, confirm prerequisites and op 034's documented rules (a), (b), (c1)-(c3) — no timing; it runs before phase 1 adds `apps/dashboard/web`"
+      ],
+      "claim": "The tasks D12 names as the recorders of the 20/25/30 s budgets confirm documentation only and run before the packages exist, so no artifact will ever hold the measured per-worktree cost of `desktop` or `dashboard-web`; SC-004 is unmet by design and the budgets in Performance Goals are targets with no owner and no check.",
+      "remedies": [
+        "Either (a) measure in this mission on the fixture stand-in packages with the workspace's real `tsc`, `svelte-check` and vitest (not stubs), record the timings per tool in the phase evidence, and say SC-004 is met only for that stand-in; or (b) keep the deferral but name the recording step concretely (016 phase 3 HEAD run, 017 phase 1 HEAD run, `reviews/phase-N/notes.md`), send the change to the 016/017 lanes as a requested task edit, and mark SC-004 as not met by this mission until they record it.",
+        "State in D12 what happens when a recorded time exceeds its target (who is told, and whether it blocks), since nothing in the flow checks the budget."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "New runner and counting tests join `test:scripts`, which the required hygiene gate and its proof leg run under fixed timeouts that FR-015 forbids touching, with no time budget",
+      "evidence": [
+        "plan.md:38-41 Testing: \"stub tools on `PATH` (...) for the runner. Pure tests join `test:scripts`\"; plan Phasing adds `story-ts-map.test.mjs`, `story-legs.test.mjs` and new cases to `story-test-exit`, `story-suites`, `tdd-check-counted-exit` (all of which are in test:scripts, package.json:35)",
+        ".github/workflows/ci.yml:58 hygiene `timeout-minutes: 5`; ci.yml:78 its command ends `&& pnpm test:scripts && pnpm test:terminology`; ci.yml proof-leg hygiene `timeout: 10`, `deadline_ms: 480000`; docs/ci.md:219 hygiene proof leg measured 251-327 s",
+        "Probe on this branch (4 cores): `npm run -s test:scripts` 98 s for 1304 tests; `node --test tooling/speckit/test/story-test-exit.test.mjs` 21.6 s; `tdd-check-counted-exit.test.mjs` 27.3 s — the two files the plan grows most already take ~50 s",
+        "spec.md FR-015: \"No required CI job and no workflow file MAY be added or changed\""
+      ],
+      "claim": "Every fixture-repository runner case (git init, worktrees, stub tools) costs seconds; User Stories 1-4 list well over 40 scenarios plus the T001 (c2) run list, and they land in the command of a required gate with a 5-minute job timeout and a 480 s proof-leg deadline. The plan budgets only the flow's per-worktree cost, not the CI time it adds, and FR-015 removes the only remedy (raising a timeout in ci.yml) if the gate then times out, which fails `all` closed for every pull request.",
+      "remedies": [
+        "Add to D12 a CI-time budget for the mission's test additions (for example: `pnpm test:scripts` grows by at most N s on a 4-core runner, measured before and after in the phase evidence), share fixture repositories across cases within a file, and move any case that exceeds the budget to `test:story-flow` with the reason recorded."
+      ]
+    }
+  ]
+}

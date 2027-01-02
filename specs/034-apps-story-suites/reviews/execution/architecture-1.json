@@ -1,0 +1,79 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "input_digest": "sha256:64769ab8c1713cf473c6d2b978ab975c29087656a89e2c77f1eb3921b94bbf33",
+  "head": "3a8f216e95895fa49437ecd0829b72de786ed776",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "finding": "ARCH-001",
+      "evidence": "Constitution I to III: flow tooling only. plan Source Code and tasks T005-T049 touch tooling/speckit, the .specify copies, .claude/skills/ocelle-run, docs/development-workflow.md and specs/014; no crates/, packages/, contracts/ or apps/ source. The runner reads apps/desktop/src-tauri/Cargo.toml, tauri.conf.json and package.json scripts as data only and runs a fixed typecheck argv held in the runner, never the judged tree's script (plan D3; tasks re-pin record). legs.json is written by the orchestrator's legs.sh from the operator-approved tasks.md and denied to the implement role like route_record (scope-check.sh:15-16,59; T033). One boundary is underspecified: the studio-desktop leg deletes a directory named by the judged tree (frontendDist, plan D7), see ARCH-001."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "finding": "ARCH-003",
+      "evidence": "Result-file changes are additive (data-model.md Run result file). The only readers are tdd-check.sh:185-230 and story-suites.mjs moduleRed/compileRed/countBase:325-360; tdd-check.sh:228 tests entry presence, and a not-run suite keeps an entry, so the required-suite check holds; countBase neutrality is added with each record (T018, T027). svelte-check strings pinned unchanged (T002, SC-003); 014 amendments in T007, T013, T047. Pins exist: 016 46a422ba and 017 9ce6ee97; 016 has moved to 515b714a (phase 2) and still writes no apps/desktop/package.json script text (its T035, T044), so the re-pin record fixes node scripts/typecheck.mjs [--full] with tsconfig.json and tsconfig.full.json as a precondition on 016 (ARCH-003). 017 research L402 typecheck text matches the re-pin record. 017 at its pin never edits pnpm-workspace.yaml (R11 item, fails closed per D2)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "finding": "ARCH-004",
+      "evidence": "Phase 0 T001 waits for 032: origin/main 9013b30b does not hold it and story-suites.mjs:24 SUITES lacks mission-ui; T001 stops on a shape mismatch. Each id joins SUITES with its runner, ownership and FR-019 not-run path in one phase (plan D1, Phasing; earlier PLAN-ARCHITECTURE-1-002 resolved), and tooling/speckit/ is a shared input (story-suites.mjs:38), so phases 3-6 run the new ids as not-run records. contracts/legs-record.md: no file means no legs, so this mission's phase 5 tdd-check and 016/017 phases begun before landing are unaffected. Every red commit holds tooling/speckit/test only (T004, T011, T018, T027, T037, T044). Cross-lane follow-ups (016 Legs lines, 016 phase 6 opt-in, typecheck precondition, 017 workspace entry) fail closed and are 016/017 work (ARCH-003). The approval and merge-in records are covered in ARCH-004."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "pnpm-workspace.yaml packages/*, apps/*, vendor/ocelle/* (apps/dashboard/web is not matched; D2 and R11 make that 2 until 017 adds it). Cargo.toml:3 four members, no default-members; apps/desktop/src-tauri/Cargo.toml has an empty [dependencies], so studio-desktop is not leg-only on main (SC-003). The inventory edits are listed: both extension.yml copies, the registry manifest_hash, both studio-story workflow.yml copies (route step at workflow.yml:33), ocelle-run SKILL.md (route.sh step at L47, L137), scope-check.sh, and the package.json test:scripts and test:story-flow lists under the story-test-lists guard (T005, T019, T028, T038). sync-check.mjs exit 0 at HEAD. Fixture trees under tooling/speckit/test/fixtures/ are outside every pnpm and cargo workspace glob."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "finding": "ARCH-002",
+      "evidence": "Read scope-check.sh anchors and the implement denied list, story-suites.mjs select() (shared dirs, owners, runnerOf) and the hygiene manifest rules (check-hygiene.mjs:200-245, licence.mjs, rules.mjs checkPackageJson, checkVitestFamily, gateShellScripts with GOVERNANCE_EVIDENCE_SCRIPTS at rules.mjs:881). Probe in a disposable worktree under <tmp>: licence.mjs checkLicences on a stand-in apps-desktop package.json and a stand-in studio-desktop Cargo.toml under tooling/speckit/test/fixtures/ gives two licence-field findings (license is missing); eslint.config.mjs lints **/*.ts with no ignore for tooling/ (ARCH-002). Probe of the leg's pnpm form with pnpm 11.18.0 in a <tmp> workspace: matching package with the script exit 0, no matching package exit 1, matching package without the script exit 0, so the runner's own build:minimal script check and the bundle check (D7, T035) are load-bearing; this matches research R7. D7 and D8 fail closed for leg inputs and e2e-faults inputs; the frontendDist clear is not pinned against symlinks or tracked directories (ARCH-001)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "node v22.24.0, pnpm 11.18.0. At HEAD: node --test story-suites, scope-check, studio-story-workflow, story-test-lists and tdd-check-counted-exit: 194 pass, 0 fail; sync-check.mjs exit 0; architecture-check.sh required: applicable true. xvfb-run present, pkg-config --exists webkit2gtk-4.1 exit 1, so the real legs cannot run here, as plan Technical Context states and T041 records. Not run: pnpm hygiene and the full test:scripts, because pnpm install --offline failed in the probe worktree (a tarball missing from the store); the hygiene rule was exercised by calling licence.mjs directly. Tasks change no .github/workflows file, CI job or vitest config (FR-015, SC-006)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The studio-desktop and e2e-faults legs delete the build.frontendDist directory named by the judged tree, and the design checks only that it resolves inside apps/desktop. Nothing pins the physical path (a symlinked component can lead outside the worktree), the package directory itself, or a directory holding tracked files (for example ../src), so a tree under review can make the runner delete files outside its build output, in a flow worktree or in the checkout of a hand run.",
+      "evidence": "plan D7 (resolved inside apps/desktop, a path outside it is 2, then removed); contracts/exit-mapping.md row studio-desktop; tasks T035 pins only frontendDist outside apps/desktop; no symlink or realpath rule in plan, research, tasks or contracts (grep). story-test.sh already uses realpathSync elsewhere (L214, L365, L549), but no task requires it here.",
+      "remedy": "Planner Pim amends T035 and T038: the clear resolves the physical path (no symlink component, or realpath of each existing component) and requires a path strictly below apps/desktop that is not apps/desktop itself and holds no tracked file (git ls-files), else 2 before anything is removed, with the cause in prerequisites and problems; T035 pins a symlinked component, frontendDist equal to apps/desktop, and a tracked directory, each giving 2 with the directory still present."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The committed stand-in packages and crates (T014, T023, T031) fall under the repository gates that read every tracked file: the licence-field rule (every package.json and Cargo.toml outside vendor/ocelle), the exact-version and vitest-family rules on every package.json, the changed-files rule on every .sh not on the governance list, and ESLint on every .ts file. The tasks do not say how the fixtures meet them.",
+      "evidence": "Probe: licence.mjs checkLicences on stand-in tooling/speckit/test/fixtures/apps-desktop/package.json and studio-desktop-crate/apps/desktop/src-tauri/Cargo.toml in a <tmp> worktree gives two licence-field findings; check-hygiene.mjs:203-245; eslint.config.mjs ignores list (L92-106) has no tooling/ entry. The gates fail closed in CI, so this is not silent.",
+      "remedy": "In T014, T023 and T031 the stand-in manifests declare Apache-2.0, use no dependency ranges and no vitest version that differs from the workspace (or no dependencies), stub scripts avoid the changed-files patterns, and the .ts fixtures pass ESLint; or the tests generate these files in a temporary directory at run time, as tooling/speckit/test/lib/tdd-check-fixtures.mjs does. Run pnpm hygiene and pnpm lint in phases 3 to 5."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Mission 034 sets preconditions on missions 016 and 017, which are already in their own flows. 016 must adopt exact typecheck script texts and two tsconfig names, add a Legs line to its approved tasks.md for each phase from 3 on, and opt phase 6 in to both legs. Its tasks at 515b714a still say phases 3, 4 and 5 opt in and still use the default-members wording. 017 must add apps/dashboard/web to pnpm-workspace.yaml. Each gap fails closed (exit 2), so none is silent, but each one stops that mission until its own lane amends its tasks.",
+      "evidence": "tasks.md re-pin record L42-57; research R11 rows L137, L139, L140, L143; origin/claude/w2-design-hosts-016 specs/016-desktop-host/tasks.md L357, L431-434 and L984-991; 017 at 9ce6ee97 has no pnpm-workspace.yaml mention (git grep).",
+      "remedy": "The orchestrator sends these items to the 016 and 017 lanes at the tasks gate and names them in the gate note. T049 lists each item as one that 016 T031 or 017 T001 checks."
+    },
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The analysis report still shows G2 (design amendments without an approval row) as open. The plan approve row at HEAD b936d230 (approvals.md, 2026-12-31T21:35:29Z) now covers the amendments through b936d230. U2 remains open: the operator's direction to merge origin/main for 032 before T001 exists only as spec prose relayed by the orchestrator, with no gate row.",
+      "evidence": "analysis-report.md G2, U2 (written 21:34:57Z against b936d230); approvals.md last plan row HEAD b936d230; spec.md L63-66; tasks.md T001.",
+      "remedy": "The orchestrator records the merge-in decision with record-gate.sh before T001, or names the row T001 relies on in the tasks-gate note."
+    }
+  ]
+}
