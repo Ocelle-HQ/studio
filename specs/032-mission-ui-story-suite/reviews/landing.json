@@ -1,7 +1,7 @@
 {
   "feature": "specs/032-mission-ui-story-suite",
   "followed_up": [],
-  "head": null,
+  "head": "b0263926243e9dc12f448e1f9041ac7a14469ccd",
   "landing": {
     "commits": [
       "5f0eeeacd4d5a53bf4a654c3c468e51e47f79d0d",
@@ -139,5 +139,5 @@
     }
   },
   "pr": 208,
-  "squash": null
+  "squash": "748b21d3d607f8e92b78b53b972348a3d34bb634"
 }
