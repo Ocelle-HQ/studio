@@ -6,6 +6,45 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2027-01-02
 
+- 018's plan probe PLAN-CONTRACT-1-001 checked only a boolean discriminator, so the generated TypeScript types gave
+  all 8 unions (25 branches) the schema name as their tag instead of the wire `const`; phases 1–3 passed with it and
+  the phase-4 implementer found it when the port would not type-check. Evidence: specs/018-spec-kit-read-model
+  research R19, T038a, fix 4ea88ac. Candidate: the contract gate asserts that every generated discriminator literal
+  equals its branch const (now `discriminator.test.mjs`); plan probes of a generator cover each discriminator shape
+  the contract uses.
+- Editing an implementer's fix note after an operator answer invalidated an approved review, because
+  `story_review_integrity` matched `round-[0-9]*.md`; neither an operator acceptance nor a new round could recover it,
+  only a tooling op. Evidence: 018 phase 4, 3c6b638 then a33f499 refused; fixed by #241/#248. Candidate: commit a fix
+  note once, after every operator answer of the round.
+- Two mid-run merges of `main` (PR #126 went dirty on a package.json conflict) each staled the latest phase's review
+  and left the open phase's base before the merge; each needed a drift-main row, an operator acceptance under the
+  standing pre-approval, and a re-taken `base.sh`. Evidence: 018 6a34ce4 (phase 3 accepted bac0365, phase 4 base
+  re-taken), 5bbc038 (phase 4 accepted 93bcfeb). Candidate: `units.sh` could treat a merge commit whose only phase-path
+  changes come from `main` as not staling the review.
+- A test helper under `test/` that imports a module missing at the phase base failed the tdd-check rule (a helper has
+  no assertions, so it cannot be red on the scaffold). Evidence: 018 phase 4 round 1 R1-01, tdd-check.json at
+  ac70c0a; fixed in 8c78a4f by typing the helper from modules present at base. Candidate: the implementer profile
+  notes that shared test helpers import only what exists at the phase base.
+- The `contract` step ran 232–253 s on three CI runs of 018 phase-4 code against 161–174 s for phase 3, with no cause
+  in the change: per-test durations grew ×1.5 uniformly, mostly in vendored tests the phase does not touch; the
+  generator and the local 2-core suite were unchanged (107 s vs 105 s); the runners were in different Azure regions.
+  The operator accepted it as runner variance. Evidence: docs/ci.md (run 53152912765 and the phase-4 comparison);
+  approvals.md budget option-a. Candidate: #233 (budgets against a rolling baseline, not one run).
+- Cargo's shared `target/` let the red/green worktrees and local builds overwrite each other's binaries: one invalid
+  red log in 018 phase 2, and a `studio-stub` test that fails until `cargo clean -p studio-stub` because the stub bakes
+  a deleted worktree path in at compile time (seen in four reviews). Evidence: 018 phase 2 report and round 1 R1-04,
+  landing round 1 L1-04. Candidate: the worktree runner uses its own `CARGO_TARGET_DIR`.
+- 018's C-009 terminology conflict (Spec Kit's upstream word "feature" in generated and wire paths) was not found in
+  design; it surfaced as 44 findings mid-phase-1 and needed an operator exception (R18) and a new task T015a.
+  Evidence: specs/018-spec-kit-read-model research R18, approvals c009-exception. Candidate: the plan squad's
+  docs-hygiene lens runs `pnpm test:terminology` against the planned paths.
+- no-copy's contract assumed the stock Spec Kit checklist is unticked; generated checklists are ticked, and the corpus
+  passed only because the implementer annotated every item. Evidence: 018 phase 3 round 1 R1-02, operator answer A
+  (checkbox normalisation, 8291c4c). Candidate: none beyond the follow-up to list the step in contracts/no-copy.md.
+- Pushing while a CI run was in progress cancelled that run several times during 018 phases 3 and 4, losing figures
+  that budget tasks (T016, T051) needed and forcing reruns. Evidence: the PR #126 run list (cancelled runs). Candidate: hold pushes while a run a budget task waits on is in
+  progress, unless the new head has the same production code and its run replaces it.
+
 - Merging main early in a landing made `red.sh` record exit 2 for a landing fix: `red.sh` and `tdd-check.sh` select
   suites from `base.sha` to the commit, that range then held main's mission-shell changes, so main's dormant
   mission-shell browser suite ran, and the runner does not read main's `gates/dormant.json`. The merge and the fix
