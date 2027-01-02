@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { commitFiles, fixture, git, json, logOf, phaseDir, red, report, root, run, RUST_TEST, status, temps } from './lib/tdd-check-fixtures.mjs';
+import { commitFiles, fixture, git, logOf, phaseDir, report, root, run, RUST_TEST, temps } from './lib/tdd-check-fixtures.mjs';
 
 after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
