@@ -234,9 +234,9 @@ them for the npm packages.
 | Workflows on a pull request | 1 (`CI`) | 1 + 4 shadow workflows (869 runs in the week) |
 | Runs per push to a PR | 1. A newer push cancels the superseded run (`concurrency`, PRs only) | several |
 | Runs per merged change | the pushes to the PR, + 1 push run on `main` | |
-| Jobs per run | 24: 11 gates, 11 proof legs, `proof`, `all` | |
+| Jobs per run | 26: 12 gates, 12 proof legs, `proof`, `all` | |
 | Skipped jobs | none (no path filters, no shadow workflows, no credential-gated jobs) | 973 of 1,697 runs skipped |
-| Installs per run | 12 frozen installs from the public registry (6 gates, 6 legs), no cache | |
+| Installs per run | 16 frozen installs from the public registry (8 gates, 8 legs), no cache. One gate and one leg also fetch a browser | |
 | Scheduled | `Contract drift`: 7 runs a week, 1 job, no install | |
 | Dependabot | at most 3 grouped PRs a week (+ majors), 14-day cooldown | |
 

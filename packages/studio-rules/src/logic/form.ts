@@ -126,3 +126,20 @@ export function firstProblem(session: ScreenSession): FocusTarget {
   const [kind] = field === 'kinds' && draft !== undefined && draft.project !== null ? kindsToSwitch(draft, session.shown?.project ?? null) : [];
   return kind === undefined ? { is: 'field', field } : { is: 'kind', kind };
 }
+
+/** Estimated widths in tenths of an "o", the widest of the usual small letters; each is at least what Schibsted Grotesk needs. */
+const WIDTHS: readonly (readonly [RegExp, number])[] = [
+  [/[ijlft .,:;!|'()[\]{}]/, 6],
+  [/[mwMW@%]/, 16],
+  [/[a-z-]/, 10],
+  [/[\x20-\x7E]/, 13],
+];
+const OTHER_WIDTH = 20;
+/** The room in the narrowest select that has no line below it for its own width (`formStyles`), in the same tenths. */
+const ROOM = 187;
+
+/** Whether a select could cut off this text. It is an estimate without the font: in doubt the answer is yes. */
+export function mayNotFit(text: string): boolean {
+  const width = [...text].reduce((sum, character) => sum + (WIDTHS.find(([letters]) => letters.test(character))?.[1] ?? OTHER_WIDTH), 0);
+  return width > ROOM;
+}

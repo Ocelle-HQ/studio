@@ -219,7 +219,8 @@ sent, with their content.
   a high-priority tile, and the order on the page. A squeezed grid is never wider than the window, so only this test
   sees it.
 - *320 × 256 pixels* (400 % zoom): `reflow.test.mjs` opens the mosaic, the longest modal (`fixture-very-long-text`) and
-  the form at this size. Nothing scrolls sideways, and Tab reaches every action, whose whole box is then in view.
+  the form at this size. Nothing scrolls sideways, and Tab reaches every action, whose whole box is then in view; a tile that
+  is higher than the window fills it.
 
 Commands: `pnpm --filter @ocelle/studio-rules check` (types, logic, layout, other browser tests; stops at the first that
 fails), `… test:logic`, `… test:browser`, `… gallery`.

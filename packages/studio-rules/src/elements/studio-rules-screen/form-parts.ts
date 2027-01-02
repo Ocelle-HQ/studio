@@ -14,7 +14,7 @@ import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import * as words from '../../defaults/words.ts';
 import { hasContent, versionIn } from '../../logic/differences.ts';
-import { draftName, FORM_FIELDS, hiddenInDraft, kindsToSwitch, lostBySaving, problemsOf, returnsIn, savesStatement, textsOf, touchedBy, unfitKinds } from '../../logic/form.ts';
+import { draftName, FORM_FIELDS, hiddenInDraft, kindsToSwitch, lostBySaving, mayNotFit, problemsOf, returnsIn, savesStatement, textsOf, touchedBy, unfitKinds } from '../../logic/form.ts';
 import type { FormField } from '../../logic/form.ts';
 import { pieces, plainText } from '../../logic/hidden.ts';
 import { described, offers } from '../../logic/offers.ts';
@@ -213,9 +213,6 @@ function textArea({ session, act, offer, draft }: Form, field: 'text' | 'reason'
   </div>`;
 }
 
-/** So many characters of the chosen option fit in the narrowest select that has no line below it (`formStyles`). */
-const FITS = 22;
-
 /** A select does not wrap: where it could cut off what is chosen, that is there once more below it. A screen reader has it already. */
 function select({ session, act, offer }: Form, field: 'project' | 'priority', label: string, value: string, options: readonly (readonly [string, string])[]): Part {
   const chosen = options.find(([id]) => id === value)?.[1] ?? '';
@@ -228,7 +225,7 @@ function select({ session, act, offer }: Form, field: 'project' | 'priority', la
       @ocelle-form-select-change=${(event: CustomEvent<{ value: string }>) => act({ is: 'edit', field, value: event.detail.value })}
       >${repeat(options, ([id]) => id, ([id, name]) => html`<option value=${id} ?selected=${live(id === value)}>${name}</option>`)}</ocelle-form-select
     >
-    <div data-chosen ?data-long=${chosen.length > FITS} aria-hidden="true">${words.CHOSEN} ${exactText(chosen)}</div>
+    <div data-chosen ?data-long=${mayNotFit(chosen)} aria-hidden="true">${words.CHOSEN} ${exactText(chosen)}</div>
   </div>`;
 }
 

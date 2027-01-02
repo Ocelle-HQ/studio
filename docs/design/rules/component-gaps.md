@@ -47,7 +47,7 @@ their own. A row ends when the library has the part and the screens use it. No i
 | A text field for the kinds of work | The kinds of the project as `ocelle-pill-tag` toggles, in a group with a name | A choice of several values, with a label, a description and an error |
 | The visible label "Counts for" over the two segments (RUL-09) | A text of our own over `ocelle-segmented-choice`, which has only a name for screen readers. It is a little larger than the labels of the fields, because project styles set no font sizes | A visible label, like the one of the form fields |
 | - | Each segment is locked while a save is out. The library then shows none of them as pressed | `disabled` for the whole choice, and the chosen segment still shown |
-| - | A select cuts off a chosen name that is too long, or with large text. The screens repeat it below the field then: "Chosen: ..." | A chosen value that wraps or is shown in full |
+| - | A select cuts off a chosen name that is too long, or with large text. The screens repeat it below the field then: "Chosen: ...". They cannot measure the field, so they estimate the width from the letters: the line is also there for some names that fit. It can be missing where the font of the library is not loaded and the other font is wider, and for rare signs that are wider than two small letters | A chosen value that wraps or is shown in full |
 
 ## Buttons, icons and colours
 
