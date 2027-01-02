@@ -39,7 +39,7 @@ known limit (research R7).
 **Constraints**: no file of FR-032 changes; only library elements for controls; project CSS is layout, plus the one
 exception of D5; no password field; the interface words of FR-026.
 
-**Scale/Scope**: one public element, 20 source modules without fixtures and stories, 119 stories, 12 intents, 6 phases.
+**Scale/Scope**: one public element, 33 source modules without fixtures and stories, 119 stories, 12 intents, 6 phases.
 
 ## Constitution Check
 
@@ -370,14 +370,14 @@ packages/studio-rules/
 │   ├── index.ts
 │   ├── types.ts                  # view types and intents
 │   ├── defaults/words.ts
-│   ├── logic/                    # hidden, dates, count, differences, publicreach, form; the step function: session
-│   │                             # (actions), state, offers, messages, results, modal, arrival (new data)
-│   │                             # and tocome: what may still be said of something to come
+│   ├── logic/                    # hidden, dates, count, differences, publicreach; the step function: session, with state, modal, offers
+│   │                             # (what a modal offers and describes), arrival, results, messages, tocome and known (what
+│   │                             # stays known); the form: form (the draft), formstep (its actions), saves (its results)
 │   └── elements/studio-rules-screen/
 │       ├── studio-rules-screen.ts    # the element (@screen), the only place that sends events
 │       ├── exact-text.ts             # literal text, marks, copying; the one style exception
 │       ├── mosaic-layout.ts          # the grid of the mosaic
-│       ├── mosaic-parts.ts, proposal-parts.ts, rule-parts.ts, public-parts.ts,
+│       ├── mosaic-parts.ts, change-parts.ts, proposal-parts.ts, rule-parts.ts, public-parts.ts,
 │       │   question-parts.ts, form-parts.ts, state-parts.ts
 │       ├── content-parts.ts          # what the modals show of a rule or a preview, with the warnings
 │       ├── answer-parts.ts           # the state of the item and of the last answer, and the actions

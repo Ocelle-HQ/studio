@@ -544,6 +544,10 @@ that loss any more; every way into a form opens it again.
 Known limit: row 8 calls every other version of the rule in the list "newer". If the list is older than the details, it can
 be an older one until the list is read again; no yes and no save is offered there.
 
+Known limit: row 11 of R and F compares what the details say with the projects as they are now. If a public flag changes in the
+list together with a detail that is not shown, a line about public projects can appear or go beside "The change is in details
+that are not shown here". The new line is there before "Go on".
+
 Known limits: these do not end a waiting version until its own details or its list say so: a refusal `newer-version` for
 it, a newer version of the same rule in the list of approved rules, and `gone` for the same version as an approved rule.
 More of them: after a stored approval, the version that it replaces counts until the list is read again; Kiblet refuses
