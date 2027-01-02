@@ -40,3 +40,7 @@
 - Spec check 1 fixes: FR-015 and US3 scenarios 7 and 8 define the subscription end and state that this mission never
   emits `provider-restart`; US3 scenario 3 gives `tasks.md` created or deleted its own resource; FR-022 lists the new
   cases. See `reviews/spec/check-1-fixes.md`.
+- Spec check 2 fixes: FR-013 now watches every file a read depends on (`feature.json`, `init-options.json`,
+  `integration.json` included); US3 scenarios 3, 4 and the new scenario 10 give the expected events for project
+  files, the feature directory appearing and `feature.json` moving it; Edge Cases and FR-022 list these cases. US3
+  scenario 6 keeps the Given/When/Then form. See `reviews/spec/check-2-fixes.md`.

@@ -115,7 +115,8 @@ atomically (write a temporary file, then rename it over the original) produce th
 render a snapshot.
 
 **Independent Test**: Subscribe to the stream over a temporary copy of a fixture tree. Make scripted edits: an
-in-place write, an atomic rename, a new feature folder, a deleted document, and a burst of writes. Record the events
+in-place write, an atomic rename, a new feature folder, a deleted document, a burst of writes, an edit to each
+project file, a new `specs/` folder and a `feature.json` that moves the feature directory. Record the events
 and the time from each file operation to its event.
 
 **Acceptance Scenarios**:
@@ -125,19 +126,21 @@ and the time from each file operation to its event.
 2. **Given** an open subscription, **When** `specs/<F>/tasks.md` is rewritten in place or replaced by an atomic
    rename, **Then** exactly one `changed` event follows, for resource `document` F `tasks.md`. That resource covers
    the tasks, documents and feature reads the edit can alter.
-3. **Given** an open subscription, **When** a new feature folder is created, **Then** a `changed` event for
-   `feature-list` follows. **When** a document other than `tasks.md` is added to or removed from a feature, **Then**
+3. **Given** an open subscription, **When** a new feature folder is created, or the feature directory itself appears
+   (for example `specs/` created in a tree that had none), **Then** a `changed` event for `feature-list` follows. **When** a document other than `tasks.md` is added to or removed from a feature, **Then**
    a `changed` event for `documents` F follows. **When** `specs/<F>/tasks.md` is created or deleted, **Then** exactly
    one `changed` event follows, for resource `document` F `tasks.md`, because only that resource covers both the
    document list and the tasks read (`absent` to `present` or back) the change alters (FR-014).
 4. **Given** an open subscription, **When** a run's files under `.specify/workflows/runs/` change, **Then** a
-   `changed` event for `workflow-runs` follows. **When** `.specify/memory/constitution.md` changes, **Then** a
-   `changed` event for `project` follows.
+   `changed` event for `workflow-runs` follows. **When** `.specify/memory/constitution.md`,
+   `.specify/init-options.json` or `.specify/integration.json` is created, changed or deleted, **Then** a `changed`
+   event for `project` follows.
 5. **Given** a burst of writes to one file within the debounce window, **When** the window closes, **Then** the
    subscriber receives one event for that file, not one per write.
 6. **Given** a subscriber that does not take events fast enough, **When** the reader's bounded queue for it fills,
-   **Then** the reader drops the queued events and delivers `reset` with reason `overflow`. **Given** the watcher
-   reports lost or unreliable notifications, **Then** the reader delivers `reset` with reason `gap`. In both cases
+   **Then** the reader drops the queued events and delivers `reset` with reason `overflow`. **Given** an open
+   subscription, **When** the watcher reports lost or unreliable notifications, **Then** the reader delivers `reset`
+   with reason `gap`. In both cases
    `seq` continues; it never restarts within a subscription.
 7. **Given** an open subscription, **When** the project root is removed or becomes unreadable, **Then** the
    subscription ends: the subscriber receives no further event, and the Rust API tells it that the subscription
@@ -147,6 +150,12 @@ and the time from each file operation to its event.
    `provider-restart` (FR-015).
 9. **Given** 100 or more scripted single-file edits on the CI runner, **When** the time from each file operation to
    its emitted event is measured at the crate boundary, **Then** the p95 is at most 250 ms.
+10. **Given** an open subscription, **When** `.specify/feature.json` is created, changed or deleted so that the
+    feature directory the reader uses (FR-004) changes, **Then** a `changed` event for `project` follows
+    (`featureDirectory`) and a `changed` event for `feature-list` follows (features added or removed). For each
+    feature id present under both the old and the new directory, events follow whose covered reads include every
+    read of that feature (FR-014). From then on the reader watches the new directory and no longer the old one.
+    **When** the change leaves the directory used unchanged, **Then** no event follows.
 
 ---
 
@@ -220,6 +229,11 @@ difference. On the unchanged contract the test passes.
   back to `specs/`. If `specs/` does not exist, the feature list is empty.
 - **The feature directory itself disappears** while a subscription is open: a `changed` event for `feature-list`
   follows, and the reads then report zero features.
+- **The feature directory appears** while a subscription is open (`specs/` created in a tree such as `empty-project`
+  or `with-workflow-run`, or the directory `feature.json` names created): a `changed` event for `feature-list`
+  follows (US3 scenario 3).
+- **`feature.json` changes the feature directory** while a subscription is open: the events of US3 scenario 10
+  follow, and the watcher follows the new directory.
 - **The project root disappears or becomes unreadable**: the reads fail with the port's `unavailable` failure, not
   with a wire document. An open subscription ends as US3 scenario 7 states: no further event, and the Rust API
   reports the end and its reason to the subscriber.
@@ -292,8 +306,15 @@ difference. On the unchanged contract the test passes.
 
 **Watcher and change stream**
 
-- **FR-013**: The reader MUST watch the feature directory, `.specify/memory/` and `.specify/workflows/runs/`, with a
-  debounce window that fits the latency target of FR-016. It MUST survive atomic saves (a write to a temporary file
+- **FR-013**: The reader MUST watch every file and folder any of its reads depends on, so that every change that
+  alters a read produces an event (FR-014). This includes at least:
+  - the feature directory in use (FR-004), including its appearance and disappearance, and the new directory once
+    `feature.json` changes it;
+  - `.specify/feature.json`;
+  - `.specify/init-options.json` and `.specify/integration.json`;
+  - `.specify/memory/`;
+  - `.specify/workflows/runs/`.
+  It uses a debounce window that fits the latency target of FR-016. It MUST survive atomic saves (a write to a temporary file
   followed by a rename) and editor temporary files.
 - **FR-014**: The reader MUST map each settled file change to the narrowest `ResourceRef` whose covered reads include
   every read the change alters (data-model "Reads a change covers"), and emit one `changed` event per resource per
@@ -337,10 +358,16 @@ difference. On the unchanged contract the test passes.
 - **FR-021**: Snapshot tests MUST run the reader over each of 018's six raw fixture trees and compare every read with
   the committed model fixture (US1 scenario 1). A difference is either a reader defect, or a fixture correction made
   as a contract change and recorded in `PROVENANCE.md`.
-- **FR-022**: Tests MUST cover the damaged, binary, truncated, oversized, symlink, loop, cap, atomic-save, burst,
-  overflow, gap, subscription-end (root removed or unreadable), `tasks.md` created or deleted, and
-  no-`provider-restart` cases of US2–US4. The tests build these trees in temporary directories and do not commit them,
-  except for small, reviewed fixture files.
+- **FR-022**: Tests MUST cover these cases of US2–US4:
+  - damaged, binary, truncated, oversized, symlink, loop and cap;
+  - atomic-save, burst, overflow, gap and subscription-end (root removed or unreadable);
+  - `tasks.md` created or deleted;
+  - a change to `init-options.json` or `integration.json` (US3 scenario 4);
+  - the feature directory appearing (US3 scenario 3);
+  - `feature.json` changing the feature directory, and changing it to the same directory (US3 scenario 10);
+  - no `provider-restart`.
+  The tests build these trees in temporary directories and do not commit them, except for small, reviewed fixture
+  files.
 - **FR-023**: `scripts/spec-kit-contract/no-parse.mjs` MUST admit exactly the reader crate's test paths to its
   allow-list, and nothing else. The `contract` lens checks that the addition is that narrow.
 - **FR-024**: The wire test `crates/studio-core/tests/spec_kit_wire.rs` MUST also compare each enum's value set and

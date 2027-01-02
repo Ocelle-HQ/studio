@@ -1,0 +1,6 @@
+# Fixes for spec check 2
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| SPEC-2-01 | fixed | FR-013: the watched set is every file and folder any read depends on, at least the feature directory in use (its appearance, disappearance and the new directory after a `feature.json` change), `.specify/feature.json`, `.specify/init-options.json`, `.specify/integration.json`, `.specify/memory/` and `.specify/workflows/runs/`. US3 scenario 3: the feature directory appearing gives `feature-list`. US3 scenario 4: creating, changing or deleting `init-options.json` or `integration.json` gives `project`. New US3 scenario 10 (appended so scenarios 7 and 8 keep their numbers): a `feature.json` change that moves the directory gives `project` (`featureDirectory`, which `feature-list` does not cover) and `feature-list`, plus events covering every read of each feature id present under both directories (FR-014); no event if the directory used stays the same. Chose `changed` events over a `reset`, because no `reset` reason fits (`gap` means lost notifications, FR-015). Edge Cases: "feature directory appears" and "`feature.json` changes the feature directory". FR-022 case list; US3 Independent Test. |
+| SPEC-2-02 | fixed | US3 scenario 6, second half: "**Given** an open subscription, **When** the watcher reports lost or unreliable notifications, **Then** ...". |
