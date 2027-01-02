@@ -24,8 +24,12 @@ export interface ShellFrameTree {
 }
 
 export interface ShellFrameOptions {
-  /** `project` frames the Missions screen, `mission` frames the Pipeline screen (rail plus mission sidebar), `picker` the top bar only. */
-  layout?: 'project' | 'mission' | 'picker';
+  /**
+   * `project` frames the Missions screen, `mission` frames the Pipeline screen (rail plus mission sidebar), `picker` the
+   * top bar only, `settings` a settings screen (no frame navigation, head or footer; the sidebar shows only what is
+   * slotted into `sidebar-section`, mission 029).
+   */
+  layout?: 'project' | 'mission' | 'picker' | 'settings';
   /** The marked navigation item id; the default marks the screen the layout hosts. */
   current?: string;
   project?: ShellProject | null;
@@ -60,8 +64,9 @@ const frameMission: ShellMission = {
 /** Renders `content` in the shell's default slot, inside the project or mission frame. */
 export function shellFrame(content: TemplateResult, options: ShellFrameOptions = {}): TemplateResult {
   const layout = options.layout ?? 'project';
-  const navItems: ShellNavItem[] = layout === 'mission' ? missionNavItems : projectNavItems;
-  const current = options.current ?? (layout === 'mission' ? 'nav-pipeline' : 'nav-missions');
+  const settings = layout === 'settings';
+  const navItems: ShellNavItem[] = settings ? [] : layout === 'mission' ? missionNavItems : projectNavItems;
+  const current = options.current ?? (settings ? '' : layout === 'mission' ? 'nav-pipeline' : 'nav-missions');
   return html`<sk-mission-shell
     layout=${layout}
     ?flush=${options.flush === true}
@@ -69,9 +74,9 @@ export function shellFrame(content: TemplateResult, options: ShellFrameOptions =
     rail-current=${layout === 'mission' ? 'rail-missions' : ''}
     status="ready"
     .navItems=${navItems}
-    .footerItem=${layout === 'mission' ? null : projectFooterItem}
+    .footerItem=${layout === 'mission' || settings ? null : projectFooterItem}
     .railItems=${layout === 'mission' ? railItems : []}
-    .project=${layout === 'mission' ? null : (options.project ?? { ...sampleProject, ...frameProject })}
+    .project=${layout === 'mission' || settings ? null : (options.project ?? { ...sampleProject, ...frameProject })}
     .mission=${layout === 'mission' ? (options.mission === undefined ? frameMission : options.mission) : null}
   >
     <span slot="skip-link">${options.skipLink ?? 'Skip to the content'}</span>

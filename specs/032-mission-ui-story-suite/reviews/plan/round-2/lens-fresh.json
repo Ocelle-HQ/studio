@@ -1,0 +1,82 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 2,
+  "lens": "fresh",
+  "input_digest": "sha256:558a1f1267788988a6aec7da2bd22a1111fc19a2a82bd789299660729db01bd7",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-2-001",
+      "severity": 3,
+      "title": "The D-2 fix gives the node suite a `tools` map, and countBase then never judges the node suite's own files, so spec 014 FR-018 (and 032 FR-017) for node fails in any phase that changes gates/**",
+      "evidence": [
+        "data-model.md:37 \"node\": { \"tools\": { \"gates\": { \"exit\": 0, \"unhandled\": [], \"files\": {}, \"outside\": [] } } } and plan.md D11 \"recorded as tool `gates` of the `node` suite, and the suite exit is the worst of its files and that tool\": the node suite keeps its per-file entries and gains `tools`",
+        "tooling/speckit/bin/story-suites.mjs:246-260 countBase: when a suite has `tools`, only tools that gave 2 are judged (`judge(`${id}.${tool}`)`), and a suite whose 2 comes from no tool gets `${id}: gave 2 with no tool that gave 2` (:254); the `judge(id, id)` path that reads `verdicts.node` (:260) is reached only when `tools` is empty",
+        "Probe: node -e \"import('./tooling/speckit/bin/story-suites.mjs').then(({countBase})=>console.log(JSON.stringify(countBase({suites:{node:{exit:2,files:{'a.test.mjs':{exit:2,signals:['module-not-found']}},tools:{gates:{exit:0,unhandled:[],files:{},outside:[]}}}}},{suites:{}},{node:{accepted:true,reason:'x'}}))))\" printed {\"exit\":2,\"reasons\":[\"node: gave 2 with no tool that gave 2\"]}",
+        "plan.md D11 and Phasing 2 change only story-test.sh, selection and the gates tool; no design item or red test changes countBase or moduleRed for a suite that has both per-file entries and `tools`"
+      ],
+      "claim": "A phase that changes gates/** and whose final node test imports a module its scaffold adds (spec 014 FR-018, accepted today) has its node verdict silently ignored once the gates tool is recorded: the base run stays 2 and tdd-check fails on sound evidence. Phase 4's workspace-deep rule for node (FR-017) inherits the same hole. Conversely, a node suite that is 2 for its files and for gates is judged only on the gates verdict. This is a regression introduced by the D-2 fix, not covered by any planned test.",
+      "remedies": [
+        "Record the gate self-tests so countBase's shape stays valid: either as a separate top-level entry (for example `suites.node.gates` judged by countBase under `node.gates` in addition to the per-file `node` verdict), or change countBase so a suite with both per-file entries and `tools` judges its own files under `verdicts[<suite>]` and each 2-tool under `<suite>.<tool>`. State the choice in D11, data-model.md and contracts/exit-mapping.md, and add phase-2 red tests in tdd-check.test.mjs: node FR-018 accepted with gates 0, and refused when gates is 2 with no verdict."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-002",
+      "severity": 3,
+      "title": "Running mission-shell `unit` in every hand run breaks the existing mission-shell fixture tests, and the mission-shell browser fixture for SC-001/FR-018 has no stated way to start while #203 is open",
+      "evidence": [
+        "plan.md:157 (D2) \"Hand runs (no `STORY_TEST_REQUIRED`) run every browser tool whose root is present\"; mission-shell `unit`'s root is the mission-shell root",
+        "tooling/speckit/test/story-test-fixtures.test.mjs:346-389 msLayout/msCase: a hand run (no STORY_TEST_REQUIRED) in a scratch repo that copies the root package.json, pnpm-lock.yaml and every importer's package.json and mission-shell's vitest.config.ts (whose `unit` project uses `svelte()` and the Playwright provider), with only test/logic/add.test.ts. Tests at :393 ('a failing logic expectation is exit 1') and :490 ('an unchanged green layout is exit 0') assert 0 or 1",
+        "plan.md § Measured row \"mission-shell `unit`\": a failed start, 'no tests', unhandled `Missing \"./internal/init-operations\" specifier in \"svelte\"` caused by packages/mission-shell pinning svelte 5.57.1 (packages/mission-shell/package.json:17) against the root's 5.60.2 (package.json:65), i.e. by the manifests and lockfile that msLayout copies",
+        "plan.md Phasing 2 \"a mission-shell-like fixture with a browser `unit` test (red and green)\" and :432 `browser-shell-pkg/`; D10 says only that fixtures use \"the workspace's vitest and provider\"; Interface and R-05 place #203 before 031's phase 1, with no order against 032's phases 2 and 3"
+      ],
+      "claim": "After phase 2 every msCase hand run also runs mission-shell `unit`: in the msLayout fixture it has zero files (2) and, with the copied manifests, hits #203 (2), so the existing logic/svelte-check fixture tests that assert 0 or 1 all turn 2. The plan lists story-test-fixtures.test.mjs as modified but names no remedy. Worse, SC-001's mission-shell `unit` red-then-green and FR-018's mission-shell accepted case (phase 3) need a mission-shell browser fixture that actually starts; one built the established way (real manifests, frozen offline install, mission-shell's vitest config) cannot start until #203 lands, and changing the fixture's svelte pin breaks `--frozen-lockfile`. Phases 2 and 3 can then not reach green, or reach it only by a fixture design the plan does not state.",
+      "remedies": [
+        "Specify in D2/D10: (a) hand runs either run mission-shell `unit` only when STORY_TEST_ONLY/STORY_TEST_SUITES asks for it, or the existing msCase tests pass an explicit selection; and (b) how browser-shell-pkg starts while #203 is open (for example its own vitest config whose `unit` project omits the svelte plugin and mounts no .svelte component), with a red test proving it starts on this tree. Alternatively make #203 landing on main a stated prerequisite of 032 phase 2 and say so in Phasing and the Interface."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-003",
+      "severity": 2,
+      "title": "Plan D3 never puts `mission-ui` in `suites` for a flag-on source change, contradicting contract rule 3 and tripping the runner's own check",
+      "evidence": [
+        "plan.md:177-179 rule 1: \"a path in mission-ui's browser test set also puts `mission-ui` in `suites`\" (test set only); plan.md:182-184 rule 3 sets only `browser[\"mission-ui\"]` for a change under `packages/mission-ui/**` or `vendor/ocelle/**`; owners() (story-suites.mjs:87-97, unchanged per D3 \"Owned sets\") never yields `mission-ui`",
+        "contracts/story-suites.md:45 \"3. Flag on: `mission-ui` is in `suites` and `browser[\"mission-ui\"]` is `[\"unit\",\"perf\"]` iff ...\"",
+        "plan.md D5 runner checks: \"a browser entry whose suite is not in `STORY_TEST_REQUIRED`\" gives 2"
+      ],
+      "claim": "Implemented from the plan's rules, a flag-on mission-ui source phase emits `mission-ui:unit,mission-ui:perf` in STORY_TEST_BROWSER without `mission-ui` in STORY_TEST_REQUIRED, and the runner refuses every such run with 2: exactly the 031 phases the flag exists for. The contract has the right rule; the plan, which feeds /speckit-tasks, does not.",
+      "remedies": [
+        "Amend plan D3 rule 1 (or rule 3) to say that whenever `browser[\"mission-ui\"]` is non-empty, `mission-ui` is in `suites`, matching contracts/story-suites.md rule 3, and make US5 scenario 9's phase-2 test assert `suites` includes `mission-ui`."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-004",
+      "severity": 2,
+      "title": "A browser suite added through STORY_TEST_SUITES in a flow run has no defined tools and escapes every runner check",
+      "evidence": [
+        "tooling/speckit/bin/story-test.sh:68 \"STORY_TEST_SUITES adds suites (comma-separated); kept from the caller by the flow\" and :139-141 add them to run_set; common.sh story_run_tests_at keeps STORY_TEST_SUITES (`case \"$v\" in STORY_TEST_SUITES) ;;`)",
+        "plan.md D5 runner checks and contracts/story-suites.md:152-156 speak only of suites in STORY_TEST_REQUIRED: \"a browser entry whose suite is not in `STORY_TEST_REQUIRED`\" is 2, and \"a required `mission-ui` named in neither\" variable is 2; plan.md:157 defines tools only for hand runs (no STORY_TEST_REQUIRED)"
+      ],
+      "claim": "In a flow run with STORY_TEST_SUITES=mission-ui (or mission-shell), the added suite is neither required nor a hand run: whether its browser tools run is undefined, naming them in STORY_TEST_BROWSER is refused, and a mission-ui suite that runs no tool could record 0, a pass for a project that did not run (SC-007, constitution VIII).",
+      "remedies": [
+        "Define the case in D5 and the contract: a browser suite added by STORY_TEST_SUITES runs all its browser tools (as in a hand run) and the browser-entry check accepts suites in REQUIRED or SUITES; or STORY_TEST_SUITES naming `mission-ui` in a flow run is 2 with a cause. Add an SC-003 test either way, and state that a suite in which no tool ran is 2."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-005",
+      "severity": 2,
+      "title": "The PLAN-ARCHITECTURE-1-002 fix makes every node-suite flow run in every lane need a browser cache, but § Effect on other lanes omits it",
+      "evidence": [
+        "story-test.sh:10 the node suite runs \"every tracked *.test.mjs outside scripts/contract/\", so story-browser-real.test.mjs (test:story-flow, plan Phasing 1) runs in every flow run that selects node (any shared input, any tooling/speckit, scripts/ or *.test.mjs change)",
+        "plan.md D1 \"there is no further fallback\" (home-directory cache dropped); plan.md:300-302 D9 adds only a docs line \"node-suite flow runs need a browser cache\"",
+        "plan.md:351-357 § Effect on other lanes lists only mission-shell `unit` (#203) and mission-ui (@spec-kitty) effects for 029/030; Target Platform (plan.md:45) includes \"contributor machines with a Playwright browser cache\", where Playwright's default cache is used without PLAYWRIGHT_BROWSERS_PATH"
+      ],
+      "claim": "On a machine without STORY_BROWSER_CACHE or PLAYWRIGHT_BROWSERS_PATH (a contributor with Playwright's default cache), the real-browser fixture tests' inner runs give `no-browser`, the tests fail, and the node suite is 1 or 2 at HEAD of every node-selecting phase of any lane: tdd-check fails for reasons unrelated to the phase. The node suite also pays the real-browser tdd-check fixtures (D10) in each of its N + 3 worktrees, a cost FR-013 does not attribute to other lanes. Neither effect is in the section that exists to tell other lanes what changes.",
+      "remedies": [
+        "Add the node-suite effect to § Effect on other lanes and the D9 known-limitation bullet (cache variable required for node-suite flow runs; added per-worktree cost, taken from the test:story-flow wall time each phase records), so the operator sees it at the gate.",
+        "Keep the real-browser fixture tests out of the node suite's file set (for example a test-only path the node suite skips while the flow runs them via `pnpm test:story-flow`), stating how their own red/green evidence is then obtained in 032's phases."
+      ]
+    }
+  ]
+}

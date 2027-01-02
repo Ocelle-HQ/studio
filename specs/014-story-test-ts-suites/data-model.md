@@ -1,5 +1,13 @@
 # Data model: 014
 
+> **Superseded in part by spec 032** (`specs/032-mission-ui-story-suite/data-model.md`) for **Suite** (five suites:
+> `mission-ui` joins, mission-shell gains the browser `unit` tool and the node suite the `gates` tool) and **Runner
+> environment** (`STORY_BROWSER_CACHE`, `STORY_BROWSER_TOOL_TIMEOUT`, `STORY_TEST_BROWSER`,
+> `STORY_TEST_BROWSER_SKIPPED`, `STORY_TEST_GATES`; `STORY_TEST_SVELTE_ONLY` is gone), and for the run result file
+> additions (the browser record, tool `cause` and the node suite's `tools.gates`; the node suite's `files_exit` and its
+> rule are in the `STORY_TEST_RESULT` description of `tooling/speckit/bin/story-test.sh`). Where the two differ, 032's
+> applies.
+
 - **Suite** — `id` (`node` | `contract` | `cargo` | `mission-shell`), `owns` (path globs), `root` (the path whose
   absence makes a selected suite exit 2), `run` (commands), `map` (tool result → 0/1/2).
 - **Selection** — `{suites[], uncovered[], svelte_only[], shared[]}` from `story-suites.mjs`, computed for a commit

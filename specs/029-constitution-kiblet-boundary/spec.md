@@ -6,6 +6,8 @@
 
 **Status**: Approved (2026-12-30, `approvals.md`)
 
+**Extended**: 2026-12-31, by "Addition 1" at the end. It belongs to this record and adds terms, actions and limits.
+
 **Input**: User description: "Settle in governance text (a narrow amendment of constitution principle II or a recorded
 reading, chosen by the operator) which component may talk to Kiblet, that it writes only through Kiblet's published
 owner interface and only after an explicit act of the person for one item, how the password and the sign-in secret are
@@ -542,3 +544,164 @@ record.
 
 Product code; #189, #190 and #191; changes to Kiblet; the rules for Spec Kitty, Spec Kit and Muster; GitHub issue text.
 In scope since the scope amendment: #130 (D14).
+
+## Addition 1: corrections and the map (2026-12-31)
+
+Decided by the operator on 2026-12-31, in [#213](https://github.com/Ocelle-HQ/studio/issues/213) and, for D29 and a part of
+the accepted risk, when asked again. At the spec gate of mission 034 the operator also confirmed the readings 1 to 6 of
+`specs/034-kiblet-new-actions/reviews/spec/check-1-fixes.md`, for points that #213 leaves open
+(`specs/034-kiblet-new-actions/approvals.md`). Before the landing the operator also agreed to more exact words, to the
+last limit of FR-027 and to the last parts of the accepted risk
+(`specs/034-kiblet-new-actions/reviews/phase-1/round-2.md`).
+
+Everything above stays as it was decided, and its limits hold here too: T1 to T4, D1 to D26 and FR-002 to FR-023. Where D17
+and FR-003 speak of the closed list or of the table "Actions and hosts", the table of this addition counts too. The terms
+below say what "item" and "write" also mean, and for which actions. The counts in the success criteria above are those of
+2026-12-30.
+
+| # | Decision | Date |
+|---|---|---|
+| D27 | The closed list of D17 grows by the actions of the table below, and by nothing else. | 2026-12-31 |
+| D28 | For the two answers to an entry, the one item is this entry on the screen. One press answers one entry. The person may leave corrections out of it before the answer. | 2026-12-31 |
+| D29 | Before the person answers that corrections do not belong together, the screen says exactly what is lasting. For a proposal: Kiblet does not put these corrections into one group again. For an entry: Kiblet does not show this pair again. This adds no press. | 2026-12-31 |
+
+**Terms**
+
+- **Correction**: here, each of the three kinds of report that agents send to Kiblet: a correction by a person, an
+  approval that an agent had to ask for, and a scan finding that came back. Such an approval is not a yes for a rule.
+  Each has two texts: what the person said, what the agent asked approval for or what the scan found, and the general
+  sentence that the agent wrote. "All texts" means both.
+- **Group**: corrections that already count together: agents confirmed them inside one project, or the owner joined them.
+  Kiblet may also match equal scan findings by itself; that is still open there. If the owner joined them, it is a
+  **joined group**.
+- **Entry**: two or more parts that Kiblet shows to the owner together because they may look alike, from different
+  projects. A **part** is a single correction or a whole group.
+- **Item** also means, each only for its own action:
+  - for "the corrections of a proposal don't belong together": this proposal with all corrections that it comes from,
+    and all corrections that the owner joined to them;
+  - for the two answers to an entry: this entry, without the parts that the person left out;
+  - for "needs no rule": this joined group.
+- For every yes the item stays what it was, one version or one question, also if the version comes from corrections.
+  FR-005, FR-009 and D24 ask for no more than before.
+- **Write** also means: separating the corrections of a proposal, joining or separating an entry, and saying that a
+  joined group needs no rule. None of these is a yes: none makes a rule count.
+
+**Actions and hosts**
+
+"Allowed" has the meaning of the table "Actions and hosts" above. The dashboard is refused every action here (T4 with O2).
+
+| Action | Desktop app | The screen shows before | Loopback dashboard | Decided by |
+|---|---|---|---|---|
+| Say that the corrections of a proposal don't belong together | allowed; press and confirm in Studio's screen for this proposal; only for a proposal that comes from corrections | all texts of all these corrections, also of those that the owner joined to them, each with its project; that they count alone again; that this proposal ends, and that the rule is not rejected and can come back; what is lasting (D29) | refused | T1, T2, T4 with D16, D27, D29 and FR-025 |
+| Say that the corrections of an entry belong together | allowed; one press for this entry | all texts of the entry, each with its project | refused | T1, T2, T4 with D27, D28 and FR-025 |
+| Say that the corrections of an entry do not belong together | allowed; one press for this entry | all texts of the entry, each with its project; what is lasting (D29) | refused | T1, T2, T4 with D27, D28, D29 and FR-025 |
+| Write a rule from joined corrections and approve it | allowed; this is "Write a version and approve it" with all its conditions, and an act of its own | as there | refused | T1, T2, T4 with D4, D17, D18, D24, D27 and FR-026 |
+| Say that a joined group needs no rule | allowed; press and confirm in Studio's screen for this group | all texts of the group, each with its project | refused | T1, T2, T4 with D16, D27 and FR-025 |
+| Read corrections, approvals, scan findings and groups | allowed; needs no act for each item | – | refused | T1, T4 with D27 |
+| Read the data of the map, and search rules by words | allowed; needs no act for each item | – | refused | T1, T4 with D27 |
+
+The rows of the new writes name T2 because such a write can change a waiting version of a rule: separating the corrections
+of a proposal ends that proposal in a state of its own, without rejecting the rule. T2 is met: the act is for this one item.
+
+Reading corrections and groups includes the entries in which Kiblet shows them, and which corrections a proposal comes from.
+
+**Limits**
+
+- **FR-024**: Every other new operation of Kiblet stays refused until the operator decides about it (D17). That includes
+  setting aside all reports of one key, managing keys, and asking an agent to write a rule. Drift reports, requests for an
+  exception, and the list of reports that Kiblet's owner interface has at `5c1dee48` (`/owner/reports`) with its mark
+  "dealt with" are not the reports meant here. They stay refused.
+- **FR-025**: A write of this addition needs an explicit act of the person for exactly one item, as FR-004 to FR-006 say.
+  The table names the act. Its row "Write a rule from joined corrections and approve it" is not meant here: that is a yes
+  and needs the fresh proof.
+  - Nobody else joins or separates: not Studio by itself, not a timer, a start-up, a default or an agent. Studio may say
+    that corrections may look alike, and may show who confirmed a match. It never says by itself that they are the same.
+  - The person leaves out whole parts of an entry, never one correction of a group. At least two parts stay. The parts
+    that stay may be from the same project, if Kiblet offers it. Leaving one out sends nothing by itself.
+  - The write names exactly what was shown and not left out. For an entry these are the parts that stayed, and all texts
+    inside them were shown. A proposal (with the corrections that the owner joined to it) and a group are
+    named with exactly the corrections that were shown in them, or with a state that Kiblet refuses when it has changed.
+    An identifier alone is not enough.
+  - Every text is shown literally and in full, with hidden characters marked, as FR-009 says for a rule. The
+    person may have to scroll. A text in a closed section, or one that is not loaded yet, does not count as shown.
+  - Kiblet does not say yet what "do not belong together" does with three or more parts, through a third correction, or to
+    a group inside the entry. Until #214 has checked this, the answer is not connected for such an entry. The screen then
+    says exactly what is lasting there.
+  - If Studio knows before it sends that the proposal, the entry (also a part that was left out) or the group has changed
+    since it was shown, it sends nothing, says so and shows the new state. A new answer is a new act.
+  - If Studio does not know of the change, the write names only what was shown. If Kiblet refuses it, Studio says so and
+    shows the new state.
+  - After a lost answer nothing is repeated by itself. Studio reads again, and the person decides. If that does not show
+    the result, for example because the entry is gone, Studio says that the result is unknown.
+  - These writes need a sign-in and no fresh proof. If the sign-in has ended, the password window shows the action and the
+    item, as FR-009 says.
+  - If Kiblet's published operation cannot be held to exactly what was shown, the action is not connected, and it comes
+    back to the operator.
+- **FR-026**: A yes for a rule is never part of joining. After joining, writing and approving a rule is a new act.
+- **FR-027**: The page may show private text of several projects at once. Studio keeps all of this only in memory: the text
+  of corrections and groups, the text and reason of a proposal that comes from corrections, a rule that the person is
+  writing from joined corrections until it is sent, the data of the map, and the words and results of a search. None of it
+  goes into a log, an event for diagnostics, a diagnostic report, a crash message or a file. Fixtures hold made-up text only.
+  Studio passes none of it to an agent, another program or another server. Only what an allowed action needs goes to the
+  Kiblet that Studio is connected to.
+
+**Examples**
+
+| Case | Expected answer |
+|---|---|
+| One press "join all" answers three entries | refused (D28; FR-025) |
+| Studio joins two corrections by itself because their texts are the same | refused (FR-025) |
+| The person joins three corrections, and the same press approves a rule from them | refused (FR-026) |
+| The person leaves one of three single corrections out and presses "They belong together" | allowed; the write names exactly the two that stayed (FR-025) |
+| The person leaves one of two parts out | no answer can be sent: at least two parts stay (FR-025) |
+| An entry has a group of three from project A and one correction from project B. The person leaves out B | no answer can be sent: the group is one part (FR-025) |
+| An entry has a group of three from project A and one correction each from B and C. The person leaves out C and presses "They belong together" | allowed; the write names the group of A with its three shown corrections, and the correction of B (FR-025) |
+| The same, but the group of A got a fourth correction, and Studio does not know it | the write covers only the shown corrections, or Kiblet refuses it. If Kiblet can do neither, the action is not connected (FR-025) |
+| An entry has two single corrections from project A and one from project B. The person leaves out B and presses "They belong together" | allowed if Kiblet offers it: the parts that stay may be from the same project. If not, no answer can be sent (FR-025) |
+| An entry has one correction each from A, B and C. The person leaves out C and presses "They do not belong together" | the write names A and B only, and says nothing about C. Not connected until #214 has checked what is lasting (FR-025) |
+| A proposal that comes from a decision record gets the answer "These don't belong together" | refused: it does not come from corrections |
+| The corrections of a proposal are separated on a screen that did not show a correction of another project that the owner had joined to them | refused (FR-025) |
+| A group that agents confirmed inside one project gets the answer "needs no rule" | refused: it is not a joined group (D27) |
+| "Needs no rule" is sent after one press, without a confirmation | refused (D16; FR-025) |
+| "They do not belong together" is answered on a screen that did not say what is lasting | refused (D29) |
+| Two corrections were shown, a third arrived, Studio knows it, and the person presses | nothing is sent; Studio says so and shows the new state (FR-025) |
+| The same, but Studio does not know it yet | the write names only the two that were shown; if Kiblet refuses it, Studio shows the new state (FR-025) |
+| The answer to "They belong together" is lost, and the entry is gone when Studio reads again | nothing is sent again; Studio says that the result is unknown (FR-025) |
+| Studio sets aside all reports of one key | refused (FR-024) |
+| A log line holds the text of a correction or the words of a search | refused (FR-027) |
+| Studio gives the text of a correction to an agent, so that it writes the rule | refused (FR-024; FR-027) |
+| The dashboard shows the map | refused (T4 with O2) |
+
+**Accepted risk**
+
+This adds to FR-019. While the person is signed in (up to 12 hours, as in D16), harmful code in the webview could:
+
+- join corrections;
+- separate corrections for good (D29), which also ends the waiting proposal that comes from them;
+- say that a joined group needs no rule. Kiblet does not say yet whether that can be undone;
+- read the texts of the person's projects that are on the page;
+- make Studio fetch texts that the person has not opened: corrections, groups, map data and search results from all their
+  projects in Kiblet. Reading needs no act for each item.
+
+It cannot approve a rule with any of this. In the 10 minutes of D4 it could approve one, and then it could also put private
+text of one project into a rule for other projects.
+
+Also without harmful code:
+
+- An entry's refused pair is not shown again.
+- Joined corrections can be separated only through a proposal that comes from them. Kiblet makes one only when one project
+  alone reaches three pieces of work, so perhaps never. A direct way would be a new action (FR-024).
+- A joined group can reach the number at which a rule is due. That rule still needs its own yes.
+
+The operator accepted all of this on 2026-12-31, in #213 and in the later answers named at the start of this addition.
+
+**Facts about Kiblet**, read on 2026-12-31 from its public issues and compared with their words. The
+issues can still change. No address exists yet. #214 checks these facts again.
+
+| # | Fact | Source |
+|---|---|---|
+| K18 | Agents report corrections of three kinds, each with what was said or found and one general sentence, and confirm matches inside one project. Whether equal scan findings match without an agent is open. The owner can read reports and groups in parts. | [Kiblet issue 29](https://github.com/Ocelle-HQ/kiblet/issues/29) |
+| K19 | "These don't belong together" exists only for a proposal that comes from reports. It needs a sign-in like a no. It undoes all matches of the group, also those that the owner joined, and those reports never come into one group again, also not through a third report. The waiting proposal gets a state of its own. The rule is not rejected and can be proposed again. | Kiblet issues [30](https://github.com/Ocelle-HQ/kiblet/issues/30) and [31](https://github.com/Ocelle-HQ/kiblet/issues/31) |
+| K20 | The owner answers one entry: the reports belong together, or not. Both need a sign-in and no fresh proof. With three or more, the answer can name some of them, at least two. A refused pair is not shown again. The owner can also say for a joined group that no rule is needed. Still open in Kiblet: what "do not belong together" does with three or more parts, through another report, and to a group inside the entry; whether two parts of one project can be joined; whether "no rule is needed" can be undone or stops a later proposal; and a direct way to take a joined group apart. | Kiblet issue 31 |
+| K21 | A rule from joined reports is written with the act of today: a fresh proof, and a separate yes for public projects. | Kiblet issue 31 |
+| K22 | The owner reads what each rule was made from, level by level, and searches all rules by words. | Kiblet issues [32](https://github.com/Ocelle-HQ/kiblet/issues/32) and [28](https://github.com/Ocelle-HQ/kiblet/issues/28) |

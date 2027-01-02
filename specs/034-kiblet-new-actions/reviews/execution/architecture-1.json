@@ -1,0 +1,51 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "head": "27aa5cd3e5a5b68aa6d4341ca60450110478cc40",
+  "input_digest": "sha256:8dca2e312ca278a19727e5b3af52d7d707a0549771a6793de6f9bff9d389bc04",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution II (.specify/memory/constitution.md) names specs/029-constitution-kiblet-boundary/spec.md as the binding list of actions and hosts, and limits a change of a rule or a question to an act for exactly one item. The addition in spec.md grows that list in that file, holds every new write to one item (FR-025) and refuses the dashboard every row (T4 with O2), so no responsibility moves between screen, shell, host and core. The strings of plan.md P2 keep that split: rust-host judges what is sent, lit and svelte judge intents and what the page shows. tasks.md T001, T003 and T004 touch only the guard, the record and classes.json; no product unit."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III: no contract, Rust struct, generated type, fixture or event is in the tasks (spec.md MR-006). Compatibility of the record itself: the probe put both edits into a copy and took them out again, and the SHA-256 is the 9749ec27... that G13 of tooling/speckit/test/constitution-ii.test.mjs pins today. The new ids FR-024 to FR-027, D27 to D29, K18 and K22 do not occur in the record of today, so no reference changes its meaning. The sentence on D17 and FR-003 joins the two tables without editing the first."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md has one phase: guard alone (T001), red recorded (T002), then record and lenses (T003, T004) in one commit (T005), as plan.md Phasing and constitution VIII ask. In the probe the new guard on the unchanged texts failed on G8, G13 and G14 only, each with ERR_ASSERTION, and 11 checks passed; with both edits and the lens strings all 14 passed. T003 and T004 change different files. No migration; record, lenses and guard are reverted together. Work on #214 and #211 is outside the mission and is named in plan.md P4 and P5."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, export, generated artifact or vendored pin changes. A search for 029-constitution-kiblet outside specs/ and triage/ finds the files research.md R3 lists: classes.json, the guard, rust-randy.md, architecture-review.md, the constitution and one history file under knowledge/. The Kiblet sentences of rust-randy.md and of the units table point to the record and agree with the addition, so leaving them is right (MR-004). sync-check on the probe: the installed copies are in sync. route-implementer.mjs 1 gives implementer-ivan (rule unmatched), and the implement role of scope-check.sh may write all three files."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Exercised in a disposable clone with a G8, G13 and G14 written after plan.md P3. Allowed: the exact texts pass. Prohibited: a changed word in the older part of the record and a changed heading of Addition 1 each fail G13 and G14; a line added after edit 2 fails G13. The guard is in test:scripts, which the CI job Gate: hygiene runs (.github/workflows/ci.yml). No suppression or exception is added. The probe's G14 cut edit 2 from its heading to the end of the file; the real G14 does not exist yet and is judged in the phase review. The limits on product code have no check yet, because there is no such code; plan.md P4 leaves those tests to #214."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Probe with both edits, the lens strings and the guard, node v22.24.0: the test:scripts command run directly, exit 0, 1587 of 1587 pass; npm run hygiene, 0 findings. pnpm test:scripts itself did not start there, because pnpm 11.18.0 wanted to reinstall the linked node_modules. origin/main is one commit ahead (73d11f52); git merge-tree reports no conflict, that commit changes neither the record, the guard, classes.json nor the constitution, and it keeps the guard in test:scripts. The branch of #190 (claude/kiblet-rules-screens) edits the start of the same lit lens; plan.md P4 gives the merge rule. Not checked: Kiblet's issues (K18 to K22); the record hands that check to #214."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The check that nothing else changed can miss a changed root manifest or lockfile, and it does not say which commit the mission base is.",
+      "evidence": "quickstart.md step 6 lists crates/, apps/, packages/, contracts/, docs/ and the constitution, while spec.md MR-006 also forbids dependencies; steps 2 and 6 use the placeholder <mission base>. The same points are C1 and A1 of analysis-report.md. T003 and T004 each say that nothing else in their file changes, and the phase review reads the whole diff, so this does not block.",
+      "remedy": "No change of the tasks is needed. In T005 and the phase review, compare with git merge-base HEAD origin/main and confirm that outside specs/034-kiblet-new-actions/ and triage/034-kiblet-new-actions.md only the three files of plan.md Project Structure changed."
+    }
+  ]
+}

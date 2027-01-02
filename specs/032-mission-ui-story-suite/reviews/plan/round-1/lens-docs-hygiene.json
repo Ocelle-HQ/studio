@@ -1,0 +1,80 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:c177535430caf87653ee0178c84f06baa0d925a84cbac622b2070c91c1da10a5",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "contracts/story-suites.md carries the operator id outside the paths the hygiene exception allows, so `npm run hygiene` fails on the branch",
+      "evidence": [
+        "specs/032-mission-ui-story-suite/contracts/story-suites.md:34-35: \"Operator decisions: R1 = b and shared inputs = (i), decided by human:<operator id>, relayed by orchestrator session_...\"",
+        "Probe: `node scripts/check-hygiene.mjs` (default repository scan) at ea2be7e0 -> \"FINDING [private-repo-ref] specs/032-mission-ui-story-suite/contracts/story-suites.md:34: reference to a former private repository (value withheld)\" / \"hygiene: 1 finding(s)\" (the only finding in the repository)",
+        "scripts/hygiene/rules.mjs:183-198 RULE_EXCEPTIONS for private-repo-ref allow the bare operator id only in `^(specs|ops)/NNN-x/[^/]+\\.md$` and `.../(reviews|checklists)/...\\.md$`; `contracts/` is not among them, so spec.md, approvals.md and checklists pass but the contract does not",
+        ".specify/memory/constitution.md § VII: \"The hygiene gate (`npm run hygiene`) must pass on every commit that lands.\""
+      ],
+      "claim": "The plan commit ea2be7e0 put the operator id into a contracts/ file. The repository scan rejects it, so the hygiene gate (CI's gate that also runs test:scripts) is red on this branch from the plan commit on, and every later commit fails it until the line changes. This breaks constitution VII and will block the phase commits' CI.",
+      "remedies": [
+        "Replace contracts/story-suites.md lines 34-35 with a pointer that carries no operator id, for example \"Operator decisions R1 = b and shared inputs = (i): see spec FR-012\". The attributed record stays in spec.md and approvals.md, which the exception covers. Then rerun `npm run hygiene` and get 0 findings."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 3,
+      "title": "The spec's facts on what loads on main are wrong according to the plan's own measurement, and US4 scenario 1 / SC-002 inherit the error",
+      "evidence": [
+        "spec.md Context lines 47-50: \"Until 031 removes those imports, no mission-ui test file loads. 12 of mission-shell's 17 `unit` files fail the same way (stale `@spec-kitty/elements` import).\" and \"mission-ui has 193 test files, 9 of them `*.perf.test.ts`\"",
+        "plan.md Measured table line 54: \"183 files: 62 pass (919 tests), 121 fail to load on `@spec-kitty/*`. So not every file fails, contrary to 031 R4's reading\"; line 55: perf \"9 files: 3 pass, 6 fail to load\"; line 56: mission-shell `unit` cannot start at all because of the svelte 5.57.1 / 5.60.2 mismatch (R-05)",
+        "Probe: `find packages/mission-ui/test -name '*.test.ts' | wc -l` -> 192 (183 unit + 9 perf, per vitest.config.ts include/exclude), not 193; packages/mission-shell/package.json:17 \"svelte\": \"5.57.1\" vs package.json:65 \"svelte\": \"5.60.2\" (confirms R-05)",
+        "spec.md US4 scenario 1 line 160: \"it exits 2, the log names `@spec-kitty/…` as the missing package, and no file is reported as 0 or 1\"; SC-002 line 468: \"exits 2 naming the missing `@spec-kitty/…` package with no file 0 or 1\"; US4 line 145: \"mission-ui's tests and 12 mission-shell `unit` tests fail to load because a package is not installed\""
+      ],
+      "claim": "Spec line 42 says the plan re-measures these facts. It did, and the figures disagree, but the spec still states the old reading as fact. As a result, the one-off evidence that US4 scenario 1 and SC-002 require (\"no file 0 or 1\") cannot be produced: 62 unit and 3 perf files pass on the real tree. The mission-shell sentence also gives the wrong cause, since the whole project fails to start on a svelte version mismatch, not on 12 stale imports. A reader of the approved spec gets an inaccurate picture of main, and the phase-1 evidence will contradict an acceptance criterion as worded.",
+      "remedies": [
+        "Amend spec.md Context (lines 47-50) and US4 (line 145) to the measured facts: 192 files (183 unit, 9 perf), of which 121 unit and 6 perf files fail to load on `@spec-kitty/*`; mission-shell `unit` does not start on main (svelte mismatch, plan R-05). Reword US4 scenario 1 and SC-002 to \"exits 2, the log names `@spec-kitty/…`, and every file that fails to load is 2 (never 1)\", dropping \"no file 0 or 1\". This goes back to the operator because the spec is approved."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "FR-014 and D9 leave out the development-workflow suites section, which will go wrong (\"four suites\", a shared input \"runs all four\")",
+      "evidence": [
+        "docs/development-workflow.md:297: \"It has four suites: `node` ..., `contract` ..., `cargo` ... and `mission-shell` (svelte-check and the vitest `logic` project, as CI's \\\"Gate: mission-shell\\\")\"",
+        "docs/development-workflow.md:304-305: \"a changed shared input (the lockfile, ...) runs all four\"",
+        "spec.md FR-014 lines 398-401 and plan.md D9 line 185 name only \"`docs/development-workflow.md`'s known-limitation bullet\" (docs/development-workflow.md:472-475)",
+        "plan.md D2/D3: a new fifth suite `mission-ui`, mission-shell gains `unit`, and a shared input selects no browser project"
+      ],
+      "claim": "Once the mission lands, the main description of the red/green check gives the wrong suite count and the wrong mission-shell tools, and says a shared input runs every suite. That is false under FR-012, which says a shared input never selects a browser project. Only the known-limitations bullet is scheduled for an update, so the docs would contradict the tooling and the operator's R1 / shared-inputs decisions.",
+      "remedies": [
+        "Add docs/development-workflow.md § \"The red/green check: suites, selection and dependencies\" (lines 296-305) to FR-014 and D9: five suites including `mission-ui` (unit then perf), mission-shell's third tool `unit`, and the Selection bullet saying a shared input runs every non-browser suite and that browser projects run only for their own package's test files, logging \"browser projects not selected\" otherwise."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "D4's tool list repeats `unit` and leaves out mission-shell, and D5's \"CI-style headed switches\" is vague and differs from data-model.md",
+      "evidence": [
+        "plan.md D4 line 136: \"called per tool (`logic`, `unit`, `perf`, mission-ui `unit`)\". `unit` appears twice, and mission-shell `unit` is never named",
+        "plan.md D5 line 147: \"unsets `PLAYWRIGHT_*` ..., `VITEST_*`, `VITE_*`, `BROWSER`, `DEBUG`, `CI`-style headed switches, and `PWDEBUG`\"; data-model.md \"Cleared before any suite\" lists `PLAYWRIGHT_*`, `VITEST_*`, `VITE_*`, `PWDEBUG`, `BROWSER`, `DEBUG`, with no CI or headed variable"
+      ],
+      "claim": "An implementer cannot tell from D4 which four tools share the classification. D5 names no concrete variable with \"`CI`-style headed switches\" and could be read as unsetting `CI`, which changes vitest's behaviour. The data model, which is the contract the test asserts against, does not list it. The plan and data model therefore disagree about what the env test (\"A test asserts both\") checks.",
+      "remedies": [
+        "D4: write \"(mission-shell `logic`, mission-shell `unit`, mission-ui `unit`, mission-ui `perf`)\". D5: replace \"`CI`-style headed switches\" with the exact variable names, or delete it, so D5 and data-model.md's cleared list are identical."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "FR-014 breaks a code span across a line, so it renders the path as `contracts/ exit-mapping.md`",
+      "evidence": [
+        "spec.md lines 396-397: \"`contracts/\" at the end of one line and \"exit-mapping.md`\" at the start of the next. Markdown turns the line break inside a code span into a space, so the path is shown as \"contracts/ exit-mapping.md\", which does not exist"
+      ],
+      "claim": "The requirement names a file path that does not exist as rendered, and a search for `contracts/exit-mapping.md` does not find it in FR-014.",
+      "remedies": [
+        "Rewrap spec.md FR-014 so that `contracts/exit-mapping.md` sits on one line."
+      ]
+    }
+  ]
+}
