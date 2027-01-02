@@ -9,7 +9,9 @@ in_scope: [34, 236]
 out_of_scope: [32, 35, 36, 37, 38, 39, 40, 20, 21, 22, 76, 80, 84, 233, 61]
 semver: minor
 spec_prompt: "Mission 037 (#34, with #236; triage 037): a Rust Spec Kit reader and watcher in its own crate under crates/, the one adapter amended principle II allows, that turns a Spec Kit repository into documents of the read model on main (contracts/spec-kit/read-model, studio_core::spec_kit structs, stage-derivation table binding) — feature location from .specify/feature.json or specs/, lenient parsing with tasks.md and checklists structural and partial results plus unknown entries instead of errors, workflow runs from .specify/workflows/runs/ (the specify --json path only if the spec pins it), a debounced watcher that survives atomic saves and emits feature-scoped change events with the contract's seq and reset rules, the limits of #34 (size and count caps, no symlink out of the repository, no execution, read-only opens), schema validation before a document is served, snapshot tests over 018's six fixture situations plus damaged, binary, huge and symlink cases, the watcher latency measured at the crate boundary; any field the reader needs that schema 0.1 lacks is a contract bump on both sides (constitution III); the wire test also compares enum value sets and requiredness (#236); no host, IPC, dashboard route, project detection or screen (those follow 016, 017 and #35)."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2027-01-02T13:14:35Z
 ---
 # Triage 037: Spec Kit reader and file watcher in Rust (#34), with the wire-test follow-up (#236)
 
