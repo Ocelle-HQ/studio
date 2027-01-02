@@ -1,0 +1,95 @@
+{
+  "count": 8,
+  "operationIds": [
+    "getDocumentContent",
+    "getFeature",
+    "getProject",
+    "getTasks",
+    "listDocuments",
+    "listFeatures",
+    "listWorkflowRuns",
+    "streamChanges"
+  ],
+  "routes": [
+    {
+      "operationId": "getDocumentContent",
+      "method": "GET",
+      "path": "/features/{featureId}/documents/content",
+      "kind": "read",
+      "responseSchema": "DocumentContent",
+      "refusals": {
+        "NotFound": [
+          404
+        ]
+      }
+    },
+    {
+      "operationId": "getFeature",
+      "method": "GET",
+      "path": "/features/{featureId}",
+      "kind": "read",
+      "responseSchema": "FeatureDetail",
+      "refusals": {
+        "NotFound": [
+          404
+        ]
+      }
+    },
+    {
+      "operationId": "getProject",
+      "method": "GET",
+      "path": "/project",
+      "kind": "read",
+      "responseSchema": "Project",
+      "refusals": {}
+    },
+    {
+      "operationId": "getTasks",
+      "method": "GET",
+      "path": "/features/{featureId}/tasks",
+      "kind": "read",
+      "responseSchema": "Tasks",
+      "refusals": {
+        "NotFound": [
+          404
+        ]
+      }
+    },
+    {
+      "operationId": "listDocuments",
+      "method": "GET",
+      "path": "/features/{featureId}/documents",
+      "kind": "read",
+      "responseSchema": "DocumentList",
+      "refusals": {
+        "NotFound": [
+          404
+        ]
+      }
+    },
+    {
+      "operationId": "listFeatures",
+      "method": "GET",
+      "path": "/features",
+      "kind": "read",
+      "responseSchema": "FeatureList",
+      "refusals": {}
+    },
+    {
+      "operationId": "listWorkflowRuns",
+      "method": "GET",
+      "path": "/workflow-runs",
+      "kind": "read",
+      "responseSchema": "WorkflowRunList",
+      "refusals": {}
+    },
+    {
+      "operationId": "streamChanges",
+      "method": "GET",
+      "path": "/changes",
+      "kind": "stream",
+      "responseSchema": "ChangeEvent",
+      "refusals": {}
+    }
+  ]
+}

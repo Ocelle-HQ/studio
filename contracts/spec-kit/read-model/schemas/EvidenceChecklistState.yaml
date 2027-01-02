@@ -1,0 +1,23 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: EvidenceChecklistState
+description: "One checklist file; informational (stage-derivation.md: checklist-state)."
+type: object
+additionalProperties: false
+required:
+  - kind
+  - path
+  - total
+  - checked
+properties:
+  kind:
+    type: string
+    const: checklist-state
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: The checklist file.
+  total:
+    $ref: ./_defs.yaml#/Count
+    description: All items.
+  checked:
+    $ref: ./_defs.yaml#/Count
+    description: Checked items.

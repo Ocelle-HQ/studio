@@ -1,0 +1,21 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: UnknownValue
+description: An explicit unknown. The reasons each field allows are fixed in data-model.md § Project, and the coherence
+  check (rule 5) rejects a reason outside a field's set.
+type: object
+additionalProperties: false
+required:
+  - state
+  - reason
+properties:
+  state:
+    type: string
+    const: unknown
+  reason:
+    type: string
+    enum:
+      - no-marker
+      - unreadable
+      - not-recorded
+    description: "Why the value is unknown (data-model.md: UnknownValue.reason). specKitVersion: no-marker, unreadable;
+      integration and title: not-recorded, unreadable."

@@ -41,5 +41,21 @@
         "source": "plant_test_rust.rs.plant"
       }
     ]
+  },
+  {
+    "gate": "rust",
+    "ciCommand": "cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen",
+    "expectFailPattern": "field `plantOnlyField` is in Rust only",
+    "overlays": [
+      {
+        "target": "crates/studio-core/src/spec_kit.rs",
+        "edits": [
+          {
+            "find": "pub struct TaskCount {\n",
+            "replace": "pub struct TaskCount {\n    #[serde(skip_serializing_if = \"Option::is_none\")]\n    pub plant_only_field: Option<u32>,\n"
+          }
+        ]
+      }
+    ]
   }
 ]

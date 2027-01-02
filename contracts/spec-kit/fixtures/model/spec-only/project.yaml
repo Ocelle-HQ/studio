@@ -1,0 +1,16 @@
+op: getProject
+params: {}
+document:
+  schemaVersion: "0.1"
+  kind: spec-kit
+  specKitVersion:
+    state: known
+    value: 1.4.8
+  integration:
+    state: known
+    value: generic
+  constitution:
+    state: present
+    path: .specify/memory/constitution.md
+  featureDirectory: specs
+  featureCount: 1

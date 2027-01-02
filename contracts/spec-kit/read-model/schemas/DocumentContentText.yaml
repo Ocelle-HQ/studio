@@ -1,0 +1,36 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: DocumentContentText
+description: "A UTF-8 document. When truncated is true, text holds at most x-document-text-cap UTF-8 bytes, cut at a
+  code-point boundary, and size is the original size; when false, size equals the UTF-8 byte length of text. ajv cannot
+  count bytes, so the contract check applies this rule (data-model.md: DocumentContent.text, DocumentContent.size,
+  DocumentContent.truncated)."
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - encoding
+  - path
+  - size
+  - truncated
+  - text
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  encoding:
+    type: string
+    const: utf-8
+    description: "The document is valid UTF-8 (data-model.md: DocumentContent.encoding)."
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: "The file (data-model.md: DocumentContent.path)."
+  size:
+    $ref: ./_defs.yaml#/Size
+    description: "The original file size in bytes (data-model.md: DocumentContent.size)."
+  truncated:
+    type: boolean
+    description: "Whether text was cut at DOCUMENT_TEXT_CAP (data-model.md: DocumentContent.truncated)."
+  text:
+    type: string
+    description: "The text, whole or cut (data-model.md: DocumentContent.text)."
+x-document-text-cap: 262144

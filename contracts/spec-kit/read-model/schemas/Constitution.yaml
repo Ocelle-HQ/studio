@@ -1,0 +1,8 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: Constitution
+description: "Whether the project has a constitution, discriminated on state (data-model.md: Project.constitution)."
+oneOf:
+  - $ref: ./ConstitutionPresent.yaml
+  - $ref: ./ConstitutionAbsent.yaml
+discriminator:
+  propertyName: state

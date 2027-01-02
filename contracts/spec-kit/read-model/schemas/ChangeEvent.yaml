@@ -1,0 +1,8 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ChangeEvent
+description: "One event of the change stream, discriminated on kind (data-model.md § Change stream: ChangeEvent.kind, research R5)."
+oneOf:
+  - $ref: ./ChangeEventChanged.yaml
+  - $ref: ./ChangeEventReset.yaml
+discriminator:
+  propertyName: kind

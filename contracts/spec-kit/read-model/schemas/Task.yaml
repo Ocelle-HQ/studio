@@ -1,0 +1,32 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: Task
+description: "One task line (data-model.md: Task)."
+type: object
+additionalProperties: false
+required:
+  - line
+  - checked
+  - text
+properties:
+  line:
+    $ref: ./_defs.yaml#/Count
+    description: "The line (data-model.md: Task.line)."
+  checked:
+    type: boolean
+    description: "Whether the box is checked (data-model.md: Task.checked)."
+  text:
+    type: string
+    minLength: 0
+    maxLength: 4096
+    description: "The task text (data-model.md: Task.text)."
+  id:
+    type: string
+    pattern: ^T[0-9]{3,4}$
+    description: "The stock template's task id (data-model.md: Task.id)."
+  parallel:
+    type: boolean
+    description: "The stock [P] marker (data-model.md: Task.parallel)."
+  story:
+    type: string
+    pattern: ^US[0-9]{1,3}$
+    description: "The stock story marker (data-model.md: Task.story)."

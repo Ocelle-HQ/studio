@@ -1,0 +1,8 @@
+# Squad round 1: fixes 3
+
+Fix pass 3 resolves the 2 rows that `verify-2.md` marks unresolved.
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| PLAN-CONTRACT-1-006 | fixed | contracts/client-port.md § Scripted sequence: step 3 also adds `getDocumentContent` F `research.md`, and step 4 also adds `getTasks` G as `{ state: 'absent' }`; the step rule names coherence rule 6, so a listed feature or document never answers a 404. § Tests: the step-3 and step-4 literal assertions cover the content read and `getTasks` G (`absent`, not a 404), and the 404 row asserts that every listed id and path answers its read. data-model.md § Change stream, Reads a change covers: the `documents` F row covers `getDocumentContent` F path for each document added or removed. |
+| PLAN-CONTRACT-1-010 | fixed | data-model.md § Coherence: new rule 6 (view completeness: each listed feature has `getFeature`, `listDocuments` and `getTasks`, `absent` and never missing for no tasks document; each listed document has `getDocumentContent`; no per-feature or content read for an unlisted id or path, so the 404 answers exactly what the view does not list), applied with rules 1 to 4 to every situation and every post-step view; The change script's steps names rule 6, and a replacement never removes a read; failure message names the missing or extra read. research.md R10: rule-6 red cases (five situation mutations, two step cases: a `feature-list` step without the new feature's `getTasks`, a `documents` step without the new document's content); R11: each situation is a complete view. plan.md phase 3: all six rules, and rule 6 on every post-step view. |

@@ -25,6 +25,7 @@ pub mod facade;
 pub mod forward;
 pub mod routes;
 pub mod settings;
+pub mod spec_kit;
 pub mod sse;
 pub mod status;
 pub mod supervisor;

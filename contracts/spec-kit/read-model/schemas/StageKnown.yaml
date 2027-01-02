@@ -1,0 +1,29 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: StageKnown
+description: "A known stage (data-model.md: Stage.value, Stage.evidence)."
+type: object
+additionalProperties: false
+required:
+  - state
+  - value
+  - evidence
+properties:
+  state:
+    type: string
+    const: known
+  value:
+    type: string
+    enum:
+      - specified
+      - clarified
+      - planned
+      - tasked
+      - implementing
+      - done
+    description: "The stage, in flow order (data-model.md: Stage.value, research R4)."
+  evidence:
+    type: array
+    minItems: 1
+    items:
+      $ref: ./Evidence.yaml
+    description: What the stage was derived from; never empty for a known stage (FR-003, invariant 3).

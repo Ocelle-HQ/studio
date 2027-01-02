@@ -1,0 +1,1 @@
+{"paths":["crates/studio-core/src/spec_kit.rs","crates/studio-core/tests/spec_kit_wire.rs","gates/plants/rust/plant.json","scripts/spec-kit-contract/rust-scope.test.mjs"],"phase":"2","profile":"implementer-ivan","profile_section":"sha256:1857f6311cc62bda73ef29cd06f1864da265ac2de6f9eed1f866b6f984dc1c43","rule":"mixed"}

@@ -63,5 +63,21 @@
         ]
       }
     ]
+  },
+  {
+    "gate": "mission-shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
+    "expectFailPattern": "plantExtraOperation",
+    "overlays": [
+      {
+        "target": "contracts/fixtures/spec-kit.routes.json",
+        "edits": [
+          {
+            "find": "  \"operationIds\": [\n    \"getDocumentContent\",\n",
+            "replace": "  \"operationIds\": [\n    \"plantExtraOperation\",\n    \"getDocumentContent\",\n"
+          }
+        ]
+      }
+    ]
   }
 ]

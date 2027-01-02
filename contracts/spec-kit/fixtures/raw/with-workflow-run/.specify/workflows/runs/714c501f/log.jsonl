@@ -1,0 +1,4 @@
+{"event": "step_started", "step_id": "specify", "type": "command", "timestamp": "2027-01-01T07:04:20.652686+00:00"}
+{"event": "step_completed", "step_id": "specify", "status": "failed", "timestamp": "2027-01-01T07:04:20.684691+00:00"}
+{"event": "step_failed", "step_id": "specify", "error": "Cannot dispatch command 'speckit.specify': integration 'generic' CLI not found or not installed, or the integration does not support CLI dispatch. If the CLI is missing, install it or check 'specify integration list'; if the integration does not support CLI dispatch, set the step's 'integration' to one that does.", "timestamp": "2027-01-01T07:04:20.684873+00:00"}
+{"event": "workflow_finished", "status": "failed", "timestamp": "2027-01-01T07:04:20.686753+00:00"}

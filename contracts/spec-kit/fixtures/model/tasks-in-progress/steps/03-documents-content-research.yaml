@@ -1,0 +1,31 @@
+op: getDocumentContent
+params:
+  featureId: 002-backup-report
+  path: specs/002-backup-report/research.md
+document:
+  schemaVersion: "0.1"
+  encoding: utf-8
+  path: specs/002-backup-report/research.md
+  size: 972
+  truncated: false
+  text: |
+    # Research: Weekly Backup Failure Report
+
+    ## Reading the job log
+
+    - **Decision**: read the log line by line, parse each line as one JSON record, and skip lines that do not parse,
+      counting them in the email.
+    - **Rationale**: one damaged line must not hide the rest of the week.
+    - **Alternatives considered**: stopping at the first bad line would report nothing in a bad week.
+
+    ## Sending mail
+
+    - **Decision**: `smtplib` to the relay on port 25 of the local network, no authentication, one retry after a minute.
+    - **Rationale**: the relay already accepts mail from the server; the standard library covers it.
+    - **Alternatives considered**: calling the system `sendmail` binary depends on a local mail setup.
+
+    ## The week
+
+    - **Decision**: the seven days end at the report's start time, in local time.
+    - **Rationale**: matches what the operator means by "last week" on a Monday morning.
+    - **Alternatives considered**: calendar weeks in UTC would shift runs around midnight.

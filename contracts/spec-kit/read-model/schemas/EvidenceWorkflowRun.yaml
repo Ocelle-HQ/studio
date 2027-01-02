@@ -1,0 +1,19 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: EvidenceWorkflowRun
+description: "One recorded run that names this feature; informational (stage-derivation.md: workflow-run)."
+type: object
+additionalProperties: false
+required:
+  - kind
+  - runId
+  - state
+properties:
+  kind:
+    type: string
+    const: workflow-run
+  runId:
+    $ref: ./_defs.yaml#/Name
+    description: The run id (WorkflowRun.id).
+  state:
+    $ref: ./_defs.yaml#/RunState
+    description: The run state.

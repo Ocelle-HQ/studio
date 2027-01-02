@@ -1,0 +1,57 @@
+# Shared scalar definitions of the Spec Kit read model. Not components: every use is inlined by the bundle.
+SchemaVersion:
+  type: string
+  pattern: ^0\.[0-9]+$
+  description: The major.minor version of the read model, "0.1" for 0.1.0 (data-model.md § Version field, research R2). A
+    consumer accepts only the exact major.minor it was built for.
+Count:
+  type: integer
+  minimum: 0
+  maximum: 1000000
+  description: "A count or a line number (data-model.md: Count)."
+Size:
+  type: integer
+  minimum: 0
+  maximum: 9007199254740991
+  description: "A size in bytes (data-model.md: Size)."
+Seq:
+  type: integer
+  minimum: 1
+  maximum: 9007199254740991
+  description: "A change event sequence number, scoped to one subscription (data-model.md: Seq, research R5)."
+RelPath:
+  type: string
+  minLength: 1
+  maxLength: 1024
+  pattern: ^(?!/)(?!(?:.*/)?\.\.(?:/|$))[^\\]+$
+  description: "A path relative to the project root, /-separated, with no .. segment and no leading / (data-model.md: RelPath)."
+FeatureId:
+  type: string
+  pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$
+  description: "A feature id: the feature directory name (data-model.md: FeatureSummary.id)."
+Name:
+  type: string
+  minLength: 1
+  maxLength: 128
+  description: A short name or identifier, 1 to 128 characters.
+DateTime:
+  type: string
+  format: date-time
+  description: An RFC 3339 date-time.
+RunState:
+  type: string
+  enum:
+    - running
+    - completed
+    - failed
+    - paused
+    - unknown
+  description: "The state of a workflow run or step (data-model.md: WorkflowRun.state)."
+RawKind:
+  type: string
+  enum:
+    - file
+    - section
+    - task-line
+    - front-matter
+  description: "What kind of content the model did not recognize (data-model.md: UnknownEntry.rawKind)."

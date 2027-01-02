@@ -1,0 +1,32 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: TasksPresent
+description: "The feature has a tasks document (data-model.md: Tasks.state, Tasks.path, Tasks.groups, Tasks.unknown)."
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - state
+  - path
+  - groups
+  - unknown
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  state:
+    type: string
+    const: present
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: "The tasks document (data-model.md: Tasks.path)."
+  groups:
+    type: array
+    items:
+      $ref: ./TaskGroup.yaml
+    description: "The document's headings, in order; a group with an empty title holds the tasks before the first heading
+      (data-model.md: Tasks.groups)."
+  unknown:
+    type: array
+    items:
+      $ref: ./UnknownEntry.yaml
+    description: "Task lines and sections the model does not recognize (data-model.md: Tasks.unknown)."

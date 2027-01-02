@@ -1,0 +1,23 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: EvidenceDocumentPresent
+description: "The file exists in the feature directory (stage-derivation.md: document-present)."
+type: object
+additionalProperties: false
+required:
+  - kind
+  - document
+  - path
+properties:
+  kind:
+    type: string
+    const: document-present
+  document:
+    type: string
+    enum:
+      - spec
+      - plan
+      - tasks
+    description: spec.md, plan.md or tasks.md.
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: The file.

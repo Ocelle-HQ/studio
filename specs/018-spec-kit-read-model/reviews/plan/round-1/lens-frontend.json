@@ -1,0 +1,114 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "frontend",
+  "input_digest": "sha256:32801045cdf45301fbc56c9ced98e2095c75076b1845fde82f1622c9298ae3af",
+  "findings": [
+    {
+      "id": "PLAN-FRONTEND-1-001",
+      "severity": 4,
+      "title": "The planned port and stub tests sit in the browser vitest project, which CI never runs",
+      "evidence": [
+        "plan.md § Project Structure (line 143): 'packages/mission-shell/test/spec-kit/*.test.ts'",
+        "packages/mission-shell/vitest.config.ts:18 the browser project 'unit' includes 'test/**/*.test.ts' (excluding test/logic/**); line 34: the Node project 'logic' includes only 'test/logic/**/*.test.ts'",
+        ".github/workflows/ci.yml:128 the mission-shell gate runs 'pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic' (package.json:22 test:logic = 'vitest run --project logic')",
+        "gates/dormant.json 'unit-tests': dormant; 'mission-shell's Node logic project runs in the mission-shell gate'",
+        "quickstart.md § 3 runs 'pnpm --filter @moes-media/mission-shell test -- spec-kit' locally, which hides the gap"
+      ],
+      "claim": "Every test that proves US2 (port coverage with its seeded mutations for FR-011 and SC-003, the four failure kinds, hold and release, the broken stream, and the reads after each scripted change for FR-012, FR-012a and SC-002) lands in the browser 'unit' project. CI runs only the 'logic' project for mission-shell, and the unit-tests gate is dormant. The tests would type-check in CI but never execute, so a regression in the port or stub passes every required gate. That breaks constitution VIII ('evidence-based acceptance') and the FR-011 and FR-012a requirement that a test 'MUST fail'. The port and stub are pure logic with no DOM, so nothing needs a browser.",
+      "remedies": [
+        "Move the planned tests to packages/mission-shell/test/logic/spec-kit/*.test.ts, where the Node 'logic' project and CI's mission-shell gate run them. Change plan.md (Project Structure, phase 3), contracts/client-port.md § Tests and quickstart.md § 3 to 'pnpm --filter @moes-media/mission-shell test:logic -- spec-kit'. Then add a wiring assertion, or rely on the mission-shell gate's plant, so the spec-kit tests are proven to run in CI."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-002",
+      "severity": 3,
+      "title": "The stub in src/client/spec-kit/ imports the fixture JSON, which the shell's import-boundary lint forbids, and the plan names no entry point that keeps the fixture data out of the production entry",
+      "evidence": [
+        "contracts/client-port.md:59 'The stub reads contracts/fixtures/spec-kit.examples.json and spec-kit.changes.json by JSON import'; plan.md:141 'packages/mission-shell/src/client/spec-kit/{port.ts,stub.ts,index.ts}'; plan.md:142 'packages/mission-shell/src/index.ts # + one export line'",
+        "eslint.config.mjs:71 SHELL_BOUNDARY_PATTERNS '**/contracts/fixtures/*.json' 'Shell sources must not import the fixture JSON: only the fixture adapter reads it', applied to 'packages/mission-shell/src/**' with ignores only '**/testing.ts', '**/client/fixture.ts', '**/harness/**' (eslint.config.mjs:455-470)",
+        "Probe: piping an import of '../../../../contracts/fixtures/mission-status.examples.json' through 'npx eslint --stdin --stdin-filename packages/mission-shell/src/client/coverage.ts' gives '1:1 error ... import is restricted from being used by a pattern. Shell sources must not import the fixture JSON: only the fixture adapter reads it no-restricted-imports'. The same glob matches contracts/fixtures/spec-kit.examples.json",
+        "packages/mission-shell/src/index.ts:5 'The fixture adapter is the separate entry @moes-media/mission-shell/testing (./testing), so this entry carries no fixture data'; src/testing.ts:3 '(CODE-BOUNDARY-003)'",
+        "plan.md:151 and :167 list eslint.config.mjs only for 'one ignore glob' (the raw trees); testing.ts is absent from the source tree in plan.md"
+      ],
+      "claim": "As planned, stub.ts fails the active eslint gate, since its JSON import is the exact pattern the boundary block rejects. If the 'one export line' in src/index.ts re-exports client/spec-kit/index.ts, and that index includes the stub, then the production entry carries the Spec Kit fixture JSON, which CODE-BOUNDARY-003 forbids. The plan resolves neither point, so the implementer has to choose between weakening the boundary and breaking a gate.",
+      "remedies": [
+        "Treat the Spec Kit stub like the Mission Status fixture adapter. Export createSpecKitStub only from the './testing' entry (src/testing.ts), and let src/index.ts and client/spec-kit/index.ts export only the port types and runtime lists. Add '**/client/spec-kit/stub.ts' to the boundary block's ignores in eslint.config.mjs, as the one other file allowed to read contracts/fixtures/*.json. List src/testing.ts and that eslint.config.mjs change in plan.md's Project Structure and in its table of shared paths."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-003",
+      "severity": 2,
+      "title": "Adding exports to either mission-shell entry breaks existing exact-key entry tests, which contradicts 'the existing MissionStatusClient tests still pass, unchanged'",
+      "evidence": [
+        "contracts/client-port.md:104 'the existing MissionStatusClient tests still pass, unchanged | FR-014'; plan.md:142 'src/index.ts + one export line'",
+        "packages/mission-shell/test/port-coverage.test.ts:265 expect([...Object.keys(shell)].sort()).toEqual(['CHANGE_KINDS', 'CLIENT_OPERATIONS', 'CONNECTION_STATES', 'READ_OPS', 'toStreamCursorString'])",
+        "packages/mission-shell/test/port-coverage.test.ts:271 expect([...Object.keys(testing)].sort()).toEqual(['createFixtureClient']); test/package.test.ts:9 asserts the exports map is exactly '.', './testing' and './shell'"
+      ],
+      "claim": "Any runtime export the plan adds to the main entry (SPEC_KIT_CLIENT_OPERATIONS, SPEC_KIT_READ_OPS, SPEC_KIT_CHANGE_KINDS), or to ./testing (createSpecKitStub), makes these existing tests fail. A new './spec-kit' subpath would break package.test.ts. So the plan's promise that existing tests stay unchanged cannot hold, and port-coverage.test.ts is in neither the plan's file list nor its table of paths shared with 009.",
+      "remedies": [
+        "Name the entry-surface tests that change (port-coverage.test.ts 'package entries' and, if a subpath is added, package.test.ts), and add them to plan.md's Project Structure and its shared-paths table. Then reword client-port.md:104 and FR-014's coverage: the MissionStatusClient behaviour tests stay unchanged, and only the exact entry-key lists grow by the new names."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-004",
+      "severity": 3,
+      "title": "Spec Kit vocabulary hard-coded in mission-shell src trips the active data-driven gate, and the plan never runs or plans for it",
+      "evidence": [
+        "contracts/client-port.md § Coverage item 3: 'the type values of ResourceRef against the port's resource list', a runtime list in src that includes 'tasks' (data-model.md § Change stream: '{ type: 'tasks', featureId }'). § Stub: 'advance() ... applies it to the stub's view', which dispatches on the resource type; SpecKitChange kind 'failed'",
+        "eslint.data-driven.config.mjs:131-138 ALLOW_LIST is only src/defaults/**, src/contract/**, stories, fixtures.ts and story-support; WORDS = MissionPhase + StatusLane enums (specify, plan, tasks, implement, review, planned, ..., done)",
+        "Probe: 'npx eslint -c eslint.data-driven.config.mjs --stdin --stdin-filename packages/mission-shell/src/client/coverage.ts' on ['project','feature-list','feature','documents','tasks','workflow-runs'], c.kind === 'failed' and type Stage = 'planned' | 'done' gives 4 errors: 'data-driven: S1 phase name or lane value as a literal' (x3) and 'data-driven: S19.1 Ops vocabulary word compared as a literal'",
+        ".github/workflows/ci.yml:200 'pnpm lint:data-driven && pnpm test:data-driven' is an active gate; quickstart.md:52 checks only 'pnpm lint:no-io && pnpm test:no-io'"
+      ],
+      "claim": "The data-driven gate reads the spec-kitty vocabulary and rejects any literal of it in packages/*/src outside its allow-list. The Spec Kit model uses the same words with a different meaning: the resource type 'tasks', the stages 'planned' and 'done', and the change kind 'failed' when a consumer compares with it. The port's resource list, the stub's change application, and any consumer gap or failure helper in client/spec-kit/ therefore fail an active required gate. The plan doesn't mention the gate, and the quickstart doesn't run it, so the conflict appears only at implementation time. The fix then is either an ad-hoc allow-list widening or contortions that obscure the code.",
+      "remedies": [
+        "Derive every Spec Kit runtime list (resource types, change kinds, operations) from the generated contract file under an allow-listed src/contract/ path (for example packages/mission-shell/src/contract/spec-kit.ts, which reads spec-kit.types.generated.ts or the generated routes JSON). Keep client/spec-kit/ free of vocabulary literals, and add 'pnpm lint:data-driven' to quickstart.md § 3.",
+        "Add '**/src/client/spec-kit/**' to the data-driven ALLOW_LIST as a recorded exception: the gate guards spec-kitty vocabulary, which the Studio-owned Spec Kit contract does not share. List eslint.data-driven.config.mjs and its self-test in plan.md's Project Structure, and add 'pnpm lint:data-driven && pnpm test:data-driven' to the quickstart."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-005",
+      "severity": 2,
+      "title": "The port's parameters, refusals and Result are hand-written, which drops the generated derivation the existing port uses and contradicts the ADR's 'imported, not copied'",
+      "evidence": [
+        "contracts/client-port.md:26-29 'getFeature(p: { featureId: string })', 'getDocumentContent(p: { featureId: string; path: string })'; :13 '{ ok: false; refusal: { status: 404; body: NotFound } } // not found (declared ops only)' is one branch of SpecKitResult<Op> for every Op, getProject included",
+        "packages/mission-shell/src/client/port.ts: 'Params<Op extends ReadOp> = operations[Op][\"parameters\"]' with the comment 'exactly as generated, so a required query stays required (R3-05)'; 'Refusal<Op>' is derived from the declared problem+json responses (R3-01); 'Result<Op extends ReadOp>' is bound to the Mission Status ReadOp, and its unavailable set includes 'contract-mismatch'",
+        "adr/0001-spec-kit-client-port.md:66-67 'their shared conventions (Result, ConnectionState) are imported from the existing port.ts, not copied. So the conventions can't drift'",
+        "contracts/client-port.md § Coverage compares operationIds, event kinds and ResourceRef types only, never parameters or declared refusals"
+      ],
+      "claim": "Result cannot be imported, because it is constrained to Mission Status ReadOps, so the plan in fact defines a parallel SpecKitResult. Its unavailable vocabulary ('service-missing' | 'transport' plus 'malformed' and 'unsupported-version', without 'contract-mismatch') diverges from the imported ConnectionState's 'degraded: contract-mismatch', and the ADR's no-drift claim is false. Hand-written params mean a contract change to a parameter name or location (for example path as a query parameter) is caught by no type and no coverage test. A not-found refusal is also typed as possible on getProject, listFeatures and listWorkflowRuns, which declare no 404, so consumers must handle an impossible branch and the stub can be told to return it.",
+      "remedies": [
+        "In client-port.md, define SpecKitParams<Op> = operations[Op]['parameters'] and SpecKitRefusal<Op> from the declared problem+json responses of the generated spec-kit operations, mirroring port.ts. Type each read with them, so not-found exists only on ops that declare 404. Correct ADR 0001's Cost bullet to say SpecKitResult is a parallel type with the same shape, and state how 'unsupported-version' and 'malformed' relate to ConnectionState 'degraded: contract-mismatch' (which state the stub's connection reports in those cases)."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-006",
+      "severity": 2,
+      "title": "Stub failure injection is per operation, not per request, and unknown ids are not specified to answer the declared 404",
+      "evidence": [
+        "spec.md FR-012a: 'The stub MUST be configurable, per request, to return each failure'; US2 scenario 6: 'not found: an unknown feature identifier or document path'",
+        "contracts/client-port.md:65 '`fail`: a map from operation to 'not-found' | 'unavailable' | 'malformed' | 'unsupported-version''; § Stub says nothing about how the stub answers an id or path absent from the fixture"
+      ],
+      "claim": "With a per-operation map, a story or test cannot show a feature list whose second feature's detail fails, or a document that is not found next to one that loads. Those are the error states the screens of #36-#39 need from this stub. The plan also leaves unspecified whether getFeature({ featureId: 'nope' }) returns the declared 404 from the fixture or some other result, and 'not-found' can be configured for getProject, which declares no 404.",
+      "remedies": [
+        "Specify in client-port.md that the stub answers an id or path absent from the active fixture with the declared 404 NotFound refusal, and widen `fail` to accept, per operation, either a failure kind or a function of the request params that returns a failure kind or undefined. The stub rejects 'not-found' at construction for an operation that declares no 404. Add a test row for a mixed outcome (one featureId ok, another not found)."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-007",
+      "severity": 2,
+      "title": "The gap test relies on a 'consumer helper' that no planned file defines",
+      "evidence": [
+        "contracts/client-port.md:103 '`skipSeq` lets a consumer helper detect the gap | R5'",
+        "research.md R5: 'A consumer that sees seq != previous + 1 treats it as a reset: it reads everything again'",
+        "plan.md:141 lists only port.ts, stub.ts and index.ts under client/spec-kit/, and the port in client-port.md exposes no gap-detection function; ADR 0001 § Choosing a client: 'The shell gets no provider switch in this mission'"
+      ],
+      "claim": "No unit owns the consumer rule of R5, so the gap test can only exercise a helper written inside the test. It then proves nothing about shipped code: the stub emitting a skipped seq is tautological. Screens #36-#39 would each re-implement gap handling. The rule is a contract rule (R5), and it belongs once at the port boundary.",
+      "remedies": [
+        "Add an exported pure function to client/spec-kit/port.ts (for example detectSeqGap(previous, change) or a small sequence tracker that maps a gap to a synthetic reset), list it in client-port.md, and point the skipSeq test row at it. The test then fails if the function is wrong."
+      ]
+    }
+  ]
+}

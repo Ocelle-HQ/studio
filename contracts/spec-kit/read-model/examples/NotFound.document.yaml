@@ -1,0 +1,7 @@
+schemaVersion: "0.1"
+type: not-found
+title: No such document
+resource:
+  type: document
+  featureId: 001-photo-albums
+  path: specs/001-photo-albums/notes.md

@@ -1,0 +1,105 @@
+op: getTasks
+params:
+  featureId: 001-log-rotation
+document:
+  schemaVersion: "0.1"
+  state: present
+  path: specs/001-log-rotation/tasks.md
+  groups:
+    - title: ""
+      line: 1
+      tasks: []
+    - title: "Tasks: Nightly Log Rotation"
+      line: 6
+      tasks: []
+    - title: "Format: `[ID] [P?] [Story] Description`"
+      line: 16
+      tasks: []
+    - title: "Phase 1: Setup (Shared Infrastructure)"
+      line: 21
+      tasks:
+        - line: 23
+          checked: true
+          text: Create the `ops/`, `ops/cron/` and `tests/` directories from plan.md
+          id: T001
+        - line: 24
+          checked: true
+          text: Create `ops/rotate-logs.sh` with strict mode, a `LOG_DIR` setting defaulting to `/var/log/app` and a usage line
+          id: T002
+        - line: 25
+          checked: true
+          text: Create the cron entry `ops/cron/rotate-logs` that runs the script at 02:00 local time
+          id: T003
+          parallel: true
+    - title: "Phase 2: Foundational (Blocking Prerequisites)"
+      line: 29
+      tasks:
+        - line: 31
+          checked: false
+          text: Add a function in `ops/rotate-logs.sh` that appends one status line per run to `rotation-status` (data-model.md Status line)
+          id: T004
+        - line: 32
+          checked: false
+          text: Add a pre-flight check in `ops/rotate-logs.sh` that the archive directory exists and can be written
+          id: T005
+    - title: "Phase 3: User Story 1 - Logs rotate every night (Priority: P1) 🎯 MVP"
+      line: 38
+      tasks:
+        - line: 44
+          checked: false
+          text: Rename each live log to its dated name in `ops/rotate-logs.sh` (data-model.md Archive.Path)
+          id: T006
+          story: US1
+        - line: 45
+          checked: false
+          text: "Send the application its reload signal after the renames in `ops/rotate-logs.sh` (research.md: rename and signal)"
+          id: T007
+          story: US1
+        - line: 46
+          checked: false
+          text: Compress each renamed file with gzip in `ops/rotate-logs.sh`
+          id: T008
+          story: US1
+        - line: 47
+          checked: false
+          text: Rotate every file whose last archive is older than a day, for the catch-up pass, in `ops/rotate-logs.sh`
+          id: T009
+          story: US1
+    - title: "Phase 4: User Story 2 - Keep fourteen days (Priority: P2)"
+      line: 53
+      tasks:
+        - line: 59
+          checked: false
+          text: Delete archives whose date in the name is older than fourteen days in `ops/rotate-logs.sh` (data-model.md Archive.Date)
+          id: T010
+          story: US2
+    - title: "Phase 5: User Story 3 - Know when rotation fails (Priority: P3)"
+      line: 63
+      tasks:
+        - line: 69
+          checked: false
+          text: Record `failed` with the error text when the pre-flight check or any step fails, in `ops/rotate-logs.sh`
+          id: T011
+          story: US3
+    - title: "Phase 6: Polish & Cross-Cutting Concerns"
+      line: 73
+      tasks:
+        - line: 75
+          checked: false
+          text: Write `tests/rotate-logs.bats` for the scenarios of quickstart.md
+          id: T012
+          parallel: true
+        - line: 76
+          checked: false
+          text: Install the cron file to `/etc/cron.d/` and run quickstart.md on the server
+          id: T013
+    - title: Dependencies & Execution Order
+      line: 80
+      tasks: []
+    - title: Parallel Example
+      line: 85
+      tasks: []
+    - title: Implementation Strategy
+      line: 91
+      tasks: []
+  unknown: []

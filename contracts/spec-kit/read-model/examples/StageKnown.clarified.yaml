@@ -1,0 +1,11 @@
+state: known
+value: clarified
+evidence:
+  - kind: document-present
+    document: spec
+    path: specs/003-recipe-box/spec.md
+  - kind: section-present
+    document: spec
+    section: clarifications
+    path: specs/003-recipe-box/spec.md
+    line: 40

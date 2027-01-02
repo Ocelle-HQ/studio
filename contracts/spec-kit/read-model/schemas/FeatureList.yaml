@@ -1,0 +1,17 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: FeatureList
+description: "The answer of listFeatures: every feature, ordered by id ascending; may be empty (data-model.md § Feature list)."
+type: object
+additionalProperties: false
+required:
+  - schemaVersion
+  - features
+properties:
+  schemaVersion:
+    $ref: ./_defs.yaml#/SchemaVersion
+    description: The version of the read model this document conforms to (data-model.md § Version field).
+  features:
+    type: array
+    items:
+      $ref: ./FeatureSummary.yaml
+    description: The features, ordered by id ascending.

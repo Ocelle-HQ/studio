@@ -1,0 +1,108 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:32801045cdf45301fbc56c9ced98e2095c75076b1845fde82f1622c9298ae3af",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "The documented corpus generation command does not run on the pinned Spec Kit 1.4.8",
+      "evidence": [
+        "research.md R11 (line 195): \"Generation uses `specify init <name> --ai generic --ai-commands-dir .agent-commands --script sh --no-git` in a scratch directory.\"",
+        "plan.md Summary line 36: \"generated outside the repository with Spec Kit 1.4.8 (`generic` integration, `--no-git`)\"",
+        "Probe, in a scratch directory: `uvx --from git+https://github.com/github/spec-kit@v1.4.8 specify init p1 --ai generic --ai-commands-dir .agent-commands --script sh --no-git` -> exit 2, \"No such option: --ai\". `specify init --help` at v1.4.8 lists no --ai, --ai-commands-dir or --no-git; its own example is `specify init my-project --integration generic --integration-options=\"--commands-dir .myagent/commands/\"`.",
+        "Probe: `specify init p2 --integration generic --integration-options=\"--commands-dir .agent-commands\" --script sh --non-interactive --ignore-agent-tools` -> succeeded; the tree holds only `.agent-commands/` and `.specify/` (no `.git`, no `.claude/`)."
+      ],
+      "claim": "The command the provenance record (FR-015) and SC-005's manual reproduction are built from is wrong for the pinned version: it fails at the first option. A maintainer following the record cannot reproduce the corpus, and R11's rationale (generic integration writes no agent directory) is attached to flags that do not exist. The design artifacts state as fact a command nobody ran.",
+      "remedies": [
+        "Replace the command in research.md R11 and the plan Summary with the 1.4.8 form `specify init <name> --integration generic --integration-options=\"--commands-dir .agent-commands\" --script sh --non-interactive` (plus `--ignore-agent-tools` if the generation host lacks agent CLIs), drop `--no-git` (1.4.8 creates no repository without the git extension), and require PROVENANCE.md to record the command exactly as run with its exit status."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "Six committed copies of Spec Kit's installed files get no third-party notice",
+      "evidence": [
+        "NOTICE lines 3-4: \"This repository vendors the third-party material listed below. Each part stays under its own terms\". It lists the Mission Status contract and ocelle-components only.",
+        "contracts/no-copy.md § Sides: \"every file under each raw tree's `.specify/` and `.agent-commands/` directories ... This is the text the pinned Spec Kit version installs.\"",
+        "plan.md Source code: `raw/<situation>/   # scrubbed `specify init` trees`, six situations (plan.md:71); the shared-paths table and 'Not touched' list (plan.md:158-174) name no NOTICE change.",
+        "Probe: a 1.4.8 `specify init` tree with the generic integration has 30 files under `.specify/` and `.agent-commands/`, and `grep -rliE 'copyright|license'` over it finds nothing, so the copies carry no licence text of their own."
+      ],
+      "claim": "The corpus commits upstream Spec Kit templates, scripts and command prompts verbatim, six times, into a public repository whose NOTICE is the place that records vendored third-party material and its terms. The plan adds no NOTICE entry and no licence statement in PROVENANCE.md, so the copies are published with no attribution or licence notice. (The upstream licence text could not be fetched in this session; the remedy needs it read from the pinned source commit.)",
+      "remedies": [
+        "Add NOTICE to the phase-4 paths: a section naming the upstream Spec Kit repository, version 1.4.8 and the source commit from tooling/speckit/COMMIT, the paths `contracts/spec-kit/fixtures/raw/*/.specify/` and `contracts/spec-kit/fixtures/raw/*/.agent-commands/`, and the upstream licence text, and have PROVENANCE.md point to it."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "Repository docs that this change makes untrue are not in the plan",
+      "evidence": [
+        "README.md:263: \"`contracts/fixtures/` holds four JSON files, derived only from the pinned contract under `contracts/spec-kitty/`\"; the plan adds `contracts/fixtures/spec-kit.{examples,routes,changes}.json` (plan.md:134).",
+        "docs/ci.md:20, gate table row `contract`: \"The vendored Mission Status contract against its pin, generated types and fixtures fresh, fixtures valid\"; the plan chains the Spec Kit check, no-copy and no-parse into `contract:check` (research.md R10, lines 169-172).",
+        "packages/mission-shell/README.md, Entries table: \"`.` | The port only: `MissionStatusClient` and its types, `CLIENT_OPERATIONS`, ...\"; README.md Layout row for `packages/mission-shell` names only \"the `MissionStatusClient` port\"; the plan adds an export line to `packages/mission-shell/src/index.ts` (plan.md:142), which is the `.` entry (packages/mission-shell/package.json:9).",
+        "plan.md Project Structure and 'Paths shared with other missions' list only `contracts/spec-kit/README.md` as documentation; no README.md, docs/ci.md or packages/mission-shell/README.md change is planned."
+      ],
+      "claim": "After this mission lands, three public documents state things that are false: that contracts/fixtures/ holds only four files derived from the vendored pin, that the contract gate checks only the vendored contract, and that the shell's main entry is the MissionStatusClient port only. A contributor reading them would edit the generated Spec Kit JSON by hand or miss that the contract gate now runs a Studio-owned check.",
+      "remedies": [
+        "Add README.md (Layout row and 'Shared contract data'), docs/ci.md (the `contract` gate row) and packages/mission-shell/README.md (Entries table) to the plan's touched paths, each with the sentence it changes, in the phase that makes it untrue (phase 1 for the fixtures and gate rows, phase 3 for the port entry)."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 2,
+      "title": "What lands from a raw tree depends on ignore rules the plan never states, so agent-local state can be committed",
+      "evidence": [
+        "research.md R11 (lines 197-199) addresses only what `specify init` writes (\"The generic integration writes no `.claude/` ...\"), while lines 200-201 have \"An AI coding agent runs the stock commands\" in the same tree; nothing removes or checks what that agent run leaves behind.",
+        "Probe `git check-ignore -v` on planned paths: `contracts/spec-kit/fixtures/raw/x/.claude/settings.local.json` -> not ignored; `.../raw/x/.specify/.workflow-install.lock` -> not ignored; `.../raw/x/.codex/config.toml` -> ignored by .gitignore:16 `.codex/`; `.../raw/x/.env` -> ignored by .gitignore:57 `.env*`. The root .gitignore's `.claude/*`, `.claude/settings.local.json` and `.specify/workflows/runs/` entries are anchored to the root and do not cover nested trees.",
+        "Probe: the 1.4.8 tree ships its own `.specify/.gitignore` (\"feature.json\", \"integrations/packages/\"), which would also apply inside each raw tree.",
+        ".gitignore lines 1-2 treat Claude Code local settings as \"local settings ... stay untracked\"."
+      ],
+      "claim": "Agent-local state that the root .gitignore keeps out of this public repository (for example `.claude/settings.local.json`, a lock file) is committed when it appears under a raw tree, and some other files are silently dropped by unanchored patterns and by the nested `.specify/.gitignore`. The hygiene gate only catches paths and tokens, not settings files, so the corpus can carry machine-local agent state, and PROVENANCE.md would describe a tree that differs from the committed one.",
+      "remedies": [
+        "In research.md R11 and phase 4, have PROVENANCE.md list each raw tree's committed top-level entries, and extend the no-parse check (plain `git ls-files` path listing, no content read) to fail on any tracked path under `contracts/spec-kit/fixtures/raw/` outside an allow-list (`.specify/`, `.agent-commands/`, `specs/`, and the workflow-run state the run situation needs), with a test that a seeded `.claude/settings.local.json` fails; state that a nested `.specify/.gitignore` is kept or removed, and why."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "The corpus size stated in the plan is several times too small",
+      "evidence": [
+        "plan.md:60-61: \"The corpus is small: six situations, a few hundred KiB.\"",
+        "Probe: `du -sh` on one empty 1.4.8 `specify init` tree (generic integration) -> 356K, 30 files, before any feature or slash command; six raw trees are therefore at least about 2 MiB."
+      ],
+      "claim": "The performance and review-size reasoning rests on a figure the pinned tool contradicts for even one empty tree. The wrong number also understates how much third-party text is committed (see PLAN-DOCS-HYGIENE-1-002).",
+      "remedies": [
+        "Replace the figure in plan.md Technical Context with the measured size of one init tree times six plus the generated feature documents (about 2 MiB or more), and record the measured total in PROVENANCE.md."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-006",
+      "severity": 1,
+      "title": "R8 gives a wrong reason for why key order is ignored",
+      "evidence": [
+        "research.md R8 (line 128): \"object member order is ignored (the default `Map` is ordered by key)\"",
+        "Cargo.toml:15: `serde_json = { version = \"=1.0.157\", features = [\"preserve_order\"] }`. With `preserve_order`, `serde_json::Map` is insertion-ordered, not ordered by key."
+      ],
+      "claim": "The conclusion (comparison ignores member order) still holds, because Map equality does not depend on order, but the stated reason is false for this workspace. A reader who relies on it, for example to compare serialized output text, would be misled.",
+      "remedies": [
+        "Reword R8: the workspace enables `preserve_order`, so `Map` keeps insertion order, and `Value` equality on objects ignores order; the round trip therefore compares `Value` trees, never serialized text."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-007",
+      "severity": 1,
+      "title": "The success criteria are out of order",
+      "evidence": [
+        "spec.md:336-338: `**SC-007**` is listed before `**SC-006**`."
+      ],
+      "claim": "The numbered list reads as if SC-006 was added after SC-007. Reviewers and the tasks map criteria by number, so the order should match the numbers.",
+      "remedies": [
+        "Move SC-007 after SC-006 in spec.md § Measurable Outcomes, with no change to the text."
+      ]
+    }
+  ]
+}

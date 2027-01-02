@@ -1,0 +1,9 @@
+op: listDocuments
+params:
+  featureId: 003-pantry-stock
+document:
+  schemaVersion: "0.1"
+  documents:
+    - kind: spec
+      path: specs/003-pantry-stock/spec.md
+      size: 4556

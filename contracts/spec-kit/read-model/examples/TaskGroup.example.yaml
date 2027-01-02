@@ -1,0 +1,12 @@
+title: "Phase 1: Setup"
+line: 9
+tasks:
+  - line: 11
+    checked: true
+    text: Create the album model in src/albums/model.ts
+    id: T001
+  - line: 12
+    checked: true
+    text: Add the photo storage adapter in src/albums/storage.ts
+    id: T002
+    parallel: true

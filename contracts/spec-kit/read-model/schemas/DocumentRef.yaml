@@ -1,0 +1,30 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: DocumentRef
+description: "One document of a feature (data-model.md: DocumentRef)."
+type: object
+additionalProperties: false
+required:
+  - kind
+  - path
+  - size
+properties:
+  kind:
+    type: string
+    enum:
+      - spec
+      - plan
+      - tasks
+      - research
+      - data-model
+      - quickstart
+      - checklist
+      - contract
+      - other
+      - unknown
+    description: "The document kind (data-model.md: DocumentRef.kind)."
+  path:
+    $ref: ./_defs.yaml#/RelPath
+    description: "The file (data-model.md: DocumentRef.path)."
+  size:
+    $ref: ./_defs.yaml#/Size
+    description: "The file size in bytes (data-model.md: DocumentRef.size)."

@@ -1,0 +1,15 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: KnownString
+description: "A known value (data-model.md: KnownString.value)."
+type: object
+additionalProperties: false
+required:
+  - state
+  - value
+properties:
+  state:
+    type: string
+    const: known
+  value:
+    $ref: ./_defs.yaml#/Name
+    description: "The value (data-model.md: KnownString.value)."

@@ -1,0 +1,6 @@
+schemaVersion: "0.1"
+kind: changed
+seq: 2
+resource:
+  type: tasks
+  featureId: 002-trip-planner

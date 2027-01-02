@@ -17,7 +17,7 @@ credential, so every gate that only needed the install is active again:
 |---|---|---|
 | `hygiene` | The repository scan (paths, tokens, e-mail, identity and the other content rules). Workflow security: SHA-pinned actions in workflows and in composite actions, digest-pinned images, least-privilege permissions, no `continue-on-error`. Gate structure and the dormant list. Exact pins in `package.json`, Cargo and the toolchain. No committed `.npmrc`, and no committed symbolic link except a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`, relative, to a tracked regular file inside the repository, not under `vendor/` or `.git/`); the lockfile, parsed as pnpm reads it, resolves every package from the default registry with integrity, `@ocelle/*` only from `vendor/ocelle/`, and holds no YAML anchor, alias or `<<` merge key. The vendored files against `vendor/ocelle/VENDOR.json`. The old crate-owned names (`old-crate-name`, `scripts/hygiene/crate-names.mjs`, default scan only). The terminology check. The script suites that need no workspace package. | Node, pnpm (runs scripts only), `yaml` and `ajv` from the locked fetch |
 | `rust` | `cargo fmt --check`, `clippy -D warnings` and `cargo test` over the workspace, offline (`--frozen`) | the pinned toolchain, locked crates |
-| `contract` | The vendored Mission Status contract against its pin, generated types and fixtures fresh, fixtures valid | frozen install |
+| `contract` | The vendored Mission Status contract against its pin, generated types and fixtures fresh, fixtures valid. Then the Spec Kit check (`scripts/spec-kit-contract/check.mjs`): Studio's own read model in `contracts/spec-kit/`, its generated files fresh, every example valid, the construct, stage-derivation and coherence checks, and at least one document validated | frozen install |
 | `mission-shell` | `svelte-check` over `packages/mission-shell` and its Node `logic` vitest project (338 tests; the shell's plants of the dormant `typecheck` and `unit-tests` gates) | frozen install |
 | `eslint` | `pnpm lint`: eslint over the workspace, `vendor/**` ignored | frozen install |
 | `stylelint` | `pnpm lint:styles` | frozen install |
@@ -306,6 +306,34 @@ The 24 jobs took 1686 s together, about 28.1 job-minutes. In the same run `suppl
 13 s. The longest job was `proof (contract)` at 310 s, then `proof (eslint)` at 255 s. The `all` wall clock is inside
 the 8-minute budget, and the hygiene leg, at 105 s for 23 plants (84 s for 17 in run 50823081041), is well inside its
 10 minutes.
+
+**Spec Kit read model, phase 4 (specs/018, T051).** The phase adds the `SpecKitClient` port and stub to
+`packages/mission-shell`, three logic test files, a mission-shell plant (`plantExtraOperation`), and
+`scripts/spec-kit-contract/discriminator.test.mjs` with the union-tag mapping in `generate.mjs` (T038a). Three runs of
+the phase-4 code, all pull request events with 24 of 24 jobs green (times from the checks API; the later commits change
+only a test helper's types, review evidence and docs):
+
+| Run | Head | `contract` step | Growth over 173 s (budget +20 s) | `proof (contract)` | Growth over 450 s (budget +70 s) |
+|---|---|---|---|---|---|
+| 53161172421 | `ac70c0a` | 242 s (job 164621846439) | +69 s, over | 439 s (job 164621846422) | -11 s, within |
+| 53166888725 | `9dccb40` | 232 s | +59 s, over | | |
+| 53167496003 | `ba1fe98` | 253 s | +80 s, over | 439 s | -11 s, within |
+
+In run 53161172421 `Gate: contract` took 273 s, `Gate: mission-shell` 45 s, `proof (mission-shell)` 73 s, and
+`Gate: all` 475 s from run start (information only, issue #233). SonarCloud passed in both runs that report it (1.1%
+duplication in the first).
+
+**Why the step grew (per-test analysis).** The step runs `pnpm contract:check && pnpm test:contract`. The
+`test:contract` wall time went from 152.6 s at `bac0365` (run 53152912765, phase-3 code) to 240.4 s. The 122 existing
+tests that take more than 0.5 s grew by a median factor of 1.57 (1.50 in run 53161172421), and the largest growers are
+`scripts/contract` tests of the vendored tooling, which phase 4 does not touch. Phase 4's own 4 discriminator tests take
+0.5 s together, and `generateTypesSource` takes 79-84 ms at base against 83-86 ms at head. Locally, on 2 cores, the
+full suite takes 107 s at base and 105 s at head. The runners used the same image, in the regions eastus2, westus and
+eastus. The growth is spread evenly over tests that phase 4 does not change, so it is runner variance, not the phase.
+
+**Decision.** The operator accepted the contract-step overrun as runner variance: `approvals.md` row `budget` |
+`option-a` (specs/018-spec-kit-read-model/approvals.md, recorded at `cfa141b` for candidate `ba1fe98`; see #233). The
+proof leg is within its budget in every run. T051 is closed on that decision.
 
 ### Rust caching
 

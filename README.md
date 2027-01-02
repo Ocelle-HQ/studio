@@ -259,7 +259,7 @@ cargo build --workspace --locked
 
 | Path | What it is |
 |---|---|
-| `packages/mission-shell` | `@moes-media/mission-shell`, the Svelte 5 shell: the `MissionStatusClient` port, its fixture adapter, the generated element typings, the permanent binding check and, on the `./shell` entry, the mountable shell (`mountShell`, `MissionShell`) that hosts use for routing, layout, refresh and connection banners. No I/O ([its README](packages/mission-shell/README.md)). |
+| `packages/mission-shell` | `@moes-media/mission-shell`, the Svelte 5 shell: the `MissionStatusClient` port, its fixture adapter, the `SpecKitClient` port of the Spec Kit read model and its stub (`createSpecKitStub`, on the `./testing` entry), the generated element typings, the permanent binding check and, on the `./shell` entry, the mountable shell (`mountShell`, `MissionShell`) that hosts use for routing, layout, refresh and connection banners. No I/O ([its README](packages/mission-shell/README.md)). |
 | `crates/studio-core` | the shared Rust core (the kitty-core mission, `kitty-specs/kitty-core-01M50D10`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Studio core](#studio-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
 | `crates/studio-stub` | `studio-stub`, the loopback HTTP and SSE stand-in for the Mission Status service. `publish = false`. |
 | `apps/desktop/src-tauri` | the Ocelle Studio (desktop) placeholder: a compile-only binary crate in Tauri's layout, so `#20` adds Tauri without moving files. |
@@ -273,7 +273,10 @@ dependency is pinned exactly (`=x.y.z`) in `[workspace.dependencies]`, and `Carg
 
 ### Shared contract data
 
-`contracts/fixtures/` holds four JSON files, derived only from the pinned contract under `contracts/spec-kitty/`:
+`contracts/fixtures/` holds two sets of JSON files. The `mission-status.*` files are derived only from the pinned
+contract under `contracts/spec-kitty/`; the `spec-kit.*` files are generated from Studio's own Spec Kit read model under
+`contracts/spec-kit/read-model/` and its model fixtures under `contracts/spec-kit/fixtures/model/`
+(`contracts/spec-kit/README.md`):
 
 | File | Source | Content |
 |---|---|---|
@@ -281,10 +284,16 @@ dependency is pinned exactly (`=x.y.z`) in `[workspace.dependencies]`, and `Carg
 | `mission-status.fixtures.json` | generated | the `valid` fixtures of `scripts/contract/registry.mjs` |
 | `mission-status.routes.json` | generated | one entry per contract operation: path, kind, success schema, default example and the allowed refusal statuses per schema |
 | `mission-status.changes.json` | hand-authored | the scripted change sequence: a status transition, a lifecycle event and a log-truncated marker, in a fixed order, on one Mission |
+| `spec-kit.openapi.json` | generated | the Spec Kit read model with every `$ref` inlined, and its count of component schemas under `x-count` |
+| `spec-kit.examples.json` | generated | every Spec Kit example, keyed `<Schema>.<name>`, with their `count` |
+| `spec-kit.routes.json` | generated | one entry per Spec Kit operation: path, kind, success schema and the refusal statuses per schema, with their `count` |
+| `spec-kit.fixtures.json` | generated | the Spec Kit model fixtures, one complete view per situation and the change script's replacement reads, with their `count` |
+| `spec-kit.changes.json` | generated | the Spec Kit stub's scripted change sequence: its base situation and steps, with their `count` |
 
-Never edit the three generated files by hand: run `pnpm contract:generate`. `Gate: contract` fails when they are stale,
+Never edit the generated files by hand: run `pnpm contract:generate`. `Gate: contract` fails when they are stale,
 checks `examples.json` against an independent parse of the YAML, and validates every item of `changes.json` against the
-contract.
+contract. For the Spec Kit files it validates every example against its schema and runs the construct, stage-derivation
+and coherence checks (`scripts/spec-kit-contract/`).
 
 ### Run the stub
 
@@ -521,7 +530,7 @@ Every gate evaluates whole packages, never only the changed files.
 | `Gate: stylelint` | `pnpm lint:styles` | layout-only CSS, `--sk-*` tokens, no colour, font or size literals; the operator-approved exceptions E-04 and E-08 to E-16 are scoped to named element files in `stylelint.config.mjs`, token values only (each sunsets on a spec-kitty-design issue) |
 | `Gate: no-io` | `pnpm lint:no-io` and `pnpm test:no-io` | no network, desktop-bridge or browser-storage I/O in `packages/*/src`; the self-test asserts one fixture per rule |
 | `Gate: manifest` | `pnpm manifest:check` | `custom-elements.json` equals a fresh regeneration and declares every property and event |
-| `Gate: hygiene` | `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`: the two detectors run with node before any pnpm command, as in `.github/workflows/ci.yml` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract, fixture, story, snapshot or record paths, and none at all, reserved domains and noreply included, in the community files (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`), no agent sandbox path, private hostname, further credential shape, former private repository name or bare legacy issue reference ([docs/hygiene.md](docs/hygiene.md)), no committed `.npmrc`, no committed symbolic link but a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`) to a tracked file inside the repository, a lockfile (with no YAML anchor, alias or merge key) that resolves everything from the default registry with integrity and links `@ocelle/*` to `vendor/ocelle/`, vendored files equal to `vendor/ocelle/VENDOR.json`, pinned dependencies and actions, the Dependabot `@playwright/test` ignore (`dependabot-playwright-ignore`), an exact `x.y.z` Rust toolchain channel, the licence field of every first-party `package.json` and `Cargo.toml` (exactly `Apache-2.0`, `licence-field`), safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, the vendored-package integrity check and `vendor:ocelle`, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
+| `Gate: hygiene` | `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`: the two detectors run with node before any pnpm command, as in `.github/workflows/ci.yml` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract, fixture, story, snapshot or record paths, and none at all, reserved domains and noreply included, in the community files (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`), no agent sandbox path, private hostname, further credential shape, former private repository name or bare legacy issue reference ([docs/hygiene.md](docs/hygiene.md)), no committed `.npmrc`, no committed symbolic link but a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`) to a tracked file inside the repository, a lockfile (with no YAML anchor, alias or merge key) that resolves everything from the default registry with integrity and links `@ocelle/*` to `vendor/ocelle/`, vendored files equal to `vendor/ocelle/VENDOR.json`, pinned dependencies and actions, the Dependabot `@playwright/test` ignore (`dependabot-playwright-ignore`), an exact `x.y.z` Rust toolchain channel, the licence field of every first-party `package.json` and `Cargo.toml` (exactly `Apache-2.0`, `licence-field`), safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, the vendored-package integrity check and `vendor:ocelle`, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in the source files of `packages/*/src`, the `.rs` files under `crates/*/src` and `crates/*/tests`, or the mission quickstart, the canonical term is "mission"; the one exception, 018 research R18, allows Spec Kit's upstream term only in the paths of `SPEC_KIT_UPSTREAM_TERM_PATHS` in `scripts/terminology.mjs`) |
 | `Gate: contract` | `pnpm contract:check` and `pnpm test:contract` | the vendored Mission Status contract equals its pin, the generated types and fixtures are fresh, every fixture is a valid and coherent contract document (closed shapes), no event-stream identifier in `packages/*/src` |
 | `Gate: data-driven` | `pnpm lint:data-driven` and `pnpm test:data-driven` | no phase name, status lane or other contract status word (`pending`, `complete`, `draft`, `discarded`) hard-coded in `packages/*/src` outside `src/defaults/`, `src/contract/`, stories, fixtures and `src/story-support/`; the selector list is `SELECTOR_ENTRIES` in `eslint.data-driven.config.mjs` (it reads the phase, lane, review, change-state, staleness, project health, artifact, Drift and Ops vocabularies from the vendored schemas), with a self-test over positive fixtures in `gates/fixtures/data-driven/` and inline `eslint-disable` comments ignored |
 | `Gate: storybook-build` | `pnpm build-storybook` | the static Storybook builds (341 stories, 11 of them the shell's), then the output is scanned for tokens |
@@ -665,9 +674,11 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
   under another name, and CSS built from run-time strings are invisible to static rules. ESLint bans `unsafeCSS` and
   `styleMap` to close the CSS route at its source.
 - **`terminology`** (`scripts/terminology.mjs`, run by `pnpm test:scripts` inside the `hygiene` gate): matches the whole
-  word `feature` case-insensitively, line by line, in the source files of `packages/*/src` and in the mission
-  `quickstart.md`. The plural, other documents (README, changelogs, mission artifacts) and text assembled at run time
-  are not scanned.
+  word `feature` case-insensitively, line by line, in the source files of `packages/*/src`, in the `.rs` files under
+  `crates/*/src` and `crates/*/tests` (`target/` skipped), and in the mission `quickstart.md`. Under 018 research R18,
+  Spec Kit's upstream term is allowed only in the exact paths of `SPEC_KIT_UPSTREAM_TERM_PATHS` (five files and the
+  `packages/mission-shell/src/client/spec-kit/` directory); a finding there is dropped, anywhere else it stands. The
+  plural, other documents (README, changelogs, mission artifacts) and text assembled at run time are not scanned.
 - **`hygiene`** (`scripts/hygiene/rules.mjs`): the token and path rules work line by line, so a token split across
   lines is not matched, and a quoted value containing an escaped quote is only read up to the quote. Token-shaped
   values are matched by prefix and length, so a differently shaped credential is not recognised.

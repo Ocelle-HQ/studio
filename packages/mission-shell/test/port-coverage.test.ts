@@ -262,13 +262,28 @@ describe('package entries', () => {
     expect(shell.CLIENT_OPERATIONS).toBe(CLIENT_OPERATIONS);
     expect(shell.CONNECTION_STATES).toBe(CONNECTION_STATES);
     expect(shell.CHANGE_KINDS).toBe(CHANGE_KINDS);
-    expect([...Object.keys(shell)].sort()).toEqual(['CHANGE_KINDS', 'CLIENT_OPERATIONS', 'CONNECTION_STATES', 'READ_OPS', 'toStreamCursorString']);
+    expect([...Object.keys(shell)].sort()).toEqual([
+      'CHANGE_KINDS',
+      'CLIENT_OPERATIONS',
+      'CONNECTION_STATES',
+      'READ_OPS',
+      'SPEC_KIT_CHANGE_KINDS',
+      'SPEC_KIT_CLIENT_OPERATIONS',
+      'SPEC_KIT_FAILURE_KINDS',
+      'SPEC_KIT_NOT_FOUND_OPS',
+      'SPEC_KIT_READ_OPS',
+      'SPEC_KIT_RESOURCE_TYPES',
+      'checkEnvelope',
+      'createSeqTracker',
+      'specKitConnectionStateAfter',
+      'toStreamCursorString',
+    ]);
   });
 
   it('the ./testing entry exposes the fixture adapter, and keeps the test hook private', () => {
     expect(testing.createFixtureClient).toBe(createFixtureClient);
     expect(Object.keys(testing)).not.toContain('setConnectionState');
-    expect([...Object.keys(testing)].sort()).toEqual(['createFixtureClient']);
+    expect([...Object.keys(testing)].sort()).toEqual(['createControllableSettingsHost', 'createFixtureClient', 'createSettingsFixtureHost', 'createSpecKitStub', 'settingsFixtures']);
     // The option types travel with it (CODE-BOUNDARY-009): a typed options object built from the entry's own types.
     const scheduler: testing.Scheduler = { setTimeout: () => 0, clearTimeout: () => undefined };
     const options: testing.FixtureClientOptions = { scheduler, examples: { streamEvents: 'StreamRefusal.negative' } };

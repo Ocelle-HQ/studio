@@ -1,0 +1,9 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: Stage
+description: "A derived stage, discriminated on state: known with a value and at least one evidence item, or unknown
+  (data-model.md: Stage.state; stage-derivation.md)."
+oneOf:
+  - $ref: ./StageKnown.yaml
+  - $ref: ./StageUnknown.yaml
+discriminator:
+  propertyName: state

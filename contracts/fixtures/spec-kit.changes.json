@@ -1,0 +1,88 @@
+{
+  "count": 6,
+  "base": "tasks-in-progress",
+  "steps": [
+    {
+      "event": {
+        "schemaVersion": "0.1",
+        "kind": "reset",
+        "seq": 1,
+        "reason": "opened"
+      },
+      "replace": []
+    },
+    {
+      "event": {
+        "schemaVersion": "0.1",
+        "kind": "changed",
+        "seq": 2,
+        "resource": {
+          "type": "tasks",
+          "featureId": "002-backup-report"
+        }
+      },
+      "replace": [
+        "tasks-in-progress/02-tasks-getTasks",
+        "tasks-in-progress/02-tasks-getFeature",
+        "tasks-in-progress/02-tasks-listFeatures"
+      ]
+    },
+    {
+      "event": {
+        "schemaVersion": "0.1",
+        "kind": "changed",
+        "seq": 3,
+        "resource": {
+          "type": "documents",
+          "featureId": "002-backup-report"
+        }
+      },
+      "replace": [
+        "tasks-in-progress/03-documents-listDocuments",
+        "tasks-in-progress/03-documents-getFeature",
+        "tasks-in-progress/03-documents-listFeatures",
+        "tasks-in-progress/03-documents-content-research"
+      ]
+    },
+    {
+      "event": {
+        "schemaVersion": "0.1",
+        "kind": "changed",
+        "seq": 4,
+        "resource": {
+          "type": "feature-list"
+        }
+      },
+      "replace": [
+        "tasks-in-progress/04-feature-list-listFeatures",
+        "tasks-in-progress/04-feature-list-getProject",
+        "tasks-in-progress/04-feature-list-getFeature",
+        "tasks-in-progress/04-feature-list-listDocuments",
+        "tasks-in-progress/04-feature-list-getTasks",
+        "tasks-in-progress/04-feature-list-content-spec"
+      ]
+    },
+    {
+      "event": {
+        "schemaVersion": "0.1",
+        "kind": "reset",
+        "seq": 5,
+        "reason": "overflow"
+      },
+      "replace": []
+    },
+    {
+      "event": {
+        "schemaVersion": "0.1",
+        "kind": "changed",
+        "seq": 6,
+        "resource": {
+          "type": "workflow-runs"
+        }
+      },
+      "replace": [
+        "tasks-in-progress/06-workflow-runs-list"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "rust-host",
+  "input_digest": "sha256:32801045cdf45301fbc56c9ced98e2095c75076b1845fde82f1622c9298ae3af",
+  "findings": [
+    {
+      "id": "PLAN-RUST-HOST-1-001",
+      "severity": 3,
+      "title": "Project.constitution uses a boolean discriminator, which serde's internally tagged enum cannot express without custom code",
+      "evidence": [
+        "data-model.md § Project (line 24): \"`constitution` | `{ present: true, path: RelPath }` | `{ present: false }` | discriminator `present` (boolean const)\"",
+        "research.md § R9 (line 152): \"A discriminated union becomes an enum with `#[serde(tag = \"<prop>\")]`.\"; R9 (line 141) only requires the discriminator to be \"required and `const` in each branch\", so a boolean const passes the rust-safe check",
+        "spec.md § FR-005: \"The schema MUST use only constructs that the Rust structs of FR-005a can express without custom code\"",
+        "Probe (scratch crate, serde 1.0.228 + serde_json 1.0.154 with preserve_order): `#[serde(tag = \"present\")] enum Constitution { #[serde(rename = \"true\")] Present { path: String }, #[serde(rename = \"false\")] Absent }`; `serde_json::from_str(r#\"{\\\"present\\\":true,\\\"path\\\":\\\"x\\\"}\"#)` -> Err(\"invalid type: boolean `true`, expected variant identifier\"); serializing Present gives `{\"present\":\"true\",\"path\":\"x\"}` (a string, not a boolean)"
+      ],
+      "claim": "Serde's internally tagged enums match the tag as a variant identifier (string or integer), never a boolean. Every Project example and fixture would fail the FR-005a round trip, so the implementer has to write a hand-made Deserialize/Serialize for Constitution or a wrapper. That is the custom code FR-005 forbids. The rust-safe check (R9) accepts the construct, so the gate that FR-005 requires does not catch it. The plan's constitution-check claim that every union is Rust-expressible (plan § Re-check after Phase 1 design) is false for this field.",
+      "remedies": [
+        "Change `constitution` to a string discriminator, for example `{ state: 'present', path: RelPath } | { state: 'absent' }`, in data-model.md. Tighten R9 and the rust-safe check so a discriminator `const` must be a string, and add a rust-safe plant or test case with a boolean-const discriminator that must fail."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-002",
+      "severity": 3,
+      "title": "Hand-written FIELDS constants cannot catch a Rust-only optional field, and the plan does not define FIELDS for union variants",
+      "evidence": [
+        "research.md § R9 (lines 155-157): \"Each struct exposes `const FIELDS: &[&str]`, and the Rust wire test compares it with the component schema's `properties` keys.\"",
+        "spec.md § FR-005a: the round-trip test \"MUST fail when either side has a field the other lacks\"; US1 scenario 7: \"A field present on one side only makes the test or the contract gate fail.\"",
+        "Probe (same scratch crate): a struct with `#[serde(deny_unknown_fields)]` and an extra `#[serde(skip_serializing_if = \"Option::is_none\")] parallel: Option<bool>`, fed JSON without that field, deserializes and serializes back to the identical JSON `{\"line\":1,\"checked\":false,\"text\":\"x\"}`, so the round trip passes",
+        "data-model.md § Stage, Evidence, DocumentContent, ChangeEvent, ResourceRef, KnownString/UnknownValue: most component schemas are discriminated unions, which R9 maps to enums, not structs, so they have no `const FIELDS`. The discriminator property (`state`, `kind`, `type`, `encoding`) is in the schema's `properties` but is not a Rust field of the variant"
+      ],
+      "claim": "A Rust-only optional field round-trips silently, as the probe shows. The only planned guard is FIELDS, which is a hand-typed constant beside the struct, so it drifts exactly when the struct drifts: adding the field without touching FIELDS passes every test. So the Rust-to-schema direction of FR-005a and SC-007 is not testable as planned. The plan also leaves FIELDS undefined for enum variants and for the tag key. That covers most of the model, so the implementer has to invent the rule and the test oracle.",
+      "remedies": [
+        "Derive the Rust field set from serde itself, not from a hand-written constant. In the wire test, use a small capturing Deserializer that records the `fields` slice serde passes to `deserialize_struct` and the `variants` slice passed to `deserialize_enum` (test-only code, no crate added). Compare it with the schema `properties` minus the discriminator key, per variant. Plan a seeded test that adds an optional Rust-only field and must fail. Remove the `FIELDS` constants from plan Phase 2, R9 and quickstart § 2."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-003",
+      "severity": 2,
+      "title": "The Rust wire test reads openapi.yaml, but the components live in external $ref files and no bundled spec-kit OpenAPI JSON is generated",
+      "evidence": [
+        "research.md § R9 (lines 156-157): the Rust wire test \"reads Studio's own `openapi.yaml` with the crate's existing `yaml_serde`\"",
+        "plan.md § Source code: `openapi.yaml  # 8 operations`, `schemas/*.yaml  # component schemas`, and line 134: `contracts/fixtures/spec-kit.{examples,routes,changes}.json   # generated` (no openapi bundle)",
+        "Existing precedent: contracts/spec-kitty/mission-status/openapi.yaml lines 24-43 are only `$ref: paths/...yaml`; the Rust side reads the fully inlined generated `contracts/fixtures/mission-status.openapi.json` (crates/kitty-core/tests/contract_check.rs:22, scripts/contract/bundle.test.mjs:1 \"fully inlined\")"
+      ],
+      "claim": "If the spec-kit contract follows the planned split layout, `openapi.yaml` holds `$ref`s, not `properties`. The Rust test would need its own multi-file $ref resolver, which is new non-trivial code in the core crate and a second resolver that can disagree with the Node one, or it would quietly compare against nothing. The repository's existing answer is a generated, byte-checked bundle, and the plan leaves it out for spec-kit.",
+      "remedies": [
+        "Add `contracts/fixtures/spec-kit.openapi.json` (fully inlined, generated by `scripts/spec-kit-contract/generate.mjs` and byte-checked by `check.mjs`) to the generated set. Have the Rust wire test read the schemas from it with serde_json. Update R9, R10, plan § Source code and quickstart § 2 to match."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-004",
+      "severity": 2,
+      "title": "Integer ranges: the plan says Rust checks seq against 2^53-1, which needs custom code; other ranges are not enforced in Rust at all",
+      "evidence": [
+        "research.md § R5 (lines 77-78): \"`seq` ... In Rust it is a `u64` that is checked against that range.\"",
+        "research.md § R9 (line 154): \"An integer becomes `u32` or `u64`, as its range needs.\"; data-model.md line 10: \"`Count` is an integer from 0 to 1000000\"",
+        "spec.md § FR-005: constructs \"the Rust structs of FR-005a can express without custom code\"",
+        "Probe: `serde_json::from_str::<u32>(\"5000000\")` -> Ok(5000000), so a plain u32 accepts a Count above its schema maximum"
+      ],
+      "claim": "Plain serde derive does not range-check integers. The R5 check therefore needs a newtype with `try_from`, `deserialize_with` or a validating constructor, which is the custom code FR-005 rules out, and no test is planned for it. If it is not written, the R5 sentence is false, and 019's reader, which builds on these structs (plan § Rust names), can serialize `seq`, `Count` or `Size` values that the schema and the TS consumer reject. That case is most likely for `seq` beyond 2^53-1, which a JavaScript number cannot hold exactly. Either way the plan contradicts itself, and the wire test (valid fixtures only) can never fail on it.",
+      "remedies": [
+        "State in R5 and R9 that the serialization-only structs do not enforce ranges, and that the ajv gate is the range oracle for 018. Leave range enforcement to 019's producer, with its own tests.",
+        "Allow one explicit, named exception to \"no custom code\": a `Seq`/`Count`/`Size` newtype with `#[serde(try_from = \"u64\")]`. Plan a red test in `tests/` that feeds max+1 and must fail to deserialize, and record the exception against FR-005."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-005",
+      "severity": 2,
+      "title": "Nothing stops the Rust wire test from passing on zero documents",
+      "evidence": [
+        "spec.md § FR-009 and US1 scenario 4: \"Running zero checks never counts as a pass.\"; SC-007: \"100% of the Spec Kit examples and fixtures round-trip through the Rust structs\"",
+        "plan.md § Phases 2 and 4: \"The `spec_kit_wire` test over the examples. The model fixtures join it in phase 4.\"; R10 puts the zero-count guard only in `check.mjs`; neither R8, R9 nor quickstart § 2 says how the Rust test finds its inputs or how many it must see"
+      ],
+      "claim": "If the Rust test enumerates a directory or a generated JSON and the path or glob is wrong (fixtures moved, the crate renamed by 005 and `CARGO_MANIFEST_DIR`-relative paths broken), the loop runs zero times and `cargo test` passes. Constitution III's wire-format guarantee then silently disappears, and so does SC-007's 100%. The Node side has a zero guard; the Rust side, which the plan relies on for constitution III, does not.",
+      "remedies": [
+        "Plan the Rust test to read its document list from the generated examples JSON and the model-fixture set, and to assert that the count equals the number of documents `check.mjs` validated (for example, a count recorded in the generated JSON), or at least is non-zero per schema. Plan a red test or a plant that empties the input and must fail."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-006",
+      "severity": 1,
+      "title": "R9's serde mapping omits the variant and variant-field renames that the kebab-case and camelCase wire names need",
+      "evidence": [
+        "research.md § R9 (lines 151-152): structs get `rename_all = \"camelCase\"`; unions become enums with only `#[serde(tag = \"<prop>\")]`",
+        "data-model.md and contracts/stage-derivation.md: tag values are kebab-case (`document-present`, `task-count`, `unknown-content`, `feature-list`, `workflow-runs`, `provider-restart`, `task-line`, `front-matter`, `data-model`), and variant fields are camelCase (`unknownLines`, `runId`, `rawKind`, `featureId`)"
+      ],
+      "claim": "Following R9 literally gives Rust variant tags `DocumentPresent` and fields `unknown_lines`, which are wrong wire names. The round trip would catch this, so it is minor. But the plan documents these attributes as the mapping 019 builds on, so it should name the ones actually needed: `rename_all = \"kebab-case\"` and `rename_all_fields = \"camelCase\"` on enums, and `deny_unknown_fields` on the enum for struct variants.",
+      "remedies": [
+        "Extend R9's Rust mapping: tagged enums carry `#[serde(tag = \"<prop>\", rename_all = \"kebab-case\", rename_all_fields = \"camelCase\", deny_unknown_fields)]` with struct variants, and string enums carry `rename_all = \"kebab-case\"`."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-007",
+      "severity": 1,
+      "title": "R8 misstates serde_json's Map ordering in this workspace",
+      "evidence": [
+        "research.md § R8 (line 129): \"object member order is ignored (the default `Map` is ordered by key)\"",
+        "Cargo.toml:15: `serde_json = { version = \"=1.0.157\", features = [\"preserve_order\"] }`, which is a workspace dependency, so the feature unifies into the core crate",
+        "Probe with preserve_order: parsing `{\"b\":1,\"a\":2}` keeps keys [\"b\", \"a\"] (insertion order); `Value` equality with `{\"a\":2,\"b\":1}` is still true"
+      ],
+      "claim": "In this workspace the Map is insertion-ordered (IndexMap), not key-ordered. The conclusion, that equality ignores member order, still holds because IndexMap's PartialEq ignores order. But the stated reason is wrong, and an implementer who relied on it, for example by comparing serialized strings or iterating keys to diff, would get order-dependent failures.",
+      "remedies": [
+        "Reword R8: equality is `serde_json::Value` `==`, which ignores object member order. Note that the workspace enables `preserve_order`, so serialized text keeps insertion order and must not be compared as text."
+      ]
+    }
+  ]
+}

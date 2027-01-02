@@ -1,0 +1,11 @@
+# Spec Kit read model 0.1, Studio-owned (contracts/spec-kit/README.md). Changing this file is a contract change (R2).
+title: ConstitutionAbsent
+description: The project has no constitution.
+type: object
+additionalProperties: false
+required:
+  - state
+properties:
+  state:
+    type: string
+    const: absent

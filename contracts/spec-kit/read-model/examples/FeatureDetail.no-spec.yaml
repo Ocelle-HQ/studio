@@ -1,0 +1,24 @@
+schemaVersion: "0.1"
+id: 005-notes
+title:
+  state: unknown
+  reason: unreadable
+path: specs/005-notes
+stage:
+  state: unknown
+  evidence:
+    - kind: unknown-content
+      path: specs/005-notes/draft.txt
+      rawKind: file
+documentCount: 1
+taskCount:
+  total: 0
+  checked: 0
+documents:
+  - kind: unknown
+    path: specs/005-notes/draft.txt
+    size: 640
+unknown:
+  - path: specs/005-notes/draft.txt
+    rawKind: file
+checklists: []
