@@ -3,7 +3,7 @@
 // re-tested here beyond its place in the band; its event is in `sk-work-package-screen.events-4.test.ts`.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkWorkPackageScreen } from '../src/elements/sk-work-package-screen/sk-work-package-screen.js';

@@ -3,7 +3,7 @@
 // must still fit the pane at 620 px with nothing to scroll. The box keeps scrolling (no `nowrap`).
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkArtifactScreen } from '../src/elements/sk-artifact-screen/sk-artifact-screen.js';

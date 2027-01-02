@@ -2,7 +2,7 @@
 // tab order intact. The clock is `performance.now` in this test only; the shipped source reads no clock (the data-driven gate).
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkProjectsScreen } from '../src/elements/sk-projects-screen/sk-projects-screen.js';

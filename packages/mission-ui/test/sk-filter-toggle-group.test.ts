@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkFilterToggleGroup } from '../src/elements/sk-filter-toggle-group/sk-filter-toggle-group.js';
 import { defaultOptions, groupLabel, longLabelOptions, syntheticOptions } from '../src/elements/sk-filter-toggle-group/fixtures.js';

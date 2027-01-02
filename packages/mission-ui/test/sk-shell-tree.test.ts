@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkShellTree } from '../src/elements/sk-shell-tree/sk-shell-tree.js';
 import { artifactItems, collapsedItems, workPackageItems } from '../src/elements/sk-shell-tree/fixtures.js';

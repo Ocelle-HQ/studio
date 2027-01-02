@@ -4,7 +4,6 @@ import { LitElement, css, html } from 'lit';
 import type { TemplateResult } from 'lit';
 import { nothing } from 'lit';
 import { property } from 'lit/decorators.js';
-import '@spec-kitty/elements';
 import { DEFAULT_LANE_GROUPS, PHASES_SCROLL_LABEL } from '../../defaults/index.js';
 import { breadcrumbsSheet, emptyStateSheet } from '../../library-sheets.js';
 import { OverflowRegion } from '../../overflow-region.js';

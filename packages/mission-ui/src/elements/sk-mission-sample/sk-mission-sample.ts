@@ -1,7 +1,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
-import '@spec-kitty/elements';
 import { normaliseViewState } from '../../view-state.js';
 import type { MissionSummary, ViewState } from '../../view-state.js';
 import type { SkOpenMissionDetail } from '../sk-missions-screen/sk-missions-screen.js';

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkShellNavItem } from '../src/elements/sk-shell-nav-item/sk-shell-nav-item.js';
 import { sameLabelItems, workPackagesItem } from '../src/elements/sk-shell-nav-item/fixtures.js';

@@ -5,7 +5,6 @@ import { LitElement, css, html } from 'lit';
 import type { TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { nothing } from 'lit';
-import '@spec-kitty/elements';
 import { BOARD_LABEL, DEFAULT_LANE_GROUPS, LANE_COUNT_TEXT } from '../../defaults/index.js';
 import { OverflowRegion } from '../../overflow-region.js';
 import { progressSheet } from '../../progress-sheet.js';

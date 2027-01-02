@@ -5,7 +5,7 @@
 // Security-Policy meta with a violation listener corroborates the walk (with its positive control); the walk is the proof.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkArtifactScreen } from '../src/elements/sk-artifact-screen/sk-artifact-screen.js';

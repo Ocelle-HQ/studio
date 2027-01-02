@@ -7,7 +7,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
-import '@spec-kitty/elements';
 import {
   ANNOUNCE_LISTING_ERROR,
   ANNOUNCE_LISTING_LOADING,

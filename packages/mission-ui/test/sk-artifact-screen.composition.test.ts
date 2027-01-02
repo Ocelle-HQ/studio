@@ -3,7 +3,7 @@
 // events and at least the five declared events were seen) and an unknown kind and an unknown code in a full host composition.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import manifest from '../custom-elements.json';

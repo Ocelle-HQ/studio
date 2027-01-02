@@ -3,7 +3,7 @@
 // less. Each outcome is asserted over the S-A6 widths and 1000 px, with a control width where it flips. The reflow helper has its control.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkArtifactScreen } from '../src/elements/sk-artifact-screen/sk-artifact-screen.js';

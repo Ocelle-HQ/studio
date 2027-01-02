@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkWorkPackageBoard, SkSelectWorkPackageDetail } from '../src/elements/sk-work-package-board/sk-work-package-board.js';
 import {

@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { parse } from 'yaml';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import codeYaml from '../../../contracts/spec-kitty/mission-status/schemas/ArtifactRefusalCode.yaml?raw';
 import { html, render } from 'lit';

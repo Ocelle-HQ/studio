@@ -1,7 +1,7 @@
 // Landing pass, DESIGN-005: the screen's `mission` has the contract's field names, so the Pipeline screen's Mission
 // object is assignable to it unchanged.
 import { afterEach, describe, expect, it } from 'vitest';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkWorkPackageScreen, WpScreenMission } from '../src/elements/sk-work-package-screen/sk-work-package-screen.js';
 import { implementInProgress } from '../src/elements/sk-pipeline-screen/fixtures.js';

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'lit';
 import type { TemplateResult } from 'lit';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { renderOpsEmpty, renderOpsError, renderOpsLoading } from '../src/elements/sk-ops-screen/ops-state-parts.js';
 import type { OpsEmptyView, OpsErrorView, OpsLoadingView } from '../src/elements/sk-ops-screen/ops-state-parts.js';

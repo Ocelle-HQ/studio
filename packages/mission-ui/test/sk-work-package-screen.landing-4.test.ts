@@ -1,6 +1,6 @@
 // Landing pass, CORR-004: the screen never shows a mixed identity; a `wpId` that differs from the Work Package fails closed.
 import { afterEach, describe, expect, it } from 'vitest';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkWorkPackageScreen } from '../src/elements/sk-work-package-screen/sk-work-package-screen.js';
 import { WORK_PACKAGE_FIXTURES, pairingProps } from '../src/elements/sk-work-package-screen/fixtures.js';

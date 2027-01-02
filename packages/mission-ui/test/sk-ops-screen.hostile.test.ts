@@ -6,7 +6,7 @@
 // The no-policy control runs FIRST, because a CSP meta cannot be removed from a document once it is inserted.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpsScreen } from '../src/elements/sk-ops-screen/sk-ops-screen.js';
 import { OPS_INVOCATION_FIXTURES, opsProps } from '../src/elements/sk-ops-screen/fixtures.js';

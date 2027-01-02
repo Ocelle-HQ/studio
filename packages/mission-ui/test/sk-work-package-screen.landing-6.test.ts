@@ -1,7 +1,7 @@
 // Landing pass, F6: "detail loaded" is announced only when a detail is actually drawn; a withheld (foreign-Mission or
 // mismatched) detail announces nothing new.
 import { afterEach, describe, expect, it } from 'vitest';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkWorkPackageScreen } from '../src/elements/sk-work-package-screen/sk-work-package-screen.js';
 import { DETAIL_FIXTURES, WORK_PACKAGE_FIXTURES, pairDetail, pairingProps } from '../src/elements/sk-work-package-screen/fixtures.js';

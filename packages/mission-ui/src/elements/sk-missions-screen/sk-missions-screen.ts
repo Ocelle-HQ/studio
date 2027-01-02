@@ -7,7 +7,6 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { keyed } from 'lit/directives/keyed.js';
-import '@spec-kitty/elements';
 import {
   DEFAULT_FILTER_ID,
   DEFAULT_LANE_GROUPS,

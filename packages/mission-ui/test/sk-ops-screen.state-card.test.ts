@@ -3,7 +3,7 @@
 // the same token; the geometry INPUTS (padding 48, border 1, radius 16, line height 21) are pinned as literals.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpsScreen } from '../src/elements/sk-ops-screen/sk-ops-screen.js';
 import { opsProps } from '../src/elements/sk-ops-screen/fixtures.js';

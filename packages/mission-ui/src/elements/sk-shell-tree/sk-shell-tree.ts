@@ -11,7 +11,6 @@ import type { TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import '@spec-kitty/elements';
 import { renderIcon } from '../../shell-icons.js';
 import type { ShellNavigateDetail, TreeNode, TreeToggleDetail } from '../../shell-types.js';
 

@@ -3,7 +3,7 @@
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpenProjectDialog } from '../src/elements/sk-open-project-dialog/sk-open-project-dialog.js';
 import { FOLDERS_EMPTY_TEXT, FOLDERS_ERROR_BODY, FOLDERS_LOADING_TEXT, OPEN_DISABLED_REASON, PARENT_FOLDER_TEXT, VALID_PROJECT_TEXT } from '../src/defaults/index.js';

@@ -3,7 +3,7 @@
 // are asserted and the measured values are recorded in the test output. Every count is asserted with equality.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import { shellFrame } from '../src/story-support/shell-frame.js';

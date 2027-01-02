@@ -4,7 +4,6 @@
 import { css, html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import type { TemplateResult } from 'lit';
-import '@spec-kitty/elements';
 import { FOLDER_LIST_LABEL, PARENT_FOLDER_TEXT, VALID_PROJECT_TEXT } from '../../defaults/index.js';
 import type { FolderEntry } from '../../project-types.js';
 

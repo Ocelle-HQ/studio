@@ -3,7 +3,7 @@
 // positive control from a sibling), a counted loop over the six rows of a six-row page, and the story catalogue.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { OPS_COPY } from '../src/defaults/ops-copy.js';
 import { buildOpsRow } from '../src/logic/ops-row.js';

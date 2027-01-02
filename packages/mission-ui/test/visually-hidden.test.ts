@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { implementInProgress } from '../src/elements/sk-pipeline-screen/fixtures.js';
 import { BRANCH, NOW, mixedMissions, mixedPageInfo, project } from '../src/elements/sk-missions-screen/fixtures.js';

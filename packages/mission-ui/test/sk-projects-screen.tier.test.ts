@@ -2,7 +2,7 @@
 // rows and the side block at each width, and the flip points of CP-1 (the header at 800, the rows at 620), never the class names.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkProjectsScreen } from '../src/elements/sk-projects-screen/sk-projects-screen.js';

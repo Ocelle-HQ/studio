@@ -3,7 +3,7 @@
 // carries a positive control.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpenProjectDialog } from '../src/elements/sk-open-project-dialog/sk-open-project-dialog.js';
 import { LOCATION, mixedFolders, otherValidProject, parentFolder, plainFolder, validProject } from '../src/elements/sk-open-project-dialog/fixtures.js';

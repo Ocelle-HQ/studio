@@ -3,7 +3,7 @@
 // The part files are stubs at WP04, so each list is the SET a file MAY use (the selectors the CP-1 grants G-4, G-5, G-7 and E-18 are
 // written for); panel-parts.ts is complete and is pinned exactly, declarations included.
 import { describe, expect, it } from 'vitest';
-import libraryManifest from '@spec-kitty/elements/custom-elements.json';
+import libraryManifest from '@ocelle/elements/custom-elements.json';
 
 type Glob = (pattern: string, options: { query: string; import: string; eager: boolean }) => Record<string, string>;
 const sources = (import.meta as unknown as { glob: Glob }).glob('../src/elements/sk-drift-screen/*.ts', { query: '?raw', import: 'default', eager: true });

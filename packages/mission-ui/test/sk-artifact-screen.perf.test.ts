@@ -5,7 +5,7 @@
 // `parseTokens` spy. A test over these numbers that fails is a finding for the operator and is never scaled.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkArtifactScreen } from '../src/elements/sk-artifact-screen/sk-artifact-screen.js';

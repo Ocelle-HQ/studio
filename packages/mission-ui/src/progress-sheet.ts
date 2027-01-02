@@ -1,6 +1,3 @@
-// The library's own `.sk-progress` stylesheet (@spec-kitty/styles), adopted by the shell's shadow root. Imported, not
-// copied: the library owns the rules, including the reduced-motion and forced-colors handling of the sweep.
-import progressCss from '@spec-kitty/styles/progress/sk-progress.css?inline';
-
+// The shell's progress sheet, adopted by its shadow root. Mission 031 phase 1 (D12): the `@spec-kitty/styles` import is
+// gone, so the sheet is empty until G6 swaps the shell's progress bar to `ocelle-progress` and deletes this module.
 export const progressSheet: CSSStyleSheet = new CSSStyleSheet();
-progressSheet.replaceSync(progressCss);

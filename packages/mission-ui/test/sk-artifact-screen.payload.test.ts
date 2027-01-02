@@ -3,7 +3,7 @@
 // true, `cancelable` false and the detail by deep equality; every no-event test has a positive control on the same listener.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkArtifactScreen } from '../src/elements/sk-artifact-screen/sk-artifact-screen.js';

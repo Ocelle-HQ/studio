@@ -41,7 +41,7 @@ export const BROWSER_SUITES = ['mission-ui'];
 // browser project is selected only by its package's test files (browser test set); 031's phase 1 flips it to true,
 // after #203 is on main (a precondition the operator holds; flipping early fails closed, plan R-05), and then any path
 // of the package selects it too.
-export const BROWSER_SELECTS_SOURCE = false;
+export const BROWSER_SELECTS_SOURCE = true;
 
 // The gate self-tests the node suite's `gates` tool runs: gates/vitest.config.ts's include list (plan D11; a drift test
 // in tooling/speckit/test/story-suites.test.mjs holds the two equal). A changed file it matches is covered.

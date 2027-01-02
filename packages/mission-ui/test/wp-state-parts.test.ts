@@ -2,7 +2,7 @@
 // whole-screen state and each regional detail state, without the screen around them. Handlers are plain counters here; the
 // events the screen builds from them are proved in the screen-level tests.
 import { afterEach, describe, expect, it } from 'vitest';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { render } from 'lit';
 import { renderDetailNotice, renderStatusContent } from '../src/elements/sk-work-package-screen/state-parts.js';

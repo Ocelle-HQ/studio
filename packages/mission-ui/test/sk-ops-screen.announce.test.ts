@@ -3,7 +3,7 @@
 // no-announcement case carries a positive control, a sibling change on the same screen that does announce.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpsScreen } from '../src/elements/sk-ops-screen/sk-ops-screen.js';
 import { CURSOR_REFUSAL_CODE, OPS_COPY } from '../src/defaults/ops-copy.js';

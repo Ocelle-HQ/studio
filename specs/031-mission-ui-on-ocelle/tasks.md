@@ -138,7 +138,7 @@ lens, and the exception lasts until #17's visual harness pins the preview (U4).
   It states that the reviewer checks that no assertion and no rendering logic of mission-ui or mission-shell changes.
   Commit it first, alone.
   Needs: none. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-1/tdd-exempt.md`.
-- [ ] T002 [P] [US1] Remove the 17 side-effect `import '@spec-kitty/elements';` lines (FR-001), one per file:
+- [X] T002 [P] [US1] Remove the 17 side-effect `import '@spec-kitty/elements';` lines (FR-001), one per file:
   `src/elements/sk-projects-screen/sk-projects-screen.ts`, `sk-shell-tree/sk-shell-tree.ts`,
   `sk-open-project-dialog/folder-list-parts.ts`, `sk-open-project-dialog/sk-open-project-dialog.ts`,
   `sk-work-package-screen/sk-work-package-screen.ts`, `sk-work-package-board/sk-work-package-board.ts`,
@@ -149,20 +149,20 @@ lens, and the exception lasts until #17's visual harness pins the preview (U4).
   `src/story-support/shell-frame.ts`. Change nothing else in those files (Ocelle registration comes per group in
   phase 2, D2).
   Needs: T001. Paths: M the 17 files above under `packages/mission-ui/src/`.
-- [ ] T003 [P] [US1] In `packages/mission-ui/src/library-sheets.ts` remove the nine `@spec-kitty/styles` imports and
+- [X] T003 [P] [US1] In `packages/mission-ui/src/library-sheets.ts` remove the nine `@spec-kitty/styles` imports and
   build each exported sheet as an empty `new CSSStyleSheet()`, keeping every export name (`breadcrumbsSheet`,
   `dataTableSheet`, `emptyStateSheet`, `eventTimelineSheet`, `factsSheet`, `pillTagSheet`, `segmentedChoiceSheet`,
   `workflowBoardSheet`, `workflowLaneSheet`); do the same for `packages/mission-ui/src/progress-sheet.ts` and its one
   import, and update its header comment (D12). No consumer's `static styles` and no test import changes.
   Needs: T001. Paths: M `packages/mission-ui/src/library-sheets.ts`, `packages/mission-ui/src/progress-sheet.ts`.
-- [ ] T004 [P] [US1] Switch the 120 `@spec-kitty/tokens` imports under `packages/mission-ui/test/**` to
+- [X] T004 [P] [US1] Switch the 120 `@spec-kitty/tokens` imports under `packages/mission-ui/test/**` to
   `import '@ocelle/tokens/tokens.css';` (FR-002, D3; no `--sk-*` rename, Q2), and point
   `test/wp-part-selectors.test.ts:5` and `test/drift-part-selectors.test.ts:6` at
   `@ocelle/elements/custom-elements.json` (import line only; their assertions are judged in phase 2). The 120 token
   imports include the missions-screen harness's (`test/support/missions-screen-harness.ts:4`), which is switched like
   the others. Verify with quickstart § 1 for `packages/mission-ui/test`.
   Needs: T001. Paths: M the 122 test files under `packages/mission-ui/test/` that import `@spec-kitty/*`.
-- [ ] T005 [P] [US1] In `apps/storybook/.storybook/preview.ts` replace `import '@spec-kitty/tokens'` with
+- [X] T005 [P] [US1] In `apps/storybook/.storybook/preview.ts` replace `import '@spec-kitty/tokens'` with
   `import '@ocelle/tokens/tokens.css'`, delete `import '@spec-kitty/elements'` (FR-003, SPEC-2-01: no element import
   in preview), keep the mission-ui manifest, and add a `theme` global (toolbar item, values `light`/`dark`, default
   `dark`) with a decorator that sets `document.documentElement.dataset.theme` (D2, fork PLAN-VISUAL-1-002 a). In
@@ -173,17 +173,17 @@ lens, and the exception lasts until #17's visual harness pins the preview (U4).
   § Evidence phase 1): no red test pins them in this mission; the reviewer judges them with the `visual` lens, and
   the exception lasts until #17's visual harness pins the preview (U4).
   Needs: T001. Paths: M `apps/storybook/.storybook/preview.ts`, `apps/storybook/.storybook/preview-head.html`.
-- [ ] T006 [US1] Run the root `pnpm manifest:generate`; stage the regenerated
+- [X] T006 [US1] Run the root `pnpm manifest:generate`; stage the regenerated
   `packages/mission-ui/custom-elements.json` and `packages/mission-shell/src/generated/elements.d.ts` if they changed,
   for the T007 load commit (D6). Run `pnpm manifest:check`, `pnpm typecheck` for mission-ui (`tsc --noEmit`) and `pnpm
   lint`; fix only import-level fallout (no assertion or rendering change).
   Needs: T002, T003, T004, T005. Paths: M `packages/mission-ui/custom-elements.json`,
   `packages/mission-shell/src/generated/elements.d.ts` (if changed).
-- [ ] T007 [US1] Run quickstart § 1 (no output, FR-004 searches included: no `@spec-kitty` package, alias or lockfile
+- [X] T007 [US1] Run quickstart § 1 (no output, FR-004 searches included: no `@spec-kitty` package, alias or lockfile
   entry). Commit T002-T006 together as the load commit (`refactor(mission-ui): drop @spec-kitty imports, load Ocelle
   tokens`, signed off), with T008 in the same commit.
   Needs: T006, T008. Paths: none beyond T002-T006, T008.
-- [ ] T008 [US1] Flip lane 032's transition flag (032's approved plan D3 and § Interface for 031, ARCH-004, analysis
+- [X] T008 [US1] Flip lane 032's transition flag (032's approved plan D3 and § Interface for 031, ARCH-004, analysis
   U3): in `tooling/speckit/bin/story-suites.mjs` change the one line `export const BROWSER_SELECTS_SOURCE = false;` to
   `export const BROWSER_SELECTS_SOURCE = true;`. The file has no synced copy. With the flag on,
   `packages/mission-ui/**` and `vendor/ocelle/**` select the `mission-ui` suite and mission-shell's `unit` project, and

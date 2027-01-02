@@ -3,7 +3,7 @@
 // smaller than the loaded rows, no items with skipped records, duplicate ids and a service order the screen never changes.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { OPS_COPY } from '../src/defaults/ops-copy.js';
 import type { SkOpsScreen } from '../src/elements/sk-ops-screen/sk-ops-screen.js';

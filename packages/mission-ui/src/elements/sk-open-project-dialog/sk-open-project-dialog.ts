@@ -7,7 +7,6 @@ import { LitElement, css, html, nothing } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import '@spec-kitty/elements';
 import {
   CANCEL_LABEL,
   CLOSE_LABEL,

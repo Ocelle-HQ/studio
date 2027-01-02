@@ -1,7 +1,7 @@
 // The listbox keyboard model (spike S7): one roving tab stop, Arrow/Home/End move focus only, Enter and Space select.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpenProjectDialog } from '../src/elements/sk-open-project-dialog/sk-open-project-dialog.js';
 import { LOCATION, mixedFolders, otherValidProject, parentFolder, plainFolder, validProject } from '../src/elements/sk-open-project-dialog/fixtures.js';

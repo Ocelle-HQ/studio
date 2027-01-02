@@ -5,7 +5,6 @@
 import { html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import '@spec-kitty/elements';
 import '../sk-shell-nav-item/sk-shell-nav-item.js';
 import { renderBrandMark, renderIcon } from '../../shell-icons.js';
 import { formatWholePercent } from '../../logic/percent.js';

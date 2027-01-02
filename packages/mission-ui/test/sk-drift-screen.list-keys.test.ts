@@ -5,7 +5,7 @@
 // '../../logic/index.js') and change `listboxTarget(event, from, options.length)` to `nextIndex(event.key, from, options.length)`; "a chord with Alt, Ctrl, Meta or Shift is left alone" fails.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkDriftScreen } from '../src/elements/sk-drift-screen/sk-drift-screen.js';

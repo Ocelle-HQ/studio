@@ -3,7 +3,7 @@
 // region text equal to what is shown.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkProjectsScreen } from '../src/elements/sk-projects-screen/sk-projects-screen.js';

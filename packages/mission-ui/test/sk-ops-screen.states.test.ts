@@ -2,7 +2,7 @@
 // and error looks (OP-19..OP-23, OP-37), the empty wordings by precedence (CP-1), the refusal sentences and the focus targets.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpsScreen } from '../src/elements/sk-ops-screen/sk-ops-screen.js';
 import { OPS_COPY, OPS_VOCABULARY } from '../src/defaults/ops-copy.js';

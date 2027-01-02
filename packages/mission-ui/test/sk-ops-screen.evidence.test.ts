@@ -4,7 +4,7 @@
 // and the number of nodes visited are asserted with equality.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpsScreen } from '../src/elements/sk-ops-screen/sk-ops-screen.js';
 import { OPS_INVOCATION_FIXTURES, opsRowProps } from '../src/elements/sk-ops-screen/fixtures.js';

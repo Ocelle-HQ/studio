@@ -1,11 +1,13 @@
 <script>
-  document.documentElement.setAttribute('data-theme', 'dark');
+  // Dark by default; the preview's `theme` toolbar global switches it per story.
+  document.documentElement.dataset.theme = document.documentElement.dataset.theme || 'dark';
 </script>
 <style>
   html,
   body {
-    background: var(--sk-surface-page);
-    font-family: var(--sk-font-sans);
+    background: var(--ocelle-color-canvas);
+    color: var(--ocelle-color-ink);
+    font-family: var(--ocelle-font-sans);
   }
   sk-mission-shell { display: block; height: 800px; }
   /* Story canvas (fullscreen layout): the shell fills the viewport; docs pages keep the fixed height. */

@@ -7,7 +7,6 @@ import { LitElement, css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import '@spec-kitty/elements';
 import {
   ANNOUNCE_DETAIL_LOADED,
   ANNOUNCE_DETAIL_LOADING,

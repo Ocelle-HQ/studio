@@ -7,7 +7,7 @@
 // while Cancel, Escape, the backdrop, the close button and Open are exercised through the real controls.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpenProjectDialog } from '../src/elements/sk-open-project-dialog/sk-open-project-dialog.js';
 import * as folderParts from '../src/elements/sk-open-project-dialog/folder-list-parts.js';

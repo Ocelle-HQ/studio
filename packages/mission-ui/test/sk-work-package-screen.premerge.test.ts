@@ -2,7 +2,7 @@
 // screen with no Work Package (A11Y-003), the Assignment draw rule (CONTRACT-001) and the heading outline of the canceled screens (A11Y-002).
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkWorkPackageScreen } from '../src/elements/sk-work-package-screen/sk-work-package-screen.js';

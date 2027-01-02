@@ -4,7 +4,7 @@
 // at a root font size of 200 percent nothing overflows; every state word is text in the DOM.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import { shellFrame } from '../src/story-support/shell-frame.js';

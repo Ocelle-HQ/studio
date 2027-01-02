@@ -4,7 +4,7 @@
 // frame (viewport first) and, for the exact boundaries, in a bare box of a given width.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { render } from 'lit';
 import { html } from 'lit';

@@ -3,7 +3,7 @@
 // `:state(shell-mobile)` (no attribute on the host).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { LitElement, html, render } from 'lit';
 import { SHELL_MOBILE_STATE, ShellTierController } from '../src/shell-tier.js';

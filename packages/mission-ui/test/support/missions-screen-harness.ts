@@ -1,7 +1,7 @@
 // The mounting helpers shared by sk-missions-screen.test.ts and sk-missions-screen.perf.test.ts (the timing-ceiling tests run in their own
 // vitest project, so they live in a sibling file and import these instead of copying them).
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../../src/index.js';
 import type { SkMissionsScreen } from '../../src/elements/sk-missions-screen/sk-missions-screen.js';
 import type { SkFilterToggleGroup } from '../../src/elements/sk-filter-toggle-group/sk-filter-toggle-group.js';

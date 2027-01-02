@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { html, render } from 'lit';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkMissionsScreen } from '../src/elements/sk-missions-screen/sk-missions-screen.js';
 import * as stories from '../src/elements/sk-missions-screen/sk-missions-screen.stories.js';

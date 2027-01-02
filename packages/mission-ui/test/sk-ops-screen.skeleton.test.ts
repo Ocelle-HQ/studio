@@ -3,7 +3,7 @@
 // through a type cast (no test-only hook exists in the shipped code) and, where a stub already draws the control, click it.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import type { SkOpsScreen } from '../src/elements/sk-ops-screen/sk-ops-screen.js';
 import { OPS_COPY, CURSOR_REFUSAL_CODE } from '../src/defaults/ops-copy.js';

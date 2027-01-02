@@ -3,7 +3,7 @@
 // and no I/O performed by it. The "host" below is a plain function; it never reaches into the screen except to read the result.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import { contentJson, contentMarkdown, detailImplement, listingPopulated, listingWithOpenFiles } from '../src/contract/fixtures.generated.js';

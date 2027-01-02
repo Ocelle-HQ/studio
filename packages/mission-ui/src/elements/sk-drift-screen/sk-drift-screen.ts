@@ -11,7 +11,6 @@ import { LitElement, css, html, nothing } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import '@spec-kitty/elements';
 import { ANNOUNCEMENT_SEPARATOR, COPY_MANUAL_FALLBACK, COPY_RESULT_TEXT, RESCANNING_ANNOUNCEMENT } from '../../defaults/index.js';
 import {
   buildFindingView,

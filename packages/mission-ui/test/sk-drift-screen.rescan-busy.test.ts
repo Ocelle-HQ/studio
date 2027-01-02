@@ -5,7 +5,7 @@
 // rule and "a busy Rescan button starts its padding at --sk-space-7" fails.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkDriftScreen } from '../src/elements/sk-drift-screen/sk-drift-screen.js';

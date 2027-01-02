@@ -3,7 +3,7 @@
 // asserted with `toEqual`. Revert check for this file: in `resolution-parts.ts` drop `@click=${p.onCopy}` and "EV-3 click" fails.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkDriftScreen } from '../src/elements/sk-drift-screen/sk-drift-screen.js';

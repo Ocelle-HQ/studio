@@ -2,7 +2,7 @@
 // a `::part` selector that is not listed here fails, so a new reach into a library element's shadow DOM needs a ruling and an
 // entry in contracts/gates.md first. Each file's list is exact: no more and no fewer.
 import { describe, expect, it } from 'vitest';
-import libraryManifest from '@spec-kitty/elements/custom-elements.json';
+import libraryManifest from '@ocelle/elements/custom-elements.json';
 
 // Vite resolves `import.meta.glob` at build time; this package carries no vite types, so the call is typed here.
 type Glob = (pattern: string, options: { query: string; import: string; eager: boolean }) => Record<string, string>;

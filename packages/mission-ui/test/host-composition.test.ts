@@ -4,7 +4,7 @@
 // values and sets properties. It never reaches into a screen's internals except to read the rendered result.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { detailImplement, detailPopulated, pageMixed, project, wpPopulated } from '../src/contract/fixtures.generated.js';
 import type { MissionDetail, MissionOverviewPage, WorkPackage, WorkPackageDetail } from '../src/contract/types.js';

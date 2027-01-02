@@ -5,7 +5,6 @@
 // Gap G-04: overlay chrome is local until the library ships it.
 import { css, html, nothing } from 'lit';
 import type { CSSResult, ReactiveController, ReactiveControllerHost, TemplateResult } from 'lit';
-import '@spec-kitty/elements';
 import '../sk-shell-nav-item/sk-shell-nav-item.js';
 import { renderIcon } from '../../shell-icons.js';
 import type { DrawerReason, FlyoutReason, ShellNavItem, ShellTier } from '../../shell-types.js';

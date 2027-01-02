@@ -3,7 +3,6 @@
 // `src/screens/**`), is not exported from `src/index.ts` and holds no behaviour of its own. Synthetic data only.
 import { html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
-import '@spec-kitty/elements';
 import {
   missionNavItems,
   project as sampleProject,

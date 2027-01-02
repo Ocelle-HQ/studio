@@ -1,7 +1,7 @@
 // Landing pass, CORR-005: see kitty-specs/work-package-screen-01M44DSJ/contracts/sk-work-package-screen.md.
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import '@spec-kitty/tokens';
+import '@ocelle/tokens/tokens.css';
 import '../src/index.js';
 import { html, render } from 'lit';
 import type { SkWorkPackageScreen } from '../src/elements/sk-work-package-screen/sk-work-package-screen.js';

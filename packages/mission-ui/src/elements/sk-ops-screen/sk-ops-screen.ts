@@ -2,7 +2,6 @@ import { LitElement, css, html, nothing } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import '@spec-kitty/elements';
 import { CURSOR_REFUSAL_CODE, OPS_VOCABULARY, profileFactText } from '../../defaults/ops-copy.js';
 import { buildOpsRow, copyResolver, lookAnnouncement, opsCopyText, opsCountLabel, opsEmptyText, opsErrorText, opsProfileFilter, opsRetryDetail, opsSkippedLabel, resolveOpsLook } from '../../logic/index.js';
 import type { OpsLabelHooks, OpsLookResult } from '../../logic/index.js';

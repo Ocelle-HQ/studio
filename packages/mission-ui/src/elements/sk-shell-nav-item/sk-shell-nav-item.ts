@@ -10,7 +10,6 @@ import { LitElement, css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import '@spec-kitty/elements';
 import { renderIcon } from '../../shell-icons.js';
 import type { CurrentMark, ShellIcon, ShellNavigateDetail } from '../../shell-types.js';
 

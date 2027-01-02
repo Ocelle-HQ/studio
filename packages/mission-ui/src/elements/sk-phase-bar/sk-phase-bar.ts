@@ -5,7 +5,6 @@ import { LitElement, css, html } from 'lit';
 import type { TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { nothing } from 'lit';
-import '@spec-kitty/elements';
 import { PHASES_LABEL, PHASE_GLYPH, PHASE_IS_CURRENT, PHASE_STATUS_TEXT, PHASE_TONE } from '../../defaults/index.js';
 import { phaseState, resolvePhaseLabel } from '../../logic/index.js';
 import type { LabelHooks } from '../../logic/index.js';

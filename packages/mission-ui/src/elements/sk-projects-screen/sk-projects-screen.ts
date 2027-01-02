@@ -12,7 +12,6 @@ import type { TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
-import '@spec-kitty/elements';
 import {
   ENTRY_ERROR_TEXT,
   ENTRY_LOADING_TEXT,
