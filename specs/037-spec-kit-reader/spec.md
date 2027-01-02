@@ -245,8 +245,8 @@ difference. On the unchanged contract the test passes.
   produce their events.
 - **A watched folder appears later** (`.specify/workflows/runs/` for the first run, `.specify/memory/`, a feature
   folder): the reader sees it through its nearest existing ancestor and emits the events its content calls for.
-- **The project root disappears or becomes unreadable**: the reads fail with the port's `unavailable` failure, not
-  with a wire document. An open subscription ends as US3 scenario 7 states: no further event, and the Rust API
+- **The project root disappears or becomes unreadable**: the reads fail with the reader's `Unavailable` failure
+  (which the port maps to `transport`, FR-003), not with a wire document. An open subscription ends as US3 scenario 7 states: no further event, and the Rust API
   reports the end and its reason to the subscriber.
 - **A run folder without `state.json`, with invalid JSON, or with a status Spec Kit 1.4.8 does not write**: the run
   is listed with state `unknown` where its id is known. A run folder that gives no id is skipped, and the reader's
@@ -275,8 +275,9 @@ difference. On the unchanged contract the test passes.
 - **FR-003**: The reader MUST expose a Rust API with one call per read operation (`getProject`, `listFeatures`,
   `getFeature`, `listDocuments`, `getDocumentContent`, `getTasks`, `listWorkflowRuns`) and a subscription to the
   change stream (`streamChanges`). It takes the project root as input. The API returns the contract's documents,
-  `NotFound` where the contract declares it, or a failure the port (`SpecKitClient`) can map to `unavailable` or
-  `malformed`.
+  `NotFound` where the contract declares it, or a failure the port (`SpecKitClient`) can map to one of its failure
+  kinds (a read's `Unavailable` to `transport`, `Malformed` to `malformed`; a subscription's failure or end to a
+  stream `failed` with reason `unavailable`; plan research R2).
 
 **Locating features**
 
@@ -395,7 +396,11 @@ difference. On the unchanged contract the test passes.
   each field's requiredness between the schema and the Rust structs (#236). It gets a red case for each, committed
   before the change that makes them pass, and lands before any contract change of this mission.
 - **FR-025**: Every test of this mission MUST be committed red first, with red shown by `red.sh`, then green
-  (constitution VIII).
+  (constitution VIII). One exception: the wire-test change of FR-024 (plan phase 1) touches only a test file, so
+  `tdd-check.sh` check 2 cannot fail for it; that phase records `tdd-exempt.md` kind `no-behaviour` instead of a
+  `red.sh` red commit, and its seeded cases are still shown failing against an accept-all stub as phase evidence.
+  (Operator answer (a) to PLAN-TESTABILITY-1-001, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on
+  2027-01-02; it edits the approved spec, and the operator re-approves it at the plan gate.)
 - **FR-026**: Any change to the read model MUST update these together, in this pull request, with the version policy
   applied (0.x: every change raises the minor) (constitution III):
   - the schema, examples, fixtures, change script and CHANGELOG;

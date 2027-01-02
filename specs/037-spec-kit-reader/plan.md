@@ -6,7 +6,9 @@
 (`approvals.md`, row `spec`). It carries operator answer B (schema 0.1 unchanged, no outline; #37 derives headings).
 Squad round 1 changed the approved spec by operator answer (a) to PLAN-CORRECTNESS-1-001: the feature directory is
 always `specs/`, and `.specify/feature.json` is neither read nor watched, which replaces the earlier design call that
-a `feature.json` move emits `changed` events. The operator re-approves the spec at the plan gate. Triage record:
+a `feature.json` move emits `changed` events. It also wrote operator answer (a) to PLAN-TESTABILITY-1-001 into
+FR-025 (phase 1's `no-behaviour` exemption) and aligned FR-003 with R2's port mapping. The operator re-approves the
+spec at the plan gate. Triage record:
 `triage/037-spec-kit-reader.md`. Class: `cross-runtime-contract`. Areas: contract, rust-host, lit, svelte,
 security, ci-perf and docs-hygiene.
 
@@ -91,7 +93,7 @@ questions triage left open are answered in [research.md](research.md):
 | V. Design-system conventions | N/A | No UI. |
 | VI. Naming | Pass | `studio-spec-kit` / `studio_spec_kit` (R1). |
 | VII. Public-repository hygiene | Pass | Diagnostics and test messages use root-relative paths (R10). Evidence is redacted before commit. The no-parse list gains only `crates/studio-spec-kit/tests/` (R11). The C-009 term list gains `crates/studio-spec-kit/` under the operator's recorded `c009-exception` decision (D-1, option a). |
-| VIII. Test-first, evidence-based acceptance | Pass | Phases 2 to 5 are red first with `red.sh`; phases 3, 4 and 5 commit a scaffold with `scaffold.sh` before the red commit, so their red is by assertion. Phase 1 changes only a test file, so `tdd-check.sh` check 2 cannot fail there; it records `tdd-exempt.md` kind `no-behaviour` (operator answer (a) to PLAN-TESTABILITY-1-001), and its seeded cases are still shown failing against an accept-all stub (R12). Phase 6 is documentation only and records `tdd-exempt.md` kind `docs-only` if `tdd-check.sh` requires it. All Rust tests are integration tests under `tests/` (R10). The latency test runs in the normal `cargo test`. No check is reported as passing without running. |
+| VIII. Test-first, evidence-based acceptance | Pass | Phases 2 to 5 are red first with `red.sh`; phases 3, 4 and 5 commit a scaffold with `scaffold.sh` before the red commit, so their red is by assertion. Phase 1 changes only a test file, so `tdd-check.sh` check 2 cannot fail there; it records `tdd-exempt.md` kind `no-behaviour` (operator answer (a) to PLAN-TESTABILITY-1-001, written into spec FR-025 as its one exception), and its seeded cases are still shown failing against an accept-all stub (R12). Phase 6 is documentation only and records `tdd-exempt.md` kind `docs-only` if `tdd-check.sh` requires it. All Rust tests are integration tests under `tests/` (R10). The latency test runs in the normal `cargo test`. No check is reported as passing without running. |
 | IX. Independent review | Pass | Phase reviews with the computed lenses (§ Phases), plus Architect Andy's receipts (the class has Andy). |
 | X. Signed-off, conventional commits | Pass | Flow rule. |
 
@@ -126,7 +128,10 @@ reader-managed watch set, the phase 1 exemption, the scaffolds, the plant retarg
     (R6).
   - PLAN-RUST-HOST-1-001 (a): the handle check uses std only, `/proc/self/fd` on Linux; macOS and other Unix are a
     documented limit beside Windows (R3).
-  - PLAN-CI-PERF-1-001 (a): the rust plant is retargeted in **phase 2** (R13).
+  - PLAN-CI-PERF-1-001 (a): the rust plant is retargeted in **phase 2** (R13). Option (a) in `refute.md` named
+    phase 3; the move to phase 2, strictly before the reader's first `TaskCount` literal, is the operator's
+    instruction, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on 2027-01-02. Phase 3 re-runs the
+    `gate-proof.mjs leg --gate rust` evidence.
   - PLAN-TESTABILITY-1-001 (a): phase 1 records `tdd-exempt.md` kind `no-behaviour` (R12).
 - **Q-1 (open, needed before phase 3): a workflow run whose `state.json` gives no `workflow_id`.** The spec's edge
   case lists a run with an unreadable `state.json` "with state `unknown` where its id is known", but the schema
@@ -146,7 +151,7 @@ reader-managed watch set, the phase 1 exemption, the scaffolds, the plant retarg
 
 ```text
 specs/037-spec-kit-reader/
-├── spec.md, checklists/, reviews/spec/     # approved; FR-004 changed in squad round 1, re-approved at the plan gate
+├── spec.md, checklists/, reviews/spec/     # approved; FR-003, FR-004, FR-025 changed in squad round 1, re-approved at the plan gate
 ├── plan.md                                 # this file
 ├── research.md                             # R1–R14
 ├── data-model.md                           # the reader's own types and watcher state
