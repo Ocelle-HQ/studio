@@ -49,6 +49,12 @@
     the JSON report, which does not carry them (D14, R-12); any entry makes `logic` 2. `svelte_check.problems[]`
     lists the tool-level problems of the svelte-check run and is written only when non-empty; any entry makes
     `svelte_check` 2, and `moduleRed` refuses the tool.
+    *Amended 2027-01-02 (specs/034 FR-013, #152):* `logic` adds `problems[]`, written only when non-empty: one string
+    per tool-level cause of the vitest run, beginning with the fixed text of its cause (`no tests ran`, `no report`,
+    `could not start`, `tool exit <code>` or `report could not be parsed`), optionally followed by `: <detail>` with
+    no absolute path. Every other cause (a failed assertion, a file-level error, a resolution error, an unhandled
+    error) keeps its own record and adds no entry. `logic`'s exits do not change: `tool exit <code>` next to a failed
+    assertion leaves it 1. The mapping lives in `tooling/speckit/bin/story-ts-map.mjs` (034 plan D3).
 - **Run evidence** — exit code and redacted log per worktree. `tdd-check.json` adds `tooling_tree`,
   `final_tests_on_base_counted` and `final_tests_on_base_reason`; `final_tests_on_base_exit` stays the runner's raw
   exit. `red.sh`'s JSON adds `tooling_tree`; a `red-commits` line may carry a third field `tooling=<tree>`. Either

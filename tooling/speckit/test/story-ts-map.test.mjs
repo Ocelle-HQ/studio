@@ -103,10 +103,8 @@ test('mapVitest: a file-level module error is exit 2 with its module error and c
 test('mapVitest: a missing package is exit 2 with missing-package and no problem entry', async () => {
   const wt = worktree();
   const message = `${NOT_FOUND_PACKAGE} 'story-absent-pkg' imported from ${join(wt, MS, B)}`;
-  const { rec } = await vitest(wt, vtReport(wt, [{ file: B, status: 'failed', message, assertions: [] }]), 1);
-  assert.equal(rec.exit, 2);
-  assert.deepEqual(rec.files[`${MS}/${B}`], { exit: 2, signals: ['missing-package'] });
-  assert.equal('problems' in rec, false, JSON.stringify(rec));
+  const { rec } = await vitest(wt, vtReport(wt, [...LOGIC_PASS, { file: B, status: 'failed', message, assertions: [] }]), 1);
+  assert.deepEqual(rec, { exit: 2, unhandled: [], files: { ...A_PASSED, [`${MS}/${B}`]: { exit: 2, signals: ['missing-package'] } }, outside: [] });
 });
 
 test('mapVitest: an unhandled error is exit 2, kept in unhandled, with no problem entry', async () => {

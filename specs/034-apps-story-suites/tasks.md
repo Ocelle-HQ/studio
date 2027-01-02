@@ -82,7 +82,7 @@ the mission-shell result entries for every existing fixture are byte-equal befor
 
 ### Precondition
 
-- [ ] T001 Before `base.sh 1`: the merge of `origin/main` with mission 032 (PR #208, 748b21d3) is done: merge commit
+- [X] T001 Before `base.sh 1`: the merge of `origin/main` with mission 032 (PR #208, 748b21d3) is done: merge commit
   5d16b0ce (parents df527f9e and 191b6a26), covered by the `main-merge` accept row of `approvals.md` (HEAD 5d16b0ce,
   note G3). Do not merge again; any further merge of `main` into this branch goes through its own gate row before it
   is made. Check on the branch HEAD that `git merge-base --is-ancestor 191b6a26 HEAD` exits 0, that
@@ -101,7 +101,7 @@ the mission-shell result entries for every existing fixture are byte-equal befor
 
 ### Tests (red commit)
 
-- [ ] T002 [P] [US5] Add `tooling/speckit/test/story-ts-map.test.mjs`, which loads `tooling/speckit/bin/story-ts-map.mjs`
+- [X] T002 [P] [US5] Add `tooling/speckit/test/story-ts-map.test.mjs`, which loads `tooling/speckit/bin/story-ts-map.mjs`
   (imported by its path relative to the test file) with a dynamic `import()` inside each test (an absent module is an assertion failure, exit 1, not a module-not-found 2 on
   the red run; the repository's pattern for a module a phase adds): `mapVitest(report, code, unhandled, {pkgDir,
   testRoots, rule: "014"})` and `mapTypecheck("svelte-check", …)` on recorded output copied from the existing
@@ -109,23 +109,23 @@ the mission-shell result entries for every existing fixture are byte-equal befor
   the vitest problem strings `no tests ran`, `no report`, `could not start`, `tool exit <code>`, `report could not be
   parsed` (data-model.md "Problem entry", vitest list) each pinned on a recorded case; no problem for an assertion
   failure or a module error; svelte-check's five strings pinned unchanged.
-- [ ] T003 [P] [US5] In `tooling/speckit/test/story-test-exit.test.mjs`, add mission-shell cases: vitest `logic` with
+- [X] T003 [P] [US5] In `tooling/speckit/test/story-test-exit.test.mjs`, add mission-shell cases: vitest `logic` with
   zero tests → suite 2 and `tools.logic.problems` `["no tests ran"]`; no report → `["no report"]`; tool exit 3 with no
   failed test → 2 and `["tool exit 3"]` (rule `014`, exit unchanged). Use the existing stub-vitest fixtures.
-- [ ] T004 [US5] Commit T002–T003 alone (only `tooling/speckit/test/` files;
+- [X] T004 [US5] Commit T002–T003 alone (only `tooling/speckit/test/` files;
   `test(034): phase 1 red — TypeScript mapping and problems`), then `red.sh 1 phase` must report `"red":true` and
   `"tests_only":true`.
 
 ### Implementation
 
-- [ ] T005 [US5] Add `story-ts-map.test.mjs` to `test:scripts` in `package.json` (the guard in
+- [X] T005 [US5] Add `story-ts-map.test.mjs` to `test:scripts` in `package.json` (the guard in
   `story-test-lists.test.mjs` keeps it in one list). Create `tooling/speckit/bin/story-ts-map.mjs` with `mapVitest`, `mapTypecheck` (svelte-check only in
   this phase), the `rel()` worktree-relative path helper and the problem vocabularies (plan D3); move `MS_MAP`'s logic
   there unchanged apart from the vitest `problems` entries.
-- [ ] T006 [US5] In `tooling/speckit/bin/story-test.sh`, replace the `MS_MAP` heredoc with a call to
+- [X] T006 [US5] In `tooling/speckit/bin/story-test.sh`, replace the `MS_MAP` heredoc with a call to
   `story-ts-map.mjs` (a small `node --input-type=module -e` wrapper or a CLI entry); keep the log lines; update the
   header's result-file paragraph for `problems` on vitest tools.
-- [ ] T007 [US5] Document the vitest `problems` entries in `specs/014-story-test-ts-suites/data-model.md` "Run result
+- [X] T007 [US5] Document the vitest `problems` entries in `specs/014-story-test-ts-suites/data-model.md` "Run result
   file" with a dated amendment note citing 034 FR-013; sync copies; `sync-check.mjs` green; record `test:scripts`
   timing in `reviews/phase-1/notes.md`.
 
