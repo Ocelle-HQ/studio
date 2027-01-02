@@ -54,7 +54,7 @@ const text = (p) => {
   }
 };
 // The runner: the test and setup commands and every helper they start.
-const RUNNER_FILES = ['story-test.sh', 'story-setup.sh', 'story-browser.mjs', 'story-suites.mjs', 'story-missing-hook.mjs', 'story-vitest-reporter.mjs', 'missing-deps.mjs'].map((f) => `tooling/speckit/bin/${f}`);
+const RUNNER_FILES = ['story-test.sh', 'story-setup.sh', 'story-browser.mjs', 'story-suites.mjs', 'story-missing-hook.mjs', 'story-vitest-reporter.mjs', 'story-ts-map.mjs', 'missing-deps.mjs'].map((f) => `tooling/speckit/bin/${f}`);
 
 test('no stand-in: no tracked path provides an @spec-kitty/* package (no directory, no manifest naming one)', () => {
   assert.deepEqual(tracked.filter((p) => p.split('/').includes(SCOPE)), [], 'tracked paths under an @spec-kitty directory');

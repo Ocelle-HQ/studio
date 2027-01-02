@@ -641,6 +641,37 @@ test('mission-shell: vitest exiting non-zero with no failed test and no file-lev
   assert.equal(typeof tools(result)?.logic?.unhandled?.[0], 'string');
 });
 
+// specs/034 FR-013 (US5, #152): vitest `logic` records each tool-level cause in tools.logic.problems; its exits do not
+// change (rule 014).
+test('mission-shell: a logic run with zero tests is exit 2 with tools.logic.problems ["no tests ran"]', () => {
+  const d = msRepo();
+  stubs(d, { report: [], vtCode: 1 });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(ms(result)?.exit, 2);
+  assert.equal(tools(result)?.logic?.exit, 2);
+  assert.deepEqual(tools(result)?.logic?.problems, ['no tests ran'], JSON.stringify(tools(result)?.logic));
+});
+
+test('mission-shell: a missing vitest report is exit 2 with tools.logic.problems ["no report"]', () => {
+  const d = msRepo();
+  stubs(d, { report: null, vtCode: 1 });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.logic?.exit, 2);
+  assert.deepEqual(tools(result)?.logic?.problems, ['no report'], JSON.stringify(tools(result)?.logic));
+});
+
+test('mission-shell: vitest exit 3 with no failed test is exit 2 with tools.logic.problems ["tool exit 3"] (rule 014)', () => {
+  const d = msRepo();
+  stubs(d, { vtCode: 3 });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.logic?.exit, 2);
+  assert.deepEqual(tools(result)?.logic?.problems, ['tool exit 3'], JSON.stringify(tools(result)?.logic));
+  assert.deepEqual(tools(result)?.logic?.unhandled, ['vitest exited 3 with no failed test and no file-level error']);
+});
+
 // ---- vitest resolution errors and hook errors (operator decision R1-01 option a, R1-07; phase 2 review round 1).
 // Each case sits next to a file with a real assertion failure, so without the rule the run reads 1. The failure
 // texts are the forms vitest 4.1 and vite 7 print (probed with real tools for the first three; the rest are the
