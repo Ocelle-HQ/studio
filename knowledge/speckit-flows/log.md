@@ -4,6 +4,35 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2027-01-01
+
+- A full `tdd-check.sh` run takes about an hour on a `scripts/**`-only op, because each red commit, the base and the
+  head run the whole script suite. The first run hit a 30-minute background limit, was stopped and left its
+  temporary worktree behind, and it had to be removed by hand. Evidence: op 019-sonar-generated-exclusions phase 1
+  (the rerun passed at 9628b3c, `reviews/phase-1/tdd-check.json`). Candidate: `tdd-check.sh` removes its worktree
+  when it is interrupted, and runs only the suites whose paths the phase touches.
+- `base.sh` writes `reviews/phase-N/base.sha` but leaves it untracked, so the orchestrator has to commit it by hand
+  before the clean-tree check that precedes delegation. Evidence: op 019-sonar-generated-exclusions, f0bb05a
+  (`chore(phase-1): base record`). Candidate: `base.sh` commits `base.sha` alone, as `route.sh` does for
+  `route.json`.
+- When only evidence commits follow a `tdd-check.json`, reviewers handled it inconsistently: round 2 accepted the
+  check from the previous head without rerunning it (a departure the skill does not allow), while round 3 needed a
+  fresh hour-long run. Evidence: op 019-sonar-generated-exclusions phase 1 `round-2.md` ("Checks run"), 6c6f0f7.
+  Candidate: `tdd-check.sh` or `verdict.sh` accepts a check whose head differs from HEAD only by files under
+  `reviews/`, `evidence/` and `tasks.md`.
+- A review's read-only `gh api` GET calls were denied by permissions, so external evidence relayed by the
+  orchestrator (PR CI and SonarCloud) could not be verified inside the lane. That cost a full review batch and an
+  operator acceptance (R3-01). Evidence: op 019-sonar-generated-exclusions phase 1 `round-3.md`, acceptance 139ad8b.
+  Candidate: the orchestrator commits relayed external evidence with its own provenance, or reviewers get read-only
+  GitHub access.
+- A PR-time SonarCloud analysis cannot show that `sonar.exclusions` works, because it lists only changed files (a
+  hand-written control file was "not found" too). Exclusion evidence exists only on main's analysis after the merge.
+  Evidence: op 019-sonar-generated-exclusions `evidence/sonarcloud.md` (7803b05), PR #239. Candidate: op templates
+  for Sonar scope changes plan the check on main's post-merge analysis from the start.
+- Adversarial probing in review found a real bypass: the test's properties reader missed whitespace-separated and
+  escaped keys, so the exclusions could be widened without failing the test. It was fixed red first. Evidence: op
+  019-sonar-generated-exclusions phase 1 round 1 (R1-01), red a506853, fix 22b6643.
+
 ## 2026-12-31
 
 - After the landing merge of `main`, `tdd-check.sh` counts `main`'s own new tests among the phase's final tests and
