@@ -4,6 +4,41 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2027-01-02
+
+- Merging main early in a landing made `red.sh` record exit 2 for a landing fix: `red.sh` and `tdd-check.sh` select
+  suites from `base.sha` to the commit, that range then held main's mission-shell changes, so main's dormant
+  mission-shell browser suite ran, and the runner does not read main's `gates/dormant.json`. The merge and the fix
+  had to be reverted and redone. Evidence: 032-mission-ui-story-suite landing, `red-fix-3.log` (fa29e93e), reverts
+  e160d33c and beacefdd, restore 84e14baa. Candidate: `red.sh` refuses a range that contains a merge commit, and
+  suite selection honours `gates/dormant.json` at the commit under test.
+- `verdict.sh` defines a phase's end as the next phase's `base.sha`, so a landing fix to an earlier phase can never
+  read as fresh, however many rounds approve it; phases 1 and 2 needed operator acceptances. Evidence:
+  032-mission-ui-story-suite phase 1 round 5 and phase 2 round 4 (`fresh:false`), acceptances 52a0ac6e and
+  76582450. Candidate: #250.
+- The last phase's end is HEAD, so every landing code commit, the merge of main included, makes its review stale:
+  phase 4 needed an hour-long `tdd-check.sh`, a new architecture receipt and a round 3 only to reflect phase 1 and 2
+  fixes, and went stale again at the merge. Evidence: 032-mission-ui-story-suite phase 4, 120a7ffd, 9a15c1d7,
+  e1dfae33; `units.sh --require-all` fails at c11b64a2. Candidate: #250.
+- A measurement script an implementer ran set `git config user.name` and `user.email` inside a linked worktree;
+  a linked worktree shares `.git/config`, so 25 pushed commits carry a placeholder identity. Evidence:
+  032-mission-ui-story-suite b4c0ab80..d66ba4d6. Candidate: #240.
+- Moving 032's tests into main's split test file during the merge left four unused imports that only `npm run lint`
+  on the merged tree caught; the test suites, hygiene and sync-check all passed. Evidence:
+  032-mission-ui-story-suite 828bbb96. Candidate: `/ocelle-land` step 2.4 lists `npm run lint` for governance
+  changes, run after every merge of main.
+- An operator round whose done condition is an external check (SonarCloud's PR gate) cannot be verified until the
+  fix is pushed, so the first review round after the fix was `changes_requested` on that alone. Evidence:
+  032-mission-ui-story-suite phase 1 round 4 R4-01, cleared in round 5 after the push of 9a10fc62. Candidate:
+  `/ocelle-land` pushes the fix before the review round when an operator round names an external check.
+- `tdd-check.sh` runs took 40 to 60 minutes or more each, and a combined phase 1 and 2 run hit the 2-hour
+  background limit mid-run and left a worktree to remove by hand. Evidence: 032-mission-ui-story-suite landing,
+  881941cd and f6bf67a8 (phase 2 rerun alone). Candidate: as in the 2027-01-01 entry, run only the suites whose
+  paths the phase touches.
+- Phase 4's R1-01 fix was first landed test-after and had to be re-landed red-first. Evidence:
+  032-mission-ui-story-suite phase 4, 3413bfc9 (revert), 336a60f1 (red), a8b15d72 (restore). Candidate: none
+  beyond the implementer profile's shared contract, which already requires red first.
+
 ## 2027-01-01
 
 - A full `tdd-check.sh` run takes about an hour on a `scripts/**`-only op, because each red commit, the base and the
