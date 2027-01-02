@@ -16,7 +16,7 @@ import * as lib from './lib.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOME_DIR = '/' + 'home' + '/';
 const AUTH = '_auth' + 'Token';
-const GATES = ['typecheck', 'eslint', 'stylelint', 'storybook-build', 'unit-tests', 'visual', 'manifest', 'no-io', 'hygiene', 'contract', 'data-driven', 'rust', 'mission-shell', 'vendor'];
+const GATES = ['typecheck', 'eslint', 'stylelint', 'storybook-build', 'unit-tests', 'visual', 'manifest', 'no-io', 'hygiene', 'contract', 'data-driven', 'rust', 'mission-shell', 'vendor', 'studio-rules'];
 const ctx = { cwd: '/w/cwd', home: HOME_DIR + 'someone', repoRoot: '/w/main', user: '' };
 
 test('sanitiser replaces a home path, cwd and the repository root', () => {
@@ -261,10 +261,10 @@ test('dormant: a listed id without a plant directory, or still with a job or mat
   assert.ok(p.some((m) => m.includes("dormant gate 'visual' is still in a proof-leg matrix")));
 });
 
-test('dormant: the real list is read, every entry has a reason and a plant, and the active set is the eight gates that run honestly', async () => {
+test('dormant: the real list is read, every entry has a reason and a plant, and the active set is exactly the gates that run honestly', async () => {
   const dormant = dormantGates(ROOT);
   assert.ok(dormant.includes('visual') && !dormant.includes('preflight') && !dormant.includes('contract'));
-  assert.deepEqual(activePlantDirs(ROOT), ['contract', 'data-driven', 'eslint', 'hygiene', 'manifest', 'mission-shell', 'no-io', 'rust', 'stylelint', 'supply-chain', 'vendor']);
+  assert.deepEqual(activePlantDirs(ROOT), ['contract', 'data-driven', 'eslint', 'hygiene', 'manifest', 'mission-shell', 'no-io', 'rust', 'studio-rules', 'stylelint', 'supply-chain', 'vendor']);
   assert.deepEqual(await coverageCheck(ROOT, null), []);
   const dir = mkdtempSync(join(tmpdir(), 'gp-dormant-'));
   try {
@@ -1803,4 +1803,43 @@ test('ci.yml: every proof-leg entry sets jobs and deadline_ms, and the leg step 
   } finally {
     rmSync(bin, { recursive: true, force: true });
   }
+});
+
+// --- the gate `studio-rules` and its browser (specs/030 contracts/ci-gate.md) -----------------------------------
+
+test('ci.yml: studio-rules is a gate like the others, and only its job and its proof leg install a browser', () => {
+  const doc = parse(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
+  const INSTALL = 'pnpm exec playwright install --only-shell chromium';
+  const leg = doc.jobs['proof-leg'];
+  const gateJobs = Object.keys(doc.jobs).filter((id) => !isNonGateJob(id));
+  assert.ok(gateJobs.includes('studio-rules'), `the active gates of ci.yml have studio-rules: ${gateJobs.join(', ')}`);
+  assert.ok(leg.strategy.matrix.gate.includes('studio-rules'), 'the proof matrix has studio-rules');
+  assert.ok(doc.jobs.all.needs.includes('studio-rules'), 'all needs studio-rules');
+  const schema = JSON.parse(readFileSync(join(ROOT, 'kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json'), 'utf8'));
+  assert.ok(JSON.stringify(schema).includes('"studio-rules"'), 'the proof record can name studio-rules');
+
+  const job = doc.jobs['studio-rules'];
+  const setUp = job.steps.find((step) => step.uses === './.github/actions/node');
+  assert.deepEqual(setUp.with, { pnpm: 'true', install: 'true' });
+  const at = (steps, is) => steps.findIndex(is);
+  const isInstall = (step) => String(step.run ?? '').includes('playwright');
+  const ownInstall = at(job.steps, isInstall);
+  assert.ok(ownInstall > job.steps.indexOf(setUp) && ownInstall < at(job.steps, (step) => step.id === 'gate'), 'the browser comes after the packages and before the gate step');
+  assert.deepEqual([job.steps[ownInstall].run, job.steps[ownInstall].if], [INSTALL, undefined]);
+
+  // The shared proof job: one step, which runs for the one entry that asks for a browser.
+  assert.equal(leg.steps.filter(isInstall).length, 1, 'one browser step in the proof leg');
+  const legInstall = at(leg.steps, isInstall);
+  assert.deepEqual([leg.steps[legInstall].run, leg.steps[legInstall].if], [INSTALL, "matrix.browser == 'true'"]);
+  assert.ok(legInstall > at(leg.steps, (step) => step.uses === './.github/actions/node') && legInstall < at(leg.steps, (step) => String(step.run ?? '').includes('gate-proof.mjs leg')), 'and before the proof');
+  assert.deepEqual(leg.strategy.matrix.include.filter((entry) => entry.browser !== undefined).map(({ gate, browser, install }) => [gate, browser, install]), [['studio-rules', 'true', 'true']]);
+
+  const others = Object.entries(doc.jobs).filter(([id, { steps }]) => id !== 'studio-rules' && id !== 'proof-leg' && steps.some(isInstall)).map(([id]) => id);
+  assert.deepEqual(others, [], 'no other job installs a browser');
+});
+
+test('the plants of studio-rules: a wrong type, a comparison that sees no change, and three columns at every width', () => {
+  const plants = loadPlants(ROOT, 'studio-rules');
+  assert.deepEqual(plants.map((plant) => plant.expectFailPattern), ['plantRulesType', 'plant check: an answer was offered for a changed state', 'plant check: wrong number of columns']);
+  assert.deepEqual([...new Set(plants.map((plant) => plant.ciCommand))], ['pnpm --filter @ocelle/studio-rules check']);
 });

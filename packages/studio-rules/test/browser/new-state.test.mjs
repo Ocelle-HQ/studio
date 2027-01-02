@@ -255,5 +255,5 @@ test('Q: whatever changed in the question', async () => {
       };
     }),
   );
-  await assertShown(cases);
+  assert.equal(await assertShown(cases), cases.length, 'every case comes to row 11');
 });

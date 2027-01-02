@@ -1,0 +1,7 @@
+// Plant: a story argument of a wrong type must fail the type check. tsc names the value in its message, so the token reaches
+// the output.
+import type { Story, StoryFile } from '../../../gallery/steps.ts';
+
+export default { title: 'Rules/Plant', component: 'studio-rules-screen' } satisfies StoryFile;
+
+export const Plant: Story = { args: { status: 'plantRulesType', view: null } };

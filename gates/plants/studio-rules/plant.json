@@ -1,0 +1,49 @@
+[
+  {
+    "gate": "studio-rules",
+    "ciCommand": "pnpm --filter @ocelle/studio-rules check",
+    "expectFailPattern": "plantRulesType",
+    "overlays": [
+      {
+        "target": "packages/studio-rules/src/elements/studio-rules-screen/plant-type.stories.ts",
+        "source": "plant-type.stories.ts.plant"
+      }
+    ]
+  },
+  {
+    "gate": "studio-rules",
+    "ciCommand": "pnpm --filter @ocelle/studio-rules check",
+    "expectFailPattern": "plant check: an answer was offered for a changed state",
+    "overlays": [
+      {
+        "target": "packages/studio-rules/src/logic/differences.ts",
+        "edits": [
+          {
+            "find": "export function sameItem(a: Snapshot, b: Snapshot): boolean {\n",
+            "replace": "export function sameItem(a: Snapshot, b: Snapshot): boolean {\n  if ([a, b].length > 0) return true;\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "studio-rules",
+    "ciCommand": "pnpm --filter @ocelle/studio-rules check",
+    "expectFailPattern": "plant check: wrong number of columns",
+    "overlays": [
+      {
+        "target": "packages/studio-rules/src/elements/studio-rules-screen/mosaic-layout.ts",
+        "edits": [
+          {
+            "find": "    display: grid;\n    grid-template-columns: minmax(0, 1fr);\n",
+            "replace": "    display: grid;\n    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);\n"
+          },
+          {
+            "find": "  @container (min-width: 640px) {\n    [data-mosaic] {\n      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n",
+            "replace": "  @container (min-width: 640px) {\n    [data-mosaic] {\n      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);\n"
+          }
+        ]
+      }
+    ]
+  }
+]
